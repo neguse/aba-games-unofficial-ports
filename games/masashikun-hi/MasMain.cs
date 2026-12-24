@@ -1,15 +1,23 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
 // TinyC# browser adaptation (2026-09-24).
-using System;
 
-public static class MasMain
+static class MasMain
 {
-    public static int[] dsin, dcos, tantab;
-    public static int mlspe, lcolor;
+    // TODO(tcs): give dsin a value
+    public static List<int> dsin;
+    // TODO(tcs): give dcos a value
+    public static List<int> dcos;
+    // TODO(tcs): give tantab a value
+    public static List<int> tantab;
+    public static int mlspe = 0;
+    public static int lcolor = 0;
     public static int mousesense = 128;
-    public static MasShape[] obd, md;
-    public static bool sucf;
-    public static int[] score = MasArrays.Make(5, () => 0);
+    // TODO(tcs): give obd a value
+    public static List<MasShape> obd;
+    // TODO(tcs): give md a value
+    public static List<MasShape> md;
+    public static bool sucf = false;
+    public static List<int> score = MasArrays.Make(5, () => 0);
     public static void initall()
     {
         MasData.Load();

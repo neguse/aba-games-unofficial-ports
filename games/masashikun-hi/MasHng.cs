@@ -1,10 +1,7 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
 // TinyC# browser adaptation (2026-09-24).
-using System;
-using static MasMath;
-using TinySystem.Text;
 
-public static class MasHng
+static class MasHng
 {
     public const int xcent = 230;
     public const int ycent = 300;
@@ -28,17 +25,18 @@ public static class MasHng
     public static int hngdemocou = 0;
     public static int dmmbtcou = 0;
     public static int hngtry = 0;
-    public static int[] hngdist = MasArrays.Make((3 + 1), () => 0);
-    public static Hscdat[] hnghsc = MasArrays.Make((3 + 1), () => new Hscdat());
+    public static List<int> hngdist = MasArrays.Make((3 + 1), () => 0);
+    public static List<Hscdat> hnghsc = MasArrays.Make((3 + 1), () => new Hscdat { });
     public static void clearhnghsc()
     {
         int i = 0;
         {
             i = 1;
-            for (; i <= 3; i++)
+            while (i <= 3)
             {
                 hnghsc[i].rec = -(99999);
                 hnghsc[i].name = "---";
+                i++;
             }
         }
     }
@@ -50,31 +48,40 @@ public static class MasHng
         n = 0;
         {
             i = 1;
-            for (; i <= 3; i++)
+            while (i <= 3)
+            {
                 if ((rec > hnghsc[i].rec))
                 {
                     n = i;
                     break;
                 }
+                i++;
+            }
         }
 
         if ((n == 0))
             return;
         {
             i = 3;
-            for (; i >= (n + 1); i--)
+            while (i >= (n + 1))
+            {
                 hnghsc[i] = hnghsc[(i - 1)].Copy();
+                i--;
+            }
         }
 
         hnghsc[n].rec = rec;
         {
             i = 1;
-            for (; i <= 3; i++)
-                MasScores.sethiscore(i, ((hnghsc[i].rec).ToString() + "mm"), hnghsc[i].name);
+            while (i <= 3)
+            {
+                MasScores.sethiscore(i, ($"{hnghsc[i].rec}mm"), hnghsc[i].name);
+                i++;
+            }
         }
 
         MasScores.settitle("Hitonage");
-        hnghsc[n].name = MasScores.entername(n, ((rec).ToString() + "mm"));
+        hnghsc[n].name = MasScores.entername(n, ($"{rec}mm"));
     }
 
     public static void puthnghiscore()
@@ -82,8 +89,11 @@ public static class MasHng
         int i = 0;
         {
             i = 1;
-            for (; i <= 3; i++)
-                MasScores.sethiscore(i, ((hnghsc[i].rec).ToString() + "mm"), hnghsc[i].name);
+            while (i <= 3)
+            {
+                MasScores.sethiscore(i, ($"{hnghsc[i].rec}mm"), hnghsc[i].name);
+                i++;
+            }
         }
 
         MasScores.settitle("Hitonage");
@@ -94,8 +104,7 @@ public static class MasHng
     {
         int r = 0;
         // The 1.11e executable reads the following string address at cliff index 32.
-        int[] gakedat = new int[]
-        {
+        List<int> gakedat = [
             300,
             295,
             293,
@@ -129,10 +138,10 @@ public static class MasHng
             265,
             256,
             4498156
-        };
+        ];
         {
             r = 0;
-            for (; r <= (MasPut.moulen - 1); r++)
+            while (r <= (MasPut.moulen - 1))
             {
                 if ((((r > 48)) && ((r < (48 + 33)))))
                 {
@@ -151,6 +160,7 @@ public static class MasHng
                     else if ((MasMath.Random(20) == 0))
                         MasPut.mountdata[r].obj = 2;
                 }
+                r++;
             }
         }
     }
@@ -173,7 +183,7 @@ public static class MasHng
         hngcou = 0;
         hngdemocou = 0;
         dist = (-(17) * 32);
-        MasMain.setmainloopspe(4);
+        _ = MasMain.setmainloopspe(4);
         MasMain.lcolor = 255;
         hngtry = 1;
     }
@@ -212,7 +222,7 @@ public static class MasHng
                 {
                     x = x + (MasMain.md[p].pd[i].x);
                     y = y + (MasMain.md[p].pd[i].y);
-                    MasPut.putthickline(x, y);
+                    _ = MasPut.putthickline(x, y);
                     i = i + (1);
                 }
 
@@ -228,7 +238,7 @@ public static class MasHng
                 {
                     x = x + (MasMath.Div((MasMain.md[p].pd[i].x * MasMain.dcos[d]), 256));
                     y = y + (MasMain.md[p].pd[i].y);
-                    MasPut.putthickline(x, y);
+                    _ = MasPut.putthickline(x, y);
                     i = i + (1);
                 }
 
@@ -244,7 +254,7 @@ public static class MasHng
         MasPut.setzoom(0, 0, 256);
         hngcou = 0;
         MasMain.lcolor = 255;
-        MasMain.setmainloopspe(5);
+        _ = MasMain.setmainloopspe(5);
     }
 
     public static void movehngtitle()
@@ -282,7 +292,7 @@ public static class MasHng
         flx = -(32768);
         hngcou = 0;
         dist = (-(17) * 32);
-        MasMain.setmainloopspe(6);
+        _ = MasMain.setmainloopspe(6);
         hngdemocou = 1;
     }
 
@@ -311,7 +321,7 @@ public static class MasHng
             if ((hngcou == 49))
             {
                 MasPut.setthicklinefirst(xcent, ycent);
-                MasPut.putthickline((xcent + MasMath.Div(MasMain.dcos[mytd], 4)), (ycent - MasMath.Div(MasMain.dsin[mytd], 4)));
+                _ = MasPut.putthickline((xcent + MasMath.Div(MasMain.dcos[mytd], 4)), (ycent - MasMath.Div(MasMain.dsin[mytd], 4)));
             }
         }
         else
@@ -344,7 +354,7 @@ public static class MasHng
         MasHira.sethira2("ﾋﾄﾅｹﾞ", 0, 0, 24, 640);
         MasHira.sethira2("ｴﾌ2ｦｵｼﾃﾈ", 120, 400, 40, 640);
         MasMain.lcolor = 255;
-        MasMain.setmainloopspe(-(3));
+        _ = MasMain.setmainloopspe(-(3));
         hngdemocou = -(1);
         dmmbtcou = 0;
         hngtry = 1;
@@ -352,8 +362,7 @@ public static class MasHng
 
     public static void movehng()
     {
-        string[] rolmes = new string[]
-        {
+        List<string> rolmes = [
             "ﾏﾜﾙｰ",
             "ﾔﾒﾛｰ",
             "ｸﾞﾙｸﾞﾙ",
@@ -362,9 +371,8 @@ public static class MasHng
             "ｶﾞｰ",
             "ﾋｲ",
             "ﾜｰ"
-        };
-        string[] falmes = new string[]
-        {
+        ];
+        List<string> falmes = [
             "ｵﾁﾙｰ",
             "ﾀｽｹﾃｰ",
             "ｳﾜｰ",
@@ -373,9 +381,8 @@ public static class MasHng
             "ｱｰ",
             "ﾋﾄﾃﾞﾅｼｰ",
             "ｳｳｰ"
-        };
-        string[] tchmes = new string[]
-        {
+        ];
+        List<string> tchmes = [
             "ｸﾞﾁｬ",
             "ﾍﾞﾁ",
             "ｸﾞｻ",
@@ -384,7 +391,7 @@ public static class MasHng
             "ｺﾞﾂ",
             "ｶﾞﾁ",
             "ﾄﾞﾝ"
-        };
+        ];
         int mmv = 0;
         int mbt = 0;
         int tp = 0;
@@ -432,8 +439,8 @@ public static class MasHng
                 else if ((choice2 >= 235 && choice2 <= 280))
                 {
                     d = MasMath.Div((mytd * 360), 1024);
-                    s = (d).ToString();
-                    s = (s + "ﾄﾞ");
+                    s = $"{d}";
+                    s = ($"{s}ﾄﾞ");
                     MasHira.sethira2(s, 350, 200, 64, 1);
                     return;
                 }
@@ -517,8 +524,8 @@ public static class MasHng
                     else
                         d = myd;
                     d = MasMath.Div((d * 360), 1024);
-                    s = (d).ToString();
-                    s = (s + "ﾄﾞ");
+                    s = $"{d}";
+                    s = ($"{s}ﾄﾞ");
                     MasHira.sethira2(s, 100, 128, 48, 64);
                     hngcou = 49;
                 }
@@ -546,8 +553,8 @@ public static class MasHng
 
                 mytd = mytd + (8);
                 d = MasMath.Div((mytd * 360), 1024);
-                s = (d).ToString();
-                s = (s + "ﾄﾞ");
+                s = $"{d}";
+                s = ($"{s}ﾄﾞ");
                 MasHira.sethira2(s, 350, 200, 64, 1);
                 if ((((mbt == 0)) || ((mytd > 250))))
                 {
@@ -618,10 +625,10 @@ public static class MasHng
                         else if (choice4 == 140)
                         {
                             if ((dist >= 0))
-                                s = ((dist * 13)).ToString();
+                                s = $"{dist * 13}";
                             else
                             {
-                                s = ((-(dist) * 13)).ToString();
+                                s = $"{-(dist) * 13}";
                                 MasHira.sethira2("ﾏｲﾅｽ", ((400 - 128) - (s.RuneCount() * 50)), 220, 32, 160);
                             }
 
@@ -636,21 +643,22 @@ public static class MasHng
                                 dist = -(999999);
                                 {
                                     i = 1;
-                                    for (; i <= 3; i++)
+                                    while (i <= 3)
                                     {
                                         if ((hngdist[i] > dist))
                                         {
                                             dist = hngdist[i];
                                             n = i;
                                         }
+                                        i++;
                                     }
                                 }
 
                                 if ((hngdist[3] >= 0))
-                                    s = ((hngdist[3] * 13)).ToString();
+                                    s = $"{hngdist[3] * 13}";
                                 else
                                 {
-                                    s = ((-(hngdist[3]) * 13)).ToString();
+                                    s = $"{-(hngdist[3]) * 13}";
                                     MasHira.sethira2("ﾏｲﾅｽ", ((640 - 128) - (s.RuneCount() * 32)), ((3 * 32) - 32), 32, 960);
                                 }
 
@@ -667,7 +675,7 @@ public static class MasHng
                                     if (((dist * 13) < 5000))
                                         sc = 0;
                                     MasMain.score[3] = sc;
-                                    s = (sc).ToString();
+                                    s = $"{sc}";
                                     MasHira.sethira2(s, (540 - (s.RuneCount() * 50)), 420, 50, 250);
                                     MasHira.sethira2("ﾃﾝ", 540, 428, 42, 250);
                                 }
@@ -697,17 +705,18 @@ public static class MasHng
                     {
                         {
                             i = 1;
-                            for (; i <= (hngtry - 1); i++)
+                            while (i <= (hngtry - 1))
                             {
                                 if ((hngdist[i] >= 0))
-                                    s = ((hngdist[i] * 13)).ToString();
+                                    s = $"{hngdist[i] * 13}";
                                 else
                                 {
-                                    s = ((-(hngdist[i]) * 13)).ToString();
+                                    s = $"{-(hngdist[i]) * 13}";
                                     MasHira.sethira2("ﾏｲﾅｽ", ((640 - 128) - (s.RuneCount() * 32)), ((i * 32) - 32), 32, 960);
                                 }
 
                                 MasHira.sethira2(s, (640 - (s.RuneCount() * 32)), ((i * 32) - 32), 32, 960);
+                                i++;
                             }
                         }
                     }
@@ -747,7 +756,7 @@ public static class MasHng
         {
             MasHira.sethira2("ﾏｲﾋﾞｮｳ", 256, 360, 32, 1);
             tmpsp = tmpsp + (MasMath.Div((((((speed * 10)) - tmpsp) - 7)), 8));
-            s = (tmpsp).ToString();
+            s = $"{tmpsp}";
             MasHira.sethira2(s, (520 - (s.RuneCount() * 64)), 400, 64, 1);
             MasHira.sethira2("ﾄﾞ", 540, 420, 50, 1);
         }
@@ -755,10 +764,10 @@ public static class MasHng
         if ((((hngcou == 50)) && ((hngdemocou == 0))))
         {
             if ((dist >= 0))
-                s = ((dist * 13)).ToString();
+                s = $"{dist * 13}";
             else
             {
-                s = ((-(dist) * 13)).ToString();
+                s = $"{-(dist) * 13}";
                 MasHira.sethira2("ﾏｲﾅｽ", ((528 - 128) - (s.RuneCount() * 50)), 440, 32, 1);
             }
 
@@ -782,7 +791,7 @@ public static class MasHng
             if ((hngcou == 49))
             {
                 MasPut.setthicklinefirst(xcent, ycent);
-                MasPut.putthickline((xcent + MasMath.Div(MasMain.dcos[mytd], 4)), (ycent - MasMath.Div(MasMain.dsin[mytd], 4)));
+                _ = MasPut.putthickline((xcent + MasMath.Div(MasMain.dcos[mytd], 4)), (ycent - MasMath.Div(MasMain.dsin[mytd], 4)));
             }
         }
         else

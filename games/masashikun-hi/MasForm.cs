@@ -1,16 +1,16 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
 // TinyC# browser adaptation (2026-09-24, 2026-10-25).
-using System;
-using System.Collections.Generic;
 using Lub;
 
-public static class MasForm
+static class MasForm
 {
-    public const int sxmax = 640, symax = 480;
-    public static int mousemv, mousebt;
-    public static bool hidden;
-    public static List<float> spans = new List<float>();
-    static int version;
+    public const int sxmax = 640;
+    public const int symax = 480;
+    public static int mousemv = 0;
+    public static int mousebt = 0;
+    public static bool hidden = false;
+    public static List<float> spans = [];
+    static int version = 0;
     public static void showmousecursor()
     {
         hidden = false;
@@ -32,7 +32,8 @@ public static class MasForm
 
     public static bool putline(int x1, int y1, int x2, int y2, int width, int color)
     {
-        bool a = x1 >= 0 && x1 < sxmax && y1 >= 0 && y1 < symax, b = x2 >= 0 && x2 < sxmax && y2 >= 0 && y2 < symax;
+        bool a = x1 >= 0 && x1 < sxmax && y1 >= 0 && y1 < symax;
+        bool b = x2 >= 0 && x2 < sxmax && y2 >= 0 && y2 < symax;
         if (!a && !b)
             return false;
         bool result = a && b;
@@ -46,13 +47,17 @@ public static class MasForm
             y2 = t;
         }
 
-        int wx = Math.Abs(x1 - x2), wy = Math.Abs(y1 - y2);
+        int wx = Math.Abs(x1 - x2);
+        int wy = Math.Abs(y1 - y2);
         if (wx == 0 && wy == 0)
             return result;
-        int mx = x2 > x1 ? 1 : x2 < x1 ? -1 : 0, my = y2 > y1 ? 1 : y2 < y1 ? -1 : 0;
+        int mx = x2 > x1 ? 1 : x2 < x1 ? -1 : 0;
+        int my = y2 > y1 ? 1 : y2 < y1 ? -1 : 0;
         if (wx > wy)
         {
-            int remaining = Math.Min(wx, mx < 0 ? x1 : sxmax - x1), ratio = MasMath.Div(wy * 256, wx), fraction = 0;
+            int remaining = Math.Min(wx, mx < 0 ? x1 : sxmax - x1);
+            int ratio = MasMath.Div(wy * 256, wx);
+            int fraction = 0;
             while (y1 >= 0 && y1 < symax - width)
             {
                 int length = 0;
@@ -74,7 +79,9 @@ public static class MasForm
         }
         else
         {
-            int remaining = Math.Min(wy, my < 0 ? y1 : symax - y1), ratio = MasMath.Div(wx * 256, wy), fraction = 0;
+            int remaining = Math.Min(wy, my < 0 ? y1 : symax - y1);
+            int ratio = MasMath.Div(wx * 256, wy);
+            int fraction = 0;
             while (x1 >= 0 && x1 < sxmax - width)
             {
                 int length = 0;
@@ -101,18 +108,16 @@ public static class MasForm
     public static void Frame()
     {
         version++;
-        var shader = Gfx.UseShader("masashikun", GameShaders.vertex, GameShaders.fragment, 1);
-        if (shader == null)
-            return;
-        Gfx.BeginPass(new PassOpts { Target = Scene.Target, ClearColor = new float[] { 0, 0, 96 / 255f, 1 } });
+        var shader = Gfx.UseShader("masashikun", GameShaders.vertex, GameShaders.fragment);
+        Gfx.BeginPass(new PassOptions { Target = Scene.Target, ClearColor = new Color(0, 0, 96 / 255f) });
         if (spans.Count > 0)
         {
-            var rects = Gfx.UseBuffer("spans", Gfx.BufferType.Storage, spans, version);
-            if (rects != null)
+            var rects = Gfx.UseBuffer("spans", spans, version);
+            // TODO(tcs): this is always true now
+            if (true)
             {
-                var bindings = new Bindings();
-                bindings.Set("spans", rects);
-                Gfx.Draw(spans.Count / 5 * 6, bindings, new DrawOpts { Shader = shader, Depth = false, DepthWrite = false, Cull = Gfx.Cull.None });
+                Gfx.Draw(shader, spans.Count / 5 * 6, [new Binding("spans", rects)],
+                    new DrawOptions { Depth = false, DepthWrite = false, Cull = GfxCull.None });
             }
         }
         MasPanel.Draw();

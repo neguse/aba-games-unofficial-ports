@@ -1,19 +1,23 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
 // TinyC# browser adaptation (2026-09-24, 2026-10-25).
-using System;
 using Lub;
 
-public static class Game
+class Game : IGame
 {
-    static float elapsed;
-    static int dx, dy, keyMove;
-    static bool buttonHeld, pressPending, scoresLoaded;
+    float elapsed = 0;
+    static int dx = 0;
+    static int dy = 0;
+    static int keyMove = 0;
+    static bool buttonHeld = false;
+    static bool pressPending = false;
+    bool scoresLoaded = false;
     // Runs before each move step, while that step's mouse input is still set; the browser test observes it here.
+    // TODO(tcs): give beforeMove a value
     public static Action beforeMove;
-    public static void OnInit()
+    public void Init()
     {
         MasMain.initall();
-        MasMath.Seed = TinySystem.Random.Shared.Next();
+        MasMath.Seed = Random.Shared.Next();
     }
 
     // MasPanel が呼ぶ操作 (原作のメニューとマウスの代わり)。
@@ -85,13 +89,14 @@ public static class Game
         pressPending = false;
     }
 
-    public static void OnFrame(float dt)
+    public void Frame(float dt)
     {
+        if (App.Quitting()) OnQuit();
+        foreach (var e in Input.Events()) OnEvent(e);
         if (!scoresLoaded && GameSave.Ready("scores"))
         {
             scoresLoaded = true;
-            string? scores = GameSave.Load("scores");
-            if (scores != null)
+            if (GameSave.Load("scores") is { } scores)
                 MasScores.Load(scores);
         }
 
@@ -126,13 +131,18 @@ public static class Game
         MasForm.Frame();
     }
 
-    public static void OnEvent(EventData e)
+    // TODO(tcs): take the event apart with a switch over its kinds
+    // TODO(tcs): an InputEvent is one of several record structs: switch (e) { case KeyDownEvent down: … }
+    public void OnEvent(InputEvent e)
     {
+        // TODO(tcs): Kind of InputEvent is gone
+        // TODO(tcs): Key of InputEvent is gone
         if (e.Kind == EventKind.KeyDown)
             MasPanel.OnKey(e.Key);
     }
 
-    public static void OnQuit()
+    // TODO(tcs): this runs in the last frame now, before anything is drawn
+    public void OnQuit()
     {
         MasScores.Save();
     }

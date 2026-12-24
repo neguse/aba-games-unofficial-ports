@@ -1,25 +1,26 @@
-using System;
-using System.Collections.Generic;
-
-public static class MasVerification
+static class MasVerification
 {
-    static int failures;
-    static void Check(bool condition, string message) { if (!condition) { failures++; Console.WriteLine("FAIL " + message); } }
+    static int failures = 0;
+    static void Check(bool condition, string message) { if (!condition) { failures++; Console.WriteLine($"FAIL {message}"); } }
 
     static int Hash(int h, int value) { return (h ^ value) * 16777619; }
 
-    static int[] screen = new int[640 * 480];
-    static bool inside;
+    static List<int> screen = Lists.Repeat(0, 640 * 480);
+    static bool inside = false;
 
     // FNV-1a over the 640x480 picture that MasForm.spans (x, y, w, h, color) paints on a cleared screen.
     static int Pixels()
     {
-        for (int n = 0; n < screen.Length; n++) screen[n] = 0;
+        for (int n = 0; n < screen.Count; n++) screen[n] = 0;
         inside = true;
         List<float> spans = MasForm.spans;
         for (int n = 0; n < spans.Count; n += 5)
         {
-            int x = (int)spans[n], y = (int)spans[n + 1], w = (int)spans[n + 2], h = (int)spans[n + 3], c = (int)spans[n + 4];
+            int x = (int)spans[n];
+            int y = (int)spans[n + 1];
+            int w = (int)spans[n + 2];
+            int h = (int)spans[n + 3];
+            int c = (int)spans[n + 4];
             for (int py = y; py < y + h; py++)
                 for (int px = x; px < x + w; px++)
                 {
@@ -28,7 +29,7 @@ public static class MasVerification
                 }
         }
         int hash = -2128831035;
-        for (int n = 0; n < screen.Length; n++) hash = Hash(hash, screen[n]);
+        for (int n = 0; n < screen.Count; n++) hash = Hash(hash, screen[n]);
         return hash;
     }
 
@@ -94,16 +95,15 @@ public static class MasVerification
     // Original Pascal, Delphi argument order and the two 1.11e adjacent-memory reads.
     static void Originals()
     {
-        int[] expected = new int[] { 721291957, -299353891, 2025337817, -1483790467, -214543261, 153716629 };
-        int[] raster = new int[]
-        {
+        List<int> expected = [721291957, -299353891, 2025337817, -1483790467, -214543261, 153716629];
+        List<int> raster = [
             -1516359561, 1194163777, -1016830567, 1351991218, 1282498746,
             -184272645, 24323694, -1012357428, -1294942889, -1162818059,
             514100574, -529365398, -43117824, -716159673, -445345398,
             686293252, -1041335864, -1843232595, 506457703, -844295022,
             1427633240, 1404584644, -58863044, -1658075133, -1091368258,
             1665416618, 852244286, -419671087, 1317037097, -1241489979
-        };
+        ];
         for (int g = 0; g < 6; g++)
         {
             MasMath.Seed = 12345; MasHira.clearhira(); MasMain.sucf = false; Initial(g);
@@ -118,21 +118,21 @@ public static class MasVerification
                 if (i == 64 || i == 127 || i == 255 || i == 511 || i == 599)
                 {
                     int pixels = Pixels();
-                    string label = (g + 1).ToString() + "/" + i.ToString();
-                    Check(inside, "span inside the screen " + label);
-                    Check(pixels == raster[g * 5 + snapshot], "raster " + label);
+                    string label = $"{g + 1}/{i}";
+                    Check(inside, $"span inside the screen {label}");
+                    Check(pixels == raster[g * 5 + snapshot], $"raster {label}");
                     snapshot++;
                 }
             }
-            Check(h == expected[g], "state " + (g + 1).ToString());
+            Check(h == expected[g], $"state {g + 1}");
         }
         Console.WriteLine("3600 original Pascal updates and 30 exact rasters");
     }
 
     // Scene numbers run from -6 (demos) to 16 (result).
-    static bool[] seen = new bool[32];
-    static void ClearSeen() { for (int n = 0; n < seen.Length; n++) seen[n] = false; }
-    static void See(int state) { if (state + 8 >= 0 && state + 8 < seen.Length) seen[state + 8] = true; }
+    static List<bool> seen = Lists.Repeat(false, 32);
+    static void ClearSeen() { for (int n = 0; n < seen.Count; n++) seen[n] = false; }
+    static void See(int state) { if (state + 8 >= 0 && state + 8 < seen.Count) seen[state + 8] = true; }
     static bool Seen(int state) { return seen[state + 8]; }
 
     // The text MasScores.Save hands to GameSave: per category, ranks 1 to 3 as "record<TAB>name<LF>".
@@ -143,7 +143,7 @@ public static class MasVerification
             for (int i = 1; i <= 3; i++)
             {
                 Hscdat entry = MasScores.Table(n)[i];
-                text += entry.rec.ToString() + "\t" + entry.name + "\n";
+                text = $"{text}{entry.rec}\t{entry.name}\n";
             }
         return text;
     }
@@ -161,9 +161,9 @@ public static class MasVerification
             if (Seen(16) && MasMain.mlspe == 0) { completed = true; break; }
         }
         Check(completed, "five-event competition completion");
-        for (int state = 1; state <= 16; state++) Check(Seen(state), "competition state " + state.ToString());
+        for (int state = 1; state <= 16; state++) Check(Seen(state), $"competition state {state}");
         int total = 0;
-        for (int n = 0; n < MasMain.score.Length; n++) total += MasMain.score[n];
+        for (int n = 0; n < MasMain.score.Count; n++) total += MasMain.score[n];
         Check(MasResult.ttlhsc[1].rec == total && total > 0, "total score");
 
         Game.Start(1); MasKak.kakcou = 100; Game.Pause();
@@ -199,11 +199,12 @@ public static class MasVerification
             MasMain.moveall(); MasForm.spans.Clear(); MasMain.putall();
             if (Seen(-2) && Seen(-3) && Seen(-4) && Seen(-5) && Seen(-6)) break;
         }
-        for (int n = -6; n <= -2; n++) Check(Seen(n), "automatic demo " + n.ToString());
+        for (int n = -6; n <= -2; n++) Check(Seen(n), $"automatic demo {n}");
     }
 
     // The mouse input of each move step, as Game.OnFrame sets it just before MasMain.moveall.
-    static List<int> motions = new List<int>(), buttons = new List<int>();
+    static List<int> motions = [];
+    static List<int> buttons = [];
     static void Observe() { motions.Add(MasForm.mousemv); buttons.Add(MasForm.mousebt); }
 
     static void InputTiming()
@@ -216,15 +217,15 @@ public static class MasVerification
         // Game.OnFrame has not run before, so its accumulated time is still 0.
         Game.Start(1);
         Game.Move(3, 0); Game.Move(0, 4); Game.Button(true); Game.Button(false);
-        Game.OnFrame(.02f);
+        Game.OnFrame(0.02f);
         Check(motions.Count == 0, "no move step before 33ms");
-        Game.OnFrame(.02f);
+        Game.OnFrame(0.02f);
         Check(motions.Count >= 1 && motions[0] == 5 && buttons[0] == 1, "accumulated motion and short click");
-        Game.OnFrame(.03f);
+        Game.OnFrame(0.03f);
         Check(motions.Count >= 2 && motions[1] == 0 && buttons[1] == 0, "short click released");
-        Game.Shift(); Game.Button(true); Game.OnFrame(.033f);
+        Game.Shift(); Game.Button(true); Game.OnFrame(0.033f);
         Check(motions.Count >= 3 && motions[2] == 768 && buttons[2] == 1, "Shift and click");
-        Game.OnFrame(.033f);
+        Game.OnFrame(0.033f);
         Check(buttons.Count >= 4 && buttons[3] == 2, "held click");
         Game.beforeMove = null;
         Console.WriteLine("all five automatic demos, 33ms input accumulation, short click, held click and Shift");
@@ -237,6 +238,6 @@ public static class MasVerification
         Competition();
         Demos();
         InputTiming();
-        Console.WriteLine("RESULT " + failures.ToString());
+        Console.WriteLine($"RESULT {failures}");
     }
 }

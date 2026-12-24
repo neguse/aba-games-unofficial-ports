@@ -1,10 +1,7 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
 // TinyC# browser adaptation (2026-09-24).
-using System;
-using static MasMath;
-using TinySystem.Text;
 
-public static class MasGfi
+static class MasGfi
 {
     public const int xcent = 230;
     public const int ycent = 300;
@@ -28,16 +25,17 @@ public static class MasGfi
     public static int zm = 0;
     public static int gficou = 0;
     public static int gfidemocou = 0;
-    public static Hscdat[] gfihsc = MasArrays.Make((3 + 1), () => new Hscdat());
+    public static List<Hscdat> gfihsc = MasArrays.Make((3 + 1), () => new Hscdat { });
     public static void cleargfihsc()
     {
         int i = 0;
         {
             i = 1;
-            for (; i <= 3; i++)
+            while (i <= 3)
             {
                 gfihsc[i].rec = 0;
                 gfihsc[i].name = "---";
+                i++;
             }
         }
     }
@@ -49,31 +47,40 @@ public static class MasGfi
         n = 0;
         {
             i = 1;
-            for (; i <= 3; i++)
+            while (i <= 3)
+            {
                 if ((rec > gfihsc[i].rec))
                 {
                     n = i;
                     break;
                 }
+                i++;
+            }
         }
 
         if ((n == 0))
             return;
         {
             i = 3;
-            for (; i >= (n + 1); i--)
+            while (i >= (n + 1))
+            {
                 gfihsc[i] = gfihsc[(i - 1)].Copy();
+                i--;
+            }
         }
 
         gfihsc[n].rec = rec;
         {
             i = 1;
-            for (; i <= 3; i++)
-                MasScores.sethiscore(i, ((gfihsc[i].rec).ToString() + "mm"), gfihsc[i].name);
+            while (i <= 3)
+            {
+                MasScores.sethiscore(i, ($"{gfihsc[i].rec}mm"), gfihsc[i].name);
+                i++;
+            }
         }
 
         MasScores.settitle("Gyaku Fire");
-        gfihsc[n].name = MasScores.entername(n, ((rec).ToString() + "mm"));
+        gfihsc[n].name = MasScores.entername(n, ($"{rec}mm"));
     }
 
     public static void putgfihiscore()
@@ -81,8 +88,11 @@ public static class MasGfi
         int i = 0;
         {
             i = 1;
-            for (; i <= 3; i++)
-                MasScores.sethiscore(i, ((gfihsc[i].rec).ToString() + "mm"), gfihsc[i].name);
+            while (i <= 3)
+            {
+                MasScores.sethiscore(i, ($"{gfihsc[i].rec}mm"), gfihsc[i].name);
+                i++;
+            }
         }
 
         MasScores.settitle("Gyaku Fire");
@@ -95,7 +105,7 @@ public static class MasGfi
         MasHira.clearhira();
         {
             i = 0;
-            for (; i <= (MasPut.moulen - 1); i++)
+            while (i <= (MasPut.moulen - 1))
             {
                 if ((((i > 128)) && ((i < 256))))
                     MasPut.mountdata[i].d = 256;
@@ -107,6 +117,7 @@ public static class MasGfi
                     MasPut.mountdata[i].obj = 12;
                 else
                     MasPut.mountdata[i].obj = -(1);
+                i++;
             }
         }
 
@@ -127,7 +138,7 @@ public static class MasGfi
         gfidemocou = -(1);
         dist = 0;
         MasMain.lcolor = 255;
-        MasMain.setmainloopspe(-(6));
+        _ = MasMain.setmainloopspe(-(6));
         MasHira.sethira2("ｷﾞｬｸﾌｱｲﾔｰ", 0, 0, 24, 640);
         MasHira.sethira2("ｴﾌ2ｦｵｼﾃﾈ", 120, 400, 40, 640);
     }
@@ -139,7 +150,7 @@ public static class MasGfi
         MasHira.clearhira();
         {
             i = 0;
-            for (; i <= (MasPut.moulen - 1); i++)
+            while (i <= (MasPut.moulen - 1))
             {
                 if ((((i > 128)) && ((i < 256))))
                     MasPut.mountdata[i].d = 256;
@@ -151,6 +162,7 @@ public static class MasGfi
                     MasPut.mountdata[i].obj = 12;
                 else
                     MasPut.mountdata[i].obj = -(1);
+                i++;
             }
         }
 
@@ -170,7 +182,7 @@ public static class MasGfi
         gficou = 0;
         gfidemocou = 0;
         dist = 0;
-        MasMain.setmainloopspe(13);
+        _ = MasMain.setmainloopspe(13);
         MasMain.lcolor = 255;
     }
 
@@ -181,7 +193,7 @@ public static class MasGfi
         MasPut.setzoom(0, 0, 256);
         gficou = 0;
         MasMain.lcolor = 255;
-        MasMain.setmainloopspe(14);
+        _ = MasMain.setmainloopspe(14);
     }
 
     public static void movegfititle()
@@ -201,7 +213,7 @@ public static class MasGfi
         MasPut.puthngman(((gficou * 5) - 64), (ycent + 128), (((3 - ((gficou & 7)))) * 3), 23);
         MasPut.puthngman(((gficou * 5) + 128), (ycent + 128), (((3 - ((gficou & 7)))) * 3), 28);
         MasPut.setthicklinefirst(((gficou * 5) - 32), ((ycent + 128) - 52));
-        MasPut.putthickline(((gficou * 5) + 96), ((ycent + 128) - 52));
+        _ = MasPut.putthickline(((gficou * 5) + 96), ((ycent + 128) - 52));
     }
 
     public static void initgfiex()
@@ -210,7 +222,7 @@ public static class MasGfi
         MasHira.clearhira();
         {
             i = 0;
-            for (; i <= (MasPut.moulen - 1); i++)
+            while (i <= (MasPut.moulen - 1))
             {
                 if ((((i > 128)) && ((i < 256))))
                     MasPut.mountdata[i].d = 256;
@@ -222,6 +234,7 @@ public static class MasGfi
                     MasPut.mountdata[i].obj = 12;
                 else
                     MasPut.mountdata[i].obj = -(1);
+                i++;
             }
         }
 
@@ -241,14 +254,13 @@ public static class MasGfi
         gficou = 0;
         gfidemocou = 0;
         dist = 0;
-        MasMain.setmainloopspe(15);
+        _ = MasMain.setmainloopspe(15);
         MasMain.lcolor = 255;
     }
 
     public static void movegfi()
     {
-        string[] dshmes = new string[]
-        {
+        List<string> dshmes = [
             "ﾀﾞｯｼｭﾂ",
             "ﾆｹﾞﾀ",
             "ﾔｯﾀｰ",
@@ -257,9 +269,8 @@ public static class MasGfi
             "ｺﾞｰ",
             "ｵｵｿﾞﾗﾍ",
             "ﾊﾊﾞﾀｸ"
-        };
-        string[] ochmes = new string[]
-        {
+        ];
+        List<string> ochmes = [
             "ｵｳﾜｰ",
             "ﾀｽｹﾃｰ",
             "ﾋｰ",
@@ -268,7 +279,7 @@ public static class MasGfi
             "ｳｵ",
             "ﾀｶｲ",
             "ｵﾁﾙ"
-        };
+        ];
         int mmv = 0;
         int mbt = 0;
         string s = "";
@@ -466,7 +477,7 @@ public static class MasGfi
                         MasHira.sethira2("ｷﾛｸ", 32, 100, 64, 170);
                     else if (choice4 == 130)
                     {
-                        s = ((dist * 13)).ToString();
+                        s = $"{dist * 13}";
                         MasHira.sethira2(s, (400 - (s.RuneCount() * 50)), 200, 50, 160);
                     }
                     else if (choice4 == 140)
@@ -481,7 +492,7 @@ public static class MasGfi
                             else if ((sc < 0))
                                 sc = 20000;
                             MasMain.score[4] = sc;
-                            s = (sc).ToString();
+                            s = $"{sc}";
                             MasHira.sethira2(s, (540 - (s.RuneCount() * 50)), 420, 50, 250);
                             MasHira.sethira2("ﾃﾝ", 540, 428, 42, 250);
                         }
@@ -515,7 +526,7 @@ public static class MasGfi
         {
             MasHira.sethira2("ﾏｲﾆﾁ", 256, 360, 32, 1);
             tmpsp = tmpsp + (MasMath.Div((((((speed * 14)) - tmpsp) - 7)), 8));
-            s = (tmpsp).ToString();
+            s = $"{tmpsp}";
             MasHira.sethira2(s, (520 - (s.RuneCount() * 64)), 400, 64, 1);
             MasHira.sethira2("ｷﾛ", 540, 420, 50, 1);
             if ((((myp < 110)) && ((MasMath.Random(4) == 0))))
@@ -528,7 +539,7 @@ public static class MasGfi
 
         if (((((gficou > 48)) && ((gficou < 51))) && ((gfidemocou == 0))))
         {
-            s = ((dist * 13)).ToString();
+            s = $"{dist * 13}";
             MasHira.sethira2(s, (528 - (s.RuneCount() * 50)), 420, 50, 1);
             MasHira.sethira2("ﾐﾘ", 540, 440, 32, 1);
         }
@@ -545,7 +556,7 @@ public static class MasGfi
         {
             x = x + (MasMain.obd[spe].pd[i].x);
             y = y + (MasMain.obd[spe].pd[i].y);
-            MasPut.putthickline(x, y);
+            _ = MasPut.putthickline(x, y);
             i = i + (1);
         }
     }
@@ -583,7 +594,7 @@ public static class MasGfi
                 MasPut.puthngman((xcent - 64), ((ycent + 4064) - myy), 0, 23);
                 MasPut.puthngman((xcent + 128), ((ycent + 4064) - myy), 0, 28);
                 MasPut.setthicklinefirst((xcent - 32), (((ycent + 4064) - 52) - myy));
-                MasPut.putthickline((xcent + 96), (((ycent + 4064) - 52) - myy));
+                _ = MasPut.putthickline((xcent + 96), (((ycent + 4064) - 52) - myy));
             }
             else if (choice5 == 50)
             {
@@ -592,8 +603,8 @@ public static class MasGfi
                 MasPut.puthngman((xcent - 64), (((ycent + 4064) - myy) - tpy), 0, 23);
                 MasPut.puthngman((xcent + 128), (((ycent + 4064) - myy) - tpy), 0, 28);
                 MasPut.setthicklinefirst((xcent - 32), ((((ycent + 4064) - 52) - myy) - tpy));
-                MasPut.putthickline((xcent + 32), (((ycent + 4064) - 50) - myy));
-                MasPut.putthickline((xcent + 96), ((((ycent + 4064) - 52) - myy) - tpy));
+                _ = MasPut.putthickline((xcent + 32), (((ycent + 4064) - 50) - myy));
+                _ = MasPut.putthickline((xcent + 96), ((((ycent + 4064) - 52) - myy) - tpy));
             }
             else if (choice5 == 51)
             {
@@ -604,7 +615,7 @@ public static class MasGfi
                     MasPut.puthngman((xcent - 64), ((ycent + 4064) - myy), 0, 23);
                     MasPut.puthngman((xcent + 128), ((ycent + 4064) - myy), 0, 28);
                     MasPut.setthicklinefirst((xcent - 32), (((ycent + 4064) - 52) - myy));
-                    MasPut.putthickline((xcent + 96), (((ycent + 4064) - 52) - myy));
+                    _ = MasPut.putthickline((xcent + 96), (((ycent + 4064) - 52) - myy));
                 }
                 else
                 {
@@ -644,7 +655,7 @@ public static class MasGfi
                 MasPut.puthngman((xcent - 64), ((ycent + 4064) - myy), 0, 23);
                 MasPut.puthngman((xcent + 128), ((ycent + 4064) - myy), 0, 28);
                 MasPut.setthicklinefirst((xcent - 32), (((ycent + 4064) - 52) - myy));
-                MasPut.putthickline((xcent + 96), (((ycent + 4064) - 52) - myy));
+                _ = MasPut.putthickline((xcent + 96), (((ycent + 4064) - 52) - myy));
             }
             else if (choice6 == 50)
             {
@@ -653,8 +664,8 @@ public static class MasGfi
                 MasPut.puthngman((xcent - 64), (((ycent + 4064) - myy) - tpy), 0, 23);
                 MasPut.puthngman((xcent + 128), (((ycent + 4064) - myy) - tpy), 0, 28);
                 MasPut.setthicklinefirst((xcent - 32), ((((ycent + 4064) - 52) - myy) - tpy));
-                MasPut.putthickline((xcent + 32), (((ycent + 4064) - 50) - myy));
-                MasPut.putthickline((xcent + 96), ((((ycent + 4064) - 52) - myy) - tpy));
+                _ = MasPut.putthickline((xcent + 32), (((ycent + 4064) - 50) - myy));
+                _ = MasPut.putthickline((xcent + 96), ((((ycent + 4064) - 52) - myy) - tpy));
             }
             else if (choice6 == 51)
             {
@@ -665,7 +676,7 @@ public static class MasGfi
                     MasPut.puthngman((xcent - 64), ((ycent + 4064) - myy), 0, 23);
                     MasPut.puthngman((xcent + 128), ((ycent + 4064) - myy), 0, 28);
                     MasPut.setthicklinefirst((xcent - 32), (((ycent + 4064) - 52) - myy));
-                    MasPut.putthickline((xcent + 96), (((ycent + 4064) - 52) - myy));
+                    _ = MasPut.putthickline((xcent + 96), (((ycent + 4064) - 52) - myy));
                 }
                 else
                 {

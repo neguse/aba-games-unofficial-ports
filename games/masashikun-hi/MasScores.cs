@@ -1,15 +1,15 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
 // TinyC# browser adaptation (2026-09-24, 2026-10-25).
 using Lub;
-using TinySystem.Text;
 
-public static class MasScores
+static class MasScores
 {
-    public static bool hscsf;
-    public static int category, pendingRank;
+    public static bool hscsf = false;
+    public static int category = 0;
+    public static int pendingRank = 0;
     public static string title = "";
     static string rows = "";
-    public static Hscdat[] Table(int n)
+    public static List<Hscdat> Table(int n)
     {
         if (n == 0)
             return MasKak.kakhsc;
@@ -34,11 +34,11 @@ public static class MasScores
         MasResult.clearttlhsc();
     }
 
-    public static void sethiscore(int rank, string record, string name)
+    public static void sethiscore(int rank, string entry, string name)
     {
         if (rank == 1)
             rows = "";
-        rows += record + "\t" + name + "\n";
+        rows = $"{rows}{entry}\t{name}\n";
     }
 
     public static void settitle(string value)
@@ -58,7 +58,7 @@ public static class MasScores
             category = 5;
     }
 
-    public static string entername(int rank, string record)
+    public static string entername(int rank, string entry)
     {
         pendingRank = rank;
         hscsf = true;
@@ -88,7 +88,7 @@ public static class MasScores
             for (int i = 1; i <= 3; i++)
             {
                 Hscdat entry = Table(n)[i];
-                text += entry.rec.ToString() + "\t" + entry.name + "\n";
+                text = $"{text}{entry.rec}\t{entry.name}\n";
             }
 
         GameSave.Save("scores", text);
@@ -96,24 +96,24 @@ public static class MasScores
 
     public static void Load(string text)
     {
-        string[] rows = MasText.Split(text, "\n");
-        if (rows.Length != 19)
+        List<string> rows = MasText.Split(text, "\n");
+        if (rows.Count != 19)
             return;
         for (int n = 0; n < 6; n++)
             for (int i = 1; i <= 3; i++)
             {
-                string[] fields = MasText.Split(rows[n * 3 + i - 1], "\t");
-                if (fields.Length != 2)
+                List<string> fields = MasText.Split(rows[n * 3 + i - 1], "\t");
+                if (fields.Count != 2)
                     return;
                 int value = MasMath.Parse(fields[0]);
-                if (fields[0] != value.ToString() || new Utf8Bytes(fields[1]).Length > 160 || value < -99999 || value > 100000000)
+                if (fields[0] != $"{value}" || fields[1].ByteCount() > 160 || value < -99999 || value > 100000000)
                     return;
             }
 
         for (int n = 0; n < 6; n++)
             for (int i = 1; i <= 3; i++)
             {
-                string[] fields = MasText.Split(rows[n * 3 + i - 1], "\t");
+                List<string> fields = MasText.Split(rows[n * 3 + i - 1], "\t");
                 Hscdat entry = Table(n)[i];
                 entry.rec = MasMath.Parse(fields[0]);
                 entry.name = fields[1];
