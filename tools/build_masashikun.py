@@ -1,5 +1,4 @@
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -8,11 +7,10 @@ import subprocess
 import sys
 import tarfile
 import textwrap
-import urllib.request
-import zipfile
 from compile_game import SHARED
 from link_web import link
 from lub_tools import LIBRARIES
+from originals import fetch
 
 
 parser = argparse.ArgumentParser()
@@ -45,17 +43,7 @@ def lubx_sprite_shaders(lub, directory):
     return paths
 
 
-original = args.original
-if original is None:
-    archive = Path('.cache/mas1_11e.zip')
-    archive.parent.mkdir(exist_ok=True)
-    if not archive.exists():
-        urllib.request.urlretrieve('https://www.asahi-net.or.jp/~cs8k-cyu/free/mas1_11e.zip', archive)
-    if hashlib.sha256(archive.read_bytes()).hexdigest() != 'e2ab82d97560a81b94516009869de0ea46bb60aae18b1e1176ed0b5082f39258':
-        raise ValueError('Masashikun Hi! archive checksum mismatch')
-    with zipfile.ZipFile(archive) as source:
-        source.extractall('.cache/original')
-    original = Path('.cache/original/mas')
+original = args.original or fetch('masashikun-hi')
 Path('build').mkdir(exist_ok=True)
 target = Path('dist/masashikun-hi')
 target.mkdir(parents=True, exist_ok=True)
@@ -88,7 +76,7 @@ with tarfile.open(target / 'source.tar.gz', 'w:gz') as bundle:
                 bundle.add(path, arcname='masashikun-hi-source/' + str(path))
     for name in ['Entry.cs', *SHARED['masashikun-hi']]:
         bundle.add(Path('game') / name, arcname='masashikun-hi-source/game/' + name)
-    for name in ['build_masashikun.py', 'compile_masashikun.py', 'compile_game.py', 'build_web_test.py', 'lub_tools.py', 'compile_shaders.mjs', 'link_web.py', 'setup_lub.sh']:
+    for name in ['build_masashikun.py', 'compile_masashikun.py', 'compile_game.py', 'build_web_test.py', 'lub_tools.py', 'compile_shaders.mjs', 'link_web.py', 'originals.py', 'setup_lub.sh']:
         bundle.add(Path('tools') / name, arcname='masashikun-hi-source/tools/' + name)
     for name in ['main.js', 'compiled.js', 'style.css']:
         bundle.add(Path('web') / name, arcname='masashikun-hi-source/web/' + name)
