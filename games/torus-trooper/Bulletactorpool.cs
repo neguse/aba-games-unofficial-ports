@@ -1,19 +1,21 @@
 // Copyright 2004 Kenta Cho. Some rights reserved.
-using System.Collections.Generic;
 using Lub;
 
-public class BulletActorPool
+class BulletActorPool
 {
-    ActorPool<BulletActor> pool;
-    public BulletActor[] actor;
-    public float cnt;
+    public required ActorPool<BulletActor> Pool;
+    public required List<BulletActor> actor;
+    public float cnt = 0;
+    // TODO(tcs): give world a value
     public TtWorld world;
-    public BulletActorPool(int count, List<object> args)
+    // TODO(tcs): this is no TinyC#: type object
+    public static BulletActorPool Make(int count, List<object> args)
     {
-        pool = new ActorPool<BulletActor>(count, args, () => new BulletActor());
-        actor = pool.actor;
-        Bullet.manager = this;
-        world = new TtWorld(this);
+        var pool = ActorPool<BulletActor>.Make(count, args, () => BulletActor.Make());
+        var bulletActorPool = new BulletActorPool { Pool = pool, actor = pool.actor };
+        Bullet.manager = bulletActorPool;
+        bulletActorPool.world = new TtWorld { pool = bulletActorPool };
+        return bulletActorPool;
     }
 
     public void addSimpleBullet(float deg, float speed)
@@ -43,7 +45,7 @@ public class BulletActorPool
         if (actor == null)
             return;
         actor.bullet.setParam(parent);
-        actor.set_5(new PatternState[] { state }, parent.pos.x, parent.pos.y, deg, speed);
+        actor.set_5([state], parent.pos.x, parent.pos.y, deg, speed);
     }
 
     public BulletActor addTopBullet(List<ParserParam> parsers, float x, float y, float deg, float speed, Drawable shape, Drawable disapShape, float xr, float yr, bool longRange, BulletTarget target, int prevWait, int postWait)
@@ -58,12 +60,12 @@ public class BulletActorPool
         return actor;
     }
 
-    public BulletActor getInstance() { return pool.getInstance(); }
-    public void draw(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth) { pool.draw(model, tint, blend, cull, lineWidth); }
+    public BulletActor getInstance() { return Pool.getInstance(); }
+    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth) { Pool.draw(model, tint, blend, cull, lineWidth); }
 
     public void move()
     {
-        pool.move();
+        Pool.move();
         cnt += SimulationTime.Step;
     }
 
@@ -72,7 +74,7 @@ public class BulletActorPool
         foreach (var item in actor)
             if (item.exists)
                 item.removeForced();
-        pool.actorIdx = 0;
+        Pool.actorIdx = 0;
         cnt = 0;
     }
 

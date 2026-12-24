@@ -1,14 +1,12 @@
 // Copyright 2004 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class Shot : Actor
+class Shot
 {
-    public string meshKey;
-    public bool exists;
-    public Shot() { meshKey = ActorMesh.nextKey(); }
+    public required string meshKey;
+    public bool exists = false;
+    public static Shot Make() =>
+        new Shot { meshKey = ActorMesh.nextKey() };
     public bool getExist() { return exists; }
     public void setExist(bool value) { exists = value; }
     public const float SPEED = 0.75f;
@@ -19,33 +17,45 @@ public class Shot : Actor
     public const float RANGE_RATIO = 0.5f;
     public const float CHARGE_RELEASE_RATIO = 0.25f;
     public const int MAX_MULTIPLIER = 100;
-    public static ShotShape shotShape, chargeShotShape;
-    public static Rand rand = new Rand();
+    // TODO(tcs): give shotShape a value
+    public static ShotShape shotShape;
+    // TODO(tcs): give chargeShotShape a value
+    public static ShotShape chargeShotShape;
+    public static Rand rand = new Rand { };
+    // TODO(tcs): give tunnel a value
     public Tunnel tunnel;
+    // TODO(tcs): give enemies a value
     public EnemyPool enemies;
+    // TODO(tcs): give bullets a value
     public BulletActorPool bullets;
+    // TODO(tcs): give floatLetters a value
     public FloatLetterPool floatLetters;
+    // TODO(tcs): give particles a value
     public ParticlePool particles;
+    // TODO(tcs): give ship a value
     public Ship ship;
-    public Vector pos;
-    public float chargeCnt, chargeSeCnt;
-    public float cnt;
-    public float range;
-    public float size, trgSize;
-    public bool chargeShot;
-    public bool inCharge;
-    public bool starShell;
+    public Vector pos = new Vector { };
+    public float chargeCnt = 0;
+    public float chargeSeCnt = 0;
+    public float cnt = 0;
+    public float range = 0;
+    public float size = 0;
+    public float trgSize = 0;
+    public bool chargeShot = false;
+    public bool inCharge = false;
+    public bool starShell = false;
+    // TODO(tcs): give shape a value
     public ResizableDrawable shape;
-    public int multiplier;
-    public int _damage;
-    public float deg;
+    public int multiplier = 0;
+    public int _damage = 0;
+    public float deg = 0;
     public static void init_0()
     {
-        shotShape = new ShotShape();
+        shotShape = new ShotShape { };
         shotShape.create(false);
-        chargeShotShape = new ShotShape();
+        chargeShotShape = new ShotShape { };
         chargeShotShape.create(true);
-        rand = new Rand();
+        rand = new Rand { };
     }
 
     public static void setRandSeed(int seed)
@@ -58,6 +68,7 @@ public class Shot : Actor
         shotShape.close();
     }
 
+    // TODO(tcs): this is no TinyC#: type object
     public void init_1(List<object> args)
     {
         tunnel = (Tunnel)args[0];
@@ -66,8 +77,7 @@ public class Shot : Actor
         floatLetters = (FloatLetterPool)args[3];
         particles = (ParticlePool)args[4];
         ship = (Ship)args[5];
-        pos = new Vector();
-        shape = new ResizableDrawable();
+        shape = new ResizableDrawable { };
     }
 
     public void set_3(bool charge = false, bool star = false, float d = 0)
@@ -95,7 +105,8 @@ public class Shot : Actor
             _damage = 100;
             starShell = false;
             deg = d;
-            shape.shape = chargeShotShape;
+            // TODO(tcs): shape is a method now: set it with a method of its own
+            shape.shape() = chargeShotShape;
         }
         else
         {
@@ -118,7 +129,8 @@ public class Shot : Actor
             _damage = 1;
             starShell = star;
             deg = d;
-            shape.shape = shotShape;
+            // TODO(tcs): shape is a method now: set it with a method of its own
+            shape.shape() = shotShape;
             SoundManager.playSe("shot.wav");
         }
 
@@ -166,8 +178,8 @@ public class Shot : Actor
         }
         else
         {
-            pos.x = pos.x + (sin(deg) * SPEED * SimulationTime.Step);
-            pos.y = pos.y + (cos(deg) * SPEED * SimulationTime.Step);
+            pos.x = pos.x + (GameMath.sin(deg) * SPEED * SimulationTime.Step);
+            pos.y = pos.y + (GameMath.cos(deg) * SPEED * SimulationTime.Step);
             range = range - (SPEED * SimulationTime.Step);
             if (range <= 0)
                 remove();
@@ -176,7 +188,8 @@ public class Shot : Actor
         }
 
         size = size + ((trgSize - size) * SimulationTime.Blend(0.1f));
-        shape.size = size;
+        // TODO(tcs): size is a method now: set it with a method of its own
+        shape.size() = size;
         if (!(inCharge))
         {
             if (chargeShot)
@@ -193,7 +206,7 @@ public class Shot : Actor
             {
                 Particle pt = particles.getInstance();
                 if ((pt != null))
-                    pt.set_12(pos, 1, rand.nextSignedFloat(PI / 2) + PI, rand.nextSignedFloat(0.5f), 0.05f, 0.6f, 1, 0.8f, GameMath.integer(chargeCnt * 32 / MAX_CHARGE) + 4);
+                    pt.set_12(pos, 1, rand.nextSignedFloat(Math.PI / 2) + Math.PI, rand.nextSignedFloat(0.5f), 0.05f, 0.6f, 1, 0.8f, GameMath.integer(chargeCnt * 32 / MAX_CHARGE) + 4);
             }
         }
 
@@ -214,7 +227,7 @@ public class Shot : Actor
             else if (sc >= 2000)
                 size = 0.7f;
             size = size * ((1 + multiplier * 0.01f));
-            fl.set_4("X" + multiplier.ToString(), pos, size * pos.y, GameMath.integer((30 + multiplier * 0.3f)));
+            fl.set_4($"X{multiplier}", pos, size * pos.y, GameMath.integer((30 + multiplier * 0.3f)));
         }
 
         if (chargeShot)
@@ -228,38 +241,36 @@ public class Shot : Actor
         }
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth)
+    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
     {
         Vector3 sp = tunnel.getPos_1_Vector(pos);
-        float[] parent1 = model;
+        List<float> parent1 = model;
         model = Transform.Translate(model, sp.x, sp.y, sp.z);
-        model = Transform.Rotate(model, deg * 180 / PI, 0, 1, 10);
+        model = Transform.Rotate(model, deg * 180 / Math.PI, 0, 1, 10);
         model = Transform.Rotate(model, cnt * 7, 0, 0, 1);
         shape.draw(model, tint, blend, cull, lineWidth);
         model = parent1;
     }
 
-    public int damage
+    public int damage()
     {
-        get
-        {
-            return _damage;
-        }
+        return _damage;
     }
 }
 
-public class ShotPool
+class ShotPool
 {
-    ActorPool<Shot> pool;
-    public Shot[] actor;
-    public ShotPool(int n, List<object> args)
+    public required ActorPool<Shot> Pool;
+    public required List<Shot> actor;
+    // TODO(tcs): this is no TinyC#: type object
+    public static ShotPool Make(int n, List<object> args)
     {
-        pool = new ActorPool<Shot>(n, args, () => new Shot());
-        actor = pool.actor;
+        var pool = ActorPool<Shot>.Make(n, args, () => Shot.Make());
+        return new ShotPool { Pool = pool, actor = pool.actor };
     }
-    public Shot getInstance() { return pool.getInstance(); }
-    public Shot getInstanceForced() { return pool.getInstanceForced(); }
-    public void move() { pool.move(); }
-    public void draw(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth) { pool.draw(model, tint, blend, cull, lineWidth); }
-    public void clear() { pool.clear(); }
+    public Shot getInstance() { return Pool.getInstance(); }
+    public Shot getInstanceForced() { return Pool.getInstanceForced(); }
+    public void move() { Pool.move(); }
+    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth) { Pool.draw(model, tint, blend, cull, lineWidth); }
+    public void clear() { Pool.clear(); }
 }

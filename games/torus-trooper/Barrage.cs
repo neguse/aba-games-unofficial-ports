@@ -1,13 +1,17 @@
 // Copyright 2004 Kenta Cho. Some rights reserved.
-using System.Collections.Generic;
 
-public class Barrage
+class Barrage
 {
-    public static Rand rand = new Rand();
-    public List<ParserParam> parserParam = new List<ParserParam>();
-    public Drawable shape, disapShape;
-    public bool longRange, noXReverse;
-    public int prevWait, postWait;
+    public static Rand rand = new Rand { };
+    public List<ParserParam> parserParam = [];
+    // TODO(tcs): give shape a value
+    public Drawable shape;
+    // TODO(tcs): give disapShape a value
+    public Drawable disapShape;
+    public bool longRange = false;
+    public bool noXReverse = false;
+    public int prevWait = 0;
+    public int postWait = 0;
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
@@ -37,7 +41,7 @@ public class Barrage
 
     public void addBml_4(int parser, float rank, bool effect, float speed)
     {
-        parserParam.Add(new ParserParam(parser, rank, effect ? 1 : 0, speed));
+        parserParam.Add(new ParserParam { parser = parser, rank = rank, rootRankEffect = effect ? 1 : 0, speed = speed });
     }
 
     public void addBml_5(string directory, string name, float rank, bool effect, float speed)

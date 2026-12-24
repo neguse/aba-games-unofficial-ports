@@ -1,35 +1,35 @@
 // Copyright 2004 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 
-public class BulletImpl : PatternBody
+class BulletImpl : PatternBody
 {
-    public List<ParserParam> parserParam = new List<ParserParam>();
-    public int parserIdx;
-    public Drawable shape, disapShape;
-    public float xReverse, yReverse;
-    public bool longRange;
+    public List<ParserParam> parserParam = [];
+    public int parserIdx = 0;
+    // TODO(tcs): give shape a value
+    public Drawable shape;
+    // TODO(tcs): give disapShape a value
+    public Drawable disapShape;
+    public float xReverse = 0;
+    public float yReverse = 0;
+    public bool longRange = false;
+    // TODO(tcs): give target a value
     public BulletTarget target;
+    // TODO(tcs): give rootBullet a value
     public BulletActor rootBullet;
-    public Vector pos = new Vector(), acc = new Vector();
-    public int id;
-    public float deg, velocity;
-    public List<PatternState> Scripts = new List<PatternState>();
-
-    public BulletImpl(int id)
-    {
-        this.id = id;
-    }
+    public Vector pos = new Vector { };
+    public Vector acc = new Vector { };
+    public required int id;
+    public float deg = 0;
+    public float velocity = 0;
+    public List<PatternState> Scripts = [];
 
     public float GetDirection()
     {
-        return rtod(deg);
+        return GameMath.rtod(deg);
     }
 
     public void SetDirection(float value)
     {
-        deg = dtor(value);
+        deg = GameMath.dtor(value);
     }
 
     public float GetSpeed()
@@ -65,11 +65,11 @@ public class BulletImpl : PatternBody
     public float GetAim()
     {
         float x = Bullet.target.x - pos.x;
-        if (x > PI)
-            x = x - (PI * 2);
-        else if (x < -PI)
-            x = x + (PI * 2);
-        return rtod((atan2(x, Bullet.target.y - pos.y) * xReverse + PI / 2) * yReverse - PI / 2);
+        if (x > Math.PI)
+            x = x - (Math.PI * 2);
+        else if (x < -Math.PI)
+            x = x + (Math.PI * 2);
+        return GameMath.rtod((GameMath.atan2(x, Bullet.target.y - pos.y) * xReverse + Math.PI / 2) * yReverse - Math.PI / 2);
     }
 
     public float GetRank()
@@ -84,17 +84,17 @@ public class BulletImpl : PatternBody
         acc.x = 0;
         acc.y = 0;
         this.deg = deg;
-        this.velocity = speed;
+        velocity = speed;
         Scripts.Clear();
     }
 
-    public void set_6(PatternState[] runner, float x, float y, float deg, float speed, float rank)
+    public void set_6(List<PatternState> runner, float x, float y, float deg, float speed, float rank)
     {
         set_5(x, y, deg, speed, rank);
         setRunner(runner);
     }
 
-    public void setRunner(PatternState[] runner)
+    public void setRunner(List<PatternState> runner)
     {
         Scripts.Clear();
         foreach (var state in runner)
@@ -147,7 +147,7 @@ public class BulletImpl : PatternBody
 
     public void addParser(int p, float r, float re, float s)
     {
-        parserParam.Add(new ParserParam(p, r, re, s));
+        parserParam.Add(new ParserParam { parser = p, rank = r, rootRankEffect = re, speed = s });
     }
 
     public bool gotoNextParser()
@@ -189,17 +189,10 @@ public class BulletImpl : PatternBody
     }
 }
 
-public class ParserParam
+class ParserParam
 {
-    public int parser;
-    public float rank;
-    public float rootRankEffect;
-    public float speed;
-    public ParserParam(int p, float r, float re, float s)
-    {
-        parser = p;
-        rank = r;
-        rootRankEffect = re;
-        speed = s;
-    }
+    public required int parser;
+    public required float rank;
+    public required float rootRankEffect;
+    public required float speed;
 }

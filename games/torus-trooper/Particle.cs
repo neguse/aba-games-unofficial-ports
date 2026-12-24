@@ -1,51 +1,72 @@
 // Copyright 2004 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class Particle : Actor
+class Particle
 {
-    public string meshKey;
-    public bool exists;
-    public Particle() { meshKey = ActorMesh.nextKey(); }
+    public required string meshKey;
+    public bool exists = false;
+    public static Particle Make() =>
+        new Particle { meshKey = ActorMesh.nextKey() };
     public bool getExist() { return exists; }
     public void setExist(bool value) { exists = value; }
-    Mesh sparkMesh, starMesh, fragmentMesh, luminousMesh;
+    // TODO(tcs): give sparkMesh a value
+    Mesh sparkMesh;
+    // TODO(tcs): give starMesh a value
+    Mesh starMesh;
+    // TODO(tcs): give fragmentMesh a value
+    Mesh fragmentMesh;
+    // TODO(tcs): give luminousMesh a value
+    Mesh luminousMesh;
     public const float GRAVITY = 0.02f;
     public const float SIZE = 0.3f;
-    public static Rand rand = new Rand();
-    static readonly Vector3 previous = new Vector3();
+    public static Rand rand = new Rand { };
+    static readonly Vector3 previous = new Vector3 { };
+    // TODO(tcs): give tunnel a value
     public Tunnel tunnel;
+    // TODO(tcs): give ship a value
     public Ship ship;
+    // TODO(tcs): give pos a value
     public Vector3 pos;
+    // TODO(tcs): give vel a value
     public Vector3 vel;
-    public Vector3 sp, psp;
-    public Vector3 rsp, rpsp;
-    public Vector icp;
-    public float r, g, b;
-    public float lumAlp;
-    public float cnt;
-    public bool inCourse;
-    public int type;
-    public float d1, d2, md1, md2;
-    public float width, height;
+    // TODO(tcs): give sp a value
+    public Vector3 sp;
+    // TODO(tcs): give psp a value
+    public Vector3 psp;
+    // TODO(tcs): give rsp a value
+    public Vector3 rsp;
+    // TODO(tcs): give rpsp a value
+    public Vector3 rpsp;
+    public Vector icp = new Vector { };
+    public float r = 0;
+    public float g = 0;
+    public float b = 0;
+    public float lumAlp = 0;
+    public float cnt = 0;
+    public bool inCourse = false;
+    public int type = 0;
+    public float d1 = 0;
+    public float d2 = 0;
+    public float md1 = 0;
+    public float md2 = 0;
+    public float width = 0;
+    public float height = 0;
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
     }
 
+    // TODO(tcs): this is no TinyC#: type object
     public void init_1(List<object> args)
     {
         tunnel = (Tunnel)args[0];
         ship = (Ship)args[1];
-        pos = new Vector3();
-        vel = new Vector3();
-        sp = new Vector3();
-        psp = new Vector3();
-        rsp = new Vector3();
-        rpsp = new Vector3();
-        icp = new Vector();
+        pos = new Vector3 { };
+        vel = new Vector3 { };
+        sp = new Vector3 { };
+        psp = new Vector3 { };
+        rsp = new Vector3 { };
+        rpsp = new Vector3 { };
     }
 
     public void set_12(Vector p, float z, float d, float mz, float speed, float r, float g, float b, int c = 16, int t = ParticlePType.SPARK, float w = 0, float h = 0)
@@ -54,8 +75,8 @@ public class Particle : Actor
         pos.y = p.y;
         pos.z = z;
         float sb = rand.nextFloat(0.8f) + 0.4f;
-        vel.x = sin(d) * speed * sb;
-        vel.y = cos(d) * speed * sb;
+        vel.x = GameMath.sin(d) * speed * sb;
+        vel.y = GameMath.cos(d) * speed * sb;
         vel.z = mz;
         this.r = r;
         this.g = g;
@@ -107,11 +128,11 @@ public class Particle : Actor
         pos.x += vel.x * SimulationTime.Step;
         pos.y += vel.y * SimulationTime.Step;
         pos.z += vel.z * SimulationTime.Step;
-        float approach = ship.speed;
+        float approach = ship.speed();
         if (type == ParticlePType.FRAGMENT)
-            approach = ship.speed / 2;
+            approach = ship.speed() / 2;
         else if (type == ParticlePType.SPARK)
-            approach = ship.speed * 0.33f;
+            approach = ship.speed() * 0.33f;
         pos.y = pos.y - (approach * SimulationTime.Step);
         if (type != ParticlePType.STAR)
         {
@@ -148,9 +169,9 @@ public class Particle : Actor
             // A trail runs from where the particle was drawn one tick ago. The tunnel is laid out again from each
             // slice the ship enters, so that place is the particle's position of a tick ago, measured from the
             // slice the ship was in then.
-            float shipY = ship.pos.y;
+            float shipY = ship.pos().y;
             previous.x = pos.x - vel.x;
-            previous.y = pos.y - vel.y + approach - ship.speed + (float)(Math.Floor(shipY) - Math.Floor(shipY - ship.speed));
+            previous.y = pos.y - vel.y + approach - ship.speed() + (Math.Floor(shipY) - Math.Floor(shipY - ship.speed()));
             previous.z = pos.z - vel.z;
             Vector3 p = tunnel.getPos_1_Vector3(previous);
             psp.x = p.x;
@@ -192,12 +213,11 @@ public class Particle : Actor
             inCourse = false;
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth)
+    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
     {
         switch (type)
         {
-            case ParticlePType.SPARK:
-            case ParticlePType.JET:
+            case ParticlePType.SPARK or ParticlePType.JET:
                 drawSpark(model, tint, blend, cull, lineWidth);
                 break;
             case ParticlePType.STAR:
@@ -209,118 +229,119 @@ public class Particle : Actor
         }
     }
 
-    public void drawSpark(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth)
+    public void drawSpark(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
     {
-        if (sparkMesh == null) sparkMesh = new Mesh("Particle-drawSpark-" + meshKey);
+        if (sparkMesh == null) sparkMesh = new Mesh { key = $"Particle-drawSpark-{meshKey}" };
         var mesh = sparkMesh;
         mesh.Clear();
-        int part1 = mesh.vertexCount;
-        tint = new float[] { r, g, b, 0.5f };
+        int part1 = mesh.vertexCount();
+        tint = [r, g, b, 0.5f];
         mesh.Vertex(psp.x, psp.y, psp.z, tint);
-        tint = new float[] { r, g, b, 0 };
+        tint = [r, g, b, 0];
         mesh.Vertex(sp.x - SIZE, sp.y - SIZE, sp.z, tint);
         mesh.Vertex(sp.x + SIZE, sp.y - SIZE, sp.z, tint);
         mesh.Vertex(sp.x + SIZE, sp.y + SIZE, sp.z, tint);
         mesh.Vertex(sp.x - SIZE, sp.y + SIZE, sp.z, tint);
         mesh.Vertex(sp.x - SIZE, sp.y - SIZE, sp.z, tint);
-        mesh.Fan(part1, mesh.vertexCount - part1);
+        mesh.Fan(part1, mesh.vertexCount() - part1);
         if (inCourse)
         {
-            int part2 = mesh.vertexCount;
-            tint = new float[] { r, g, b, 0.2f };
+            int part2 = mesh.vertexCount();
+            tint = [r, g, b, 0.2f];
             mesh.Vertex(rpsp.x, rpsp.y, rpsp.z, tint);
-            tint = new float[] { r, g, b, 0 };
+            tint = [r, g, b, 0];
             mesh.Vertex(rsp.x - SIZE, rsp.y - SIZE, sp.z, tint);
             mesh.Vertex(rsp.x + SIZE, rsp.y - SIZE, sp.z, tint);
             mesh.Vertex(rsp.x + SIZE, rsp.y + SIZE, sp.z, tint);
             mesh.Vertex(rsp.x - SIZE, rsp.y + SIZE, sp.z, tint);
             mesh.Vertex(rsp.x - SIZE, rsp.y - SIZE, sp.z, tint);
-            mesh.Fan(part2, mesh.vertexCount - part2);
+            mesh.Fan(part2, mesh.vertexCount() - part2);
         }
 
-        if (mesh.count > 0) TtRender.Draw(mesh, model, tint, lineWidth, blend, cull);
+        if (mesh.count() > 0) TtRender.Draw(mesh, model, tint, lineWidth, blend, cull);
     }
 
-    public void drawStar(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth)
+    public void drawStar(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
     {
-        if (starMesh == null) starMesh = new Mesh("Particle-drawStar-" + meshKey);
+        if (starMesh == null) starMesh = new Mesh { key = $"Particle-drawStar-{meshKey}" };
         var mesh = starMesh;
         mesh.Clear();
-        int part1 = mesh.vertexCount;
-        tint = new float[] { r, g, b, 1 };
+        int part1 = mesh.vertexCount();
+        tint = [r, g, b, 1];
         mesh.Vertex(psp.x, psp.y, psp.z, tint);
-        tint = new float[] { r, g, b, 0.2f };
+        tint = [r, g, b, 0.2f];
         mesh.Vertex(sp.x, sp.y, sp.z, tint);
-        for (int vi = part1; vi + 1 < mesh.vertexCount; vi += 2) mesh.Line(vi, vi + 1);
+        for (int vi = part1; vi + 1 < mesh.vertexCount(); vi += 2) mesh.Line(vi, vi + 1);
 
-        if (mesh.count > 0) TtRender.Draw(mesh, model, tint, lineWidth, blend, cull);
+        if (mesh.count() > 0) TtRender.Draw(mesh, model, tint, lineWidth, blend, cull);
     }
 
-    public void drawFragment(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth)
+    public void drawFragment(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
     {
-        if (fragmentMesh == null) fragmentMesh = new Mesh("Particle-drawFragment-" + meshKey);
+        if (fragmentMesh == null) fragmentMesh = new Mesh { key = $"Particle-drawFragment-{meshKey}" };
         var mesh = fragmentMesh;
         mesh.Clear();
-        float[] parent1 = model;
+        List<float> parent1 = model;
         model = Transform.Translate(model, sp.x, sp.y, sp.z);
         model = Transform.Rotate(model, d1, 0, 0, 1);
         model = Transform.Rotate(model, d2, 0, 1, 0);
-        int part2 = mesh.vertexCount;
-        tint = new float[] { r, g, b, 0.5f };
+        int part2 = mesh.vertexCount();
+        tint = [r, g, b, 0.5f];
         mesh.Vertex(width, 0, height, tint);
         mesh.Vertex(-width, 0, height, tint);
         mesh.Vertex(-width, 0, -height, tint);
         mesh.Vertex(width, 0, -height, tint);
-        mesh.LineStrip(part2, mesh.vertexCount - part2, true);
-        int part3 = mesh.vertexCount;
-        tint = new float[] { r, g, b, 0.2f };
+        mesh.LineStrip(part2, mesh.vertexCount() - part2, true);
+        int part3 = mesh.vertexCount();
+        tint = [r, g, b, 0.2f];
         mesh.Vertex(width, 0, height, tint);
         mesh.Vertex(-width, 0, height, tint);
         mesh.Vertex(-width, 0, -height, tint);
         mesh.Vertex(width, 0, -height, tint);
-        mesh.Fan(part3, mesh.vertexCount - part3);
-        if (mesh.count > 0) TtRender.Draw(mesh, model, tint, lineWidth, blend, cull);
+        mesh.Fan(part3, mesh.vertexCount() - part3);
+        if (mesh.count() > 0) TtRender.Draw(mesh, model, tint, lineWidth, blend, cull);
         model = parent1;
     }
 
-    public void drawLuminous(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth)
+    public void drawLuminous(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
     {
-        if (luminousMesh == null) luminousMesh = new Mesh("Particle-drawLuminous-" + meshKey);
+        if (luminousMesh == null) luminousMesh = new Mesh { key = $"Particle-drawLuminous-{meshKey}" };
         var mesh = luminousMesh;
         mesh.Clear();
         if ((lumAlp < 0.2f) || (type != ParticlePType.SPARK))
             return;
-        int part1 = mesh.vertexCount;
-        tint = new float[] { r, g, b, lumAlp * 0.6f };
+        int part1 = mesh.vertexCount();
+        tint = [r, g, b, lumAlp * 0.6f];
         mesh.Vertex(psp.x, psp.y, psp.z, tint);
-        tint = new float[] { r, g, b, 0 };
+        tint = [r, g, b, 0];
         mesh.Vertex(sp.x - SIZE, sp.y - SIZE, sp.z, tint);
         mesh.Vertex(sp.x + SIZE, sp.y - SIZE, sp.z, tint);
         mesh.Vertex(sp.x + SIZE, sp.y + SIZE, sp.z, tint);
         mesh.Vertex(sp.x - SIZE, sp.y + SIZE, sp.z, tint);
         mesh.Vertex(sp.x - SIZE, sp.y - SIZE, sp.z, tint);
-        mesh.Fan(part1, mesh.vertexCount - part1);
+        mesh.Fan(part1, mesh.vertexCount() - part1);
 
-        if (mesh.count > 0) TtRender.Draw(mesh, model, tint, lineWidth, blend, cull);
+        if (mesh.count() > 0) TtRender.Draw(mesh, model, tint, lineWidth, blend, cull);
     }
 }
 
-public class ParticlePool
+class ParticlePool
 {
-    ActorPool<Particle> pool;
-    public Particle[] actor;
-    public ParticlePool(int n, List<object> args)
+    public required ActorPool<Particle> Pool;
+    public required List<Particle> actor;
+    // TODO(tcs): this is no TinyC#: type object
+    public static ParticlePool Make(int n, List<object> args)
     {
-        pool = new ActorPool<Particle>(n, args, () => new Particle());
-        actor = pool.actor;
+        var pool = ActorPool<Particle>.Make(n, args, () => Particle.Make());
+        return new ParticlePool { Pool = pool, actor = pool.actor };
     }
-    public Particle getInstance() { return pool.getInstance(); }
-    public Particle getInstanceForced() { return pool.getInstanceForced(); }
-    public void move() { pool.move(); }
-    public void draw(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth) { pool.draw(model, tint, blend, cull, lineWidth); }
-    public void clear() { pool.clear(); }
+    public Particle getInstance() { return Pool.getInstance(); }
+    public Particle getInstanceForced() { return Pool.getInstanceForced(); }
+    public void move() { Pool.move(); }
+    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth) { Pool.draw(model, tint, blend, cull, lineWidth); }
+    public void clear() { Pool.clear(); }
 
-    public void drawLuminous(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth)
+    public void drawLuminous(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
     {
         foreach (var a in actor)
             if (a.exists)
@@ -328,7 +349,10 @@ public class ParticlePool
     }
 }
 
-public static class ParticlePType
+static class ParticlePType
 {
-    public const int SPARK = 0, STAR = 1, FRAGMENT = 2, JET = 3;
+    public const int SPARK = 0;
+    public const int STAR = 1;
+    public const int FRAGMENT = 2;
+    public const int JET = 3;
 }
