@@ -1,110 +1,127 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
 using Lub;
 
-public class A7xGameManager
+class A7xGameManager
 {
-    Mesh logo, glowMesh;
+    // TODO(tcs): give logo a value
+    Mesh logo;
+    // TODO(tcs): give glowMesh a value
+    Mesh glowMesh;
     public const int ENEMY_MAX = 32;
+    // TODO(tcs): give prefManager a value
     public A7xPrefManager prefManager;
-    public Rand rand;
+    public Rand rand = new Rand { };
+    // TODO(tcs): give field a value
     public Field field;
+    // TODO(tcs): give ship a value
     public Ship ship;
+    // TODO(tcs): give golds a value
     public LuminousActorPool golds;
+    // TODO(tcs): give enemies a value
     public LuminousActorPool enemies;
+    // TODO(tcs): give particles a value
     public LuminousActorPool particles;
+    // TODO(tcs): give bonuses a value
     public ActorPool bonuses;
     public const int FIRST_EXTEND = 20000;
     public const int EVERY_EXTEND = 50000;
     public const int LEFT_MAX = 9;
-    public int stage, lap;
-    public int left;
-    public int score, extendScore;
-    public int leftGold, appGold;
-    public int enemyAppInterval;
-    public int enemyTimer;
-    public int stageTimer;
-    public const int TITLE = 0, IN_GAME = 1, STAGE_CLEAR = 2, GAMEOVER = 3, PAUSE = 4;
-    public int state;
-    public int cnt;
-    public int timeBonus;
+    public int stage = 0;
+    public int lap = 0;
+    public int left = 0;
+    public int score = 0;
+    public int extendScore = 0;
+    public int leftGold = 0;
+    public int appGold = 0;
+    public int enemyAppInterval = 0;
+    public int enemyTimer = 0;
+    public int stageTimer = 0;
+    public const int TITLE = 0;
+    public const int IN_GAME = 1;
+    public const int STAGE_CLEAR = 2;
+    public const int GAMEOVER = 3;
+    public const int PAUSE = 4;
+    public int state = 0;
+    public int cnt = 0;
+    public int timeBonus = 0;
     public const int CONTINUE_ENABLE_SCORE = 100000;
-    public bool continueEnable;
-    public int contCy;
-    public int pauseCnt;
-    public Sound[] bgm = new Sound[3];
-    public Sound[] se = new Sound[12];
+    public bool continueEnable = false;
+    public int contCy = 0;
+    public int pauseCnt = 0;
+    // TODO(tcs): fill this list: every item needs a value
+    public List<Sound> bgm = [];
+    // TODO(tcs): fill this list: every item needs a value
+    public List<Sound> se = [];
     public const int STAGE_NUM = 30;
-    public float[][] stgData = new float[][]
-    {
-        new float[] { 24, 18, 40, 10, 1, 300, 4, 0, 1, 0.2f },
-        new float[] { 21, 21, 30, 12, 2, 280, 4, 1, 1, 0.25f },
-        new float[] { 25, 20, 35, 15, 2, 320, 5, 2, 1, 0.3f },
-        new float[] { 20, 22, 30, 12, 1, 300, 1, 1, 1, 0.2f, 2, 0, 1, 0.25f, 3, 1, 1, 0.3f },
-        new float[] { 24, 18, 45, 20, 2, 150, 1, 3, 2.5f, 0.2f, 5, 2, 1, 0.35f },
-        new float[] { 24, 18, 30, 10, 1, 200, 2, 0, 1, 0.4f, 2, 1, 1, 0.3f, 2, 2, 1, 0.3f },
-        new float[] { 25, 16, 40, 18, 3, 250, 6, 4, 5, 0.3f },
-        new float[] { 30, 12, 35, 12, 1, 50, 4, 1, 1.5f, 0.28f },
-        new float[] { 18, 20, 45, 18, 2, 200, 3, 3, 1, 0.5f, 1, 0, 1.5f, 0.4f, 3, 3, 1, 0.2f },
-        new float[] { 30, 28, 50, 22, 2, 100, 1, 4, 12, 0.2f, 2, 0, 1.5f, 0.2f, 3, 1, 1.5f, 0.3f, 2, 3, 1.5f, 0.4f },
-        new float[] { 24, 18, 40, 16, 2, 30, 6, 1, 1, 0.32f },
-        new float[] { 13, 13, 30, 12, 1, 100, 1, 0, 1, 0.3f, 1, 1, 1, 0.3f, 1, 2, 1, 0.3f, 1, 3, 1, 0.3f },
-        new float[] { 25, 16, 45, 18, 2, 200, 2, 1, 3, 0.2f, 2, 0, 3, 0.3f },
-        new float[] { 8, 22, 30, 15, 3, 180, 1, 4, 8, 0.2f, 3, 2, 0.8f, 0.3f },
-        new float[] { 22, 20, 60, 25, 2, 100, 1, 5, 2, 0.15f, 2, 4, 5, 0.2f, 4, 0, 1, 0.4f },
-        new float[] { 24, 18, 50, 22, 3, 150, 3, 0, 1, 0.35f, 3, 4, 5, 0.4f, 3, 0, 1, 0.35f },
-        new float[] { 16, 26, 40, 15, 2, 100, 7, 2, 1, 0.5f },
-        new float[] { 15, 15, 45, 20, 2, 160, 1, 4, 15, 0.1f, 3, 5, 1, 0.2f },
-        new float[] { 28, 22, 20, 20, 10, 10, 1, 1, 0.5f, 0.5f, 4, 4, 10, 0.1f },
-        new float[] { 26, 26, 60, 25, 2, 100, 3, 0, 4, 0.15f, 3, 3, 1, 0.4f, 3, 4, 1.5f, 0.6f },
-        new float[] { 24, 18, 45, 15, 2, 120, 2, 5, 1, 0.4f, 3, 0, 1, 0.3f, 3, 2, 1.5f, 0.4f },
-        new float[] { 12, 12, 30, 10, 1, 50, 4, 0, 1, 0.27f },
-        new float[] { 20, 25, 50, 25, 4, 100, 8, 5, 0.6f, 0.37f },
-        new float[] { 27, 18, 55, 20, 2, 150, 3, 4, 6, 0.5f, 4, 3, 1, 0.5f, 1, 1, 1, 0.5f },
-        new float[] { 20, 20, 60, 25, 3, 120, 1, 3, 7, 0.3f, 2, 2, 1, 0.4f, 3, 1, 1, 0.3f, 4, 0, 1, 0.35f },
-        new float[] { 24, 18, 50, 20, 2, 75, 1, 0, 1, 0.4f, 1, 0, 1.25f, 0.35f, 1, 0, 1.5f, 0.3f, 1, 0, 1.75f, 0.25f, 1, 0, 2, 0.2f, 1, 0, 2.25f, 0.15f, 1, 0, 2.5f, 0.1f },
-        new float[] { 29, 25, 60, 25, 3, 100, 1, 4, 15, 0.25f, 1, 4, 10, 0.3f, 1, 3, 2, 0.35f, 1, 5, 1.5f, 0.35f, 1, 1, 2, 0.35f, 4, 0, 1, 0.3f },
-        new float[] { 20, 24, 40, 15, 1, 120, 7, 4, 2, 0.6f },
-        new float[] { 22, 22, 60, 30, 5, 100, 4, 4, 8, 0.3f, 4, 3, 2, 0.4f },
-        new float[] { 24, 18, 40, 10, 1, 20, 4, 0, 1, 0.2f, 3, 1, 1, 0.25f, 2, 2, 1, 0.3f, 1, 3, 1, 0.3f, 1, 4, 3, 0.3f, 1, 5, 1, 0.2f },
-    };
-    public float[][] enemyTable = new float[ENEMY_MAX][];
-    public Input input = new Input();
-    public int enemyTableIdx, enemyNum;
+    public List<List<float>> stgData = [
+        [24, 18, 40, 10, 1, 300, 4, 0, 1, 0.2f],
+        [21, 21, 30, 12, 2, 280, 4, 1, 1, 0.25f],
+        [25, 20, 35, 15, 2, 320, 5, 2, 1, 0.3f],
+        [20, 22, 30, 12, 1, 300, 1, 1, 1, 0.2f, 2, 0, 1, 0.25f, 3, 1, 1, 0.3f],
+        [24, 18, 45, 20, 2, 150, 1, 3, 2.5f, 0.2f, 5, 2, 1, 0.35f],
+        [24, 18, 30, 10, 1, 200, 2, 0, 1, 0.4f, 2, 1, 1, 0.3f, 2, 2, 1, 0.3f],
+        [25, 16, 40, 18, 3, 250, 6, 4, 5, 0.3f],
+        [30, 12, 35, 12, 1, 50, 4, 1, 1.5f, 0.28f],
+        [18, 20, 45, 18, 2, 200, 3, 3, 1, 0.5f, 1, 0, 1.5f, 0.4f, 3, 3, 1, 0.2f],
+        [30, 28, 50, 22, 2, 100, 1, 4, 12, 0.2f, 2, 0, 1.5f, 0.2f, 3, 1, 1.5f, 0.3f, 2, 3, 1.5f, 0.4f],
+        [24, 18, 40, 16, 2, 30, 6, 1, 1, 0.32f],
+        [13, 13, 30, 12, 1, 100, 1, 0, 1, 0.3f, 1, 1, 1, 0.3f, 1, 2, 1, 0.3f, 1, 3, 1, 0.3f],
+        [25, 16, 45, 18, 2, 200, 2, 1, 3, 0.2f, 2, 0, 3, 0.3f],
+        [8, 22, 30, 15, 3, 180, 1, 4, 8, 0.2f, 3, 2, 0.8f, 0.3f],
+        [22, 20, 60, 25, 2, 100, 1, 5, 2, 0.15f, 2, 4, 5, 0.2f, 4, 0, 1, 0.4f],
+        [24, 18, 50, 22, 3, 150, 3, 0, 1, 0.35f, 3, 4, 5, 0.4f, 3, 0, 1, 0.35f],
+        [16, 26, 40, 15, 2, 100, 7, 2, 1, 0.5f],
+        [15, 15, 45, 20, 2, 160, 1, 4, 15, 0.1f, 3, 5, 1, 0.2f],
+        [28, 22, 20, 20, 10, 10, 1, 1, 0.5f, 0.5f, 4, 4, 10, 0.1f],
+        [26, 26, 60, 25, 2, 100, 3, 0, 4, 0.15f, 3, 3, 1, 0.4f, 3, 4, 1.5f, 0.6f],
+        [24, 18, 45, 15, 2, 120, 2, 5, 1, 0.4f, 3, 0, 1, 0.3f, 3, 2, 1.5f, 0.4f],
+        [12, 12, 30, 10, 1, 50, 4, 0, 1, 0.27f],
+        [20, 25, 50, 25, 4, 100, 8, 5, 0.6f, 0.37f],
+        [27, 18, 55, 20, 2, 150, 3, 4, 6, 0.5f, 4, 3, 1, 0.5f, 1, 1, 1, 0.5f],
+        [20, 20, 60, 25, 3, 120, 1, 3, 7, 0.3f, 2, 2, 1, 0.4f, 3, 1, 1, 0.3f, 4, 0, 1, 0.35f],
+        [24, 18, 50, 20, 2, 75, 1, 0, 1, 0.4f, 1, 0, 1.25f, 0.35f, 1, 0, 1.5f, 0.3f, 1, 0, 1.75f, 0.25f, 1, 0, 2, 0.2f, 1, 0, 2.25f, 0.15f, 1, 0, 2.5f, 0.1f],
+        [29, 25, 60, 25, 3, 100, 1, 4, 15, 0.25f, 1, 4, 10, 0.3f, 1, 3, 2, 0.35f, 1, 5, 1.5f, 0.35f, 1, 1, 2, 0.35f, 4, 0, 1, 0.3f],
+        [20, 24, 40, 15, 1, 120, 7, 4, 2, 0.6f],
+        [22, 22, 60, 30, 5, 100, 4, 4, 8, 0.3f, 4, 3, 2, 0.4f],
+        [24, 18, 40, 10, 1, 20, 4, 0, 1, 0.2f, 3, 1, 1, 0.25f, 2, 2, 1, 0.3f, 1, 3, 1, 0.3f, 1, 4, 3, 0.3f, 1, 5, 1, 0.2f],
+    ];
+    // TODO(tcs): fill this list: every item needs a value
+    public List<List<float>> enemyTable = [];
+    public Input input = new Input { };
+    public int enemyTableIdx = 0;
+    public int enemyNum = 0;
     public void init()
     {
-        prefManager = new A7xPrefManager();
+        prefManager = new A7xPrefManager { };
         for (int i = 0; i < ENEMY_MAX; i++)
-            enemyTable[i] = new float[3];
-        rand = new Rand();
-        field = new Field();
+            enemyTable[i] = Lists.Repeat(0.0f, 3);
+        field = new Field { };
         field.init();
         Ship.createMeshes();
-        ship = new Ship();
+        ship = new Ship { };
         ship.init(input, field, this);
         Gold.createMeshes();
-        Gold goldClass = new Gold();
-        GoldInitializer gi = new GoldInitializer(ship, field, rand, this);
-        golds = new LuminousActorPool(16, goldClass, gi);
+        Gold goldClass = Gold.Make();
+        GoldInitializer gi = new GoldInitializer { ship = ship, field = field, rand = rand, manager = this };
+        golds = LuminousActorPool.Make(16, goldClass, gi);
         Enemy.createMeshes();
-        Enemy enemyClass = new Enemy();
-        EnemyInitializer ei = new EnemyInitializer(ship, field, rand, this);
-        enemies = new LuminousActorPool(ENEMY_MAX, enemyClass, ei);
-        Particle particleClass = new Particle();
-        ParticleInitializer pi = new ParticleInitializer(field, rand);
-        particles = new LuminousActorPool(256, particleClass, pi);
-        Bonus bonusClass = new Bonus();
-        BonusInitializer bi = new BonusInitializer();
-        bonuses = new ActorPool(8, bonusClass, bi);
+        Enemy enemyClass = Enemy.Make();
+        EnemyInitializer ei = new EnemyInitializer { ship = ship, field = field, rand = rand, manager = this };
+        enemies = LuminousActorPool.Make(ENEMY_MAX, enemyClass, ei);
+        Particle particleClass = Particle.Make();
+        ParticleInitializer pi = new ParticleInitializer { field = field, rand = rand };
+        particles = LuminousActorPool.Make(256, particleClass, pi);
+        Bonus bonusClass = Bonus.Make();
+        BonusInitializer bi = new BonusInitializer { };
+        bonuses = ActorPool.Make(8, bonusClass, bi);
         LetterRender.createMeshes();
         for (int i = 0; i < 3; i++)
-            bgm[i] = new Sound();
+            bgm[i] = new Sound { };
         bgm[0].loadSound("bgm1.ogg");
         bgm[1].loadSound("bgm2.ogg");
         bgm[2].loadSound("bgm3.ogg");
         for (int i = 0; i < 12; i++)
-            se[i] = new Sound();
+            se[i] = new Sound { };
         se[0].loadChunk("getgold.wav", 0);
         se[1].loadChunk("boost.wav", 1);
         se[2].loadChunk("miss.wav", 2);
@@ -176,7 +193,7 @@ public class A7xGameManager
     public void addBonus(int sc, Vector pos, float size)
     {
         addScore(sc);
-        Bonus bonus = (Bonus)bonuses.getInstanceForced();
+        var bonus = bonuses.getInstanceForced();
         bonus.set(sc, pos, size);
     }
 
@@ -203,15 +220,14 @@ public class A7xGameManager
     public void addEnemy(int type, float size, float speed)
     {
         playSe(5);
-        Enemy enemy = (Enemy)enemies.getInstance();
-        if (enemy == null)
+        if (enemies.getInstance() is not { } enemy)
             return;
         enemy.set(type, size, speed);
     }
 
     public void addParticle(Vector pos, float deg, float ofs, float speed, float r, float g, float b)
     {
-        Particle pt = (Particle)particles.getInstanceForced();
+        var pt = particles.getInstanceForced();
         pt.set(pos, deg, ofs, speed, r, g, b);
     }
 
@@ -228,7 +244,8 @@ public class A7xGameManager
         appGold = GameMath.integer(stgData[st][4]);
         enemyAppInterval = GameMath.integer(stgData[st][5]);
         int ei = 0;
-        for (int i = 6; i < stgData[st].Length;)
+        int i = 6;
+        while (i < stgData[st].Count)
         {
             int n = GameMath.integer(stgData[st][i]);
             i++;
@@ -265,7 +282,7 @@ public class A7xGameManager
         cnt = 0;
         if (st % 5 == 0 || cont)
         {
-            bgm[(GameMath.integer(st / 5)) % bgm.Length].playMusic();
+            bgm[(GameMath.integer(st / 5)) % bgm.Count].playMusic();
         }
 
         playSe(8);
@@ -421,7 +438,8 @@ public class A7xGameManager
         }
     }
 
-    public bool btnPrsd, gotoNextState;
+    public bool btnPrsd = false;
+    public bool gotoNextState = false;
     public void stageClearMove()
     {
         if (cnt <= 64)
@@ -597,100 +615,100 @@ public class A7xGameManager
         cnt++;
     }
 
-    public void inGameDraw(float[] model, float[] tint, Blend? blend)
+    public void inGameDraw(List<float> model, List<float> tint, Blend? blend)
     {
         float lineWidth = 1;
         bonuses.draw(model, tint, blend);
         field.draw(model, tint, blend);
         golds.draw(model, tint, blend);
-        { var mesh = new Mesh("particles-draw"); particles.draw(model, tint, blend, mesh); if (mesh.count > 0) Gfx.Draw(mesh.count, mesh.Bindings(model, tint, lineWidth, 0, null, 640, 480),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
+        { var mesh = new Mesh { key = "particles-draw" }; particles.draw(model, tint, blend, mesh); if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, tint, lineWidth, 0, null, 640, 480),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
         ship.draw(model, tint, blend);
         enemies.draw(model, tint, blend);
     }
 
-    public void stageClearDraw(float[] model, float[] tint, Blend? blend)
+    public void stageClearDraw(List<float> model, List<float> tint, Blend? blend)
     {
         float lineWidth = 1;
         if (cnt < 32)
             field.draw(model, tint, blend);
-        { var mesh = new Mesh("particles-draw"); particles.draw(model, tint, blend, mesh); if (mesh.count > 0) Gfx.Draw(mesh.count, mesh.Bindings(model, tint, lineWidth, 0, null, 640, 480),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
+        { var mesh = new Mesh { key = "particles-draw" }; particles.draw(model, tint, blend, mesh); if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, tint, lineWidth, 0, null, 640, 480),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
     }
 
-    public void titleDraw(float[] model, float[] tint, Blend? blend)
+    public void titleDraw(List<float> model, List<float> tint, Blend? blend)
     {
         float lineWidth = 1;
-        { var mesh = new Mesh("particles-draw"); particles.draw(model, tint, blend, mesh); if (mesh.count > 0) Gfx.Draw(mesh.count, mesh.Bindings(model, tint, lineWidth, 0, null, 640, 480),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
+        { var mesh = new Mesh { key = "particles-draw" }; particles.draw(model, tint, blend, mesh); if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, tint, lineWidth, 0, null, 640, 480),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
         enemies.draw(model, tint, blend);
     }
 
-    public void gameoverDraw(float[] model, float[] tint, Blend? blend)
+    public void gameoverDraw(List<float> model, List<float> tint, Blend? blend)
     {
         float lineWidth = 1;
         field.draw(model, tint, blend);
-        { var mesh = new Mesh("particles-draw"); particles.draw(model, tint, blend, mesh); if (mesh.count > 0) Gfx.Draw(mesh.count, mesh.Bindings(model, tint, lineWidth, 0, null, 640, 480),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
+        { var mesh = new Mesh { key = "particles-draw" }; particles.draw(model, tint, blend, mesh); if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, tint, lineWidth, 0, null, 640, 480),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
         enemies.draw(model, tint, blend);
     }
 
-    public void inGameDrawLuminous(float[] model, float[] tint, Blend? blend)
+    public void inGameDrawLuminous(List<float> model, List<float> tint, Blend? blend)
     {
         float lineWidth = 1;
         field.drawLuminous(model, tint, blend);
         golds.drawLuminous(model, tint, blend);
         lineWidth = 2;
-        { var mesh = new Mesh("particles-drawLuminous"); particles.drawLuminous(model, tint, blend, mesh); if (mesh.count > 0) Gfx.Draw(mesh.count, mesh.Bindings(model, tint, lineWidth, 0, null, 128, 128),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
+        { var mesh = new Mesh { key = "particles-drawLuminous" }; particles.drawLuminous(model, tint, blend, mesh); if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, tint, lineWidth, 0, null, 128, 128),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
         lineWidth = 1;
         ship.drawLuminous(model, tint, blend);
         enemies.drawLuminous(model, tint, blend);
     }
 
-    public void stageClearDrawLuminous(float[] model, float[] tint, Blend? blend)
+    public void stageClearDrawLuminous(List<float> model, List<float> tint, Blend? blend)
     {
         float lineWidth = 1;
         if (cnt < 32)
             field.drawLuminous(model, tint, blend);
-        { var mesh = new Mesh("particles-drawLuminous"); particles.drawLuminous(model, tint, blend, mesh); if (mesh.count > 0) Gfx.Draw(mesh.count, mesh.Bindings(model, tint, lineWidth, 0, null, 128, 128),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
+        { var mesh = new Mesh { key = "particles-drawLuminous" }; particles.drawLuminous(model, tint, blend, mesh); if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, tint, lineWidth, 0, null, 128, 128),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
     }
 
-    public void titleDrawLuminous(float[] model, float[] tint, Blend? blend)
+    public void titleDrawLuminous(List<float> model, List<float> tint, Blend? blend)
     {
         float lineWidth = 1;
         field.drawLuminous(model, tint, blend);
-        { var mesh = new Mesh("particles-drawLuminous"); particles.drawLuminous(model, tint, blend, mesh); if (mesh.count > 0) Gfx.Draw(mesh.count, mesh.Bindings(model, tint, lineWidth, 0, null, 128, 128),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
+        { var mesh = new Mesh { key = "particles-drawLuminous" }; particles.drawLuminous(model, tint, blend, mesh); if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, tint, lineWidth, 0, null, 128, 128),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
         enemies.drawLuminous(model, tint, blend);
     }
 
-    public void gameoverDrawLuminous(float[] model, float[] tint, Blend? blend)
+    public void gameoverDrawLuminous(List<float> model, List<float> tint, Blend? blend)
     {
         float lineWidth = 1;
         field.drawLuminous(model, tint, blend);
-        { var mesh = new Mesh("particles-drawLuminous"); particles.drawLuminous(model, tint, blend, mesh); if (mesh.count > 0) Gfx.Draw(mesh.count, mesh.Bindings(model, tint, lineWidth, 0, null, 128, 128),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
+        { var mesh = new Mesh { key = "particles-drawLuminous" }; particles.drawLuminous(model, tint, blend, mesh); if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, tint, lineWidth, 0, null, 128, 128),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
         enemies.drawLuminous(model, tint, blend);
     }
 
-    public void drawScore(float[] model, float[] tint, Blend? blend)
+    public void drawScore(List<float> model, List<float> tint, Blend? blend)
     {
         LetterRender.drawNum(model, tint, blend, score, 300, 20, 10);
     }
 
-    public void drawHiScore(float[] model, float[] tint, Blend? blend)
+    public void drawHiScore(List<float> model, List<float> tint, Blend? blend)
     {
         LetterRender.drawNum(model, tint, blend, prefManager.hiScore, 620, 20, 10);
     }
 
-    public void drawStageTimer(float[] model, float[] tint, Blend? blend)
+    public void drawStageTimer(List<float> model, List<float> tint, Blend? blend)
     {
         LetterRender.drawTime(model, tint, blend, stageTimer * 17, 620, 20, 10);
     }
 
-    public void inGameDrawStatus(float[] model, float[] tint, Blend? blend)
+    public void inGameDrawStatus(List<float> model, List<float> tint, Blend? blend)
     {
         if (state == IN_GAME && cnt < 120)
         {
@@ -702,30 +720,30 @@ public class A7xGameManager
         if (state == STAGE_CLEAR || cnt > 120)
             drawStageTimer(model, tint, blend);
         LetterRender.drawNum(model, tint, blend, left, 80, 460, 10);
-        float[] parent1 = model;
+        List<float> parent1 = model;
         model = Transform.Translate(model, 30, 460, 0);
         model = Transform.Scale(model, 11, -11, 1);
-        { Mesh shape2 = Ship.meshes[0]; if (shape2.count > 0) Gfx.Draw(shape2.count, shape2.Bindings(model, tint, 1, 0, null, 640, 480),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
-        { Mesh shape3 = Ship.meshes[1]; if (shape3.count > 0) Gfx.Draw(shape3.count, shape3.Bindings(model, tint, 1, 0, null, 640, 480),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
+        { Mesh shape2 = Ship.meshes[0]; if (shape2.count() > 0) Gfx.Draw(Game.shader, shape2.count(), shape2.Bindings(model, tint, 1, 0, null, 640, 480),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
+        { Mesh shape3 = Ship.meshes[1]; if (shape3.count() > 0) Gfx.Draw(Game.shader, shape3.count(), shape3.Bindings(model, tint, 1, 0, null, 640, 480),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
         model = parent1;
         if (state == IN_GAME)
         {
             ship.drawGauge(model, tint, blend);
             LetterRender.drawNum(model, tint, blend, leftGold, 80, 430, 10);
-            float[] parent4 = model;
+            List<float> parent4 = model;
             model = Transform.Translate(model, 30, 430, 0);
             model = Transform.Scale(model, 11, -11, 1);
-            { Mesh shape5 = Gold.meshes[0]; if (shape5.count > 0) Gfx.Draw(shape5.count, shape5.Bindings(model, tint, 1, 0, null, 640, 480),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
-            { Mesh shape6 = Gold.meshes[1]; if (shape6.count > 0) Gfx.Draw(shape6.count, shape6.Bindings(model, tint, 1, 0, null, 640, 480),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
+            { Mesh shape5 = Gold.meshes[0]; if (shape5.count() > 0) Gfx.Draw(Game.shader, shape5.count(), shape5.Bindings(model, tint, 1, 0, null, 640, 480),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
+            { Mesh shape6 = Gold.meshes[1]; if (shape6.count() > 0) Gfx.Draw(Game.shader, shape6.count(), shape6.Bindings(model, tint, 1, 0, null, 640, 480),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
             model = parent4;
         }
     }
 
-    public void stageClearDrawStatus(float[] model, float[] tint, Blend? blend)
+    public void stageClearDrawStatus(List<float> model, List<float> tint, Blend? blend)
     {
         if (stageTimer > 0)
         {
@@ -741,25 +759,25 @@ public class A7xGameManager
         }
     }
 
-    public void titleDrawStatus(float[] model, float[] tint, Blend? blend)
+    public void titleDrawStatus(List<float> model, List<float> tint, Blend? blend)
     {
         if ((cnt % 120) < 60)
             LetterRender.drawString(model, tint, blend, "PUSH BUTTON TO START", 320, 400, 8);
         drawScore(model, tint, blend);
         drawHiScore(model, tint, blend);
         if (logo == null) {
-            logo = new Mesh("title-logo");
-            logo.Vertex(80, 50, 0, new float[] { 0, 0, 0, 1 });
-            logo.Vertex(180, 50, 0, new float[] { 1, 0, 0, 1 });
-            logo.Vertex(180, 150, 0, new float[] { 1, 1, 0, 1 });
-            logo.Vertex(80, 150, 0, new float[] { 0, 1, 0, 1 });
+            logo = new Mesh { key = "title-logo" };
+            logo.Vertex(80, 50, 0, [0, 0, 0, 1]);
+            logo.Vertex(180, 50, 0, [1, 0, 0, 1]);
+            logo.Vertex(180, 150, 0, [1, 1, 0, 1]);
+            logo.Vertex(80, 150, 0, [0, 1, 0, 1]);
             logo.Quads(0, 4);
         }
-        Gfx.Draw(logo.count, logo.Bindings(model, new float[] { 1, 1, 1, 1 }, 1, 0, A7xData.title),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+        Gfx.Draw(Game.shader, logo.count(), logo.Bindings(model, [1, 1, 1, 1], 1, 0, A7xData.title),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
 
-    public void gameoverDrawStatus(float[] model, float[] tint, Blend? blend)
+    public void gameoverDrawStatus(List<float> model, List<float> tint, Blend? blend)
     {
         if (cnt > 64)
         {
@@ -784,23 +802,20 @@ public class A7xGameManager
         drawHiScore(model, tint, blend);
     }
 
-    public void pauseDrawStatus(float[] model, float[] tint, Blend? blend)
+    public void pauseDrawStatus(List<float> model, List<float> tint, Blend? blend)
     {
         if ((pauseCnt % 60) < 30)
             LetterRender.drawString(model, tint, blend, "PAUSE", 280, 220, 12);
     }
 
-
-
     public void draw()
     {
-        float[] model = Transform.Translate(Transform.Perspective(), 0, 0, -field.eyeZ);
-        float[] tint = null; Blend? blend = GlBlend.SrcAlphaOne;
-        Gfx.BeginPass(new PassOpts { Target = Game.glow, ClearColor = new float[] { 0, 0, 0, 0 } });
+        List<float> model = Transform.Translate(Transform.Perspective(), 0, 0, -field.eyeZ);
+        List<float> tint = null; Blend? blend = GlBlend.SrcAlphaOne;
+        Gfx.BeginPass(new PassOptions { Target = Game.glow, ClearColor = new Color(0, 0, 0, 0) });
         switch (state)
         {
-            case IN_GAME:
-            case PAUSE:
+            case IN_GAME or PAUSE:
                 inGameDrawLuminous(model, tint, blend);
                 break;
             case STAGE_CLEAR:
@@ -817,11 +832,10 @@ public class A7xGameManager
         }
 
         Gfx.EndPass();
-        Gfx.BeginPass(new PassOpts { Target = Scene.Target, ClearColor = new float[] { 0, 0, 0, 0 } });
+        Gfx.BeginPass(new PassOptions { Target = Scene.Target, ClearColor = new Color(0, 0, 0, 0) });
         switch (state)
         {
-            case IN_GAME:
-            case PAUSE:
+            case IN_GAME or PAUSE:
                 inGameDraw(model, tint, blend);
                 break;
             case STAGE_CLEAR:
@@ -838,21 +852,25 @@ public class A7xGameManager
         }
 
         if (glowMesh == null) {
-            glowMesh = new Mesh("glow-overlay");
-            int[] dx = new int[] { 0, 5, -5, 0, 0 }, dy = new int[] { 0, 0, 0, 5, -5 };
+            glowMesh = new Mesh { key = "glow-overlay" };
+            List<int> dx = [0, 5, -5, 0, 0];
+            List<int> dy = [0, 0, 0, 5, -5];
             for (int i = 0; i < 5; i++) {
                 for (int c = 0; c < 4; c++) {
-                    float u = c >= 2 ? 1 : 0, v = c == 1 || c == 2 ? 1 : 0;
-                    float x = u * 640 + dx[i], y = v * 480 + (c >= 2 ? dx[i] : dy[i]);
-                    glowMesh.Vertex(x / 320 - 1, 1 - y / 240, 0, new float[] { u, v, 0, 1 });
+                    float u = c >= 2 ? 1 : 0;
+                    float v = c == 1 || c == 2 ? 1 : 0;
+                    float x = u * 640 + dx[i];
+                    float y = v * 480 + (c >= 2 ? dx[i] : dy[i]);
+                    glowMesh.Vertex(x / 320 - 1, 1 - y / 240, 0, [u, v, 0, 1]);
                 }
             }
             glowMesh.Quads(0, 20);
         }
-        var bindings = glowMesh.Bindings(Transform.Identity(), new float[] { 0.5f, 0.4f, 0.45f, 0 });
-        bindings.Set("image", Game.glow);
-        bindings.Set("options", new float[] { 1, 0, 0, 2 });
-        Gfx.Draw(glowMesh.count, bindings, new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = GlBlend.OneOne });
+        var bindings = glowMesh.Bindings(Transform.Identity(), [0.5f, 0.4f, 0.45f, 0]);
+        bindings.Add(new Binding("image", Game.glow));
+        bindings.Add(new Binding("options", new Vec4(1, 0, 0, 2)));
+        Gfx.Draw(Game.shader, glowMesh.count(), bindings,
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.OneOne });
         model = Transform.Ortho();
         switch (state)
         {

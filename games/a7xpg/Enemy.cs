@@ -1,40 +1,47 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
 using Lub;
 
-public class Enemy : LuminousActor
+class Enemy : LuminousActor
 {
-    public string meshKey;
-    public bool isExist;
-    public Enemy() { meshKey = ActorMesh.nextKey(); }
-    public bool getExist() { return isExist; }
-    public void setExist(bool value) { isExist = value; }
-    public static Mesh[] meshes;
+    public required string meshKey;
+    public bool isExist = false;
+    public static Enemy Make() =>
+        new Enemy { meshKey = ActorMesh.nextKey() };
+    // TODO(tcs): give meshes a value
+    public static List<Mesh> meshes;
+    // TODO(tcs): give ship a value
     public Ship ship;
+    // TODO(tcs): give field a value
     public Field field;
-    public Rand rand;
+    public Rand rand = new Rand { };
+    // TODO(tcs): give manager a value
     public A7xGameManager manager;
-    public Vector pos, ppos;
-    public int type;
-    public float size, speed;
-    public float deg;
-    public int cnt;
-    public float turnDist;
-    public bool hitWall;
-    public int hitWallType;
-    public int chaseType;
-    public Vector vel, blowedVel;
-    public float armDeg, armDegMv;
+    public Vector pos = new Vector { };
+    public Vector ppos = new Vector { };
+    public int type = 0;
+    public float size = 0;
+    public float speed = 0;
+    public float deg = 0;
+    public int cnt = 0;
+    public float turnDist = 0;
+    public bool hitWall = false;
+    public int hitWallType = 0;
+    public int chaseType = 0;
+    public Vector vel = new Vector { };
+    public Vector blowedVel = new Vector { };
+    public float armDeg = 0;
+    public float armDegMv = 0;
     public const int POSITION_HISTORY_LENGTH = 180;
-    public Vector[] posHst;
-    public float[] degHst;
-    public int posHstIdx;
+    // TODO(tcs): give posHst a value
+    public List<Vector> posHst;
+    // TODO(tcs): give degHst a value
+    public List<float> degHst;
+    public int posHstIdx = 0;
     public const int APPEAR_CNT = 60;
     public const int DESTROYED_CNT = 120;
     public Actor newActor()
     {
-        return new Enemy();
+        return Enemy.Make();
     }
 
     public void init(ActorInitializer ini)
@@ -44,15 +51,12 @@ public class Enemy : LuminousActor
         field = ei.field;
         rand = ei.rand;
         manager = ei.manager;
-        pos = new Vector();
-        ppos = new Vector();
-        vel = new Vector();
-        blowedVel = new Vector();
-        posHst = new Vector[POSITION_HISTORY_LENGTH];
-        degHst = new float[POSITION_HISTORY_LENGTH];
+        // TODO(tcs): fill this list: every item needs a value
+        posHst = [];
+        degHst = Lists.Repeat(0.0f, POSITION_HISTORY_LENGTH);
         for (int i = 0; i < POSITION_HISTORY_LENGTH; i++)
         {
-            posHst[i] = new Vector();
+            posHst[i] = new Vector { };
         }
     }
 
@@ -81,10 +85,8 @@ public class Enemy : LuminousActor
 
         ppos.x = pos.x;
         ppos.y = pos.y;
-        {
-            blowedVel.y = 0;
-            blowedVel.x = blowedVel.y;
-        }
+        blowedVel.y = 0;
+        blowedVel.x = blowedVel.y;
 
         cnt = 0;
         turnDist = 0;
@@ -102,10 +104,8 @@ public class Enemy : LuminousActor
                 deg = PI / 2 * rand.nextInt(4);
                 break;
             case 3:
-            {
                 vel.y = 0;
                 vel.x = vel.y;
-            }
 
                 deg = rand.nextFloat(PI * 2);
                 break;
@@ -135,15 +135,14 @@ public class Enemy : LuminousActor
         }
     }
 
-    public float[][] enemyColor = new float[][]
-    {
-        new float[] { 0.9f, 0.2f, 0.2f },
-        new float[] { 0.7f, 0.3f, 0.6f },
-        new float[] { 0.6f, 0.7f, 0.2f },
-        new float[] { 0.8f, 0.2f, 0.4f },
-        new float[] { 0.5f, 0.7f, 0.3f },
-        new float[] { 0.6f, 0.3f, 0.8f },
-    };
+    public List<List<float>> enemyColor = [
+        [0.9f, 0.2f, 0.2f],
+        [0.7f, 0.3f, 0.6f],
+        [0.6f, 0.7f, 0.2f],
+        [0.8f, 0.2f, 0.4f],
+        [0.5f, 0.7f, 0.3f],
+        [0.6f, 0.3f, 0.8f],
+    ];
     public void hitShip()
     {
         if (ship.invincible)
@@ -567,8 +566,7 @@ public class Enemy : LuminousActor
                 pos.x = pos.x + (sin(deg) * speed);
                 pos.y = pos.y + (cos(deg) * speed);
                 break;
-            case 3:
-            case 4:
+            case 3 or 4:
                 pos.x = pos.x + (vel.x * speed);
                 pos.y = pos.y + (vel.y * speed);
                 break;
@@ -646,7 +644,7 @@ public class Enemy : LuminousActor
         hitWall = false;
     }
 
-    public void drawType0(float[] model, float[] tint, Blend? blend)
+    public void drawType0(List<float> model, List<float> tint, Blend? blend)
     {
         float sz = 0;
         if (cnt < 0)
@@ -655,39 +653,39 @@ public class Enemy : LuminousActor
             sz = size * cnt / APPEAR_CNT;
         else
             sz = size;
-        float[] parent1 = model;
+        List<float> parent1 = model;
         model = Transform.Translate(model, pos.x, pos.y, 0.5f);
         model = Transform.Rotate(model, -deg * 180 / PI, 0, 0, 1);
         model = Transform.Scale(model, sz, sz, sz);
-        { Mesh shape2 = meshes[type * 3]; if (shape2.count > 0) Gfx.Draw(shape2.count, shape2.Bindings(model, tint, 1, 0, null, 640, 480),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
-        { Mesh shape3 = meshes[type * 3 + 1]; if (shape3.count > 0) Gfx.Draw(shape3.count, shape3.Bindings(model, tint, 1, 0, null, 640, 480),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
+        { Mesh shape2 = meshes[type * 3]; if (shape2.count() > 0) Gfx.Draw(Game.shader, shape2.count(), shape2.Bindings(model, tint, 1, 0, null, 640, 480),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
+        { Mesh shape3 = meshes[type * 3 + 1]; if (shape3.count() > 0) Gfx.Draw(Game.shader, shape3.count(), shape3.Bindings(model, tint, 1, 0, null, 640, 480),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
         model = Transform.Translate(model, 0, 0, -0.5f);
         model = Transform.Scale(model, 1, 1, -1);
-        { Mesh shape4 = meshes[type * 3 + 2]; if (shape4.count > 0) Gfx.Draw(shape4.count, shape4.Bindings(model, tint, 1, 0, null, 640, 480),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
+        { Mesh shape4 = meshes[type * 3 + 2]; if (shape4.count() > 0) Gfx.Draw(Game.shader, shape4.count(), shape4.Bindings(model, tint, 1, 0, null, 640, 480),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
         model = parent1;
     }
 
-    public void drawType4(float[] model, float[] tint, Blend? blend)
+    public void drawType4(List<float> model, List<float> tint, Blend? blend)
     {
         if (cnt < 0)
             return;
-        float[] parent1 = model;
+        List<float> parent1 = model;
         model = Transform.Translate(model, pos.x, pos.y, 0.5f);
-        { Mesh shape2 = meshes[type * 3]; if (shape2.count > 0) Gfx.Draw(shape2.count, shape2.Bindings(model, tint, 1, 0, null, 640, 480),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
-        { Mesh shape3 = meshes[type * 3 + 1]; if (shape3.count > 0) Gfx.Draw(shape3.count, shape3.Bindings(model, tint, 1, 0, null, 640, 480),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
+        { Mesh shape2 = meshes[type * 3]; if (shape2.count() > 0) Gfx.Draw(Game.shader, shape2.count(), shape2.Bindings(model, tint, 1, 0, null, 640, 480),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
+        { Mesh shape3 = meshes[type * 3 + 1]; if (shape3.count() > 0) Gfx.Draw(Game.shader, shape3.count(), shape3.Bindings(model, tint, 1, 0, null, 640, 480),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
         model = Transform.Translate(model, 0, 0, -0.5f);
         model = Transform.Scale(model, 1, 1, -1);
-        { Mesh shape4 = meshes[type * 3 + 2]; if (shape4.count > 0) Gfx.Draw(shape4.count, shape4.Bindings(model, tint, 1, 0, null, 640, 480),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
+        { Mesh shape4 = meshes[type * 3 + 2]; if (shape4.count() > 0) Gfx.Draw(Game.shader, shape4.count(), shape4.Bindings(model, tint, 1, 0, null, 640, 480),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
         model = parent1;
     }
 
-    public void drawArm(float[] model, float[] tint, Blend? blend)
+    public void drawArm(List<float> model, List<float> tint, Blend? blend)
     {
         float sz = 0;
         if (cnt < 0)
@@ -696,37 +694,37 @@ public class Enemy : LuminousActor
             sz = size * cnt / APPEAR_CNT;
         else
             sz = size;
-        float[] parent1 = model;
+        List<float> parent1 = model;
         model = Transform.Translate(model, pos.x, pos.y, 0.5f);
         model = Transform.Rotate(model, -armDeg * 180 / PI, 0, 0, 1);
-        var part2 = new Mesh("Enemy-drawArm-2" + "-" + meshKey);
-        tint = new float[] { 0.7f, 0.9f, 0.3f, 0.3f };
+        var part2 = new Mesh { key = $"Enemy-drawArm-2-{meshKey}" };
+        tint = [0.7f, 0.9f, 0.3f, 0.3f];
         part2.Vertex(0, 0, 0.5f, tint);
-        tint = new float[] { 0.7f, 0.9f, 0.3f, 0.9f };
+        tint = [0.7f, 0.9f, 0.3f, 0.9f];
         part2.Vertex(-0.5f, 0, 0.5f, tint);
         part2.Vertex(0, sz, 0.5f, tint);
         part2.Vertex(0.5f, 0, 0.5f, tint);
         part2.Vertex(0, -sz, 0.5f, tint);
-        part2.Fan(0, part2.vertexCount - 0);
-        if (part2.count > 0) Gfx.Draw(part2.count, part2.Bindings(model, tint, 1, 0, null, 640, 480),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+        part2.Fan(0, part2.vertexCount() - 0);
+        if (part2.count() > 0) Gfx.Draw(Game.shader, part2.count(), part2.Bindings(model, tint, 1, 0, null, 640, 480),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
         model = Transform.Translate(model, 0, 0, -0.5f);
         model = Transform.Scale(model, 1, 1, -1);
-        var part3 = new Mesh("Enemy-drawArm-3" + "-" + meshKey);
-        tint = new float[] { 0.7f, 0.9f, 0.3f, 0.1f };
+        var part3 = new Mesh { key = $"Enemy-drawArm-3-{meshKey}" };
+        tint = [0.7f, 0.9f, 0.3f, 0.1f];
         part3.Vertex(0, 0, 0.5f, tint);
-        tint = new float[] { 0.7f, 0.9f, 0.3f, 0.5f };
+        tint = [0.7f, 0.9f, 0.3f, 0.5f];
         part3.Vertex(-0.5f, 0, 0.5f, tint);
         part3.Vertex(0, sz, 0.5f, tint);
         part3.Vertex(0.5f, 0, 0.5f, tint);
         part3.Vertex(0, -sz, 0.5f, tint);
-        part3.Fan(0, part3.vertexCount - 0);
-        if (part3.count > 0) Gfx.Draw(part3.count, part3.Bindings(model, tint, 1, 0, null, 640, 480),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+        part3.Fan(0, part3.vertexCount() - 0);
+        if (part3.count() > 0) Gfx.Draw(Game.shader, part3.count(), part3.Bindings(model, tint, 1, 0, null, 640, 480),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
         model = parent1;
     }
 
-    public void drawType5(float[] model, float[] tint, Blend? blend)
+    public void drawType5(List<float> model, List<float> tint, Blend? blend)
     {
         float sz = 0;
         if (cnt < 0)
@@ -738,18 +736,18 @@ public class Enemy : LuminousActor
         int hi = posHstIdx;
         for (int i = 0; i < 5; i++)
         {
-            float[] parent1 = model;
+            List<float> parent1 = model;
             model = Transform.Translate(model, posHst[hi].x, posHst[hi].y, 0.5f);
             model = Transform.Rotate(model, -degHst[hi] * 180 / PI, 0, 0, 1);
             model = Transform.Scale(model, sz, sz, sz);
-            { Mesh shape2 = meshes[5 * 3]; if (shape2.count > 0) Gfx.Draw(shape2.count, shape2.Bindings(model, tint, 1, 0, null, 640, 480),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
-            { Mesh shape3 = meshes[5 * 3 + 1]; if (shape3.count > 0) Gfx.Draw(shape3.count, shape3.Bindings(model, tint, 1, 0, null, 640, 480),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
+            { Mesh shape2 = meshes[5 * 3]; if (shape2.count() > 0) Gfx.Draw(Game.shader, shape2.count(), shape2.Bindings(model, tint, 1, 0, null, 640, 480),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
+            { Mesh shape3 = meshes[5 * 3 + 1]; if (shape3.count() > 0) Gfx.Draw(Game.shader, shape3.count(), shape3.Bindings(model, tint, 1, 0, null, 640, 480),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
             model = Transform.Translate(model, 0, 0, -0.5f);
             model = Transform.Scale(model, 1, 1, -1);
-            { Mesh shape4 = meshes[5 * 3 + 2]; if (shape4.count > 0) Gfx.Draw(shape4.count, shape4.Bindings(model, tint, 1, 0, null, 640, 480),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
+            { Mesh shape4 = meshes[5 * 3 + 2]; if (shape4.count() > 0) Gfx.Draw(Game.shader, shape4.count(), shape4.Bindings(model, tint, 1, 0, null, 640, 480),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
             model = parent1;
             hi = GameMath.integer(hi + (size * 2 / speed));
             if (hi >= POSITION_HISTORY_LENGTH)
@@ -757,7 +755,7 @@ public class Enemy : LuminousActor
         }
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, Mesh target = null)
     {
         switch (type)
         {
@@ -774,49 +772,49 @@ public class Enemy : LuminousActor
         }
     }
 
-    public void drawType0Luminous(float[] model, float[] tint, Blend? blend)
+    public void drawType0Luminous(List<float> model, List<float> tint, Blend? blend)
     {
-        float[] parent1 = model;
+        List<float> parent1 = model;
         model = Transform.Translate(model, pos.x, pos.y, 0.5f);
         model = Transform.Rotate(model, -deg * 180 / PI, 0, 0, 1);
         model = Transform.Scale(model, size, size, size);
-        { Mesh shape2 = meshes[type * 3 + 1]; if (shape2.count > 0) Gfx.Draw(shape2.count, shape2.Bindings(model, tint, 1, 0, null, 128, 128),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
+        { Mesh shape2 = meshes[type * 3 + 1]; if (shape2.count() > 0) Gfx.Draw(Game.shader, shape2.count(), shape2.Bindings(model, tint, 1, 0, null, 128, 128),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
         model = parent1;
     }
 
-    public void drawType4Luminous(float[] model, float[] tint, Blend? blend)
+    public void drawType4Luminous(List<float> model, List<float> tint, Blend? blend)
     {
-        float[] parent1 = model;
+        List<float> parent1 = model;
         model = Transform.Translate(model, pos.x, pos.y, 0.5f);
-        { Mesh shape2 = meshes[type * 3 + 1]; if (shape2.count > 0) Gfx.Draw(shape2.count, shape2.Bindings(model, tint, 1, 0, null, 128, 128),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend }); }
+        { Mesh shape2 = meshes[type * 3 + 1]; if (shape2.count() > 0) Gfx.Draw(Game.shader, shape2.count(), shape2.Bindings(model, tint, 1, 0, null, 128, 128),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
         model = parent1;
     }
 
-    public void drawArmLuminous(float[] model, float[] tint, Blend? blend)
+    public void drawArmLuminous(List<float> model, List<float> tint, Blend? blend)
     {
-        float[] parent1 = model;
+        List<float> parent1 = model;
         model = Transform.Translate(model, pos.x, pos.y, 0.5f);
         model = Transform.Rotate(model, -armDeg * 180 / PI, 0, 0, 1);
-        var part2 = new Mesh("Enemy-drawArmLuminous-2" + "-" + meshKey);
-        tint = new float[] { 0.5f, 0.9f, 0.3f, 0.9f };
+        var part2 = new Mesh { key = $"Enemy-drawArmLuminous-2-{meshKey}" };
+        tint = [0.5f, 0.9f, 0.3f, 0.9f];
         part2.Vertex(-0.5f, 0, 0.5f, tint);
         part2.Vertex(0, size, 0.5f, tint);
         part2.Vertex(0.5f, 0, 0.5f, tint);
         part2.Vertex(0, -size, 0.5f, tint);
         part2.Vertex(-0.5f, 0, 0.5f, tint);
-        part2.LineStrip(0, part2.vertexCount - 0);
-        if (part2.count > 0) Gfx.Draw(part2.count, part2.Bindings(model, tint, 1, 0, null, 128, 128),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+        part2.LineStrip(0, part2.vertexCount() - 0);
+        if (part2.count() > 0) Gfx.Draw(Game.shader, part2.count(), part2.Bindings(model, tint, 1, 0, null, 128, 128),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
         model = parent1;
     }
 
-    public void drawType5Luminous(float[] model, float[] tint, Blend? blend)
+    public void drawType5Luminous(List<float> model, List<float> tint, Blend? blend)
     {
     }
 
-    public void drawLuminous(float[] model, float[] tint, Blend? blend, Mesh target = null)
+    public void drawLuminous(List<float> model, List<float> tint, Blend? blend, Mesh target = null)
     {
         if (cnt < APPEAR_CNT)
             return;
@@ -837,189 +835,190 @@ public class Enemy : LuminousActor
 
     public static void createMeshes()
     {
-        meshes = new Mesh[18]; Mesh mesh = null; float[] model = Transform.Identity(); float[] tint = null;
-        mesh = new Mesh("Enemy-" + (0).ToString()); meshes[0] = mesh;
+        // TODO(tcs): fill this list: every item needs a value
+        meshes = []; Mesh mesh = null; List<float> model = Transform.Identity(); List<float> tint = null;
+        mesh = new Mesh { key = $"Enemy-{0}" }; meshes[0] = mesh;
         appendEnemyType0(mesh, model, tint, 1);
 
-        mesh = new Mesh("Enemy-" + (1).ToString()); meshes[1] = mesh;
+        mesh = new Mesh { key = $"Enemy-{1}" }; meshes[1] = mesh;
         appendEnemyType0Line(mesh, model, tint, 1);
 
-        mesh = new Mesh("Enemy-" + (2).ToString()); meshes[2] = mesh;
+        mesh = new Mesh { key = $"Enemy-{2}" }; meshes[2] = mesh;
         appendEnemyType0(mesh, model, tint, 0.6f);
 
-        mesh = new Mesh("Enemy-" + (3).ToString()); meshes[3] = mesh;
+        mesh = new Mesh { key = $"Enemy-{3}" }; meshes[3] = mesh;
         appendEnemyType1(mesh, model, tint, 1);
 
-        mesh = new Mesh("Enemy-" + (4).ToString()); meshes[4] = mesh;
+        mesh = new Mesh { key = $"Enemy-{4}" }; meshes[4] = mesh;
         appendEnemyType1Line(mesh, model, tint, 1);
 
-        mesh = new Mesh("Enemy-" + (5).ToString()); meshes[5] = mesh;
+        mesh = new Mesh { key = $"Enemy-{5}" }; meshes[5] = mesh;
         appendEnemyType1(mesh, model, tint, 0.6f);
 
-        mesh = new Mesh("Enemy-" + (6).ToString()); meshes[6] = mesh;
+        mesh = new Mesh { key = $"Enemy-{6}" }; meshes[6] = mesh;
         appendEnemyType2(mesh, model, tint, 1);
 
-        mesh = new Mesh("Enemy-" + (7).ToString()); meshes[7] = mesh;
+        mesh = new Mesh { key = $"Enemy-{7}" }; meshes[7] = mesh;
         appendEnemyType2Line(mesh, model, tint, 1);
 
-        mesh = new Mesh("Enemy-" + (8).ToString()); meshes[8] = mesh;
+        mesh = new Mesh { key = $"Enemy-{8}" }; meshes[8] = mesh;
         appendEnemyType2(mesh, model, tint, 0.6f);
 
-        mesh = new Mesh("Enemy-" + (9).ToString()); meshes[9] = mesh;
+        mesh = new Mesh { key = $"Enemy-{9}" }; meshes[9] = mesh;
         appendEnemyType3(mesh, model, tint, 1);
 
-        mesh = new Mesh("Enemy-" + (10).ToString()); meshes[10] = mesh;
+        mesh = new Mesh { key = $"Enemy-{10}" }; meshes[10] = mesh;
         appendEnemyType3Line(mesh, model, tint, 1);
 
-        mesh = new Mesh("Enemy-" + (11).ToString()); meshes[11] = mesh;
+        mesh = new Mesh { key = $"Enemy-{11}" }; meshes[11] = mesh;
         appendEnemyType3(mesh, model, tint, 0.6f);
 
-        mesh = new Mesh("Enemy-" + (12).ToString()); meshes[12] = mesh;
+        mesh = new Mesh { key = $"Enemy-{12}" }; meshes[12] = mesh;
         appendEnemyType4(mesh, model, tint, 1);
 
-        mesh = new Mesh("Enemy-" + (13).ToString()); meshes[13] = mesh;
+        mesh = new Mesh { key = $"Enemy-{13}" }; meshes[13] = mesh;
         appendEnemyType4Line(mesh, model, tint, 1);
 
-        mesh = new Mesh("Enemy-" + (14).ToString()); meshes[14] = mesh;
+        mesh = new Mesh { key = $"Enemy-{14}" }; meshes[14] = mesh;
         appendEnemyType4(mesh, model, tint, 0.6f);
 
-        mesh = new Mesh("Enemy-" + (15).ToString()); meshes[15] = mesh;
+        mesh = new Mesh { key = $"Enemy-{15}" }; meshes[15] = mesh;
         appendEnemyType5(mesh, model, tint, 1);
 
-        mesh = new Mesh("Enemy-" + (16).ToString()); meshes[16] = mesh;
+        mesh = new Mesh { key = $"Enemy-{16}" }; meshes[16] = mesh;
         appendEnemyType5Line(mesh, model, tint, 1);
 
-        mesh = new Mesh("Enemy-" + (17).ToString()); meshes[17] = mesh;
+        mesh = new Mesh { key = $"Enemy-{17}" }; meshes[17] = mesh;
         appendEnemyType5(mesh, model, tint, 0.6f);
 
     }
 
     public static void deleteMeshes() { meshes = null; }
 
-    public static void appendEnemyType0(Mesh mesh, float[] model, float[] tint, float alpha)
+    public static void appendEnemyType0(Mesh mesh, List<float> model, List<float> tint, float alpha)
     {
-        int part1 = mesh.vertexCount;
-        tint = new float[] { 0.9f, 0.7f, 0.4f, 0.9f * alpha };
+        int part1 = mesh.vertexCount();
+        tint = [0.9f, 0.7f, 0.4f, 0.9f * alpha];
         mesh.Vertex(0.8f, 1, 0.2f, tint, model);
-        tint = new float[] { 1, 0.2f, 0.4f, 0.9f * alpha };
+        tint = [1, 0.2f, 0.4f, 0.9f * alpha];
         mesh.Vertex(1, -1, 0, tint, model);
         mesh.Vertex(0.7f, -0.8f, 0.8f, tint, model);
         mesh.Vertex(0, 1, 0.2f, tint, model);
-        mesh.Fan(part1, mesh.vertexCount - part1);
-        int part2 = mesh.vertexCount;
-        tint = new float[] { 0.9f, 0.7f, 0.4f, 0.9f * alpha };
+        mesh.Fan(part1, mesh.vertexCount() - part1);
+        int part2 = mesh.vertexCount();
+        tint = [0.9f, 0.7f, 0.4f, 0.9f * alpha];
         mesh.Vertex(-0.8f, 1, 0.2f, tint, model);
-        tint = new float[] { 1, 0.2f, 0.4f, 0.9f * alpha };
+        tint = [1, 0.2f, 0.4f, 0.9f * alpha];
         mesh.Vertex(-1, -1, 0, tint, model);
         mesh.Vertex(-0.7f, -0.8f, 0.8f, tint, model);
         mesh.Vertex(0, 1, 0.2f, tint, model);
-        mesh.Fan(part2, mesh.vertexCount - part2);
+        mesh.Fan(part2, mesh.vertexCount() - part2);
     }
 
-    public static void appendEnemyType0Line(Mesh mesh, float[] model, float[] tint, float alpha)
+    public static void appendEnemyType0Line(Mesh mesh, List<float> model, List<float> tint, float alpha)
     {
-        int part1 = mesh.vertexCount;
-        tint = new float[] { 0.9f, 0.2f, 0.2f, 1 * alpha };
+        int part1 = mesh.vertexCount();
+        tint = [0.9f, 0.2f, 0.2f, 1 * alpha];
         mesh.Vertex(0.7f, -0.8f, 0.8f, tint, model);
         mesh.Vertex(0.8f, 1, 0.2f, tint, model);
         mesh.Vertex(-0.8f, 1, 0.2f, tint, model);
         mesh.Vertex(-0.7f, -0.8f, 0.8f, tint, model);
-        mesh.LineStrip(part1, mesh.vertexCount - part1);
+        mesh.LineStrip(part1, mesh.vertexCount() - part1);
     }
 
-    public static void appendEnemyType1(Mesh mesh, float[] model, float[] tint, float alpha)
+    public static void appendEnemyType1(Mesh mesh, List<float> model, List<float> tint, float alpha)
     {
-        int part1 = mesh.vertexCount;
-        tint = new float[] { 0.7f, 0.3f, 0.6f, 1.0f * alpha };
+        int part1 = mesh.vertexCount();
+        tint = [0.7f, 0.3f, 0.6f, 1.0f * alpha];
         mesh.Vertex(0, 1, 0.5f, tint, model);
-        tint = new float[] { 0.5f, 0.2f, 0.7f, 0.8f * alpha };
+        tint = [0.5f, 0.2f, 0.7f, 0.8f * alpha];
         mesh.Vertex(-0.5f, -1, 0.2f, tint, model);
         mesh.Vertex(-0.8f, -0.6f, 0.6f, tint, model);
         mesh.Vertex(0, -0.3f, 1, tint, model);
         mesh.Vertex(0.8f, -0.6f, 0.6f, tint, model);
         mesh.Vertex(0.5f, -1, 0.2f, tint, model);
-        mesh.Fan(part1, mesh.vertexCount - part1);
+        mesh.Fan(part1, mesh.vertexCount() - part1);
     }
 
-    public static void appendEnemyType1Line(Mesh mesh, float[] model, float[] tint, float alpha)
+    public static void appendEnemyType1Line(Mesh mesh, List<float> model, List<float> tint, float alpha)
     {
-        int part1 = mesh.vertexCount;
-        tint = new float[] { 0.4f, 0.2f, 0.7f, 1.0f * alpha };
+        int part1 = mesh.vertexCount();
+        tint = [0.4f, 0.2f, 0.7f, 1.0f * alpha];
         mesh.Vertex(-0.5f, -1, 0.2f, tint, model);
         mesh.Vertex(-0.8f, -0.6f, 0.6f, tint, model);
         mesh.Vertex(0, -0.3f, 1, tint, model);
         mesh.Vertex(0.8f, -0.6f, 0.6f, tint, model);
         mesh.Vertex(0.5f, -1, 0.2f, tint, model);
-        mesh.LineStrip(part1, mesh.vertexCount - part1);
+        mesh.LineStrip(part1, mesh.vertexCount() - part1);
     }
 
-    public static void appendEnemyType2(Mesh mesh, float[] model, float[] tint, float alpha)
+    public static void appendEnemyType2(Mesh mesh, List<float> model, List<float> tint, float alpha)
     {
-        int part1 = mesh.vertexCount;
-        tint = new float[] { 0.6f, 0.8f, 0.2f, 1.0f * alpha };
+        int part1 = mesh.vertexCount();
+        tint = [0.6f, 0.8f, 0.2f, 1.0f * alpha];
         mesh.Vertex(-0.3f, -0.6f, 1, tint, model);
-        tint = new float[] { 0.5f, 0.8f, 0.2f, 0.5f * alpha };
+        tint = [0.5f, 0.8f, 0.2f, 0.5f * alpha];
         mesh.Vertex(0, 0.6f, 0.7f, tint, model);
         mesh.Vertex(-0.9f, 0.8f, 0.4f, tint, model);
-        tint = new float[] { 0.6f, 0.8f, 0.5f, 1.0f * alpha };
+        tint = [0.6f, 0.8f, 0.5f, 1.0f * alpha];
         mesh.Vertex(-0.2f, 0, 0, tint, model);
-        for (int vi = part1; vi + 2 < mesh.vertexCount; vi++) mesh.Triangle(vi + ((vi - part1) % 2), vi + 1 - ((vi - part1) % 2), vi + 2);
-        int part2 = mesh.vertexCount;
-        tint = new float[] { 0.6f, 0.8f, 0.2f, 1.0f * alpha };
+        for (int vi = part1; vi + 2 < mesh.vertexCount(); vi++) mesh.Triangle(vi + ((vi - part1) % 2), vi + 1 - ((vi - part1) % 2), vi + 2);
+        int part2 = mesh.vertexCount();
+        tint = [0.6f, 0.8f, 0.2f, 1.0f * alpha];
         mesh.Vertex(0.3f, -0.6f, 1, tint, model);
-        tint = new float[] { 0.5f, 0.8f, 0.2f, 0.5f * alpha };
+        tint = [0.5f, 0.8f, 0.2f, 0.5f * alpha];
         mesh.Vertex(0, 0.6f, 0.7f, tint, model);
         mesh.Vertex(0.9f, 0.8f, 0.4f, tint, model);
-        tint = new float[] { 0.6f, 0.8f, 0.5f, 1.0f * alpha };
+        tint = [0.6f, 0.8f, 0.5f, 1.0f * alpha];
         mesh.Vertex(0.2f, 0, 0, tint, model);
-        for (int vi = part2; vi + 2 < mesh.vertexCount; vi++) mesh.Triangle(vi + ((vi - part2) % 2), vi + 1 - ((vi - part2) % 2), vi + 2);
+        for (int vi = part2; vi + 2 < mesh.vertexCount(); vi++) mesh.Triangle(vi + ((vi - part2) % 2), vi + 1 - ((vi - part2) % 2), vi + 2);
     }
 
-    public static void appendEnemyType2Line(Mesh mesh, float[] model, float[] tint, float alpha)
+    public static void appendEnemyType2Line(Mesh mesh, List<float> model, List<float> tint, float alpha)
     {
-        tint = new float[] { 0.5f, 1, 0.2f, 1.0f * alpha };
-        int part1 = mesh.vertexCount;
+        tint = [0.5f, 1, 0.2f, 1.0f * alpha];
+        int part1 = mesh.vertexCount();
         mesh.Vertex(-0.9f, 0.8f, 0.4f, tint, model);
         mesh.Vertex(0, 0.6f, 0.7f, tint, model);
         mesh.Vertex(0.9f, 0.8f, 0.4f, tint, model);
-        mesh.LineStrip(part1, mesh.vertexCount - part1);
+        mesh.LineStrip(part1, mesh.vertexCount() - part1);
     }
 
-    public static void appendEnemyType3(Mesh mesh, float[] model, float[] tint, float alpha)
+    public static void appendEnemyType3(Mesh mesh, List<float> model, List<float> tint, float alpha)
     {
-        int part1 = mesh.vertexCount;
-        tint = new float[] { 0.8f, 0.2f, 0.4f, 0.9f * alpha };
+        int part1 = mesh.vertexCount();
+        tint = [0.8f, 0.2f, 0.4f, 0.9f * alpha];
         mesh.Vertex(0, 1, 0.7f, tint, model);
         mesh.Vertex(0.8f, 0.4f, 0.7f, tint, model);
-        tint = new float[] { 0.8f, 0.1f, 0.6f, 0.6f * alpha };
+        tint = [0.8f, 0.1f, 0.6f, 0.6f * alpha];
         mesh.Vertex(0.6f, 0.3f, 0, tint, model);
-        tint = new float[] { 0.8f, 0.2f, 0.4f, 0.9f * alpha };
+        tint = [0.8f, 0.2f, 0.4f, 0.9f * alpha];
         mesh.Vertex(0.8f, -0.4f, 0.7f, tint, model);
-        for (int vi = part1; vi + 2 < mesh.vertexCount; vi++) mesh.Triangle(vi + ((vi - part1) % 2), vi + 1 - ((vi - part1) % 2), vi + 2);
-        int part2 = mesh.vertexCount;
-        tint = new float[] { 0.8f, 0.2f, 0.4f, 0.9f * alpha };
+        for (int vi = part1; vi + 2 < mesh.vertexCount(); vi++) mesh.Triangle(vi + ((vi - part1) % 2), vi + 1 - ((vi - part1) % 2), vi + 2);
+        int part2 = mesh.vertexCount();
+        tint = [0.8f, 0.2f, 0.4f, 0.9f * alpha];
         mesh.Vertex(0.8f, -0.4f, 0.7f, tint, model);
         mesh.Vertex(0, -1, 0.7f, tint, model);
-        tint = new float[] { 0.8f, 0.1f, 0.6f, 0.6f * alpha };
+        tint = [0.8f, 0.1f, 0.6f, 0.6f * alpha];
         mesh.Vertex(0, -0.7f, 0, tint, model);
-        tint = new float[] { 0.8f, 0.2f, 0.4f, 0.9f * alpha };
+        tint = [0.8f, 0.2f, 0.4f, 0.9f * alpha];
         mesh.Vertex(-0.8f, -0.4f, 0.7f, tint, model);
-        for (int vi = part2; vi + 2 < mesh.vertexCount; vi++) mesh.Triangle(vi + ((vi - part2) % 2), vi + 1 - ((vi - part2) % 2), vi + 2);
-        int part3 = mesh.vertexCount;
-        tint = new float[] { 0.8f, 0.2f, 0.4f, 0.9f * alpha };
+        for (int vi = part2; vi + 2 < mesh.vertexCount(); vi++) mesh.Triangle(vi + ((vi - part2) % 2), vi + 1 - ((vi - part2) % 2), vi + 2);
+        int part3 = mesh.vertexCount();
+        tint = [0.8f, 0.2f, 0.4f, 0.9f * alpha];
         mesh.Vertex(-0.8f, -0.4f, 0.7f, tint, model);
         mesh.Vertex(-0.8f, 0.4f, 0.7f, tint, model);
-        tint = new float[] { 0.8f, 0.1f, 0.6f, 0.6f * alpha };
+        tint = [0.8f, 0.1f, 0.6f, 0.6f * alpha];
         mesh.Vertex(-0.6f, 0.3f, 0, tint, model);
-        tint = new float[] { 0.8f, 0.2f, 0.4f, 0.9f * alpha };
+        tint = [0.8f, 0.2f, 0.4f, 0.9f * alpha];
         mesh.Vertex(0, 1, 0.7f, tint, model);
-        for (int vi = part3; vi + 2 < mesh.vertexCount; vi++) mesh.Triangle(vi + ((vi - part3) % 2), vi + 1 - ((vi - part3) % 2), vi + 2);
+        for (int vi = part3; vi + 2 < mesh.vertexCount(); vi++) mesh.Triangle(vi + ((vi - part3) % 2), vi + 1 - ((vi - part3) % 2), vi + 2);
     }
 
-    public static void appendEnemyType3Line(Mesh mesh, float[] model, float[] tint, float alpha)
+    public static void appendEnemyType3Line(Mesh mesh, List<float> model, List<float> tint, float alpha)
     {
-        tint = new float[] { 0.8f, 0.2f, 0.6f, 0.9f * alpha };
-        int part1 = mesh.vertexCount;
+        tint = [0.8f, 0.2f, 0.6f, 0.9f * alpha];
+        int part1 = mesh.vertexCount();
         mesh.Vertex(0, 1, 0.7f, tint, model);
         mesh.Vertex(0.6f, 0.3f, 0, tint, model);
         mesh.Vertex(0.8f, -0.4f, 0.7f, tint, model);
@@ -1027,73 +1026,59 @@ public class Enemy : LuminousActor
         mesh.Vertex(-0.8f, -0.4f, 0.7f, tint, model);
         mesh.Vertex(-0.6f, 0.3f, 0, tint, model);
         mesh.Vertex(0, 1, 0.7f, tint, model);
-        mesh.LineStrip(part1, mesh.vertexCount - part1);
+        mesh.LineStrip(part1, mesh.vertexCount() - part1);
     }
 
-    public static void appendEnemyType4(Mesh mesh, float[] model, float[] tint, float alpha)
+    public static void appendEnemyType4(Mesh mesh, List<float> model, List<float> tint, float alpha)
     {
-        int part1 = mesh.vertexCount;
-        tint = new float[] { 0.5f, 0.7f, 0.3f, 0.9f * alpha };
+        int part1 = mesh.vertexCount();
+        tint = [0.5f, 0.7f, 0.3f, 0.9f * alpha];
         mesh.Vertex(0, 0, 1, tint, model);
-        tint = new float[] { 0.5f, 0.9f, 0.3f, 0.5f * alpha };
+        tint = [0.5f, 0.9f, 0.3f, 0.5f * alpha];
         mesh.Vertex(1, 0, 0.2f, tint, model);
         mesh.Vertex(0, 1, 0.2f, tint, model);
         mesh.Vertex(-1, 0, 0.2f, tint, model);
         mesh.Vertex(0, -1, 0.2f, tint, model);
         mesh.Vertex(1, 0, 0.2f, tint, model);
-        mesh.Fan(part1, mesh.vertexCount - part1);
+        mesh.Fan(part1, mesh.vertexCount() - part1);
     }
 
-    public static void appendEnemyType4Line(Mesh mesh, float[] model, float[] tint, float alpha)
+    public static void appendEnemyType4Line(Mesh mesh, List<float> model, List<float> tint, float alpha)
     {
-        tint = new float[] { 0.3f, 0.8f, 0.3f, 0.9f * alpha };
-        int part1 = mesh.vertexCount;
+        tint = [0.3f, 0.8f, 0.3f, 0.9f * alpha];
+        int part1 = mesh.vertexCount();
         mesh.Vertex(1, 0, 0.2f, tint, model);
         mesh.Vertex(0, 1, 0.2f, tint, model);
         mesh.Vertex(-1, 0, 0.2f, tint, model);
         mesh.Vertex(0, -1, 0.2f, tint, model);
         mesh.Vertex(1, 0, 0.2f, tint, model);
-        mesh.LineStrip(part1, mesh.vertexCount - part1);
+        mesh.LineStrip(part1, mesh.vertexCount() - part1);
     }
 
-    public static void appendEnemyType5(Mesh mesh, float[] model, float[] tint, float alpha)
+    public static void appendEnemyType5(Mesh mesh, List<float> model, List<float> tint, float alpha)
     {
-        int part1 = mesh.vertexCount;
-        tint = new float[] { 0.6f, 0.3f, 0.8f, 0.9f * alpha };
+        int part1 = mesh.vertexCount();
+        tint = [0.6f, 0.3f, 0.8f, 0.9f * alpha];
         mesh.Vertex(0, 0.5f, 1, tint, model);
-        tint = new float[] { 0.4f, 0.3f, 0.9f, 0.6f * alpha };
+        tint = [0.4f, 0.3f, 0.9f, 0.6f * alpha];
         mesh.Vertex(-0.3f, 1, 0.3f, tint, model);
         mesh.Vertex(0.3f, 1, 0.3f, tint, model);
         mesh.Vertex(0.5f, -1, 0.4f, tint, model);
         mesh.Vertex(-0.5f, -1, 0.4f, tint, model);
         mesh.Vertex(-0.3f, 1, 0.3f, tint, model);
-        mesh.Fan(part1, mesh.vertexCount - part1);
+        mesh.Fan(part1, mesh.vertexCount() - part1);
     }
 
-    public static void appendEnemyType5Line(Mesh mesh, float[] model, float[] tint, float alpha)
+    public static void appendEnemyType5Line(Mesh mesh, List<float> model, List<float> tint, float alpha)
     {
-        tint = new float[] { 0.4f, 0.3f, 0.9f, 0.9f * alpha };
-        int part1 = mesh.vertexCount;
+        tint = [0.4f, 0.3f, 0.9f, 0.9f * alpha];
+        int part1 = mesh.vertexCount();
         mesh.Vertex(-0.3f, 1, 0.3f, tint, model);
         mesh.Vertex(0.3f, 1, 0.3f, tint, model);
         mesh.Vertex(0.5f, -1, 0.4f, tint, model);
         mesh.Vertex(-0.5f, -1, 0.4f, tint, model);
         mesh.Vertex(-0.3f, 1, 0.3f, tint, model);
-        mesh.LineStrip(part1, mesh.vertexCount - part1);
+        mesh.LineStrip(part1, mesh.vertexCount() - part1);
     }
 }
 
-public class EnemyInitializer : ActorInitializer
-{
-    public Ship ship;
-    public Field field;
-    public Rand rand;
-    public A7xGameManager manager;
-    public EnemyInitializer(Ship ship, Field field, Rand rand, A7xGameManager manager)
-    {
-        this.ship = ship;
-        this.field = field;
-        this.rand = rand;
-        this.manager = manager;
-    }
-}

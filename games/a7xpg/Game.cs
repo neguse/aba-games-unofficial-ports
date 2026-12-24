@@ -1,30 +1,31 @@
-using System;
-using System.Collections.Generic;
 using Lub;
 
-public static class Game
+class Game : IGame
 {
+    // TODO(tcs): give manager a value
     public static A7xGameManager manager;
+    // TODO(tcs): give glow a value
     public static TextureRef glow;
+    // TODO(tcs): give shader a value
     public static ShaderRef shader;
-    static string shaderSource;
-    static float elapsed;
-    static bool scoresLoaded;
-    public static void OnInit()
+    string shaderSource = "";
+    float elapsed = 0;
+    bool scoresLoaded = false;
+    public void Init()
     {
-        manager = new A7xGameManager();
+        manager = new A7xGameManager { };
         manager.init();
         manager.start();
-        Rand.setSeed(TinySystem.Random.Shared.Next());
+        Rand.setSeed(Random.Shared.Next());
     }
 
-    public static void OnFrame(float dt)
+    public void Frame(float dt)
     {
+        if (App.Quitting()) OnQuit();
         if (!scoresLoaded && GameSave.Ready("scores"))
         {
             scoresLoaded = true;
-            string? scores = GameSave.Load("scores");
-            if (scores != null)
+            if (GameSave.Load("scores") is { } scores)
                 manager.prefManager.load(scores);
         }
 
@@ -41,19 +42,19 @@ public static class Game
             elapsed = elapsed - (0.016f);
         }
 
-        string source = GameShaders.vertex + GameShaders.fragment;
-        shader = Gfx.UseShader("a7xpg", GameShaders.vertex, GameShaders.fragment,
-            shader != null && shaderSource == source ? (int?)shader.Version : null);
+        string source = $"{GameShaders.vertex}{GameShaders.fragment}";
+        // TODO(tcs): Version of ShaderRef is gone
+        shader = Gfx.UseShader("a7xpg", GameShaders.vertex, GameShaders.fragment);
         shaderSource = source;
-        glow = Gfx.UseTexture("glow", 128, 128, Gfx.PixelFormat.Rgba8, null,
-            glow == null ? (int?)null : glow.Version, new TextureOpts { Target = true });
+        // TODO(tcs): the version glow == null ? (int?)null : glow.Version is gone: UseTextureEmpty keeps what is in it until the size changes
+        glow = Gfx.UseTextureEmpty("glow", 128, 128, GfxPixelFormat.Rgba8, new TextureOptions { Target = true });
         GameAudio.Update(dt);
         if (shader == null || glow == null) return;
         manager.draw();
     }
 
-    public static void OnEvent(EventData e) { }
-    public static void OnQuit()
+    // TODO(tcs): this runs in the last frame now, before anything is drawn
+    public void OnQuit()
     {
         manager.prefManager.save();
         manager.close();

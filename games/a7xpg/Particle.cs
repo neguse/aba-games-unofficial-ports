@@ -1,27 +1,30 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
 using Lub;
 
-public class Particle : LuminousActor
+class Particle : LuminousActor
 {
-    public string meshKey;
-    public bool isExist;
-    public Particle() { meshKey = ActorMesh.nextKey(); }
-    public bool getExist() { return isExist; }
-    public void setExist(bool value) { isExist = value; }
+    public required string meshKey;
+    public bool isExist = false;
+    public static Particle Make() =>
+        new Particle { meshKey = ActorMesh.nextKey() };
     public const float GRAVITY = 0.2f;
+    // TODO(tcs): give field a value
     public Field field;
-    public Rand rand;
-    public Vector pos, ppos;
-    public Vector vel;
-    public float z, mz, pz;
-    public float r, g, b;
-    public float lumAlp;
-    public int cnt;
+    public Rand rand = new Rand { };
+    public Vector pos = new Vector { };
+    public Vector ppos = new Vector { };
+    public Vector vel = new Vector { };
+    public float z = 0;
+    public float mz = 0;
+    public float pz = 0;
+    public float r = 0;
+    public float g = 0;
+    public float b = 0;
+    public float lumAlp = 0;
+    public int cnt = 0;
     public Actor newActor()
     {
-        return new Particle();
+        return Particle.Make();
     }
 
     public void init(ActorInitializer ini)
@@ -29,9 +32,6 @@ public class Particle : LuminousActor
         ParticleInitializer pi = (ParticleInitializer)ini;
         field = pi.field;
         rand = pi.rand;
-        pos = new Vector();
-        ppos = new Vector();
-        vel = new Vector();
     }
 
     public void set(Vector p, float d, float ofs, float speed, float r, float g, float b)
@@ -89,39 +89,29 @@ public class Particle : LuminousActor
         lumAlp = lumAlp * (0.98f);
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, Mesh target = null)
     {
-        Mesh mesh = target; int first = mesh.vertexCount;
-        tint = new float[] { r, g, b, 1 };
+        Mesh mesh = target; int first = mesh.vertexCount();
+        tint = [r, g, b, 1];
         mesh.Vertex(ppos.x, ppos.y, pz, tint);
         mesh.Vertex(pos.x, pos.y, z, tint);
-        tint = new float[] { r, g, b, 0.7f };
+        tint = [r, g, b, 0.7f];
         mesh.Vertex(ppos.x, ppos.y, -pz, tint);
         mesh.Vertex(pos.x, pos.y, -z, tint);
 
-        for (int i = first; i + 1 < mesh.vertexCount; i += 2) mesh.Line(i, i + 1);
+        for (int i = first; i + 1 < mesh.vertexCount(); i += 2) mesh.Line(i, i + 1);
     }
 
-    public void drawLuminous(float[] model, float[] tint, Blend? blend, Mesh target = null)
+    public void drawLuminous(List<float> model, List<float> tint, Blend? blend, Mesh target = null)
     {
-        Mesh mesh = target; int first = mesh.vertexCount;
+        Mesh mesh = target; int first = mesh.vertexCount();
         if (lumAlp < 0.2f)
             return;
-        tint = new float[] { r, g, b, lumAlp };
+        tint = [r, g, b, lumAlp];
         mesh.Vertex(ppos.x, ppos.y, pz, tint);
         mesh.Vertex(pos.x, pos.y, z, tint);
 
-        for (int i = first; i + 1 < mesh.vertexCount; i += 2) mesh.Line(i, i + 1);
+        for (int i = first; i + 1 < mesh.vertexCount(); i += 2) mesh.Line(i, i + 1);
     }
 }
 
-public class ParticleInitializer : ActorInitializer
-{
-    public Field field;
-    public Rand rand;
-    public ParticleInitializer(Field field, Rand rand)
-    {
-        this.field = field;
-        this.rand = rand;
-    }
-}
