@@ -14,7 +14,7 @@ static class WkRender {
   version++;
   var shader=Gfx.UseShader("wok", GameShaders.vertex, GameShaders.fragment);
   var image = Png.Load("images/atlas.png");
-  var atlasOrNull=image.Pixels is { } pixels ? Gfx.UseTexture("atlas", WkData.atlasWidth, WkData.atlasHeight, GfxPixelFormat.Rgba8, pixels, image.Version, new TextureOptions { }) : null;
+  TextureRef? atlasOrNull=image.Pixels is { } pixels ? Gfx.UseTexture("atlas", WkData.atlasWidth, WkData.atlasHeight, GfxPixelFormat.Rgba8, pixels, image.Version, new TextureOptions { }) : null;
   var rects=Gfx.UseBuffer("rects", vertices, version);
   if(atlasOrNull is not { } atlas)return;
   Gfx.BeginPass(new PassOptions {Target=Scene.Target,ClearColor=new Color(1, 1, 1)});

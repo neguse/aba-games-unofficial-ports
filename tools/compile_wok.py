@@ -82,13 +82,14 @@ def duration(path):
         offset += 27 + count + sum(data[offset+27:offset+27+count])
     return granule / rate
 
-def array(values):
-    return 'new int[]{'+','.join(map(str,values))+'}'
-source = 'using System.Collections.Generic;\npublic static class WkData {\n'
-source += f'public const int atlasWidth={atlas_width},atlasHeight={atlas_height};\n'
-for name, values in [('widths',widths),('heights',heights),('ys',ys),('zoneColor',zone)]:
-    source += f'public static int[] {name}='+array(values)+';\n'
-source += 'public static float[] musicDuration=new float[]{'+','.join(str(duration(args.original/'sounds'/f'wok{i}.ogg'))+'f' for i in [1,2])+'};\n'
+def table(kind, name, values):
+    return f'    public static readonly List<{kind}> {name} = [' + ', '.join(map(str, values)) + '];\n'
+source = 'using Lub;\n\nstatic class WkData\n{\n'
+source += f'    public const int atlasWidth = {atlas_width};\n    public const int atlasHeight = {atlas_height};\n'
+for name, values in [('widths',widths),('heights',heights),('ys',ys)]:
+    source += table('int', name, values)
+source += '    public static readonly Vec3 zoneColor = new Vec3(' + ', '.join(map(str, zone)) + ');\n'
+source += table('float', 'musicDuration', [str(duration(args.original/'sounds'/f'wok{i}.ogg'))+'f' for i in [1,2]])
 source += '}\n'
 (output/'Data.cs').write_text(source)
 print(f'Compiled 48 Wok sprites into {atlas_width}x{atlas_height} atlas')

@@ -2,26 +2,24 @@
 
 static class WkBall
 {
-    public static List<Ball> ball = Make(WkConstants.BALL_MAX, () => new Ball { });
+    public static List<Ball> ball = [];
     public static int scoreMulti = 0;
     public static int smFib = 0;
     public static int smTime = 0;
+    public static void Init()
+    {
+        ball = WkArrays.Make(WkConstants.BALL_MAX, () => new Ball { });
+    }
+
     public static void initBalls()
     {
-        int i = 0;
+        for (int i = 0; i < WkConstants.BALL_MAX; i++)
         {
-            i = 0;
-            while (i < WkConstants.BALL_MAX)
-            {
-                ball[(i)].color = -1;
-                i++;
-            }
+            ball[(i)].color = -1;
         }
 
-        {
-            smFib = 1;
-            scoreMulti = smFib;
-        }
+        smFib = 1;
+        scoreMulti = smFib;
 
         smTime = 0;
     }
@@ -35,17 +33,14 @@ static class WkBall
     public static void addBall(int color, int size, float x, float y, float mx, float my)
     {
         int i = 0;
+        while (i < WkConstants.BALL_MAX)
         {
-            i = 0;
-            while (i < WkConstants.BALL_MAX)
-            {
-                ballIdx--;
-                if (ballIdx < 0)
-                    ballIdx = WkConstants.BALL_MAX - 1;
-                if (ball[(ballIdx)].color == -1)
-                    break;
-                i++;
-            }
+            ballIdx--;
+            if (ballIdx < 0)
+                ballIdx = WkConstants.BALL_MAX - 1;
+            if (ball[(ballIdx)].color == -1)
+                break;
+            i++;
         }
 
         if (i == WkConstants.BALL_MAX)
@@ -282,6 +277,8 @@ static class WkBall
                 }
 
                 break;
+            default:
+                break;
         }
 
         if ((((WkVector.vctCheckSide((bl.pos), (now.p1), (now.p2)) <= 0) && (((WkVector.vctCheckSide((bl.pos), (prv.p3), (prv.p4)) >= 0) || (WkVector.vctCheckSide((bl.pos), (now.p3), (now.p4)) >= 0)))) && (WkVector.vctCheckSide((bl.pos), vc2, vc4) <= 0)) && (WkVector.vctCheckSide((bl.pos), vc1, vc3) >= 0))
@@ -390,120 +387,101 @@ static class WkBall
         0.008f,
         0.012f
     ];
-    public static List<float> gravity = Make(3, () => 0f);
+    public static List<float> gravity = [0, 0, 0];
     public static float missX = 0;
     public static void moveBalls()
     {
-        int i = 0;
-        int j = 0;
-        Ball bl = null;
+        for (int i = 0; i < 3; i++)
         {
-            i = 0;
-            while (i < 3)
-            {
-                gravity[(i)] = gravityBase[(i)] * WkCore.rank / WkConstants.RANK_BASE;
-                i++;
-            }
+            gravity[(i)] = gravityBase[(i)] * WkCore.rank / WkConstants.RANK_BASE;
         }
 
+        for (int i = 0; i < WkConstants.BALL_MAX; i++)
         {
-            i = 0;
-            // TODO(tcs): a for has one variable, one condition and one step
-            for (; i < WkConstants.BALL_MAX; i++)
+            if (ball[(i)].color == -1)
+                continue;
+            var bl = ball[(i)];
+            bl.vel.y = bl.vel.y + (gravity[(bl.color)]);
+            bl.pos.x = bl.pos.x + (bl.vel.x);
+            bl.pos.y = bl.pos.y + (bl.vel.y);
+            for (int j = i + 1; j < WkConstants.BALL_MAX; j++)
             {
-                if (ball[(i)].color == -1)
+                if (ball[(j)].color == -1)
                     continue;
-                bl = (ball[(i)]);
-                bl.vel.y = bl.vel.y + (gravity[(bl.color)]);
-                bl.pos.x = bl.pos.x + (bl.vel.x);
-                bl.pos.y = bl.pos.y + (bl.vel.y);
-                {
-                    j = i + 1;
-                    // TODO(tcs): a for has one variable, one condition and one step
-                    for (; j < WkConstants.BALL_MAX; j++)
-                    {
-                        if (ball[(j)].color == -1)
-                            continue;
-                        checkBallHit(bl, ball[(j)]);
-                    }
-                }
+                checkBallHit(bl, ball[(j)]);
+            }
 
-                if (WkCore.status == WkConstants.MISS)
-                {
-                    bl.vel.x = bl.vel.x + ((bl.pos.x - missX) * 0.003f);
-                    bl.vel.y = bl.vel.y - (0.3f);
-                }
-                else if (WkCore.status == WkConstants.IN_GAME)
-                {
-                    checkPanHit(bl, WkPan.now1, WkPan.prv1, 0);
-                    checkPanHit(bl, WkPan.now2, WkPan.prv2, 1);
-                    checkPanHit(bl, WkPan.now3, WkPan.prv3, 2);
-                }
+            if (WkCore.status == WkConstants.MISS)
+            {
+                bl.vel.x = bl.vel.x + ((bl.pos.x - missX) * 0.003f);
+                bl.vel.y = bl.vel.y - (0.3f);
+            }
+            else if (WkCore.status == WkConstants.IN_GAME)
+            {
+                checkPanHit(bl, WkPan.now1, WkPan.prv1, 0);
+                checkPanHit(bl, WkPan.now2, WkPan.prv2, 1);
+                checkPanHit(bl, WkPan.now3, WkPan.prv3, 2);
+            }
 
+            if (bl.pos.y < 0)
+            {
+                bl.vel.x = bl.vel.x * (0.99f);
+                bl.vel.y = bl.vel.y * (0.99f);
+                if (bl.pos.y < -WkConstants.SCREEN_HEIGHT)
+                {
+                    bl.pos.y = -WkConstants.SCREEN_HEIGHT;
+                    bl.vel.y = 0;
+                }
+            }
+
+            if ((bl.pos.x < 0) && (WkCore.status == WkConstants.IN_GAME))
+            {
+                bl.vel.x = bl.vel.x * (-0.8f);
+                bl.pos.x = 0;
+            }
+
+            if (bl.pos.x > WkConstants.SCREEN_WIDTH * 0.9f)
+            {
                 if (bl.pos.y < 0)
                 {
-                    bl.vel.x = bl.vel.x * (0.99f);
-                    bl.vel.y = bl.vel.y * (0.99f);
-                    if (bl.pos.y < -WkConstants.SCREEN_HEIGHT)
-                    {
-                        bl.pos.y = -WkConstants.SCREEN_HEIGHT;
-                        bl.vel.y = 0;
-                    }
-                }
-
-                if ((bl.pos.x < 0) && (WkCore.status == WkConstants.IN_GAME))
-                {
                     bl.vel.x = bl.vel.x * (-0.8f);
-                    bl.pos.x = 0;
+                    bl.pos.x = WkConstants.SCREEN_WIDTH * 0.9f;
                 }
-
-                if (bl.pos.x > WkConstants.SCREEN_WIDTH * 0.9f)
+                else
                 {
-                    if (bl.pos.y < 0)
+                    if (WkCore.status == WkConstants.IN_GAME)
                     {
-                        bl.vel.x = bl.vel.x * (-0.8f);
-                        bl.pos.x = WkConstants.SCREEN_WIDTH * 0.9f;
+                        addBallScore(bl);
                     }
-                    else
-                    {
-                        if (WkCore.status == WkConstants.IN_GAME)
-                        {
-                            addBallScore(bl);
-                        }
 
-                        bl.color = -1;
-                    }
-                }
-
-                if (WkCore.status == WkConstants.IN_GAME)
-                {
-                    if (bl.pos.y > WkConstants.SCREEN_HEIGHT * 0.75f)
-                    {
-                        if (bl.vel.y > 2)
-                            bl.vel.y = bl.vel.y * (0.8f);
-                        bl.vel.x = bl.vel.x * (0.99f);
-                        bl.vel.y = bl.vel.y * (0.95f);
-                        if (bl.pos.y > WkConstants.SCREEN_HEIGHT)
-                        {
-                            WkCore.status = WkConstants.MISS;
-                            missX = bl.pos.x;
-                            WkSound.stopMusic();
-                            WkSound.playChunk(2);
-                            {
-                                j = 0;
-                                while (j < 32)
-                                {
-                                    addBall(0, 0, bl.pos.x + WkRandom.randNS(32), bl.pos.y - WkRandom.randN(32), WkRandom.randNS(32) * 0.1f, WkRandom.randNS(32) * 0.1f);
-                                    j++;
-                                }
-                            }
-                        }
-                    }
-                }
-                else if (bl.pos.y > WkConstants.SCREEN_HEIGHT)
-                {
                     bl.color = -1;
                 }
+            }
+
+            if (WkCore.status == WkConstants.IN_GAME)
+            {
+                if (bl.pos.y > WkConstants.SCREEN_HEIGHT * 0.75f)
+                {
+                    if (bl.vel.y > 2)
+                        bl.vel.y = bl.vel.y * (0.8f);
+                    bl.vel.x = bl.vel.x * (0.99f);
+                    bl.vel.y = bl.vel.y * (0.95f);
+                    if (bl.pos.y > WkConstants.SCREEN_HEIGHT)
+                    {
+                        WkCore.status = WkConstants.MISS;
+                        missX = bl.pos.x;
+                        WkSound.stopMusic();
+                        WkSound.playChunk(2);
+                        for (int j = 0; j < 32; j++)
+                        {
+                            addBall(0, 0, bl.pos.x + WkRandom.randNS(32), bl.pos.y - WkRandom.randN(32), WkRandom.randNS(32) * 0.1f, WkRandom.randNS(32) * 0.1f);
+                        }
+                    }
+                }
+            }
+            else if (bl.pos.y > WkConstants.SCREEN_HEIGHT)
+            {
+                bl.color = -1;
             }
         }
 
@@ -512,10 +490,8 @@ static class WkBall
             smTime--;
             if (smTime <= 0)
             {
-                {
-                    smFib = 1;
-                    scoreMulti = smFib;
-                }
+                smFib = 1;
+                scoreMulti = smFib;
             }
         }
     }
@@ -524,7 +500,6 @@ static class WkBall
     public static int smy = WkConstants.SCREEN_HEIGHT;
     public static void drawBalls()
     {
-        int i = 0;
         int x = 0;
         if (smFib > 1)
         {
@@ -543,15 +518,11 @@ static class WkBall
             }
         }
 
+        for (int i = 0; i < WkConstants.BALL_MAX; i++)
         {
-            i = 0;
-            // TODO(tcs): a for has one variable, one condition and one step
-            for (; i < WkConstants.BALL_MAX; i++)
-            {
-                if (ball[(i)].color == -1)
-                    continue;
-                WkScreen.drawSprite(ball[(i)].sprPtn, GameMath.integer(ball[(i)].pos.x), GameMath.integer(ball[(i)].pos.y));
-            }
+            if (ball[(i)].color == -1)
+                continue;
+            WkScreen.drawSprite(ball[(i)].sprPtn, GameMath.integer(ball[(i)].pos.x), GameMath.integer(ball[(i)].pos.y));
         }
     }
 }

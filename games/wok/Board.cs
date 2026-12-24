@@ -2,17 +2,17 @@
 
 static class WkBoard
 {
-    public static List<Board> board = Make(WkConstants.BOARD_MAX, () => new Board { });
+    public static List<Board> board = [];
+    public static void Init()
+    {
+        board = WkArrays.Make(WkConstants.BOARD_MAX, () => new Board { });
+    }
+
     public static void initBoards()
     {
-        int i = 0;
+        for (int i = 0; i < WkConstants.BOARD_MAX; i++)
         {
-            i = 0;
-            while (i < WkConstants.BOARD_MAX)
-            {
-                board[(i)].cnt = 0;
-                i++;
-            }
+            board[(i)].cnt = 0;
         }
     }
 
@@ -34,34 +34,28 @@ static class WkBoard
 
     public static void moveBoards()
     {
-        int i = 0;
-        Board bd = null;
+        for (int i = 0; i < WkConstants.BOARD_MAX; i++)
         {
-            i = 0;
-            // TODO(tcs): a for has one variable, one condition and one step
-            for (; i < WkConstants.BOARD_MAX; i++)
+            if (board[(i)].cnt <= 0)
+                continue;
+            var bd = board[(i)];
+            bd.x = bd.x + (bd.mx);
+            bd.y = bd.y + (bd.my);
+            if (bd.cnt == 1)
             {
-                if (board[(i)].cnt <= 0)
-                    continue;
-                bd = (board[(i)]);
-                bd.x = bd.x + (bd.mx);
-                bd.y = bd.y + (bd.my);
-                if (bd.cnt == 1)
+                bd.apCnt = bd.apCnt - (2);
+                if (bd.apCnt <= 0)
+                    bd.cnt = 0;
+            }
+            else
+            {
+                if (bd.apCnt >= 16)
                 {
-                    bd.apCnt = bd.apCnt - (2);
-                    if (bd.apCnt <= 0)
-                        bd.cnt = 0;
+                    bd.cnt--;
                 }
                 else
                 {
-                    if (bd.apCnt >= 16)
-                    {
-                        bd.cnt--;
-                    }
-                    else
-                    {
-                        bd.apCnt++;
-                    }
+                    bd.apCnt++;
                 }
             }
         }
@@ -69,38 +63,32 @@ static class WkBoard
 
     public static void drawBoards()
     {
-        int i = 0;
         int x = 0;
         int pc = 0;
-        Board bd = null;
+        for (int i = 0; i < WkConstants.BOARD_MAX; i++)
         {
-            i = 0;
-            // TODO(tcs): a for has one variable, one condition and one step
-            for (; i < WkConstants.BOARD_MAX; i++)
+            if (board[(i)].cnt <= 0)
+                continue;
+            var bd = board[(i)];
+            if (bd.apCnt >= 16)
             {
-                if (board[(i)].cnt <= 0)
-                    continue;
-                bd = (board[(i)]);
-                if (bd.apCnt >= 16)
-                {
-                    x = WkScreen.drawNum(bd.sc, GameMath.integer(bd.x), GameMath.integer(bd.y));
-                    WkScreen.drawSprite(WkConstants.NUM_SPRITE_IDX + 10, x, GameMath.integer(bd.y));
-                    x = x + (50);
-                    _ = WkScreen.drawNum(bd.mp, x, GameMath.integer(bd.y));
-                }
-                else
-                {
-                    pc = bd.apCnt / 2;
-                    x = WkScreen.drawNumPaper(1, GameMath.integer(bd.x), GameMath.integer(bd.y), pc);
-                    pc--;
-                    if (pc < 0)
-                        pc = 0;
-                    x = WkScreen.drawNumPaper(1, x, GameMath.integer(bd.y), pc);
-                    pc--;
-                    if (pc < 0)
-                        pc = 0;
-                    _ = WkScreen.drawNumPaper(bd.mp, x, GameMath.integer(bd.y), pc);
-                }
+                x = WkScreen.drawNum(bd.sc, GameMath.integer(bd.x), GameMath.integer(bd.y));
+                WkScreen.drawSprite(WkConstants.NUM_SPRITE_IDX + 10, x, GameMath.integer(bd.y));
+                x = x + (50);
+                _ = WkScreen.drawNum(bd.mp, x, GameMath.integer(bd.y));
+            }
+            else
+            {
+                pc = bd.apCnt / 2;
+                x = WkScreen.drawNumPaper(1, GameMath.integer(bd.x), GameMath.integer(bd.y), pc);
+                pc--;
+                if (pc < 0)
+                    pc = 0;
+                x = WkScreen.drawNumPaper(1, x, GameMath.integer(bd.y), pc);
+                pc--;
+                if (pc < 0)
+                    pc = 0;
+                _ = WkScreen.drawNumPaper(bd.mp, x, GameMath.integer(bd.y), pc);
             }
         }
     }

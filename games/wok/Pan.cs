@@ -11,15 +11,11 @@ static class WkPan
     public static PanPos prv3 = new PanPos { };
     public static void initPan()
     {
-        {
-            pan.pos.x = 80;
-            pan.prvPos.x = pan.pos.x;
-        }
+        pan.pos.x = 80;
+        pan.prvPos.x = pan.pos.x;
 
-        {
-            pan.pos.y = 60;
-            pan.prvPos.y = pan.pos.y;
-        }
+        pan.pos.y = 60;
+        pan.prvPos.y = pan.pos.y;
 
         pan.deg = 0;
     }

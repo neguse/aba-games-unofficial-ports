@@ -8,6 +8,13 @@ static class WkCore
     public static int generatorCnt = 0;
     public static int status = 0;
     public static int missCnt = 0;
+    public static void Init()
+    {
+        WkBall.Init();
+        WkBoard.Init();
+        WkGenerator.Init();
+    }
+
     public static void initGame()
     {
         WkBall.initBalls();
@@ -15,10 +22,8 @@ static class WkCore
         WkBoard.initBoards();
         WkGenerator.initGenerators();
         status = WkConstants.IN_GAME;
-        {
-            aimScore = 0;
-            score = aimScore;
-        }
+        aimScore = 0;
+        score = aimScore;
 
         musicChangeScore = WkConstants.MUSIC_CHANGE_SCORE;
         rank = WkConstants.RANK_BASE;
@@ -115,6 +120,8 @@ static class WkCore
             case WkConstants.GAMEOVER:
                 WkAttract.moveOver();
                 break;
+            default:
+                break;
         }
     }
 
@@ -141,6 +148,8 @@ static class WkCore
                 break;
             case WkConstants.GAMEOVER:
                 WkAttract.drawOver();
+                break;
+            default:
                 break;
         }
     }

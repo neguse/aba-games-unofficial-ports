@@ -12,10 +12,8 @@ static class WkAttract
         WkScreen.initMouse();
         WkCore.status = WkConstants.TITLE;
         mvTpIdx = -WkConstants.MVTPIDX_OFS;
-        {
-            quitMv = 0;
-            startMv = quitMv;
-        }
+        quitMv = 0;
+        startMv = quitMv;
     }
 
     public static List<int> titlePtn = [
@@ -101,10 +99,8 @@ static class WkAttract
     public static void moveTitle()
     {
         mx=WkScreen.mx;my=WkScreen.my;mb=WkScreen.buttons;
-        {
-            quitMv = 0;
-            startMv = quitMv;
-        }
+        quitMv = 0;
+        startMv = quitMv;
 
         if ((mx > 456) && (mx < 586))
         {
@@ -121,29 +117,24 @@ static class WkAttract
 
     public static void drawTitle()
     {
-        int i = 0;
         int x = 0;
         int y = 0;
         WkScreen.fillRect(0, WkConstants.TITLE_Y, 40, 92);
         WkScreen.fillRect(400, WkConstants.TITLE_Y, 240, 92);
+        for (int i = 0; i < WkConstants.TITLE_PTN_NUM; i += 3)
         {
-            i = 0;
-            while (i < WkConstants.TITLE_PTN_NUM)
+            if ((i > mvTpIdx) && (i < mvTpIdx + WkConstants.MVTPIDX_OFS))
             {
-                if ((i > mvTpIdx) && (i < mvTpIdx + WkConstants.MVTPIDX_OFS))
-                {
-                    x = WkRandom.randNS(4) + WkRandom.randNS(4) + WkRandom.randNS(4) + WkConstants.TITLE_X;
-                    y = WkRandom.randNS(4) + WkRandom.randNS(4) + WkRandom.randNS(4) + WkConstants.TITLE_Y;
-                }
-                else
-                {
-                    x = WkConstants.TITLE_X;
-                    y = WkConstants.TITLE_Y;
-                }
-
-                WkScreen.drawSprite(WkConstants.BAR_SPRITE_IDX + titlePtn[(i)], titlePtn[(i + 1)] + x, titlePtn[(i + 2)] + y);
-                i = i + (3);
+                x = WkRandom.randNS(4) + WkRandom.randNS(4) + WkRandom.randNS(4) + WkConstants.TITLE_X;
+                y = WkRandom.randNS(4) + WkRandom.randNS(4) + WkRandom.randNS(4) + WkConstants.TITLE_Y;
             }
+            else
+            {
+                x = WkConstants.TITLE_X;
+                y = WkConstants.TITLE_Y;
+            }
+
+            WkScreen.drawSprite(WkConstants.BAR_SPRITE_IDX + titlePtn[(i)], titlePtn[(i + 1)] + x, titlePtn[(i + 2)] + y);
         }
 
         WkScreen.fillRect(450, 282, 190, 120);
@@ -334,28 +325,23 @@ static class WkAttract
 
     public static void drawOver()
     {
-        int i = 0;
         int x = 0;
         int y = 0;
         _ = WkScreen.drawNum(WkCore.score, 0, 0);
+        for (int i = 0; i < WkConstants.OVER_PTN_NUM; i += 3)
         {
-            i = 0;
-            while (i < WkConstants.OVER_PTN_NUM)
+            if (overCnt < 30)
             {
-                if (overCnt < 30)
-                {
-                    x = WkConstants.SCREEN_WIDTH / 2 - (WkConstants.SCREEN_WIDTH / 2 - (WkConstants.OVER_X + overPtn[(i + 1)])) * overCnt / 30 + WkRandom.randNS(4) + WkRandom.randNS(4) + WkRandom.randNS(4);
-                    y = WkConstants.SCREEN_HEIGHT - (WkConstants.SCREEN_HEIGHT - (WkConstants.OVER_Y + overPtn[(i + 2)])) * overCnt / 30 + WkRandom.randNS(4) + WkRandom.randNS(4) + WkRandom.randNS(4);
-                }
-                else
-                {
-                    x = WkConstants.OVER_X + overPtn[(i + 1)] + WkRandom.randNS(2);
-                    y = WkConstants.OVER_Y + overPtn[(i + 2)] + WkRandom.randNS(2);
-                }
-
-                WkScreen.drawSprite(WkConstants.BAR_SPRITE_IDX + overPtn[(i)], x, y);
-                i = i + (3);
+                x = WkConstants.SCREEN_WIDTH / 2 - (WkConstants.SCREEN_WIDTH / 2 - (WkConstants.OVER_X + overPtn[(i + 1)])) * overCnt / 30 + WkRandom.randNS(4) + WkRandom.randNS(4) + WkRandom.randNS(4);
+                y = WkConstants.SCREEN_HEIGHT - (WkConstants.SCREEN_HEIGHT - (WkConstants.OVER_Y + overPtn[(i + 2)])) * overCnt / 30 + WkRandom.randNS(4) + WkRandom.randNS(4) + WkRandom.randNS(4);
             }
+            else
+            {
+                x = WkConstants.OVER_X + overPtn[(i + 1)] + WkRandom.randNS(2);
+                y = WkConstants.OVER_Y + overPtn[(i + 2)] + WkRandom.randNS(2);
+            }
+
+            WkScreen.drawSprite(WkConstants.BAR_SPRITE_IDX + overPtn[(i)], x, y);
         }
     }
 }

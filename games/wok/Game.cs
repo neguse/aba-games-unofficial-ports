@@ -1,30 +1,30 @@
 using Lub;
-class Game : IGame {
- float elapsed = 0;
- int input = 0;
- bool escapePressed = false;
- bool scoresLoaded = false;
- bool captured = false;
- bool wasFocused=true;
- float pointerX=320;
- float pointerY=240;
- int lastX=-1;
- int lastY=-1;
- int lastButtons=-1;
- public void Init(){
-  WkRandom.Seed(1);WkRender.Init();WkAttract.initTitle();
-  WkRandom.Seed(Random.Shared.Next());
+static class Game {
+ static float elapsed = 0;
+ static int input = 0;
+ static bool escapePressed = false;
+ static bool scoresLoaded = false;
+ static bool wasFocused=true;
+ static float pointerX=320;
+ static float pointerY=240;
+ static int lastX=-1;
+ static int lastY=-1;
+ static int lastButtons=-1;
+ public static void Init(){
+  WkCore.Init();WkRandom.Seed(1);WkRender.Init();WkAttract.initTitle();
+  // 玉の出方は起動のたびに違う。
+  WkRandom.Seed(Bits.OfFloat(Sys.Seconds()));
  }
  // タイトル以外ではマウスを window に閉じ込め、相対移動を 3 倍で使う。タイトルではマウスの位置を使う。
  // pad のスティックと十字キーでも動かす。フォーカスを失ったら、遊んでいる途中ならタイトルに戻る。
  // 位置かボタンが変わったときと、クリックしたときだけ WkScreen に渡す。
- void readPointer(float dt){
+ static void readPointer(float dt){
   bool focused=GameInput.Focused();
   bool playing=WkCore.status!=WkConstants.TITLE;
   if(wasFocused&&!focused&&playing)WkAttract.initTitle();
   wasFocused=focused;
   bool capture=focused&&WkCore.status!=WkConstants.TITLE;
-  if(capture!=captured)captured=Input.CaptureMouse(capture)&&capture;
+  if(capture!=Input.MouseCaptured())Input.CaptureMouse(capture);
   if(!focused)return;
   var delta = Input.MouseDelta();
   bool clicked=Input.MousePressed(MouseButton.Left);
@@ -41,9 +41,8 @@ class Game : IGame {
   if(clicked&&!Input.MouseDown(MouseButton.Left))WkScreen.Pointer(x,y,b|1);
   if(x!=lastX||y!=lastY||b!=lastButtons||clicked){WkScreen.Pointer(x,y,b);lastX=x;lastY=y;lastButtons=b;}
  }
- public void Frame(float dt){
-  if (App.Quitting()) OnQuit();
-        input=GameInput.Mask();
+ public static void Frame(float dt){
+  input=GameInput.Mask();
   readPointer(dt);
   if(!scoresLoaded&&GameSave.Ready("scores")){scoresLoaded=true;if(GameSave.Load("scores") is { } scores)WkPreference.Load(scores);}
   elapsed+=Math.Min(dt,0.05f);
@@ -60,6 +59,5 @@ class Game : IGame {
   }
   WkRender.Frame();WkSound.Frame(dt);GameAudio.Update(dt);
  }
- // TODO(tcs): this runs in the last frame now, before anything is drawn
- public void OnQuit(){WkPreference.Save();}
+ public static void Quit(){WkPreference.Save();}
 }
