@@ -211,6 +211,20 @@ static class McdVerification
     static bool Same(Vec4 a, Vec4 b) { return Math.Abs(a.X - b.X) < 1e-6f && Math.Abs(a.Y - b.Y) < 1e-6f && Math.Abs(a.Z - b.Z) < 1e-6f; }
     static bool Finite(Vec3 v) { return v.X - v.X == 0 && v.Y - v.Y == 0 && v.Z - v.Z == 0; }
     static bool Keep(List<OdeHandle> found, OdeHandle a, OdeHandle b) { found.Add(a); found.Add(b); return true; }
+    // int に入らないほど遠い物体があっても、当たりを調べ終え、近い組を見つける。
+    static void Far()
+    {
+        OdeHandle world = Ode.WorldCreate(); OdeHandle space = Ode.SpaceCreate();
+        List<float> places = [0, 0.5f, 1e12f, -1e12f];
+        foreach (var at in places)
+        {
+            OdeHandle body = Ode.BodyCreate(world); Ode.BodyPosition(body, at, at, at); Ode.GeomBody(Ode.Box(space, 1, 1, 1), body);
+        }
+        List<OdeHandle> found = [];
+        Check(Ode.Collide(space, (a, b) => Keep(found, a, b)) && found.Count == 2, "the near pair among far bodies");
+        Ode.SpaceDestroy(space); Ode.WorldDestroy(world);
+        Console.WriteLine("ODE FAR");
+    }
     // 作った物の番号、当たりの呼び返し、反力を覚える数の上限、消す順番
     static void Lifecycle(int run)
     {
@@ -263,6 +277,7 @@ static class McdVerification
         Game.manager.clearAll();
         Contacts();
         Chain();
+        Far();
         for (int run = 0; run < 20; run++) Lifecycle(run);
         Console.WriteLine("ODE LIFECYCLE");
         Console.WriteLine($"RESULT {failures}");

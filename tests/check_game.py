@@ -22,4 +22,6 @@ if args.game == 'mu-cade':
 program = build(args.lub, sources(args.game, verification, ['tests/NullLub.ref.cs']), Path('build/tests') / args.game, args.cc, native)
 result = subprocess.run([str(program)], text=True, stdout=subprocess.PIPE)
 print(result.stdout, end='')
+if result.returncode:
+    print(f'exit {result.returncode}')
 sys.exit(0 if result.returncode == 0 and result.stdout.rstrip().endswith('RESULT 0') else 1)

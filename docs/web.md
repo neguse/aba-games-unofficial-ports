@@ -164,7 +164,8 @@ WebXR対応ブラウザでは「VRで遊ぶ」で没入表示に切り替わり�
 
 弾幕13種と文字・タイトル画像をビルド時に変換する。連結・衝突・反力は
 ODE 0.5.0（`7bac210f051b3ffcfaf9a168db3d7c302f7a49a4`）を倍精度で実行し、
-TinyC#との接続だけを`ode_host.c`に持ち、Wasmと`check_game.py`の両方で使う。
+TinyC#との接続だけを`ode_host.c`に持ち、Wasm、作品集、`check_game.py`で使う。
+ODEのコードは、整数に入らないほど遠い物体の位置をどの機械でもx86と同じ値にする1か所だけを変える（`tools/mucade_ode.py`）。
 ODEを含むWasmは`build/web-c-mu-cade/`で別にビルドし、`mu-cade/wasm/`へ配置する。
 
 ## まさしくんハイ！

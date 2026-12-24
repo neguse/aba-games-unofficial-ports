@@ -32,8 +32,12 @@ typedef unsigned int uint32;
 typedef uintptr_t intP;
 #define dDOUBLE 1
 #define dInfinity DBL_MAX
+/* The cell of a place too far away for an int is INT32_MIN, as x86 makes it. Other machines make it INT32_MAX, and a loop up to that never ends. */
+static inline int32_t dCell(double at) { return at >= INT32_MIN && at < INT32_MAX ? (int32_t)at : INT32_MIN; }
 #endif
 '''
+# The one change to ODE's own code: the hash space takes its cells from dCell.
+CELL = ('(int)\n\t\t\t      floor (geom->aabb[i]/cellsize)', 'dCell (floor (geom->aabb[i]/cellsize))')
 
 
 def fetch():
@@ -56,6 +60,8 @@ def fetch():
                 source.extractall(folder, filter='data')
             made = Path(folder) / ode.name
             (made / 'include/ode/config.h').write_text(CONFIG)
+            space = made / 'ode/src/collision_space.cpp'
+            space.write_text(space.read_text().replace(*CELL))
             shutil.rmtree(ode, ignore_errors=True)
             made.rename(ode)
     makefile = (ode / 'Makefile').read_text()
@@ -66,13 +72,14 @@ def fetch():
     return ode, sources
 
 
-def compile_objects(ode, sources, output, cxx, flags=()):
+def compile_objects(ode, sources, output, cxx):
     """Compile ODE into `output` and return the object files."""
     output.mkdir(parents=True, exist_ok=True)
     objects = [output / f'{index}-{source.stem}.o' for index, source in enumerate(sources)]
 
     def compile_one(pair):
-        subprocess.run([cxx, '-O2', '-w', '-DdNODEBUG', *flags, f'-I{ode / "include"}', '-c', str(pair[0]), '-o', str(pair[1])], check=True)
+        # -ffp-contract=off is lub's own flag for every C and C++ file: a * b + c is rounded twice, also where the machine can round once.
+        subprocess.run([cxx, '-O2', '-ffp-contract=off', '-w', '-DdNODEBUG', f'-I{ode / "include"}', '-c', str(pair[0]), '-o', str(pair[1])], check=True)
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(compile_one, zip(sources, objects)))
     return objects
