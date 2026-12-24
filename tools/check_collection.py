@@ -18,8 +18,8 @@ PLAYED = 90
 class Launcher:
     """A launcher that runs only the frames it is told to (lub --virtual)."""
 
-    def __init__(self, package, state, *words):
-        command = [package / 'native/lub', 'Collection.tcsb', '--virtual', '--backend', 'vulkan:lavapipe', '--state-dir', state]
+    def __init__(self, package, state, *words, rate=60):
+        command = [package / 'native/lub', 'Collection.tcsb', '--virtual', '--fixed-dt', 1 / rate, '--backend', 'vulkan:lavapipe', '--state-dir', state]
         if (package / 'native/Ode.so').exists():
             command += ['--extension', 'native/Ode.so']
         self.process = subprocess.Popen([*map(str, command), '--', *words], cwd=package, text=True,
@@ -126,10 +126,11 @@ def check_rules(package, games, folder):
 
 
 def check_games(package, games, frames, folder):
-    """Every game after the other in one run, and each alone until the launcher ends while it is open."""
+    """Every game after the other in one run, on a fast display, and each alone until the launcher ends while it is open."""
     names = [game['id'] for game in games]
     state = folder / 'all'
-    launcher = Launcher(package, state, '--smoke-all', str(frames))
+    # A frame that is shorter than the step of a game comes before anything has moved.
+    launcher = Launcher(package, state, '--smoke-all', str(frames), rate=240)
     while 'ABA_SMOKE_ALL_PASSED' not in launcher.lines:
         assert launcher.run(60) and not any(line.startswith('ABA_SMOKE_FAILED') for line in launcher.lines), launcher.lines[-20:]
     assert launcher.wait() == 0
