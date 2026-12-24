@@ -32,7 +32,7 @@ function dispose() {
     stopFrames();
     window.Browser?.mainLoop?.pause?.();
     // OnQuit saves through lub (IndexedDB) before the runtime is released.
-    try { window.Module?._lub_tcs_shutdown?.(); } catch (error) { console.warn(error); }
+    try { window.Module?._lub_player_shutdown?.(); } catch (error) { console.warn(error); }
     if (window.Module) window.Module.noInitialRun = true;
     queue.length = 0;
     requests.abort();

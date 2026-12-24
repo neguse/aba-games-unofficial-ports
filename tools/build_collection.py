@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+from lub_tools import NATIVE
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -118,7 +119,7 @@ def main():
         parser.error('--native is required for a playable package')
     native=out/'native'; native.mkdir(exist_ok=True)
     expected=62 if args.rid=='linux-x64' else 183
-    for name in ['liblub.so','libSDL3.so.0','libopenxr_loader.so.1','libslang-compiler.so.0.2026.8.1']:
+    for name in NATIVE:
         source=args.native/name
         header=source.read_bytes()[:20]
         if header[:4]!=b'\x7fELF' or int.from_bytes(header[18:20],'little')!=expected:

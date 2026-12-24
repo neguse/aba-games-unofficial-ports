@@ -21,12 +21,16 @@ def number(value):
     return str(float(value)) + 'f'
 
 
-def array(kind, values):
-    return f'new {kind}[] {{ ' + ', '.join(values) + ' }'
+def items(values):
+    return '[' + ', '.join(values) + ']'
 
 
 def obj(kind, **fields):
     return f'new {kind} {{ ' + ', '.join(f'{key} = {value}' for key, value in fields.items()) + ' }'
+
+
+def vector(x, y):
+    return obj('Vector', x=x, y=y)
 
 
 class Compiler:
@@ -59,7 +63,7 @@ class Compiler:
             barrages = []
             while (value := t.take()) != 'e':
                 if value == 's':
-                    barrages.append('new Barrage()')
+                    barrages.append('new Barrage { }')
                     continue
                 bullet_shape = ['b', 'a', 'r'].index(value)
                 bullet_color = {'r': 0, 'a': 1, 'p': 2}.get(t.take(), 0)
@@ -73,10 +77,10 @@ class Compiler:
                     ranks.append(number(t.take()))
                     speeds.append(number(t.take()) + ' * 1.2f')
                 barrages.append(obj('Barrage', shape=bullet_shape, color=bullet_color, size=size, yReverse=reverse,
-                                    prevWait=before, postWait=after, parser=array('int', patterns),
-                                    rank=array('float', ranks), speed=array('float', speeds)))
-            shapes.append(f'new Tumiki({shape}, {color}, ' + ', '.join(coords + [ratio]) + ') { barrage = ' + array('Barrage', barrages) + ' }')
-        return f'new TumikiSet({score}, {fire}, {interval}, {array("Tumiki", shapes)})'
+                                    prevWait=before, postWait=after, parser=items(patterns),
+                                    rank=items(ranks), speed=items(speeds)))
+            shapes.append(f'Tumiki.Make({shape}, {color}, ' + ', '.join(coords + [ratio, items(barrages)]) + ')')
+        return f'TumikiSet.Make({score}, {fire}, {interval}, {items(shapes)})'
 
     def enemy(self, path):
         t = Tokens(path)
@@ -92,17 +96,17 @@ class Compiler:
                 attack.append(period)
                 rest.append(t.take())
             forms.append(obj('AttackForm', shield=number(value), barragePtnStartIdx=offset,
-                             attackPeriod=array('int', attack), breakPeriod=array('int', rest)))
+                             attackPeriod=items(attack), breakPeriod=items(rest)))
             offset += len(attack)
-        parts = [obj('EnemyPartSpec', tumikiSet=main, ofs='new Vector()', shield=shield,
+        parts = [obj('EnemyPartSpec', tumikiSet=main, ofs=vector(0, 0), shield=shield,
                      destroyedFormIdx=99999, damageToMainBody='0f')]
         while t:
             part = self.reference('tumiki', t.take())
             x, y, armor = (number(t.take()) for _ in range(3))
             destroy, damage = t.take(), number(t.take())
-            parts.append(obj('EnemyPartSpec', tumikiSet=part, ofs=f'new Vector({x}, {y})', shield=armor,
+            parts.append(obj('EnemyPartSpec', tumikiSet=part, ofs=vector(x, y), shield=armor,
                              destroyedFormIdx=destroy, damageToMainBody=damage))
-        return f'new EnemySpec({array("EnemyPartSpec", parts)}, {array("AttackForm", forms)})'
+        return f'EnemySpec.Make({items(parts)}, {items(forms)})'
 
     def stage(self, path):
         t = Tokens(path)
@@ -124,19 +128,19 @@ class Compiler:
                     speed = number(t.take())
                     points = []
                     while (x := t.take()) != 'e':
-                        points.append(f'new Vector({number(x)}, {number(t.take())})')
-                    routes.append(obj('MoveRoute', index=index, speed=speed, point=array('Vector', points)))
+                        points.append(vector(number(x), number(t.take())))
+                    routes.append(obj('MoveRoute', index=index, speed=speed, point=items(points)))
                     index = t.take()
                     if index == 'e':
                         break
-                move = obj('PointsMovePattern', deg=direction, withdrawCnt=withdraw, routes=array('MoveRoute', routes))
+                move = obj('PointsMovePattern', deg=direction, withdrawCnt=withdraw, routes=items(routes))
             else:
                 if not (self.source / 'barrage' / movement).is_file():
                     raise ValueError(f'Missing movement: {movement}')
                 move = obj('BulletMLMovePattern', deg=direction, parser=f'BarrageCode.Find({json.dumps(movement)})', speed=number(t.take()))
             appearances.append(obj('EnemyAppearancePattern', startTime=start, duration=duration, interval=interval,
                                    posType=side, pos=position, width=width, waitTillEnemiesDestroyed=wait, spec=enemy, move=move))
-        return obj('StagePattern', randSeed=seed, warningCnt=warning, pattern=array('EnemyAppearancePattern', appearances))
+        return obj('StagePattern', randSeed=seed, warningCnt=warning, pattern=items(appearances))
 
     def field(self, path):
         t = Tokens(path)
@@ -151,24 +155,24 @@ class Compiler:
             while (value := t.take()) != 'e':
                 shapes.append(self.reference('tumiki', value))
             lines.append(obj('FieldLinePattern', z=number(-abs(z)), onGround='true' if z > 0 else 'false',
-                             interval=array('int', intervals), tumikiSet=array('TumikiSet', shapes)))
-        return obj('FieldPattern', randSeed=seed, scrollSpeed=speed, **colors, line=array('FieldLinePattern', lines))
+                             interval=items(intervals), tumikiSet=items(shapes)))
+        return obj('FieldPattern', randSeed=seed, scrollSpeed=speed, **colors, line=items(lines))
 
     def compile(self):
         init, fields, lookup = [], [], []
         for kind, suffix, model in [('tumiki', 'tmk', 'TumikiSet'), ('enemy', 'enm', 'EnemySpec'), ('stage', 'stg', 'StagePattern'), ('field', 'fld', 'FieldPattern')]:
             paths = self.files(kind, suffix)
-            fields.append(f'public static {model}[] {kind};')
-            init.append(f'{kind} = new {model}[{len(paths)}];')
+            fields.append(f'public static List<{model}> {kind} = [];')
+            init.append(f'{kind}.Clear();')
             for i, path in enumerate(paths):
                 self.method(kind, i, getattr(self, kind)(path))
-                init.append(f'{kind}[{i}] = Build_{kind}_{i}();')
+                init.append(f'{kind}.Add(Build_{kind}_{i}());')
             if kind in ('tumiki', 'enemy'):
                 lookup.append(f'public static {model} Find_{kind}(string name) {{ switch(name) {{')
                 for name, index in self.names[kind].items():
                     lookup.append(f'case {json.dumps(name)}: return {kind}[{index}];')
-                lookup.append('default: return null; } }')
-        return '\n'.join(['// Copyright 2004 Kenta Cho. All rights reserved.', 'public static class GameData', '{', *fields,
+                lookup.append('default: throw new Exception($"no ' + kind + ' named {name}"); } }')
+        return '\n'.join(['// Copyright 2004 Kenta Cho. All rights reserved.', 'static class GameData', '{', *fields,
                           'public static void Initialize() {', *init, '}', *lookup, *self.methods, '}', ''])
 
 

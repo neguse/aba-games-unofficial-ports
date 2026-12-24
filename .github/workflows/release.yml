@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: neguse/lub
-          ref: fcc4d8a71b08f8357bd964e7339909540412fc96
+          ref: 390013e19962d267f20f5265074917da2be54cb6
           submodules: recursive
           path: .cache/lub
           persist-credentials: false
@@ -68,7 +68,7 @@ jobs:
           cp -L .cache/lub/build-release-linux/liblub.so build/frame/native/
           cp -L .cache/lub/build-release-linux/deps/lib/libSDL3.so.0 build/frame/native/
           cp -L .cache/lub/build-release-linux/deps/lib/libopenxr_loader.so.1 build/frame/native/
-          cp -L .cache/lub/third_party/slang/lib/libslang-compiler.so.0.2026.8.1 build/frame/native/
+          cp -L .cache/lub/third_party/slang/lib/libslang-compiler.so.0.2026.24.2 build/frame/native/
           python3 tools/build_gtg_frame.py --lub .cache/lub \
             --original .cache/originals/GearToyGear/GearToyGear --native build/frame/native
           mv build/frame/publish build/frame/GearToyGear
@@ -90,7 +90,7 @@ jobs:
 
           root = Path('build/frame')
           native = {'liblub.so', 'libSDL3.so.0', 'libopenxr_loader.so.1',
-                    'libslang-compiler.so.0.2026.8.1', 'LICENSE-lub.txt', 'LICENSE-SDL.txt',
+                    'libslang-compiler.so.0.2026.24.2', 'LICENSE-lub.txt', 'LICENSE-SDL.txt',
                     'LICENSE-OpenXR.txt', 'LICENSE-Slang.txt', 'THIRD_PARTY_NOTICES.txt'}
           licenses = {'LICENSE.txt', 'DOTNET-LICENSE.TXT', 'DOTNET-THIRD-PARTY-NOTICES.TXT'}
           patterns = {

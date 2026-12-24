@@ -1,11 +1,11 @@
 import argparse
 from pathlib import Path
 import shutil
-import subprocess
-import sys
+from compile_game import sources
 from link_web import link, mucade
+from lub_tools import to_c
 
-# Builds a game with its browser-test hooks into build/web-test/, next to a copy of dist/.
+# Builds a game with tests/BrowserEntry.cs and its BrowserHooks.cs into build/web-test/, next to a copy of dist/.
 parser = argparse.ArgumentParser()
 parser.add_argument('--lub', type=Path, required=True)
 parser.add_argument('--emsdk', type=Path, required=True)
@@ -15,8 +15,7 @@ root = Path(__file__).resolve().parent.parent
 tumiki = args.game == 'tumiki'
 hooks = root / ('tests/BrowserHooks.cs' if tumiki else f'tests/{args.game}/BrowserHooks.cs')
 source = root / 'build/web-c-test' / args.game
-subprocess.run([sys.executable, 'tools/compile_game.py', '--lub', str(args.lub),
-                '--game', args.game, '--test', str(hooks), '--output', str(source)], cwd=root, check=True)
+to_c(args.lub.resolve(), sources(args.game, 'tests/BrowserEntry.cs', [hooks]), source)
 site = root / 'build/web-test'
 site.mkdir(parents=True, exist_ok=True)
 for name in ['main.js', 'compiled.js', 'style.css']:
@@ -30,4 +29,4 @@ if tumiki:
 else:
     shutil.copytree(root / 'dist' / args.game, target, dirs_exist_ok=True)
 native = {name: root / path for name, path in mucade.items()} if args.game == 'mu-cade' else {}
-link(args.lub, args.emsdk, source, target / 'wasm', root / 'tests/web-host.c', **native)
+link(args.lub, args.emsdk, source, target / 'wasm', **native)

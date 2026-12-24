@@ -191,17 +191,18 @@ PARSEC47は`http://127.0.0.1:8765/parsec47/`、Gunroarは`http://127.0.0.1:8765/
 Titanionは`http://127.0.0.1:8765/titanion/`を開く。同じビルドで全作品を生成する。
 依存物と原作アーカイブは`.cache/`、生成コードは`build/`、配布物は`dist/`に置く。
 原作アーカイブのSHA-256はビルド時に照合する。
-展開済みの原作を使う場合は`--original /path/to/tf`を指定する。
+`--game tumiki`のように作品を指定すると、その作品だけをビルドする。続けて何度も書ける。
+展開済みの原作を使う場合は、TUMIKI Fightersだけ`--original /path/to/tf`で指定できる。
 
-lubは`fcc4d8a71b08f8357bd964e7339909540412fc96`に固定する。tcsはlubに含まれるものを使う。
-全作品をtcs2cでCへ変換し、lubとリンクしたWasmを作品ごとの`wasm/`へ配置する。
+lubは`390013e19962d267f20f5265074917da2be54cb6`に固定する。tcsはlubに含まれるものを使う。
+全作品をtcsでCへ変換し、lubとリンクしたWasmを作品ごとの`wasm/`へ配置する。
 画像は`build/<作品>/images/`にPNGで書き出し、`assets.json`に列挙して実行時に`Png.Load`で読む。
 Torus Trooper・GearToyGear・Mazer Mayhemはネイティブ版と同じC#・描画・操作・シェーダーを使う。
-`tools/compile_frame_web.py`が各ゲームの`frame/*.csproj`のソース一覧をtcs2cでCへ変換し、
-Wasmを`<ゲーム>/wasm/`へ配置する。OpenXRとWebXRの接続の差はLubが扱う。
+作品ごとのC#の一覧は`tools/compile_game.py`にある。
+OpenXRとWebXRの接続の差はLubが扱う。
 どのゲームも入力・音・保存はLubのAPIを直接使う。
 記録はLubの`save/<ゲーム>/`に保存し、ブラウザではIndexedDBに置く。
-tcsはlubのサブモジュール、Slangは`v2026.8.1`を使用する。
+Slangは`v2026.24.2`を使用する。
 シェーダーもビルド時に変換するため、ブラウザにはSlangやBulletMLの解析器を配布しない。
 
 ## 検証
@@ -232,7 +233,7 @@ python3 tests/check_game.py --lub .cache/lub --game mu-cade
 ゲームの検証は部品の取得・接続・収納・反撃・切断・得点・難易度変化、敵の部分破壊、コンティニューと、
 自動操作・無敵状態での全5面からエンディングへの進行を確認する。
 
-`check_game.py`は同じC#をtcsでCへ変換し、描画・音・読み込みをしないlubのAPI（`tests/null_lub.py`）とリンクしてネイティブで実行するゲームロジックの検証で、配布物には含めない。
+`check_game.py`は同じC#をtcsでCへ変換し、描画・音・読み込みをしないlubのAPI（`tests/NullLub.ref.cs`と`tests/null_lub.py`）とリンクしてネイティブで実行するゲームロジックの検証で、配布物には含めない。
 
 ブラウザ検証にはPlaywrightを使用する。観測用のビルドを`build/web-test/`に作り、それを配信して実行する。
 
@@ -259,12 +260,7 @@ node tests/masashikun-hi/browser.mjs http://127.0.0.1:8766/masashikun-hi/
 開始・移動・収納・ポーズ、各面の描画、音源のデコードと再生、ランキングの再読込を確認する。
 `tools/build_web_test.py --game <作品>`が各作品の`BrowserHooks.cs`（観測と面・ゲームオーバーへの遷移）を
 組み込んだビルドを作る。ほかの作品も同じ手順で、URLに`http://127.0.0.1:8766/<作品>/`を渡して実行する。
-Torus Trooper・GearToyGear・Mazer Mayhemのブラウザテストは、`tools/compile_frame_web.py`に同じ依存引数と
-`--game torus-trooper --original .cache/original/tt --test --output build/web-test/torus-trooper`
-（GearToyGearは`--game gear-toy-gear --original .cache/original/GearToyGear/GearToyGear`と
-`build/web-test/gear-toy-gear`、Mazer Mayhemは`--game mazer-mayhem --original .cache/original/Mm/Mm`と
-`build/web-test/mazer-mayhem`）を渡してビルドし、`build/web-test/`で実行する。
-観測用ホストは通常ビルドに含めない。同じビルドで`tests/torus-trooper/webxr.mjs`・
+入口は`tests/BrowserEntry.cs`で、通常ビルドには含めない。同じビルドで`tests/torus-trooper/webxr.mjs`・
 `tests/gear-toy-gear/webxr.mjs`・`tests/mazer-mayhem/webxr.mjs`を実行し、
 模擬XRセッションで両眼の描画・コントローラー操作・フォーカス・終了と再開を確認する。
 PARSEC47はROLL／LOCKの操作・進行・描画、15音源とモード別保存を検証する。

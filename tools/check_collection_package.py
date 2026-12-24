@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import wave
+from lub_tools import NATIVE
 
 ROOT=Path(__file__).resolve().parent.parent
 
@@ -22,7 +23,7 @@ def main():
     assert manifest['games']==catalog and len(catalog)==13
     machine=62 if args.rid=='linux-x64' else 183
     required=['AbaCollection','AbaCollection.dll','AbaCollection.deps.json','AbaCollection.runtimeconfig.json','Lub.dll','run.sh','collection.slang','font.ttf','FONT-LICENSE.txt','DOTNET-LICENSE.TXT','DOTNET-THIRD-PARTY-NOTICES.TXT','README.md']
-    required += ['native/'+x for x in ['liblub.so','libSDL3.so.0','libopenxr_loader.so.1','libslang-compiler.so.0.2026.8.1','libmucade_physics.so','THIRD_PARTY_NOTICES.txt','ODE-LICENSE.TXT','ODE-LICENSE-BSD.TXT']]
+    required += ['native/'+x for x in [*NATIVE,'libmucade_physics.so','THIRD_PARTY_NOTICES.txt','ODE-LICENSE.TXT','ODE-LICENSE-BSD.TXT']]
     for name in required:
         p=root/name
         assert p.is_file() and p.stat().st_size>0, name

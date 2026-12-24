@@ -21,7 +21,7 @@ async function harness() {
 test('dispose synchronously shuts down the game, then closes audio and GPU exactly once', async () => {
     const h = await harness();
     const order = [];
-    h.context.window.Module = { _lub_tcs_shutdown: () => order.push('shutdown') };
+    h.context.window.Module = { _lub_player_shutdown: () => order.push('shutdown') };
     h.context.window.Browser = { mainLoop: { pause: () => order.push('pause') } };
     h.context.window.miniaudio = { devices: [{ webaudio: { state: 'running', close: async () => order.push('native-audio') } }] };
     h.context.deviceStub = { destroy: () => order.push('gpu') };
@@ -80,7 +80,7 @@ test('standalone game quit defers shutdown and navigates to the collection root'
         get href() { return 'https://example.test/collection/mu-cade/'; },
         set href(value) { order.push(['navigate', value]); },
     };
-    h.context.window.Module = { _lub_tcs_shutdown: () => order.push(['shutdown']) };
+    h.context.window.Module = { _lub_player_shutdown: () => order.push(['shutdown']) };
     h.run('window.lubHost.onMessage("quit", new Uint8Array())');
     assert.deepEqual(order, [], 'native shutdown must wait until Host.Send returns');
     await Promise.resolve();

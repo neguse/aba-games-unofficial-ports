@@ -4,6 +4,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+from lub_tools import NATIVE
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--lub', type=Path, required=True)
@@ -13,7 +14,7 @@ args = parser.parse_args()
 lub, original, native = args.lub.resolve(), args.original.resolve(), args.native.resolve()
 root = Path(__file__).resolve().parent.parent
 output = root / 'build/mm-frame/publish'
-for name in ['liblub.so', 'libopenxr_loader.so.1', 'libSDL3.so.0', 'libslang-compiler.so.0.2026.8.1']:
+for name in NATIVE:
     header = (native / name).read_bytes()[:20]
     if header[:4] != b'\x7fELF' or int.from_bytes(header[18:20], 'little') != 183:
         parser.error(f'{name} must be a Linux ARM64 library')
@@ -22,7 +23,7 @@ subprocess.run(['dotnet', 'publish', 'games/mazer-mayhem/frame/MazerMayhem.cspro
                 '-c', 'Release', '-m:1', '-p:NuGetAudit=false', '-p:FrameRuntime=linux-arm64',
                 f'-p:LubRoot={lub}', '-o', str(output)], cwd=root, check=True)
 (output / 'native').mkdir(exist_ok=True)
-for name in ['liblub.so', 'libopenxr_loader.so.1', 'libSDL3.so.0', 'libslang-compiler.so.0.2026.8.1']:
+for name in NATIVE:
     shutil.copy2(native / name, output / 'native' / name)
 (output / 'audio').mkdir(exist_ok=True)
 for path in (original / 'Content/Audio').glob('*.wav'):

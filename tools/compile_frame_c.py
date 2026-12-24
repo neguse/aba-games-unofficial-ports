@@ -1,53 +1,21 @@
 import argparse
-import json
-import os
 from pathlib import Path
+import shutil
 import subprocess
+from compile_game import SHADER_FILES, sources
 from lub_tools import to_c
 
-# Games whose C# sources are listed by their Frame project and shared by every runtime.
-projects = {'torus-trooper': 'games/torus-trooper/frame/TorusTrooper.csproj',
-            'gear-toy-gear': 'games/gear-toy-gear/frame/GearToyGear.csproj',
-            'mazer-mayhem': 'games/mazer-mayhem/frame/MazerMayhem.csproj'}
-
-
-def compile_game(lub, game, output, extra=()):
-    """Write game.c and binding.c for `game`, plus the `extra` C# sources, into `output`."""
-    root = Path(__file__).resolve().parent.parent
-    project = root / projects[game]
-    result = subprocess.run(['dotnet', 'msbuild', str(project), '-nologo', '-getItem:Compile',
-                             f'-p:LubRoot={lub}'], check=True, capture_output=True, text=True)
-    sources = [Path(item['FullPath']) for item in json.loads(result.stdout)['Items']['Compile']]
-    # tcs brings TinySystem itself; the project lists its sources only for the .NET build.
-    tiny_system = lub / 'src/tcs-system'
-    sources = [path for path in sources if path != project.parent / 'Program.cs'
-               and not path.is_relative_to(tiny_system)] + [Path(path) for path in extra]
-    to_c(lub, sources, output)
-
-
-if __name__ == '__main__':
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--lub', type=Path, required=True)
-    parser.add_argument('--game', choices=sorted(projects), required=True)
-    parser.add_argument('--output', type=Path)
-    parser.add_argument('--native', type=Path)
-    parser.add_argument('--executable', type=Path)
-    parser.add_argument('--cc', default=os.environ.get('CC', 'cc'))
-    args = parser.parse_args()
-    if bool(args.native) != bool(args.executable):
-        parser.error('--native and --executable must be used together')
-    lub = args.lub.resolve()
-    output = (args.output or Path('build/frame-c') / args.game).resolve()
-    compile_game(lub, args.game, output)
-    if args.native:
-        host = output / 'host.c'
-        host.write_text(f'#define LUB_TCS_GAME "{output.as_posix()}/game.c"\n'
-                        f'#define LUB_TCS_BINDING "{output.as_posix()}/binding.c"\n'
-                        f'#include "{lub.as_posix()}/src/tcs_host.c"\n', encoding='utf-8')
-        args.executable.parent.mkdir(parents=True, exist_ok=True)
-        # The host calls SDL itself (SDL_Delay), and the package keeps libSDL3 next to liblub.
-        flags = [] if os.name == 'nt' else [str(args.native.resolve().parent / 'libSDL3.so.0'), '-lm', '-Wl,-rpath,$ORIGIN/native']
-        subprocess.run([args.cc, '-std=gnu11', '-O2', '-fwrapv', '-ffp-contract=off',
-                        '-fexcess-precision=standard', '-I', str(lub / 'include'),
-                        '-I', str(lub / 'third_party/SDL/include'), str(host),
-                        str(args.native.resolve()), *flags, '-o', str(args.executable)], check=True)
+# Builds a VR game as one native program, without .NET: its C#, turned to C, linked with lub.
+# The program loads the shared libraries of lub_tools.NATIVE, except liblub.so, which is in it.
+parser = argparse.ArgumentParser()
+parser.add_argument('--lub', type=Path, required=True)
+parser.add_argument('--game', choices=SHADER_FILES, required=True)
+parser.add_argument('--executable', type=Path, required=True)
+args = parser.parse_args()
+output = (Path('build/frame-c') / args.game).resolve()
+to_c(args.lub, sources(args.game), output)
+subprocess.run(['cmake', '-S', str(args.lub.resolve()), '-B', str(output / 'native'), '-G', 'Ninja',
+                '-DCMAKE_BUILD_TYPE=Release', f'-DLUB_GAME_C={(output / "game.c").as_posix()}'], check=True)
+subprocess.run(['cmake', '--build', str(output / 'native'), '--target', 'lub', '-j', '4'], check=True)
+args.executable.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(output / 'native/lub', args.executable)

@@ -24,7 +24,7 @@ Module.calledRun = true;
 const settings = JSON.parse(document.querySelector('#game-config')?.textContent || '{}');
 stats.context = new AudioContext(); window.miniaudio = { devices: [{ webaudio: stats.context }] };
 window.Browser = { mainLoop: { pause() { stats.pauses++; } } };
-Module._lub_tcs_shutdown = () => {
+Module._lub_player_shutdown = () => {
     stats.shutdowns++;
     const value = 'fixture-save-' + stats.title;
     for (const [path] of settings.saves || []) Module.FS.writeFile(path, value);

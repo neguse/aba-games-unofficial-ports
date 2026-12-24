@@ -2,9 +2,9 @@
 
 GearToyGear・Torus Trooper・Mazer Mayhemを、Meta Quest（Quest 2以降）のネイティブアプリとして動かす。
 ゲーム・描画・操作のC#とシェーダーはweb版・Steam Frame版と同じものを使う。
-C#をtcs2cでCへ変換し、lubのAndroidのplayer（OpenXRとVulkan）とリンクしたAPKを作品ごとに作る。
+C#をtcsでCへ変換し、lubのAndroidのplayer（OpenXRとVulkan）とリンクしたAPKを作品ごとに作る。
 
-lubのAndroid対応は[lubのdocs/android.md](https://github.com/neguse/lub/blob/master/docs/android.md)を参照。
+lubのAndroid対応は[lubのdocs/develop.md](https://github.com/neguse/lub/blob/390013e19962d267f20f5265074917da2be54cb6/docs/develop.md)を参照。
 Quest版はリリース条件（web版とSteam Frame版）に含まれない。
 
 ## 操作
@@ -39,7 +39,7 @@ python3 tools/build_quest.py --lub ../lub --game mazer-mayhem --original .cache/
 
 `tools/build_quest.py`は次の順に処理する。
 
-1. 原作のデータを変換し、`tools/compile_frame_c.py`と同じ手順でC#をCにする。
+1. 原作のデータを変換し、web版と同じ手順でC#をCにする。
 2. シェーダー、音（web版と同じ変換）、`LICENSE.txt`をAPKのデータにする。
 3. Androidのplayerはシェーダーのコンパイラを持たないので、各作品の`Gfx.UseShader`に渡すシェーダーの組を列挙した小さなC#を作り、`lub export android`でshaderのcacheにする。
    組は`tools/build_quest.py`の`games`にある。ゲームのシェーダーの使い方を変えたら合わせて直す。

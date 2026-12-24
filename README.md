@@ -68,9 +68,9 @@ Mazer Mayhem は倍率をためて両トリガーを同時に引くとハイパ�
 
 | 依存 | 使用コミット／バージョン |
 | --- | --- |
-| Lub | [`fcc4d8a71b08f8357bd964e7339909540412fc96`](https://github.com/neguse/lub/tree/fcc4d8a71b08f8357bd964e7339909540412fc96)（tcs を含む） |
+| Lub | [`390013e19962d267f20f5265074917da2be54cb6`](https://github.com/neguse/lub/tree/390013e19962d267f20f5265074917da2be54cb6)（tcs を含む） |
 | .NET SDK | 11 |
-| Slang | 2026.8.1 Linux ARM64 公式バイナリ |
+| Slang | 2026.24.2 Linux ARM64 公式バイナリ |
 
 Frame のビルドには上記の Lub コミットを使用する。
 依存リポジトリの既定ブランチや PR のマージ状態には依存しない。
@@ -78,12 +78,12 @@ Frame のビルドには上記の Lub コミットを使用する。
 ## ビルド
 
 Linux ARM64、Git、.NET SDK 11、Python 3、FFmpeg、C/C++ コンパイラ、
-CMake、Ninja、Vulkan 開発ライブラリ、zip を使用する。
+CMake、Ninja、Rust（rustc と cargo）、Vulkan 開発ライブラリ、zip を使用する。
 利用する Release のタグをチェックアウトし、以下はリポジトリルートから実行する。
 
 ```sh
 git clone https://github.com/neguse/lub.git ../lub-frame
-git -C ../lub-frame checkout --detach fcc4d8a71b08f8357bd964e7339909540412fc96
+git -C ../lub-frame checkout --detach 390013e19962d267f20f5265074917da2be54cb6
 git -C ../lub-frame submodule update --init --recursive
 (cd ../lub-frame && timeout 7200 bash scripts/build-release.sh --target lub_shared)
 
@@ -91,7 +91,7 @@ mkdir -p build/frame/native
 cp -L ../lub-frame/build-release-linux/liblub.so build/frame/native/
 cp -L ../lub-frame/build-release-linux/deps/lib/libSDL3.so.0 build/frame/native/
 cp -L ../lub-frame/build-release-linux/deps/lib/libopenxr_loader.so.1 build/frame/native/
-cp -L ../lub-frame/third_party/slang/lib/libslang-compiler.so.0.2026.8.1 build/frame/native/
+cp -L ../lub-frame/third_party/slang/lib/libslang-compiler.so.0.2026.24.2 build/frame/native/
 ```
 
 [GearToyGear 0.1 の原作ソース](https://www.asahi-net.or.jp/~cs8k-cyu/xna/gtg/index_e.html)と
@@ -125,8 +125,7 @@ mv build/mm-frame/publish build/frame/MazerMayhem
 ```
 
 Torus Trooperは`--runtime coreclr`（既定）、`--runtime tcs2c`、`--runtime both`で
-実行方式を選ぶ。tcs2cを含む場合は
-GCCまたはClangでCをビルドする（`--cc`でコンパイラーを指定できる）。
+実行方式を選ぶ。tcs2cはC#をCに変換し、.NETなしで動く1つのプログラムにする。
 両方を含む配布物では`LUB_RUNTIME=coreclr ./run.sh`または
 `LUB_RUNTIME=tcs2c ./run.sh`で起動する。3作ともゲーム・描画・操作の
 C#とシェーダーは、WebXR版も同じものを使う。

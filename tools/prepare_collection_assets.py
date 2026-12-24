@@ -170,7 +170,7 @@ To build native libraries from the supplied lub/ source:
     cmake --build native-build --target lub_shared --parallel 4
 
 CMake retrieves the pinned Slang compiler release if absent. Slang's source
-is available from https://github.com/shader-slang/slang/tree/v2026.8.1 and is
+is available from https://github.com/shader-slang/slang/tree/v2026.24.2 and is
 Apache-2.0 WITH LLVM-exception. .NET runtime source is available from
 https://github.com/dotnet/runtime and carries its own MIT license/notices.
 Existing separately supplied native libraries can be used instead:
@@ -179,7 +179,7 @@ Existing separately supplied native libraries can be used instead:
     ./publish/run.sh
 
 The native directory must provide matching-architecture liblub.so,
-libSDL3.so.0, libopenxr_loader.so.1 and libslang-compiler.so.0.2026.8.1, with
+libSDL3.so.0, libopenxr_loader.so.1 and libslang-compiler.so.0.2026.24.2, with
 all their license/notice files. No original audio is required by this game.
 Keep source.tar.gz and SOURCE-README.txt alongside the native game binary.
 Do not distribute unrelated proprietary material or repository history.

@@ -8,8 +8,7 @@ import sys
 import tarfile
 import urllib.request
 import xml.etree.ElementTree as ET
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
-from lub_tools import tcs
+from null_lub import build as build_program
 
 
 def run(command, **kwargs):
@@ -48,11 +47,7 @@ sources = [source / (s + ".cpp") for s in ["bulletmlparser-tinyxml", "bulletmlpa
 sources += sorted((source / "tinyxml").glob("tinyxml*.cpp"))
 run(["g++", "-std=gnu++11", "-O2", "-w", "-include", "cstring", "-include", "cstdlib", "-include", "cstdio", "-I" + str(source), "tests/pattern_oracle.cpp", *map(str, sources), "-o", str(build / "oracle")])
 run([sys.executable, "tools/compile_barrage.py", str(patterns), str(build / "BarrageCode.cs")])
-lub = args.lub.resolve()
-result = run([*tcs(lub), "c", "game/Pattern.cs", "game/PatternNumber.cs", str(build / "BarrageCode.cs"), "tests/PatternTrace.cs", "--entry", "PatternTrace", "-o", str(build / "trace.c")])
-if result.strip(): print(result)
-flags = run(["bash", str(lub / "src/tcs/cflags.sh")]).split()
-run([args.cc, "-std=gnu11", *flags, "-w", str(build / "trace.c"), "-lm", "-o", str(build / "trace")])
+trace = build_program(args.lub, ["game/Pattern.cs", "game/PatternNumber.cs", str(build / "BarrageCode.cs"), "tests/PatternTrace.cs"], build / "trace", args.cc)
 failures = []
 cases = 0
 maximum = 0.0
@@ -61,9 +56,8 @@ for path in sorted(patterns.rglob("*.xml")):
         continue
     for rank in ["0", "0.25", "0.5", "0.9", "1"]:
         name = path.relative_to(patterns).as_posix()
-        env = dict(os.environ, PATTERN_NAME=name, PATTERN_RANK=rank, PATTERN_TURNS=str(args.turns))
         expected = run([str(build / "oracle"), str(path), rank, str(args.turns)]).splitlines()
-        actual = run([str((build / "trace").resolve())], env=env).splitlines()
+        actual = run([str(trace), name, rank, str(args.turns)]).splitlines()
         error = None
         if len(expected) != len(actual): error = f"trace length {len(expected)} != {len(actual)}"
         for index, (a, b) in enumerate(zip(expected, actual)):

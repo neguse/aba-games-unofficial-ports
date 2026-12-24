@@ -4,18 +4,18 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+from lub_tools import NATIVE
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--lub', type=Path, required=True)
 parser.add_argument('--original', type=Path, required=True)
 parser.add_argument('--native', type=Path, required=True)
 parser.add_argument('--runtime', choices=['coreclr', 'tcs2c', 'both'], default='coreclr')
-parser.add_argument('--cc', default='cc')
 args = parser.parse_args()
 lub, original, native = args.lub.resolve(), args.original.resolve(), args.native.resolve()
 root = Path(__file__).resolve().parent.parent
 output = root / 'build/frame/publish'
-for name in ['liblub.so', 'libopenxr_loader.so.1', 'libSDL3.so.0', 'libslang-compiler.so.0.2026.8.1']:
+for name in NATIVE:
     header = (native / name).read_bytes()[:20]
     if header[:4] != b'\x7fELF' or int.from_bytes(header[18:20], 'little') != 183:
         parser.error(f'{name} must be a Linux ARM64 library')
@@ -27,8 +27,7 @@ if args.runtime in ['coreclr', 'both']:
                     f'-p:LubRoot={lub}', '-o', str(output)], cwd=root, check=True)
 if args.runtime in ['tcs2c', 'both']:
     subprocess.run([sys.executable, 'tools/compile_frame_c.py', '--lub', str(lub),
-                    '--game', 'torus-trooper', '--native', str(native / 'liblub.so'),
-                    '--cc', args.cc, '--executable', str(output / 'TorusTrooper-c')], cwd=root, check=True)
+                    '--game', 'torus-trooper', '--executable', str(output / 'TorusTrooper-c')], cwd=root, check=True)
 for path in (root / 'games/torus-trooper/frame').glob('mesh.*.slang'):
     shutil.copy2(path, output / path.name)
 launcher = (root / 'games/torus-trooper/frame/run.sh').read_text()
@@ -36,7 +35,7 @@ if args.runtime == 'tcs2c':
     launcher = launcher.replace('${LUB_RUNTIME:-coreclr}', '${LUB_RUNTIME:-tcs2c}')
 (output / 'run.sh').write_text(launcher)
 (output / 'native').mkdir(exist_ok=True)
-for name in ['liblub.so', 'libopenxr_loader.so.1', 'libSDL3.so.0', 'libslang-compiler.so.0.2026.8.1']:
+for name in NATIVE:
     shutil.copy2(native / name, output / 'native' / name)
 (output / 'audio').mkdir(exist_ok=True)
 for path in (original / 'sounds').rglob('*'):
