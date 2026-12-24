@@ -1,5 +1,5 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24).
+// TinyC# browser adaptation (2026-09-24, 2026-12-24).
 
 static class MasKak
 {
@@ -20,7 +20,7 @@ static class MasKak
     public static int kakcou = 0;
     public static int kakdemocou = 0;
     public static int time = 0;
-    public static List<Hscdat> kakhsc = MasArrays.Make((3 + 1), () => new Hscdat { });
+    public static List<Hscdat> kakhsc = [new Hscdat { }, new Hscdat { }, new Hscdat { }, new Hscdat { }];
     public static void clearkakhsc()
     {
         int i = 0;
@@ -71,8 +71,8 @@ static class MasKak
             while (i <= 3)
             {
                 s = $"{(kakhsc[i].rec % 1000) + 1000}";
-                s = s.RuneSubstring(1, s.RuneCount() - 1);
-                s = ($"{MasMath.Div(kakhsc[i].rec, 1000)}sec{s}");
+                s = MasText.Rest(s);
+                s = $"{MasMath.Div(kakhsc[i].rec, 1000)}sec{s}";
                 MasScores.sethiscore(i, s, kakhsc[i].name);
                 i++;
             }
@@ -80,8 +80,8 @@ static class MasKak
 
         MasScores.settitle("Kakenukero Dougenzaka");
         s = $"{(rec % 1000) + 1000}";
-        s = s.RuneSubstring(1, s.RuneCount() - 1);
-        s = ($"{MasMath.Div(rec, 1000)}sec{s}");
+        s = MasText.Rest(s);
+        s = $"{MasMath.Div(rec, 1000)}sec{s}";
         kakhsc[n].name = MasScores.entername(n, s);
     }
 
@@ -94,8 +94,8 @@ static class MasKak
             while (i <= 3)
             {
                 s = $"{(kakhsc[i].rec % 1000) + 1000}";
-                s = s.RuneSubstring(1, s.RuneCount() - 1);
-                s = ($"{MasMath.Div(kakhsc[i].rec, 1000)}sec{s}");
+                s = MasText.Rest(s);
+                s = $"{MasMath.Div(kakhsc[i].rec, 1000)}sec{s}";
                 MasScores.sethiscore(i, s, kakhsc[i].name);
                 i++;
             }
@@ -482,14 +482,14 @@ static class MasKak
                     else if (choice4 == -(140))
                     {
                         s = $"{MasMath.Div(time, 1000)}";
-                        MasHira.sethira2(s, (220 - (s.RuneCount() * 64)), 200, 64, 160);
+                        MasHira.sethira2(s, (220 - (MasText.Length(s) * 64)), 200, 64, 160);
                     }
                     else if (choice4 == -(150))
                         MasHira.sethira2("ﾋﾞｮｳ", 240, 210, 52, 150);
                     else if (choice4 == -(160))
                     {
                         s = $"{(time % 1000) + 1000}";
-                        s = s.RuneSubstring(1, s.RuneCount() - 1);
+                        s = MasText.Rest(s);
                         MasHira.sethira2(s, 400, 200, 64, 140);
                         if (MasMain.sucf)
                         {
@@ -501,7 +501,7 @@ static class MasKak
                                 sc = 20000;
                             MasMain.score[0] = sc;
                             s = $"{sc}";
-                            MasHira.sethira2(s, (540 - (s.RuneCount() * 50)), 420, 50, 250);
+                            MasHira.sethira2(s, (540 - (MasText.Length(s) * 50)), 420, 50, 250);
                             MasHira.sethira2("ﾃﾝ", 540, 428, 42, 250);
                         }
 
@@ -601,13 +601,13 @@ static class MasKak
             MasHira.sethira2("ﾏｲﾆﾁ", 256, 360, 32, 1);
             tmpsp = tmpsp + (MasMath.Div((((((speed * 14)) - tmpsp) - 7)), 8));
             s = $"{tmpsp}";
-            MasHira.sethira2(s, (520 - (s.RuneCount() * 64)), 400, 64, 1);
+            MasHira.sethira2(s, (520 - (MasText.Length(s) * 64)), 400, 64, 1);
             MasHira.sethira2("ｷﾛ", 540, 420, 50, 1);
             s = $"{(time % 1000) + 1000}";
-            s = s.RuneSubstring(1, s.RuneCount() - 1);
+            s = MasText.Rest(s);
             MasHira.sethira2(s, 500, 0, 48, 1);
             s = $"{MasMath.Div(time, 1000)}";
-            MasHira.sethira2(s, (410 - (s.RuneCount() * 48)), 0, 48, 1);
+            MasHira.sethira2(s, (410 - (MasText.Length(s) * 48)), 0, 48, 1);
             MasHira.sethira2("ﾋﾞｮｳ", 420, 24, 24, 1);
         }
 

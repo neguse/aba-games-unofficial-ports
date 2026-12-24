@@ -1,5 +1,5 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24, 2026-10-25).
+// TinyC# browser adaptation (2026-09-24, 2026-10-25, 2026-12-24).
 using Lub;
 
 static class MasScores

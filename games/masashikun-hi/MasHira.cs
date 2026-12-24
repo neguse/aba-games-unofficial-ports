@@ -1,14 +1,12 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24).
+// TinyC# browser adaptation (2026-09-24, 2026-12-24).
 
 static class MasHira
 {
     public const int hiranum = (8 - 1);
     public const int hira2num = (32 - 1);
-    // TODO(tcs): give hd a value
-    public static List<MasShape> hd;
-    public static List<DHira> hira = MasArrays.Make((hiranum + 1), () => new DHira { });
-    public static List<DHira2> hira2 = MasArrays.Make((hira2num + 1), () => new DHira2 { });
+    public static List<DHira> hira = [];
+    public static List<DHira2> hira2 = [];
     public static int hc = 0;
     public static int hc2 = 0;
     public static void inithira()
@@ -16,11 +14,13 @@ static class MasHira
         int i = 0;
         hc = 0;
         hc2 = 0;
+        hira = [];
+        hira2 = [];
         {
             i = 0;
             while (i <= hiranum)
             {
-                hira[i].cou = 0;
+                hira.Add(new DHira { });
                 i++;
             }
         }
@@ -29,7 +29,7 @@ static class MasHira
             i = 0;
             while (i <= hira2num)
             {
-                hira2[i].cou = 0;
+                hira2.Add(new DHira2 { });
                 i++;
             }
         }
@@ -243,16 +243,16 @@ static class MasHira
                                 }
                             }
 
-                            while ((hd[p].pd[i].x != -(32768)))
+                            while ((MasData.hd[p].pd[i].x != -(32768)))
                             {
-                                x = (stx + MasMath.Div((hd[p].pd[i].x * tzm), 256));
-                                y = (tsty + MasMath.Div((hd[p].pd[i].y * tzm), 256));
+                                x = (stx + MasMath.Div((MasData.hd[p].pd[i].x * tzm), 256));
+                                y = (tsty + MasMath.Div((MasData.hd[p].pd[i].y * tzm), 256));
                                 MasPut.setthicklinefirst(x, y);
                                 i = i + (1);
-                                while ((hd[p].pd[i].x != -(32760)))
+                                while ((MasData.hd[p].pd[i].x != -(32760)))
                                 {
-                                    x = (stx + MasMath.Div((hd[p].pd[i].x * tzm), 256));
-                                    y = (tsty + MasMath.Div((hd[p].pd[i].y * tzm), 256));
+                                    x = (stx + MasMath.Div((MasData.hd[p].pd[i].x * tzm), 256));
+                                    y = (tsty + MasMath.Div((MasData.hd[p].pd[i].y * tzm), 256));
                                     _ = MasPut.putthickline(x, y);
                                     i = i + (1);
                                 }
@@ -359,16 +359,16 @@ static class MasHira
                                 }
                             }
 
-                            while ((hd[p].pd[i].x != -(32768)))
+                            while ((MasData.hd[p].pd[i].x != -(32768)))
                             {
-                                x = (stx + MasMath.Div((hd[p].pd[i].x * tzm), 256));
-                                y = (tsty + MasMath.Div((hd[p].pd[i].y * tzm), 256));
+                                x = (stx + MasMath.Div((MasData.hd[p].pd[i].x * tzm), 256));
+                                y = (tsty + MasMath.Div((MasData.hd[p].pd[i].y * tzm), 256));
                                 MasPut.setthicklinefirst2(x, y);
                                 i = i + (1);
-                                while ((hd[p].pd[i].x != -(32760)))
+                                while ((MasData.hd[p].pd[i].x != -(32760)))
                                 {
-                                    x = (stx + MasMath.Div((hd[p].pd[i].x * tzm), 256));
-                                    y = (tsty + MasMath.Div((hd[p].pd[i].y * tzm), 256));
+                                    x = (stx + MasMath.Div((MasData.hd[p].pd[i].x * tzm), 256));
+                                    y = (tsty + MasMath.Div((MasData.hd[p].pd[i].y * tzm), 256));
                                     _ = MasPut.putthickline2(x, y);
                                     i = i + (1);
                                 }

@@ -1,5 +1,5 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24).
+// TinyC# browser adaptation (2026-09-24, 2026-12-24).
 
 static class MasHng
 {
@@ -25,8 +25,8 @@ static class MasHng
     public static int hngdemocou = 0;
     public static int dmmbtcou = 0;
     public static int hngtry = 0;
-    public static List<int> hngdist = MasArrays.Make((3 + 1), () => 0);
-    public static List<Hscdat> hnghsc = MasArrays.Make((3 + 1), () => new Hscdat { });
+    public static List<int> hngdist = Lists.Repeat(0, 3 + 1);
+    public static List<Hscdat> hnghsc = [new Hscdat { }, new Hscdat { }, new Hscdat { }, new Hscdat { }];
     public static void clearhnghsc()
     {
         int i = 0;
@@ -213,15 +213,15 @@ static class MasHng
         int y = 0;
         int i = 0;
         i = 0;
-        while ((MasMain.md[p].pd[i].x != -(32768)))
+        while ((MasData.md[p].pd[i].x != -(32768)))
         {
-            if ((MasMain.md[p].pd[i].x == -(32700)))
+            if ((MasData.md[p].pd[i].x == -(32700)))
             {
                 i = i + (1);
-                while ((MasMain.md[p].pd[i].x != -(32760)))
+                while ((MasData.md[p].pd[i].x != -(32760)))
                 {
-                    x = x + (MasMain.md[p].pd[i].x);
-                    y = y + (MasMain.md[p].pd[i].y);
+                    x = x + (MasData.md[p].pd[i].x);
+                    y = y + (MasData.md[p].pd[i].y);
                     _ = MasPut.putthickline(x, y);
                     i = i + (1);
                 }
@@ -230,14 +230,14 @@ static class MasHng
             }
             else
             {
-                x = (xc + MasMath.Div((MasMain.md[p].pd[i].x * MasMain.dcos[d]), 256));
-                y = ((yc + MasMain.md[p].pd[i].y) + MasMath.Div(MasMain.dsin[d], 64));
+                x = (xc + MasMath.Div((MasData.md[p].pd[i].x * MasData.dcos[d]), 256));
+                y = ((yc + MasData.md[p].pd[i].y) + MasMath.Div(MasData.dsin[d], 64));
                 MasPut.setthicklinefirst(x, y);
                 i = i + (1);
-                while ((MasMain.md[p].pd[i].x != -(32760)))
+                while ((MasData.md[p].pd[i].x != -(32760)))
                 {
-                    x = x + (MasMath.Div((MasMain.md[p].pd[i].x * MasMain.dcos[d]), 256));
-                    y = y + (MasMain.md[p].pd[i].y);
+                    x = x + (MasMath.Div((MasData.md[p].pd[i].x * MasData.dcos[d]), 256));
+                    y = y + (MasData.md[p].pd[i].y);
                     _ = MasPut.putthickline(x, y);
                     i = i + (1);
                 }
@@ -321,7 +321,7 @@ static class MasHng
             if ((hngcou == 49))
             {
                 MasPut.setthicklinefirst(xcent, ycent);
-                _ = MasPut.putthickline((xcent + MasMath.Div(MasMain.dcos[mytd], 4)), (ycent - MasMath.Div(MasMain.dsin[mytd], 4)));
+                _ = MasPut.putthickline((xcent + MasMath.Div(MasData.dcos[mytd], 4)), (ycent - MasMath.Div(MasData.dsin[mytd], 4)));
             }
         }
         else
@@ -440,7 +440,7 @@ static class MasHng
                 {
                     d = MasMath.Div((mytd * 360), 1024);
                     s = $"{d}";
-                    s = ($"{s}ﾄﾞ");
+                    s = $"{s}ﾄﾞ";
                     MasHira.sethira2(s, 350, 200, 64, 1);
                     return;
                 }
@@ -525,7 +525,7 @@ static class MasHng
                         d = myd;
                     d = MasMath.Div((d * 360), 1024);
                     s = $"{d}";
-                    s = ($"{s}ﾄﾞ");
+                    s = $"{s}ﾄﾞ";
                     MasHira.sethira2(s, 100, 128, 48, 64);
                     hngcou = 49;
                 }
@@ -554,15 +554,15 @@ static class MasHng
                 mytd = mytd + (8);
                 d = MasMath.Div((mytd * 360), 1024);
                 s = $"{d}";
-                s = ($"{s}ﾄﾞ");
+                s = $"{s}ﾄﾞ";
                 MasHira.sethira2(s, 350, 200, 64, 1);
                 if ((((mbt == 0)) || ((mytd > 250))))
                 {
                     if ((mytd > 250))
                         mytd = 250;
-                    tp = (speed * MasMain.dcos[myd]);
-                    mymx = MasMath.Div((MasMain.dcos[mytd] * tp), 80000);
-                    mymy = MasMath.Div((-(MasMain.dsin[mytd]) * tp), 80000);
+                    tp = (speed * MasData.dcos[myd]);
+                    mymx = MasMath.Div((MasData.dcos[mytd] * tp), 80000);
+                    mymy = MasMath.Div((-(MasData.dsin[mytd]) * tp), 80000);
                     hngcou = 50;
                     MasHira.sethira2(s, 350, 200, 64, 32);
                 }
@@ -629,10 +629,10 @@ static class MasHng
                             else
                             {
                                 s = $"{-(dist) * 13}";
-                                MasHira.sethira2("ﾏｲﾅｽ", ((400 - 128) - (s.RuneCount() * 50)), 220, 32, 160);
+                                MasHira.sethira2("ﾏｲﾅｽ", ((400 - 128) - (MasText.Length(s) * 50)), 220, 32, 160);
                             }
 
-                            MasHira.sethira2(s, (400 - (s.RuneCount() * 50)), 200, 50, 160);
+                            MasHira.sethira2(s, (400 - (MasText.Length(s) * 50)), 200, 50, 160);
                         }
                         else if (choice4 == 150)
                         {
@@ -659,10 +659,10 @@ static class MasHng
                                 else
                                 {
                                     s = $"{-(hngdist[3]) * 13}";
-                                    MasHira.sethira2("ﾏｲﾅｽ", ((640 - 128) - (s.RuneCount() * 32)), ((3 * 32) - 32), 32, 960);
+                                    MasHira.sethira2("ﾏｲﾅｽ", ((640 - 128) - (MasText.Length(s) * 32)), ((3 * 32) - 32), 32, 960);
                                 }
 
-                                MasHira.sethira2(s, (640 - (s.RuneCount() * 32)), ((3 * 32) - 32), 32, 960);
+                                MasHira.sethira2(s, (640 - (MasText.Length(s) * 32)), ((3 * 32) - 32), 32, 960);
                                 MasHira.sethira2("ﾕｱﾍﾞｽﾄ", 256, ((n * 32) - 32), 32, 960);
                                 if (MasMain.sucf)
                                 {
@@ -676,7 +676,7 @@ static class MasHng
                                         sc = 0;
                                     MasMain.score[3] = sc;
                                     s = $"{sc}";
-                                    MasHira.sethira2(s, (540 - (s.RuneCount() * 50)), 420, 50, 250);
+                                    MasHira.sethira2(s, (540 - (MasText.Length(s) * 50)), 420, 50, 250);
                                     MasHira.sethira2("ﾃﾝ", 540, 428, 42, 250);
                                 }
 
@@ -712,10 +712,10 @@ static class MasHng
                                 else
                                 {
                                     s = $"{-(hngdist[i]) * 13}";
-                                    MasHira.sethira2("ﾏｲﾅｽ", ((640 - 128) - (s.RuneCount() * 32)), ((i * 32) - 32), 32, 960);
+                                    MasHira.sethira2("ﾏｲﾅｽ", ((640 - 128) - (MasText.Length(s) * 32)), ((i * 32) - 32), 32, 960);
                                 }
 
-                                MasHira.sethira2(s, (640 - (s.RuneCount() * 32)), ((i * 32) - 32), 32, 960);
+                                MasHira.sethira2(s, (640 - (MasText.Length(s) * 32)), ((i * 32) - 32), 32, 960);
                                 i++;
                             }
                         }
@@ -757,7 +757,7 @@ static class MasHng
             MasHira.sethira2("ﾏｲﾋﾞｮｳ", 256, 360, 32, 1);
             tmpsp = tmpsp + (MasMath.Div((((((speed * 10)) - tmpsp) - 7)), 8));
             s = $"{tmpsp}";
-            MasHira.sethira2(s, (520 - (s.RuneCount() * 64)), 400, 64, 1);
+            MasHira.sethira2(s, (520 - (MasText.Length(s) * 64)), 400, 64, 1);
             MasHira.sethira2("ﾄﾞ", 540, 420, 50, 1);
         }
 
@@ -768,10 +768,10 @@ static class MasHng
             else
             {
                 s = $"{-(dist) * 13}";
-                MasHira.sethira2("ﾏｲﾅｽ", ((528 - 128) - (s.RuneCount() * 50)), 440, 32, 1);
+                MasHira.sethira2("ﾏｲﾅｽ", ((528 - 128) - (MasText.Length(s) * 50)), 440, 32, 1);
             }
 
-            MasHira.sethira2(s, (528 - (s.RuneCount() * 50)), 420, 50, 1);
+            MasHira.sethira2(s, (528 - (MasText.Length(s) * 50)), 420, 50, 1);
             MasHira.sethira2("ﾐﾘ", 540, 440, 32, 1);
         }
 
@@ -791,7 +791,7 @@ static class MasHng
             if ((hngcou == 49))
             {
                 MasPut.setthicklinefirst(xcent, ycent);
-                _ = MasPut.putthickline((xcent + MasMath.Div(MasMain.dcos[mytd], 4)), (ycent - MasMath.Div(MasMain.dsin[mytd], 4)));
+                _ = MasPut.putthickline((xcent + MasMath.Div(MasData.dcos[mytd], 4)), (ycent - MasMath.Div(MasData.dsin[mytd], 4)));
             }
         }
         else

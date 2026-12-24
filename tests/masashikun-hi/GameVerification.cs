@@ -202,10 +202,14 @@ static class MasVerification
         for (int n = -6; n <= -2; n++) Check(Seen(n), $"automatic demo {n}");
     }
 
-    // The mouse input of each move step, as Game.OnFrame sets it just before MasMain.moveall.
-    static List<int> motions = [];
-    static List<int> buttons = [];
-    static void Observe() { motions.Add(MasForm.mousemv); buttons.Add(MasForm.mousebt); }
+    // The mouse input of each move step.
+    static List<MoveInput> steps = [];
+
+    static void Frame(float dt)
+    {
+        Game.Frame(dt);
+        steps = [.. steps, .. Game.steps];
+    }
 
     static void InputTiming()
     {
@@ -213,27 +217,25 @@ static class MasVerification
         // it releases the button and blurs the game (which pauses an event). Take that edge here, so that MasPanel.Update
         // leaves Game alone during the frames below.
         MasPanel.Update(0);
-        Game.beforeMove = Observe;
-        // Game.OnFrame has not run before, so its accumulated time is still 0.
+        // Game.Frame has not run before, so its accumulated time is still 0.
         Game.Start(1);
         Game.Move(3, 0); Game.Move(0, 4); Game.Button(true); Game.Button(false);
-        Game.OnFrame(0.02f);
-        Check(motions.Count == 0, "no move step before 33ms");
-        Game.OnFrame(0.02f);
-        Check(motions.Count >= 1 && motions[0] == 5 && buttons[0] == 1, "accumulated motion and short click");
-        Game.OnFrame(0.03f);
-        Check(motions.Count >= 2 && motions[1] == 0 && buttons[1] == 0, "short click released");
-        Game.Shift(); Game.Button(true); Game.OnFrame(0.033f);
-        Check(motions.Count >= 3 && motions[2] == 768 && buttons[2] == 1, "Shift and click");
-        Game.OnFrame(0.033f);
-        Check(buttons.Count >= 4 && buttons[3] == 2, "held click");
-        Game.beforeMove = null;
+        Frame(0.02f);
+        Check(steps.Count == 0, "no move step before 33ms");
+        Frame(0.02f);
+        Check(steps.Count >= 1 && steps[0].Motion == 5 && steps[0].Button == 1, "accumulated motion and short click");
+        Frame(0.03f);
+        Check(steps.Count >= 2 && steps[1].Motion == 0 && steps[1].Button == 0, "short click released");
+        Game.Shift(); Game.Button(true); Frame(0.033f);
+        Check(steps.Count >= 3 && steps[2].Motion == 768 && steps[2].Button == 1, "Shift and click");
+        Frame(0.033f);
+        Check(steps.Count >= 4 && steps[3].Button == 2, "held click");
         Console.WriteLine("all five automatic demos, 33ms input accumulation, short click, held click and Shift");
     }
 
     public static void Main()
     {
-        Game.OnInit();
+        Game.Init();
         Originals();
         Competition();
         Demos();

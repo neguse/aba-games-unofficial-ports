@@ -1,26 +1,16 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24).
+// TinyC# browser adaptation (2026-09-24, 2026-12-24).
 
 static class MasMain
 {
-    // TODO(tcs): give dsin a value
-    public static List<int> dsin;
-    // TODO(tcs): give dcos a value
-    public static List<int> dcos;
-    // TODO(tcs): give tantab a value
-    public static List<int> tantab;
     public static int mlspe = 0;
     public static int lcolor = 0;
     public static int mousesense = 128;
-    // TODO(tcs): give obd a value
-    public static List<MasShape> obd;
-    // TODO(tcs): give md a value
-    public static List<MasShape> md;
     public static bool sucf = false;
-    public static List<int> score = MasArrays.Make(5, () => 0);
+    public static List<int> score = Lists.Repeat(0, 5);
     public static void initall()
     {
-        MasData.Load();
+        MasPut.initmountdata();
         MasHira.inithira();
         MasScores.Clear();
         MasPut.lwidth = 4;
@@ -125,7 +115,7 @@ static class MasMain
         }
 
         // At index 256 the 1.11e executable reads the adjacent game state.
-        result = (((od + ((tn == 256 ? mlspe : tantab[tn]) * f))) & 1023);
+        result = (((od + ((tn == 256 ? mlspe : MasData.tantab[tn]) * f))) & 1023);
         return result;
     }
 

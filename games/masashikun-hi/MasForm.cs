@@ -1,5 +1,5 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24, 2026-10-25).
+// TinyC# browser adaptation (2026-09-24, 2026-10-25, 2026-12-24).
 using Lub;
 
 static class MasForm
@@ -113,12 +113,8 @@ static class MasForm
         if (spans.Count > 0)
         {
             var rects = Gfx.UseBuffer("spans", spans, version);
-            // TODO(tcs): this is always true now
-            if (true)
-            {
-                Gfx.Draw(shader, spans.Count / 5 * 6, [new Binding("spans", rects)],
-                    new DrawOptions { Depth = false, DepthWrite = false, Cull = GfxCull.None });
-            }
+            Gfx.Draw(shader, spans.Count / 5 * 6, [new Binding("spans", rects)],
+                new DrawOptions { Depth = false, DepthWrite = false, Cull = GfxCull.None });
         }
         MasPanel.Draw();
         Gfx.EndPass();

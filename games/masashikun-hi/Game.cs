@@ -1,23 +1,27 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24, 2026-10-25).
+// TinyC# browser adaptation (2026-09-24, 2026-10-25, 2026-12-24).
 using Lub;
 
-class Game : IGame
+// 1 歩の間のマウス。Motion は動いた長さ、Button は 1 が押した、2 が押し続けている、0 が離している。
+record struct MoveInput(int Motion, int Button);
+
+static class Game
 {
-    float elapsed = 0;
+    static float elapsed = 0;
     static int dx = 0;
     static int dy = 0;
     static int keyMove = 0;
     static bool buttonHeld = false;
     static bool pressPending = false;
-    bool scoresLoaded = false;
-    // Runs before each move step, while that step's mouse input is still set; the browser test observes it here.
-    // TODO(tcs): give beforeMove a value
-    public static Action beforeMove;
-    public void Init()
+    static bool scoresLoaded = false;
+    // この frame に進めた歩ごとの入力。試験が読む。
+    public static List<MoveInput> steps = [];
+
+    public static void Init()
     {
         MasMain.initall();
-        MasMath.Seed = Random.Shared.Next();
+        // 並びは起動のたびに違う。
+        MasMath.Seed = Bits.OfFloat(Sys.Seconds());
     }
 
     // MasPanel が呼ぶ操作 (原作のメニューとマウスの代わり)。
@@ -89,10 +93,14 @@ class Game : IGame
         pressPending = false;
     }
 
-    public void Frame(float dt)
+    public static void Frame(float dt)
     {
-        if (App.Quitting()) OnQuit();
-        foreach (var e in Input.Events()) OnEvent(e);
+        foreach (var e in Input.Events())
+        {
+            if (e is KeyDownEvent down)
+                MasPanel.OnKey(down.Key);
+        }
+
         if (!scoresLoaded && GameSave.Ready("scores"))
         {
             scoresLoaded = true;
@@ -101,6 +109,7 @@ class Game : IGame
         }
 
         MasPanel.Update(dt);
+        steps.Clear();
         if (!MasScores.hscsf)
         {
             elapsed += Math.Min(dt, 0.25f);
@@ -115,7 +124,7 @@ class Game : IGame
                     elapsed -= 0.033f;
                     MasForm.mousebt = pressPending ? 1 : buttonHeld ? 2 : 0;
                     pressPending = false;
-                    if (beforeMove != null) beforeMove();
+                    steps.Add(new MoveInput(MasForm.mousemv, MasForm.mousebt));
                     MasMain.moveall();
                     if (MasForm.mousebt == 1)
                         MasForm.mousebt = 2;
@@ -131,18 +140,7 @@ class Game : IGame
         MasForm.Frame();
     }
 
-    // TODO(tcs): take the event apart with a switch over its kinds
-    // TODO(tcs): an InputEvent is one of several record structs: switch (e) { case KeyDownEvent down: … }
-    public void OnEvent(InputEvent e)
-    {
-        // TODO(tcs): Kind of InputEvent is gone
-        // TODO(tcs): Key of InputEvent is gone
-        if (e.Kind == EventKind.KeyDown)
-            MasPanel.OnKey(e.Key);
-    }
-
-    // TODO(tcs): this runs in the last frame now, before anything is drawn
-    public void OnQuit()
+    public static void Quit()
     {
         MasScores.Save();
     }

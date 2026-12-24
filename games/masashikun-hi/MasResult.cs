@@ -1,10 +1,10 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24).
+// TinyC# browser adaptation (2026-09-24, 2026-12-24).
 
 static class MasResult
 {
     public static int resultcou = 0;
-    public static List<Hscdat> ttlhsc = MasArrays.Make((3 + 1), () => new Hscdat { });
+    public static List<Hscdat> ttlhsc = [new Hscdat { }, new Hscdat { }, new Hscdat { }, new Hscdat { }];
     public static void clearttlhsc()
     {
         int i = 0;
@@ -114,7 +114,7 @@ static class MasResult
             {
                 MasHira.sethira2(kyonum[i], 0, y, 42, 1);
                 s = $"{MasMain.score[i]}";
-                MasHira.sethira2(s, (540 - (s.RuneCount() * 50)), (y - 8), 50, 1);
+                MasHira.sethira2(s, (540 - (MasText.Length(s) * 50)), (y - 8), 50, 1);
                 MasHira.sethira2("ﾃﾝ", 540, y, 42, 1);
                 y = y + (64);
                 i++;
@@ -134,7 +134,7 @@ static class MasResult
             }
 
             s = $"{sc}";
-            MasHira.sethira2(s, (540 - (s.RuneCount() * 50)), (380 - 8), 50, 9999);
+            MasHira.sethira2(s, (540 - (MasText.Length(s) * 50)), (380 - 8), 50, 9999);
             MasHira.sethira2("ﾃﾝ", 540, 380, 42, 9999);
             setttlhiscore(sc);
         }

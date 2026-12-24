@@ -1,17 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-10-25): the original Windows menu and dialogs.
+// TinyC# browser adaptation (2026-10-25, 2026-12-24): the original Windows menu and dialogs.
 using Lub;
 using Lubx;
 
-// MasPanel のボタンの当たり判定と、押したときの処理。
-class MasPanelHit
-{
-    public required float X;
-    public required float Y;
-    public required float W;
-    public required float H;
-    public required Action Action;
-}
+// ボタンを押したときにすること。Start は競技の番号を取る。
+enum PanelAction { Start, PauseResume, Records, CloseMenu, PreviousCategory, NextCategory, CloseRanking, AskClear, CancelClear, ClearRecords, PreviousLetter, NextLetter, AddLetter, RemoveLetter }
+
+// 描いたボタンの場所と、押したときにすること。
+record struct MasPanelHit(float X, float Y, float W, float H, PanelAction Action, int Value);
 
 // 原作の Windows のメニューとダイアログの代わり (競技の選択、ポーズ、記録の表示、記録を出したときの名前の入力、記録の消去)。
 // 960x720 の UI 座標で、ゲームの絵の上に描く (MasForm.Frame の pass の中)。
@@ -19,6 +15,8 @@ class MasPanelHit
 static class MasPanel
 {
     static readonly List<string> Events = ["Five-event competition", "Kakenukero Dougenzaka", "Super Tobibako", "Oooka Sabaki", "Hitonage", "Gyaku Fire"];
+    // 競技 1 から 5 を始める key。
+    static readonly List<Key> EventKeys = [Key.F5, Key.F6, Key.F7, Key.F8, Key.F9];
     static readonly List<string> Categories = ["Kakenukero Dougenzaka", "Super Tobibako", "Oooka Sabaki", "Hitonage", "Gyaku Fire", "Overall"];
     static readonly List<string> Help = [
         "All five events. Click through each event's instructions.",
@@ -31,6 +29,10 @@ static class MasPanel
     const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -_.";
     const string Lower = "abcdefghijklmnopqrstuvwxyz";
     const string Upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    static readonly List<Key> LetterKeys = [
+        Key.A, Key.B, Key.C, Key.D, Key.E, Key.F, Key.G, Key.H, Key.I, Key.J, Key.K, Key.L, Key.M,
+        Key.N, Key.O, Key.P, Key.Q, Key.R, Key.S, Key.T, Key.U, Key.V, Key.W, Key.X, Key.Y, Key.Z
+    ];
     const string FontPath = "fonts/panel.ttf";
 
     static readonly List<MasPanelHit> hits = [];
@@ -38,7 +40,6 @@ static class MasPanel
     static bool previousAction = false;
     static bool suppressButton = false;
     static bool confirmClear = false;
-    static bool captured = false;
     static bool wasFocused = true;
     static int selected = 0;
     static int category = 0;
@@ -48,14 +49,14 @@ static class MasPanel
     static bool rankingOpen = false;
     static string playerName = "";
     static string rankingTitle = "";
-    // TODO(tcs): fill this list: every item needs a value
     static List<string> rankingRows = [];
-    // 名前の入力は KeyDown の event の scancode を届いた順に読む (1 frame に同じ key や複数の key が来ても落とさず、順番も保つ)。
+    // 名前の入力は KeyDown の event の key を届いた順に読む (1 frame に同じ key や複数の key が来ても落とさず、順番も保つ)。
     // OnKey が typed に溜め、Update が keys と入れ替えて読む。
-    static List<int> typed = [];
-    static List<int> keys = [];
-    static Text? text = null;
-    static SpriteBatch? batch = null;
+    static List<Key> typed = [];
+    static List<Key> keys = [];
+    static Text text = new Text { Key = "mas_panel_text", Path = FontPath, Px = 26, AtlasSize = 512 };
+    static SpriteBatch batch = new SpriteBatch { Key = "mas_panel", LogicalW = 960, LogicalH = 720 };
+    static bool fontLoaded = false;
 
     static bool Visible()
     {
@@ -74,10 +75,9 @@ static class MasPanel
         rankingTitle = title;
         pendingRank = rank;
         List<string> lines = MasText.Split(rows, "\n");
-        // TODO(tcs): fill this list: every item needs a value
         rankingRows = [];
         for (int i = 0; i < 3; i++)
-            rankingRows[i] = lines.Count > i ? lines[i].Replace("\t", " ") : "";
+            rankingRows.Add(lines.Count > i ? lines[i].Replace("\t", " ") : "");
         rankingOpen = true;
         confirmClear = false;
         playerName = "";
@@ -148,23 +148,23 @@ static class MasPanel
         if (!rankingOpen || pendingRank == 0)
             return;
         string value = ($"{playerName}{s}").Replace("\t", " ").Replace("\n", " ").Replace("\r", " ");
-        playerName = value.RuneCount() > 40 ? value.RuneSubstring(0, 40) : value;
+        playerName = value.Chars().Take(40).Join("");
     }
 
     static void RemoveLetter()
     {
         if (playerName != "")
-            playerName = playerName.RuneSubstring(0, playerName.RuneCount() - 1);
+            playerName = playerName.Slice(0, playerName.PreviousAt(playerName.ByteCount()));
     }
 
     static void PreviousLetter()
     {
-        letter = (letter + Alphabet.RuneCount() - 1) % Alphabet.RuneCount();
+        letter = (letter + Alphabet.ByteCount() - 1) % Alphabet.ByteCount();
     }
 
     static void NextLetter()
     {
-        letter = (letter + 1) % Alphabet.RuneCount();
+        letter = (letter + 1) % Alphabet.ByteCount();
     }
 
     static void CloseRanking()
@@ -184,37 +184,90 @@ static class MasPanel
         return current && !old;
     }
 
-    static bool Key(string name)
+    static bool Pressed(Key key)
     {
-        // TODO(tcs): a key is one of the enum Key now
-        return Input.KeyPressed(name);
+        return Input.KeyPressed(key);
     }
 
-    public static void OnKey(int scancode)
+    public static void OnKey(Key key)
     {
-        typed.Add(scancode);
+        typed.Add(key);
     }
 
-    // scancode が名前に入る文字なら、その文字 (US 配列)。
-    static string? Typed(int scancode, bool shift)
+    // key が名前に入る文字なら、その文字 (US 配列)。
+    static string? Typed(Key key, bool shift)
     {
-        if (scancode >= 4 && scancode <= 29)
-            return (shift ? Upper : Lower).RuneSubstring(scancode - 4, 1);
-        if (scancode >= 30 && scancode <= 38)
-            return $"{scancode - 29}";
-        if (scancode == 39)
-            return "0";
-        if (scancode == 44)
-            return " ";
-        if (scancode == 45)
-            return "-";
-        if (scancode == 54)
-            return ",";
-        if (scancode == 55)
-            return ".";
-        if (scancode == 56)
-            return "/";
-        return null;
+        if (LetterKeys.IndexOrNull(k => k == key) is { } n)
+            return (shift ? Upper : Lower).Slice(n, 1);
+        return key switch
+        {
+            Key.Digit0 => "0",
+            Key.Digit1 => "1",
+            Key.Digit2 => "2",
+            Key.Digit3 => "3",
+            Key.Digit4 => "4",
+            Key.Digit5 => "5",
+            Key.Digit6 => "6",
+            Key.Digit7 => "7",
+            Key.Digit8 => "8",
+            Key.Digit9 => "9",
+            Key.Space => " ",
+            Key.Minus => "-",
+            Key.Comma => ",",
+            Key.Period => ".",
+            Key.Slash => "/",
+            _ => null,
+        };
+    }
+
+    static void Run(PanelAction action, int value)
+    {
+        switch (action)
+        {
+            case PanelAction.Start:
+                Start(value);
+                break;
+            case PanelAction.PauseResume:
+                menuOpen = false;
+                Pause();
+                break;
+            case PanelAction.Records:
+                ShowRanking(category);
+                break;
+            case PanelAction.CloseMenu:
+                menuOpen = false;
+                break;
+            case PanelAction.PreviousCategory:
+                ShowRanking((category + 5) % 6);
+                break;
+            case PanelAction.NextCategory:
+                ShowRanking((category + 1) % 6);
+                break;
+            case PanelAction.CloseRanking:
+                CloseRanking();
+                break;
+            case PanelAction.AskClear:
+                confirmClear = true;
+                break;
+            case PanelAction.CancelClear:
+                confirmClear = false;
+                break;
+            case PanelAction.ClearRecords:
+                ClearRecords();
+                break;
+            case PanelAction.PreviousLetter:
+                PreviousLetter();
+                break;
+            case PanelAction.NextLetter:
+                NextLetter();
+                break;
+            case PanelAction.AddLetter:
+                AppendText(Alphabet.Slice(letter, 1));
+                break;
+            case PanelAction.RemoveLetter:
+                RemoveLetter();
+                break;
+        }
     }
 
     static void HandlePointer()
@@ -226,7 +279,7 @@ static class MasPanel
         foreach (var hit in hits)
             if (x >= hit.X && x < hit.X + hit.W && y >= hit.Y && y < hit.Y + hit.H)
             {
-                hit.Action();
+                Run(hit.Action, hit.Value);
                 return;
             }
     }
@@ -245,8 +298,8 @@ static class MasPanel
         }
         wasFocused = focused;
         bool capture = focused && CaptureRequested();
-        if (capture != captured)
-            captured = Input.CaptureMouse(capture) && capture;
+        if (capture != Input.MouseCaptured())
+            Input.CaptureMouse(capture);
         if (!focused)
         {
             previous = new PadInput { };
@@ -256,13 +309,13 @@ static class MasPanel
         }
         HandlePointer();
         var pad = GameInput.Pad();
-        bool up = Rising((pad.LeftMask() & 1) != 0, (previous.LeftMask() & 1) != 0) || Key("up");
-        bool down = Rising((pad.LeftMask() & 2) != 0, (previous.LeftMask() & 2) != 0) || Key("down");
-        bool left = Rising((pad.LeftMask() & 4) != 0, (previous.LeftMask() & 4) != 0) || Key("left");
-        bool right = Rising((pad.LeftMask() & 8) != 0, (previous.LeftMask() & 8) != 0) || Key("right");
-        bool accept = Key("enter") || Rising(pad.Primary, previous.Primary);
-        bool back = Key("escape") || Rising(pad.Back, previous.Back) || Rising(pad.Secondary, previous.Secondary);
-        bool pause = Key("f3") || Rising(pad.Start, previous.Start);
+        bool up = Rising((pad.LeftMask() & 1) != 0, (previous.LeftMask() & 1) != 0) || Pressed(Key.Up);
+        bool down = Rising((pad.LeftMask() & 2) != 0, (previous.LeftMask() & 2) != 0) || Pressed(Key.Down);
+        bool left = Rising((pad.LeftMask() & 4) != 0, (previous.LeftMask() & 4) != 0) || Pressed(Key.Left);
+        bool right = Rising((pad.LeftMask() & 8) != 0, (previous.LeftMask() & 8) != 0) || Pressed(Key.Right);
+        bool accept = Pressed(Key.Enter) || Rising(pad.Primary, previous.Primary);
+        bool back = Pressed(Key.Escape) || Rising(pad.Back, previous.Back) || Rising(pad.Secondary, previous.Secondary);
+        bool pause = Pressed(Key.F3) || Rising(pad.Start, previous.Start);
         if (rankingOpen)
         {
             if (confirmClear)
@@ -275,20 +328,20 @@ static class MasPanel
             else if (pendingRank != 0)
             {
                 bool shift = Input.KeyDown(Key.LeftShift) || Input.KeyDown(Key.RightShift);
-                foreach (var scancode in keys)
+                foreach (var key in keys)
                 {
-                    if (Typed(scancode, shift) is { } s)
+                    if (Typed(key, shift) is { } s)
                         AppendText(s);
                 }
-                if (Key("backspace") || Rising(pad.West, previous.West))
+                if (Pressed(Key.Backspace) || Rising(pad.West, previous.West))
                     RemoveLetter();
                 if (left || up)
                     PreviousLetter();
                 if (right || down)
                     NextLetter();
                 if (Rising(pad.Primary, previous.Primary))
-                    AppendText(Alphabet.RuneSubstring(letter, 1));
-                if (Key("enter") || pause || back)
+                    AppendText(Alphabet.Slice(letter, 1));
+                if (Pressed(Key.Enter) || pause || back)
                     CloseRanking();
             }
             else
@@ -297,7 +350,7 @@ static class MasPanel
                     ShowRanking((category + 5) % 6);
                 if (right || down)
                     ShowRanking((category + 1) % 6);
-                if (Key("delete") || Rising(pad.North, previous.North))
+                if (Pressed(Key.Delete) || Rising(pad.North, previous.North))
                     confirmClear = true;
                 if (accept || back || pause)
                     CloseRanking();
@@ -305,16 +358,18 @@ static class MasPanel
         }
         else
         {
-            if (Key("f2"))
+            if (Pressed(Key.F2))
                 Start(0);
-            for (int f = 5; f <= 9; f++)
-                if (Key($"f{f}"))
-                    Start(f - 4);
-            if (Key("f10"))
+            for (int n = 0; n < EventKeys.Count; n++)
+            {
+                if (Pressed(EventKeys[n]))
+                    Start(n + 1);
+            }
+            if (Pressed(Key.F10))
                 ShowRanking(category);
-            if (Key("f11"))
+            if (Pressed(Key.F11))
                 Start(6);
-            if (Key("f4"))
+            if (Pressed(Key.F4))
             {
                 if (menuOpen)
                     menuOpen = false;
@@ -356,7 +411,7 @@ static class MasPanel
     static void Play(float dt, PadInput pad)
     {
         bool action = Input.MouseDown(MouseButton.Left) || Input.KeyDown(Key.Space) || pad.Primary || pad.RightTrigger > 0.35f;
-        bool quickPress = Input.MousePressed(MouseButton.Left) || Key("space");
+        bool quickPress = Input.MousePressed(MouseButton.Left) || Pressed(Key.Space);
         bool blocked = suppressButton;
         if (suppressButton)
         {
@@ -391,24 +446,12 @@ static class MasPanel
             dy -= (pad.LeftY + pad.RightY) * 800 * Math.Clamp(dt, 0, 0.25f);
             if (dx != 0 || dy != 0)
                 Game.Move((int)Math.Round(dx), (int)Math.Round(dy));
-            if (Key("left shift") || Key("right shift") || Rising(pad.LeftShoulder, previous.LeftShoulder) || Rising(pad.RightShoulder, previous.RightShoulder) || Rising(pad.West, previous.West))
+            if (Pressed(Key.LeftShift) || Pressed(Key.RightShift) || Rising(pad.LeftShoulder, previous.LeftShoulder) || Rising(pad.RightShoulder, previous.RightShoulder) || Rising(pad.West, previous.West))
                 Game.Shift();
         }
     }
 
     // ------------------------------------------------------------------ draw
-
-    static bool Ensure()
-    {
-        if (text != null && batch != null)
-            return true;
-        var bytes = Io.LoadBytes(FontPath).Data;
-        if (bytes == null)
-            return false;
-        text = new Text { Key = "mas_panel_text", Path = FontPath, Px = 26, AtlasSize = 512 };
-        batch = new SpriteBatch { Key = "mas_panel", LogicalW = 960, LogicalH = 720 };
-        return true;
-    }
 
     // rgb は 0xRRGGBB。
     static Color Rgba(int rgb, float alpha)
@@ -418,32 +461,31 @@ static class MasPanel
 
     static void Rect(float x, float y, float w, float h, int rgb, float alpha)
     {
-        var b = batch ?? throw new Exception("no batch");
-        b.Rect(x, y, w, h, Rgba(rgb, alpha));
+        batch.Rect(x, y, w, h, Rgba(rgb, alpha));
     }
 
     // (x, y) は文字の左上。
     static void Label(string s, float x, float y, float size, int rgb)
     {
-        var t = text ?? throw new Exception("no text");
-        float scale = size / t.Px;
-        t.Draw(batch ?? throw new Exception("no batch"), s, x, y + t.Ascent() * scale, Rgba(rgb, 1), scale);
+        float scale = size / text.Px;
+        text.Draw(batch, s, x, y + text.Ascent() * scale, Rgba(rgb, 1), scale);
     }
 
-    static void Button(string label, float x, float y, float w, Action action, bool active)
+    static void Button(string label, float x, float y, float w, PanelAction action, bool active, int value = 0)
     {
         Rect(x, y, w, 36, active ? 0x365C87 : 0x253345, 1);
         Label(label, x + 10, y + 8, 17, 0xF0F5FF);
-        hits.Add(new MasPanelHit { X = x, Y = y, W = w, H = 36, Action = action });
+        hits.Add(new MasPanelHit(x, y, w, 36, action, value));
     }
 
     public static void Draw()
     {
         hits.Clear();
-        if (!Ensure())
+        if (!fontLoaded)
+            fontLoaded = Io.LoadBytes(FontPath).Data != null;
+        if (!fontLoaded)
             return;
-        var batchNow = batch ?? throw new Exception("no batch");
-        batchNow.Begin();
+        batch.Begin();
         if (!Visible())
         {
             Rect(0, 678, 960, 42, 0x0B1422, 0.91f);
@@ -458,8 +500,7 @@ static class MasPanel
             else
                 DrawMenu();
         }
-        // TODO(tcs): the blend is a field of the batch: .Blend = Blends.Alpha; in front of Flush
-        batchNow.Flush();
+        batch.Flush();
     }
 
     static void DrawRanking()
@@ -470,33 +511,31 @@ static class MasPanel
         if (confirmClear)
         {
             Label("Clear every record in all six categories?", 135, 328, 21, 0xFFCA93);
-            Button("Clear all records", 135, 386, 275, ClearRecords, false);
-            // TODO(tcs): an assignment gives no value: write it on a line of its own
-            Button("Cancel", 450, 386, 275, () => confirmClear = false, false);
+            Button("Clear all records", 135, 386, 275, PanelAction.ClearRecords, false);
+            Button("Cancel", 450, 386, 275, PanelAction.CancelClear, false);
             Label("Enter / A: clear    Esc / B: cancel", 135, 457, 18, 0xB8CBE4);
         }
         else if (pendingRank != 0)
         {
-            string next = Alphabet.RuneSubstring(letter, 1);
+            string next = Alphabet.Slice(letter, 1);
             Label("New record! Enter your name (up to 40 characters)", 135, 310, 19, 0xFFDC85);
             Rect(135, 348, 685, 48, 0x071322, 1);
             Label($"{playerName}_", 149, 360, 23, 0xFFFFFF);
             Label("Keyboard: type, Backspace to edit, Enter to save", 135, 418, 18, 0xC0D4EA);
             Label("Controller: arrows choose, A adds, X deletes, Start saves", 135, 451, 17, 0xC0D4EA);
-            Button("<", 135, 491, 55, PreviousLetter, false);
-            Button($"Add {(next == " " ? "SPACE" : next)}", 205, 491, 180, () => AppendText(Alphabet.RuneSubstring(letter, 1)), false);
-            Button(">", 400, 491, 55, NextLetter, false);
-            Button("Backspace", 470, 491, 160, RemoveLetter, false);
-            Button("Save record", 135, 572, 275, CloseRanking, true);
+            Button("<", 135, 491, 55, PanelAction.PreviousLetter, false);
+            Button($"Add {(next == " " ? "SPACE" : next)}", 205, 491, 180, PanelAction.AddLetter, false);
+            Button(">", 400, 491, 55, PanelAction.NextLetter, false);
+            Button("Backspace", 470, 491, 160, PanelAction.RemoveLetter, false);
+            Button("Save record", 135, 572, 275, PanelAction.CloseRanking, true);
         }
         else
         {
             Label($"Category: {Categories[category]}", 135, 319, 23, 0xCDE4FF);
-            Button("Previous", 135, 364, 220, () => ShowRanking((category + 5) % 6), false);
-            Button("Next", 380, 364, 220, () => ShowRanking((category + 1) % 6), false);
-            Button("Close", 135, 464, 220, CloseRanking, true);
-            // TODO(tcs): an assignment gives no value: write it on a line of its own
-            Button("Clear all records", 380, 464, 270, () => confirmClear = true, false);
+            Button("Previous", 135, 364, 220, PanelAction.PreviousCategory, false);
+            Button("Next", 380, 364, 220, PanelAction.NextCategory, false);
+            Button("Close", 135, 464, 220, PanelAction.CloseRanking, true);
+            Button("Clear all records", 380, 464, 270, PanelAction.AskClear, false);
             Label("Arrows: category   Enter / A: close   Delete / Y: clear", 135, 550, 18, 0xB8CBE4);
         }
     }
@@ -507,19 +546,12 @@ static class MasPanel
         Label("Choose an event with arrows + Enter / A, or click", 135, 117, 18, 0xC3D7F2);
         for (int i = 0; i < Events.Count; i++)
         {
-            int index = i;
-            Button($"{(i == 0 ? "F2" : $"F{i + 4}")}  {Events[i]}", 135, 157 + i * 44, 675, () => Start(index), selected == i);
+            Button($"{(i == 0 ? "F2" : $"F{i + 4}")}  {Events[i]}", 135, 157 + i * 44, 675, PanelAction.Start, selected == i, i);
         }
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        Button("F3  Pause / resume", 135, 445, 320, () =>
-        {
-            menuOpen = false;
-            Pause();
-        }, false);
-        Button("F10  Records", 475, 445, 335, () => ShowRanking(category), false);
-        Button("F11  Title", 135, 491, 320, () => Start(6), false);
-        // TODO(tcs): an assignment gives no value: write it on a line of its own
-        Button("F4  Close menu", 475, 491, 335, () => menuOpen = false, false);
+        Button("F3  Pause / resume", 135, 445, 320, PanelAction.PauseResume, false);
+        Button("F10  Records", 475, 445, 335, PanelAction.Records, false);
+        Button("F11  Title", 135, 491, 320, PanelAction.Start, false, 6);
+        Button("F4  Close menu", 475, 491, 335, PanelAction.CloseMenu, false);
         Label("Move mouse / sticks to build power; click / Space / A acts", 135, 554, 18, 0xC3D7F2);
         Label("Tap Shift / shoulder buttons to add movement. Esc pauses", 135, 585, 18, 0xC3D7F2);
         Label(Help[selected], 135, 624, 15, 0x95ADCF);

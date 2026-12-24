@@ -1,11 +1,11 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24).
+// TinyC# browser adaptation (2026-09-24, 2026-12-24).
 
 static class MasPut
 {
     public const int moulen = 1024;
     public static int lwidth = 0;
-    public static List<Moudat> mountdata = MasArrays.Make(((moulen - 1) + 1), () => new Moudat { });
+    public static List<Moudat> mountdata = [];
     public static int scd = 0;
     public static int tlx = 0;
     public static int tly = 0;
@@ -17,6 +17,13 @@ static class MasPut
     public const int dftheight = (480 * 256);
     public const int dftwidth2 = 640;
     public const int dftheight2 = 480;
+    public static void initmountdata()
+    {
+        mountdata = [];
+        for (int i = 0; i < moulen; i++)
+            mountdata.Add(new Moudat { });
+    }
+
     public static void setlcolor(int c)
     {
         lcolor = c;
@@ -106,10 +113,10 @@ static class MasPut
                 setthicklinefirst(xo, yo);
                 i = 0;
                 spe = mountdata[p].obj;
-                while ((MasMain.obd[spe].pd[i].x != -(32768)))
+                while ((MasData.obd[spe].pd[i].x != -(32768)))
                 {
-                    xo = xo + ((MasMath.Div((MasMain.obd[spe].pd[i].x * MasMain.dcos[d]), 256) - MasMath.Div((MasMain.obd[spe].pd[i].y * MasMain.dsin[d]), 256)));
-                    yo = yo + ((MasMath.Div((MasMain.obd[spe].pd[i].x * MasMain.dsin[d]), 256) + MasMath.Div((MasMain.obd[spe].pd[i].y * MasMain.dcos[d]), 256)));
+                    xo = xo + ((MasMath.Div((MasData.obd[spe].pd[i].x * MasData.dcos[d]), 256) - MasMath.Div((MasData.obd[spe].pd[i].y * MasData.dsin[d]), 256)));
+                    yo = yo + ((MasMath.Div((MasData.obd[spe].pd[i].x * MasData.dsin[d]), 256) + MasMath.Div((MasData.obd[spe].pd[i].y * MasData.dcos[d]), 256)));
                     _ = putthickline(xo, yo);
                     i = i + (1);
                 }
@@ -117,8 +124,8 @@ static class MasPut
                 setthicklinefirst(x1, y1);
             }
 
-            x1 = (x1 + MasMath.Div(MasMain.dcos[d], 8));
-            y1 = (y1 + MasMath.Div(MasMain.dsin[d], 8));
+            x1 = (x1 + MasMath.Div(MasData.dcos[d], 8));
+            y1 = (y1 + MasMath.Div(MasData.dsin[d], 8));
             if ((putthickline(x1, y1) == false))
                 break;
             p = p + (1);
@@ -132,8 +139,8 @@ static class MasPut
         {
             p = p - (1);
             d = (((mountdata[p].d - scd)) & 1023);
-            x1 = x1 - (MasMath.Div(MasMain.dcos[d], 8));
-            y1 = y1 - (MasMath.Div(MasMain.dsin[d], 8));
+            x1 = x1 - (MasMath.Div(MasData.dcos[d], 8));
+            y1 = y1 - (MasMath.Div(MasData.dsin[d], 8));
             if ((putthickline(x1, y1) == false))
                 break;
             if ((mountdata[p].obj != -(1)))
@@ -143,10 +150,10 @@ static class MasPut
                 setthicklinefirst(xo, yo);
                 i = 0;
                 spe = mountdata[p].obj;
-                while ((MasMain.obd[spe].pd[i].x != -(32768)))
+                while ((MasData.obd[spe].pd[i].x != -(32768)))
                 {
-                    xo = xo + ((MasMath.Div((MasMain.obd[spe].pd[i].x * MasMain.dcos[d]), 256) - MasMath.Div((MasMain.obd[spe].pd[i].y * MasMain.dsin[d]), 256)));
-                    yo = yo + ((MasMath.Div((MasMain.obd[spe].pd[i].x * MasMain.dsin[d]), 256) + MasMath.Div((MasMain.obd[spe].pd[i].y * MasMain.dcos[d]), 256)));
+                    xo = xo + ((MasMath.Div((MasData.obd[spe].pd[i].x * MasData.dcos[d]), 256) - MasMath.Div((MasData.obd[spe].pd[i].y * MasData.dsin[d]), 256)));
+                    yo = yo + ((MasMath.Div((MasData.obd[spe].pd[i].x * MasData.dsin[d]), 256) + MasMath.Div((MasData.obd[spe].pd[i].y * MasData.dcos[d]), 256)));
                     _ = putthickline(xo, yo);
                     i = i + (1);
                 }
@@ -182,10 +189,10 @@ static class MasPut
                 setthicklinefirst(xo, yo);
                 i = 0;
                 spe = mountdata[p].obj;
-                while ((MasMain.obd[spe].pd[i].x != -(32768)))
+                while ((MasData.obd[spe].pd[i].x != -(32768)))
                 {
-                    xo = xo + ((MasMath.Div((MasMain.obd[spe].pd[i].x * MasMain.dcos[d]), 256) - MasMath.Div((MasMain.obd[spe].pd[i].y * MasMain.dsin[d]), 256)));
-                    yo = yo + ((MasMath.Div((MasMain.obd[spe].pd[i].x * MasMain.dsin[d]), 256) + MasMath.Div((MasMain.obd[spe].pd[i].y * MasMain.dcos[d]), 256)));
+                    xo = xo + ((MasMath.Div((MasData.obd[spe].pd[i].x * MasData.dcos[d]), 256) - MasMath.Div((MasData.obd[spe].pd[i].y * MasData.dsin[d]), 256)));
+                    yo = yo + ((MasMath.Div((MasData.obd[spe].pd[i].x * MasData.dsin[d]), 256) + MasMath.Div((MasData.obd[spe].pd[i].y * MasData.dcos[d]), 256)));
                     _ = putthickline(xo, yo);
                     i = i + (1);
                 }
@@ -193,8 +200,8 @@ static class MasPut
                 setthicklinefirst(x1, y1);
             }
 
-            x1 = (x1 + MasMath.Div(MasMain.dcos[d], 8));
-            y1 = (y1 + MasMath.Div(MasMain.dsin[d], 8));
+            x1 = (x1 + MasMath.Div(MasData.dcos[d], 8));
+            y1 = (y1 + MasMath.Div(MasData.dsin[d], 8));
             if ((p > 960))
                 break;
             if (((putthickline(x1, y1) == false)))
@@ -215,8 +222,8 @@ static class MasPut
         {
             p = p - (1);
             d = (((mountdata[p].d - scd)) & 1023);
-            x1 = x1 - (MasMath.Div(MasMain.dcos[d], 8));
-            y1 = y1 - (MasMath.Div(MasMain.dsin[d], 8));
+            x1 = x1 - (MasMath.Div(MasData.dcos[d], 8));
+            y1 = y1 - (MasMath.Div(MasData.dsin[d], 8));
             if ((putthickline(x1, y1) == false))
                 break;
             if ((mountdata[p].obj != -(1)))
@@ -226,10 +233,10 @@ static class MasPut
                 setthicklinefirst(xo, yo);
                 i = 0;
                 spe = mountdata[p].obj;
-                while ((MasMain.obd[spe].pd[i].x != -(32768)))
+                while ((MasData.obd[spe].pd[i].x != -(32768)))
                 {
-                    xo = xo + ((MasMath.Div((MasMain.obd[spe].pd[i].x * MasMain.dcos[d]), 256) - MasMath.Div((MasMain.obd[spe].pd[i].y * MasMain.dsin[d]), 256)));
-                    yo = yo + ((MasMath.Div((MasMain.obd[spe].pd[i].x * MasMain.dsin[d]), 256) + MasMath.Div((MasMain.obd[spe].pd[i].y * MasMain.dcos[d]), 256)));
+                    xo = xo + ((MasMath.Div((MasData.obd[spe].pd[i].x * MasData.dcos[d]), 256) - MasMath.Div((MasData.obd[spe].pd[i].y * MasData.dsin[d]), 256)));
+                    yo = yo + ((MasMath.Div((MasData.obd[spe].pd[i].x * MasData.dsin[d]), 256) + MasMath.Div((MasData.obd[spe].pd[i].y * MasData.dcos[d]), 256)));
                     _ = putthickline(xo, yo);
                     i = i + (1);
                 }
@@ -245,16 +252,16 @@ static class MasPut
         int y = 0;
         int i = 0;
         i = 0;
-        while ((MasMain.md[p].pd[i].x != -(32768)))
+        while ((MasData.md[p].pd[i].x != -(32768)))
         {
-            if ((MasMain.md[p].pd[i].x == -(32700)))
+            if ((MasData.md[p].pd[i].x == -(32700)))
             {
                 i = i + (1);
                 x = x + (MasMath.Div((wx * ((y - yc))), 53));
-                while ((MasMain.md[p].pd[i].x != -(32760)))
+                while ((MasData.md[p].pd[i].x != -(32760)))
                 {
-                    x = x + (MasMain.md[p].pd[i].x);
-                    y = y + (MasMain.md[p].pd[i].y);
+                    x = x + (MasData.md[p].pd[i].x);
+                    y = y + (MasData.md[p].pd[i].y);
                     _ = putthickline(x, y);
                     i = i + (1);
                 }
@@ -263,14 +270,14 @@ static class MasPut
             }
             else
             {
-                x = (xc + MasMain.md[p].pd[i].x);
-                y = (yc + MasMain.md[p].pd[i].y);
+                x = (xc + MasData.md[p].pd[i].x);
+                y = (yc + MasData.md[p].pd[i].y);
                 setthicklinefirst((x + MasMath.Div((wx * ((y - yc))), 53)), y);
                 i = i + (1);
-                while ((MasMain.md[p].pd[i].x != -(32760)))
+                while ((MasData.md[p].pd[i].x != -(32760)))
                 {
-                    y = y + (MasMain.md[p].pd[i].y);
-                    x = x + (MasMain.md[p].pd[i].x);
+                    y = y + (MasData.md[p].pd[i].y);
+                    x = x + (MasData.md[p].pd[i].x);
                     _ = putthickline((x + MasMath.Div((wx * ((y - yc))), 53)), y);
                     i = i + (1);
                 }
@@ -286,16 +293,16 @@ static class MasPut
         int y = 0;
         int i = 0;
         i = 0;
-        while ((MasMain.md[p].pd[i].x != -(32768)))
+        while ((MasData.md[p].pd[i].x != -(32768)))
         {
-            x = ((xc + MasMath.Div((MasMain.md[p].pd[i].x * MasMain.dcos[d]), 256)) - MasMath.Div((MasMain.md[p].pd[i].y * MasMain.dsin[d]), 256));
-            y = ((yc + MasMath.Div((MasMain.md[p].pd[i].x * MasMain.dsin[d]), 256)) + MasMath.Div((MasMain.md[p].pd[i].y * MasMain.dcos[d]), 256));
+            x = ((xc + MasMath.Div((MasData.md[p].pd[i].x * MasData.dcos[d]), 256)) - MasMath.Div((MasData.md[p].pd[i].y * MasData.dsin[d]), 256));
+            y = ((yc + MasMath.Div((MasData.md[p].pd[i].x * MasData.dsin[d]), 256)) + MasMath.Div((MasData.md[p].pd[i].y * MasData.dcos[d]), 256));
             setthicklinefirst(x, y);
             i = i + (1);
-            while ((MasMain.md[p].pd[i].x != -(32760)))
+            while ((MasData.md[p].pd[i].x != -(32760)))
             {
-                x = x + ((MasMath.Div((MasMain.md[p].pd[i].x * MasMain.dcos[d]), 256) - MasMath.Div((MasMain.md[p].pd[i].y * MasMain.dsin[d]), 256)));
-                y = y + ((MasMath.Div((MasMain.md[p].pd[i].x * MasMain.dsin[d]), 256) + MasMath.Div((MasMain.md[p].pd[i].y * MasMain.dcos[d]), 256)));
+                x = x + ((MasMath.Div((MasData.md[p].pd[i].x * MasData.dcos[d]), 256) - MasMath.Div((MasData.md[p].pd[i].y * MasData.dsin[d]), 256)));
+                y = y + ((MasMath.Div((MasData.md[p].pd[i].x * MasData.dsin[d]), 256) + MasMath.Div((MasData.md[p].pd[i].y * MasData.dcos[d]), 256)));
                 _ = putthickline(x, y);
                 i = i + (1);
             }

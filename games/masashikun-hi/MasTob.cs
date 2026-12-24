@@ -1,5 +1,5 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24).
+// TinyC# browser adaptation (2026-09-24, 2026-12-24).
 
 static class MasTob
 {
@@ -19,13 +19,13 @@ static class MasTob
     public static int tobtry = 0;
     public static bool ovf = false;
     public static int zm = 0;
-    public static List<Hscdat> tobhsc = MasArrays.Make((3 + 1), () => new Hscdat { });
+    public static List<Hscdat> tobhsc = [new Hscdat { }, new Hscdat { }, new Hscdat { }, new Hscdat { }];
     public static int tobcou = 0;
     public static int tobdemocou = 0;
-    public static List<int> tby = MasArrays.Make((255 + 1), () => 0);
+    public static List<int> tby = Lists.Repeat(0, 255 + 1);
     public static int tbc = 0;
     public static int tbcc = 0;
-    public static List<int> tobrec = MasArrays.Make((3 + 1), () => 0);
+    public static List<int> tobrec = Lists.Repeat(0, 3 + 1);
     public static void cleartobhsc()
     {
         int i = 0;
@@ -374,10 +374,10 @@ static class MasTob
         y = ((myy - oy) + ycent);
         MasPut.setthicklinefirst(x, y);
         i = 0;
-        while ((MasMain.obd[spe].pd[i].x != -(32768)))
+        while ((MasData.obd[spe].pd[i].x != -(32768)))
         {
-            x = x + (MasMain.obd[spe].pd[i].x);
-            y = y + (MasMain.obd[spe].pd[i].y);
+            x = x + (MasData.obd[spe].pd[i].x);
+            y = y + (MasData.obd[spe].pd[i].y);
             _ = MasPut.putthickline(x, y);
             i = i + (1);
         }
@@ -742,7 +742,7 @@ static class MasTob
                     else if (choice8 == 110)
                     {
                         s = $"{tbcc}";
-                        MasHira.sethira2(s, (400 - (s.RuneCount() * 64)), 180, 64, 160);
+                        MasHira.sethira2(s, (400 - (MasText.Length(s) * 64)), 180, 64, 160);
                     }
                     else if (choice8 == 120)
                     {
@@ -765,7 +765,7 @@ static class MasTob
                             }
 
                             s = $"{tobrec[3]}";
-                            MasHira.sethira2(s, (640 - (s.RuneCount() * 32)), ((3 * 32) - 32), 32, 960);
+                            MasHira.sethira2(s, (640 - (MasText.Length(s) * 32)), ((3 * 32) - 32), 32, 960);
                             MasHira.sethira2("ﾕｱﾍﾞｽﾄ", 256, ((n * 32) - 32), 32, 960);
                             if (MasMain.sucf)
                             {
@@ -779,7 +779,7 @@ static class MasTob
                                     sc = 0;
                                 MasMain.score[1] = sc;
                                 s = $"{sc}";
-                                MasHira.sethira2(s, (520 - (s.RuneCount() * 50)), 420, 50, 250);
+                                MasHira.sethira2(s, (520 - (MasText.Length(s) * 50)), 420, 50, 250);
                                 MasHira.sethira2("ﾃﾝ", 520, 428, 42, 250);
                             }
 
@@ -826,7 +826,7 @@ static class MasTob
                                 while (i <= (tobtry - 1))
                                 {
                                     s = $"{tobrec[i]}";
-                                    MasHira.sethira2(s, (640 - (s.RuneCount() * 32)), ((i * 32) - 32), 32, 960);
+                                    MasHira.sethira2(s, (640 - (MasText.Length(s) * 32)), ((i * 32) - 32), 32, 960);
                                     i++;
                                 }
                             }
@@ -861,7 +861,7 @@ static class MasTob
                     MasHira.sethira2("ﾏｲﾆﾁ", 256, 360, 32, 1);
                     tmpsp = tmpsp + (MasMath.Div((((((speed * 14)) - tmpsp) - 7)), 8));
                     s = $"{tmpsp}";
-                    MasHira.sethira2(s, (520 - (s.RuneCount() * 64)), 400, 64, 1);
+                    MasHira.sethira2(s, (520 - (MasText.Length(s) * 64)), 400, 64, 1);
                     MasHira.sethira2("ｷﾛ", 540, 420, 50, 1);
                 }
             }
@@ -878,7 +878,7 @@ static class MasTob
                 }
 
                 s = $"{tbc + 2}";
-                MasHira.sethira2(s, (528 - (s.RuneCount() * 64)), 400, 64, 1);
+                MasHira.sethira2(s, (528 - (MasText.Length(s) * 64)), 400, 64, 1);
                 MasHira.sethira2("ﾀﾞﾝ", 540, 440, 32, 1);
             }
         }

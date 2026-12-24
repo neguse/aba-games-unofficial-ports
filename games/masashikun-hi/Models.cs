@@ -1,28 +1,10 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24).
+// TinyC# browser adaptation (2026-09-24, 2026-12-24).
 
-static class MasArrays
-{
-    public static List<T> Make<T>(int count, Func<T> create)
-    {
-        // TODO(tcs): fill this list: every item needs a value
-        List<T> values = [];
-        for (int i = 0; i < count; i++)
-            values[i] = create();
-        return values;
-    }
-}
+record struct MasPoint(int x, int y);
 
-class MasPoint
-{
-    public required int x;
-    public required int y;
-}
-
-class MasShape
-{
-    public required List<MasPoint> pd;
-}
+// 線の並び。x が -32768 の点で終わる。
+record struct MasShape(List<MasPoint> pd);
 
 class Hscdat
 {
@@ -74,13 +56,12 @@ static class MasMath
     {
         bool negative = text.StartsWith("-");
         int start = negative ? 1 : 0;
-        var bytes = text;
-        if (bytes.ByteCount() <= start || bytes.ByteCount() > 10)
+        if (text.ByteCount() <= start || text.ByteCount() > 10)
             return 0;
         int value = 0;
-        for (int i = start; i < bytes.ByteCount(); i++)
+        for (int i = start; i < text.ByteCount(); i++)
         {
-            int d = bytes.ByteAt(i) >= '0' && bytes.ByteAt(i) <= '9' ? bytes.ByteAt(i) - '0' : -1;
+            int d = text.ByteAt(i) >= '0' && text.ByteAt(i) <= '9' ? text.ByteAt(i) - '0' : -1;
             if (d < 0 || value > 214748364 || (value == 214748364 && d > 7))
                 return 0;
             value = value * 10 + d;
@@ -92,6 +73,18 @@ static class MasMath
 
 static class MasText
 {
+    // 文字の数。
+    public static int Length(string text)
+    {
+        return text.Chars().Count;
+    }
+
+    // 1 文字目を除いた残り。
+    public static string Rest(string text)
+    {
+        return text.Slice(text.NextAt(0));
+    }
+
     public static List<string> Split(string text, string delimiter)
     {
         return text.SplitBy(delimiter);
@@ -101,14 +94,13 @@ static class MasText
     {
         List<int> values = [];
         // UTF-8 の byte を読み、半角カナ (EF で始まる 3 byte) だけを 1 つの code point にまとめる。
-        var bytes = text;
-        for (int i = 0; i < bytes.ByteCount(); i++)
+        for (int i = 0; i < text.ByteCount(); i++)
         {
-            int c = bytes.ByteAt(i);
-            if (c == 239 && i + 2 < bytes.ByteCount())
+            int c = text.ByteAt(i);
+            if (c == 239 && i + 2 < text.ByteCount())
             {
-                int b = bytes.ByteAt(i + 1);
-                int d = bytes.ByteAt(i + 2);
+                int b = text.ByteAt(i + 1);
+                int d = text.ByteAt(i + 2);
                 c = ((c & 15) << 12) | ((b & 63) << 6) | (d & 63);
                 i += 2;
             }
@@ -118,16 +110,13 @@ static class MasText
             values.Add(c);
         }
 
-        List<int> result = Lists.Repeat(0, values.Count);
-        for (int i = 0; i < values.Count; i++)
-            result[i] = values[i];
-        return result;
+        return values;
     }
 }
 
 class DHira
 {
-    public List<int> mes = MasArrays.Make(0, () => 0);
+    public List<int> mes = [];
     public int x = 0;
     public int y = 0;
     public int zoom = 0;
@@ -137,7 +126,7 @@ class DHira
 
 class DHira2
 {
-    public List<int> mes = MasArrays.Make(0, () => 0);
+    public List<int> mes = [];
     public int x = 0;
     public int y = 0;
     public int zoom = 0;

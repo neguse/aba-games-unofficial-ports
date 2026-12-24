@@ -1,5 +1,5 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24).
+// TinyC# browser adaptation (2026-09-24, 2026-12-24).
 
 static class MasGfi
 {
@@ -25,7 +25,7 @@ static class MasGfi
     public static int zm = 0;
     public static int gficou = 0;
     public static int gfidemocou = 0;
-    public static List<Hscdat> gfihsc = MasArrays.Make((3 + 1), () => new Hscdat { });
+    public static List<Hscdat> gfihsc = [new Hscdat { }, new Hscdat { }, new Hscdat { }, new Hscdat { }];
     public static void cleargfihsc()
     {
         int i = 0;
@@ -478,7 +478,7 @@ static class MasGfi
                     else if (choice4 == 130)
                     {
                         s = $"{dist * 13}";
-                        MasHira.sethira2(s, (400 - (s.RuneCount() * 50)), 200, 50, 160);
+                        MasHira.sethira2(s, (400 - (MasText.Length(s) * 50)), 200, 50, 160);
                     }
                     else if (choice4 == 140)
                     {
@@ -493,7 +493,7 @@ static class MasGfi
                                 sc = 20000;
                             MasMain.score[4] = sc;
                             s = $"{sc}";
-                            MasHira.sethira2(s, (540 - (s.RuneCount() * 50)), 420, 50, 250);
+                            MasHira.sethira2(s, (540 - (MasText.Length(s) * 50)), 420, 50, 250);
                             MasHira.sethira2("ﾃﾝ", 540, 428, 42, 250);
                         }
 
@@ -527,7 +527,7 @@ static class MasGfi
             MasHira.sethira2("ﾏｲﾆﾁ", 256, 360, 32, 1);
             tmpsp = tmpsp + (MasMath.Div((((((speed * 14)) - tmpsp) - 7)), 8));
             s = $"{tmpsp}";
-            MasHira.sethira2(s, (520 - (s.RuneCount() * 64)), 400, 64, 1);
+            MasHira.sethira2(s, (520 - (MasText.Length(s) * 64)), 400, 64, 1);
             MasHira.sethira2("ｷﾛ", 540, 420, 50, 1);
             if ((((myp < 110)) && ((MasMath.Random(4) == 0))))
             {
@@ -540,7 +540,7 @@ static class MasGfi
         if (((((gficou > 48)) && ((gficou < 51))) && ((gfidemocou == 0))))
         {
             s = $"{dist * 13}";
-            MasHira.sethira2(s, (528 - (s.RuneCount() * 50)), 420, 50, 1);
+            MasHira.sethira2(s, (528 - (MasText.Length(s) * 50)), 420, 50, 1);
             MasHira.sethira2("ﾐﾘ", 540, 440, 32, 1);
         }
 
@@ -552,10 +552,10 @@ static class MasGfi
         int i = 0;
         MasPut.setthicklinefirst(x, y);
         i = 0;
-        while ((MasMain.obd[spe].pd[i].x != -(32768)))
+        while ((MasData.obd[spe].pd[i].x != -(32768)))
         {
-            x = x + (MasMain.obd[spe].pd[i].x);
-            y = y + (MasMain.obd[spe].pd[i].y);
+            x = x + (MasData.obd[spe].pd[i].x);
+            y = y + (MasData.obd[spe].pd[i].y);
             _ = MasPut.putthickline(x, y);
             i = i + (1);
         }

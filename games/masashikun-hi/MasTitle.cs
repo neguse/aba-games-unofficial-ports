@@ -1,5 +1,5 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24).
+// TinyC# browser adaptation (2026-09-24, 2026-12-24).
 
 static class MasTitle
 {
@@ -75,7 +75,7 @@ static class MasTitle
             "ﾏｴﾑｷｼｺｳ"
         ];
         if ((titlecou > 32))
-            MasHira.sethira2("ﾏｻｼｸﾝ", (64 + MasMath.Div((MasMain.dcos[td] * tr), 256)), (160 + MasMath.Div((MasMain.dsin[td] * tr), 256)), 64, 1);
+            MasHira.sethira2("ﾏｻｼｸﾝ", (64 + MasMath.Div((MasData.dcos[td] * tr), 256)), (160 + MasMath.Div((MasData.dsin[td] * tr), 256)), 64, 1);
         if ((titlecou > 128))
             MasHira.sethira2(($"ｰ{subtit[stn]}ｰ"), ((320 - 32) - (MasText.Codes(subtit[stn]).Count * 16)), 300, 32, 1);
         {

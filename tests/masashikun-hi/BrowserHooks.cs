@@ -14,14 +14,20 @@ static class BrowserHooks
 
     static void Observe()
     {
-        if (MasForm.mousemv > 0) lastMotion = MasForm.mousemv;
-        if (MasForm.mousebt == 1) presses++;
-        if (MasForm.mousebt == 2) holds++;
+        foreach (var step in Game.steps)
+        {
+            if (step.Motion > 0)
+                lastMotion = step.Motion;
+            if (step.Button == 1)
+                presses++;
+            if (step.Button == 2)
+                holds++;
+        }
     }
 
     public static void Report()
     {
-        Game.beforeMove = Observe;
+        Observe();
         Host.Send("test.state", $"{MasMain.mlspe},{MasKak.kakcou},{MasKak.myx},{MasKak.myp},{MasKak.speed},{lastMotion},{presses},{holds},{(MasScores.hscsf ? 1 : 0)},{MasKak.kakhsc[1].rec}");
     }
 }
