@@ -208,6 +208,50 @@ static class McdVerification
         Ode.WorldDestroy(world);
         Console.WriteLine("ODE CHAIN");
     }
+    static bool Same(Vec4 a, Vec4 b) { return Math.Abs(a.X - b.X) < 1e-6f && Math.Abs(a.Y - b.Y) < 1e-6f && Math.Abs(a.Z - b.Z) < 1e-6f; }
+    static bool Finite(Vec3 v) { return v.X - v.X == 0 && v.Y - v.Y == 0 && v.Z - v.Z == 0; }
+    static bool Keep(List<OdeHandle> found, OdeHandle a, OdeHandle b) { found.Add(a); found.Add(b); return true; }
+    // 作った物の番号、当たりの呼び返し、反力を覚える数の上限、消す順番
+    static void Lifecycle(int run)
+    {
+        OdeHandle world = Ode.WorldCreate(); Ode.WorldConfigure(world); Ode.WorldGravity(world, 0, 0, -2);
+        OdeHandle space = Ode.SpaceCreate(); OdeHandle group = Ode.GroupCreate(); OdeHandle body = Ode.BodyCreate(world);
+        OdeHandle box = Ode.Box(space, 1, 1, 1); OdeHandle floor = Ode.Plane(space, 0, 0, 1, 0);
+        Ode.BodyMass(body, Ode.MassAdjust(Ode.MassBox(1, 1, 1), 1)); Ode.BodyPosition(body, 0, 0, 0.45f); Ode.GeomBody(box, body);
+        Dictionary<OdeHandle, string> names = []; names[body] = "body";
+        Check(names[Ode.GetBody(box)] == "body" && Ode.GetBody(floor) == OdeHandle.None, "the body of a geom");
+
+        var rotation = new OdeRotation(new Vec4(0, -1, 0, 0), new Vec4(1, 0, 0, 0), new Vec4(0, 0, 1, 0));
+        Ode.BodyRotation(body, rotation);
+        var turned = Ode.GetRotation(body);
+        Check(Same(turned.X, rotation.X) && Same(turned.Y, rotation.Y) && Same(turned.Z, rotation.Z), "rotation");
+        Ode.BodyRelForce(body, 1, 0, 0);
+        var force = Ode.GetForce(body);
+        Check(Same(new Vec4(force.X, force.Y, force.Z, 0), new Vec4(0, 1, 0, 0)), "relative force");
+        Ode.BodySetForce(body, 0, 0, 0); Ode.BodySetTorque(body, 0, 0, 0); Ode.BodyVelocity(body, 0, 0, 0); Ode.BodyAngularVelocity(body, 0, 0, 0);
+        Ode.BodyDisable(body); Ode.BodyEnable(body);
+
+        List<OdeHandle> found = [];
+        Check(Ode.Collide(space, (a, b) => Keep(found, a, b)) && found.Count == 2 && !found.Contains(OdeHandle.None), "the pairs of a space");
+        found.Clear();
+        Check(Ode.CollideWith(box, space, (a, b) => Keep(found, a, b)) && found.Count == 2 && !found.Contains(OdeHandle.None), "the pairs of a geom");
+        Check(!Ode.CollideWith(box, space, (a, b) => false), "a callback that gives false ends the pairs");
+
+        Ode.ResetFeedback(); List<OdeContact> contacts = [];
+        for (int i = 0; i < 35; i++) foreach (var c in Ode.Contacts(world, group, box, floor, true)) contacts.Add(c);
+        Check(contacts.Count == 100, $"100 contacts keep their force, not {contacts.Count}");
+        Ode.WorldStep(world);
+        foreach (var c in contacts) Check(Finite(Ode.Feedback(c.Joint, 1)) && Finite(Ode.Feedback(c.Joint, 2)), "the force of a contact");
+        Ode.GroupEmpty(group); Ode.ResetFeedback();
+        Check(Ode.Contacts(world, group, box, floor, false).Count == 0, "contacts without their force");
+        Ode.GroupEmpty(group);
+
+        // 入れ物の geom は中身を持たないので、中身も自分で消す。
+        OdeHandle holder = Ode.Transform(space); OdeHandle child = Ode.Box(OdeHandle.None, 1, 1, 1);
+        Ode.TransformGeom(holder, child); Ode.GeomPosition(child, 2, 0, 0); Ode.GeomBody(holder, body); Ode.GeomDestroy(child);
+        if (run % 2 == 0) { Ode.GeomDestroy(holder); Ode.BodyDestroy(body); }
+        Ode.GroupDestroy(group); Ode.SpaceDestroy(space); Ode.WorldDestroy(world);
+    }
     public static void Main()
     {
         Game.Init();
@@ -219,6 +263,8 @@ static class McdVerification
         Game.manager.clearAll();
         Contacts();
         Chain();
+        for (int run = 0; run < 20; run++) Lifecycle(run);
+        Console.WriteLine("ODE LIFECYCLE");
         Console.WriteLine($"RESULT {failures}");
     }
 }

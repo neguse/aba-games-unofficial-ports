@@ -14,12 +14,13 @@ GearToyGear, Torus Trooper and Mazer Mayhem retain their existing VR views.
 The other ten games appear on an anchored 2D screen. R recenters the selector.
 The desktop window and OpenXR session remain alive while switching.
 
-The collection is itself a lub game (`native/Collection.cs`). It opens each
-game, compiled to its own module, as an app inside it (`App.Use`), so every
-game starts with fresh state and has its own files, sounds and GPU resources.
-A game that is left has one last frame, in which it writes its record; its
-sounds and GPU resources are released with it. A game that stops on an error
-returns to the list, which shows the error.
+The collection is itself a lub game (`native/Collection.cs`). Its C# and that of
+the thirteen games are each turned to C and linked with lub into one program,
+`native/aba-games`, which needs no .NET. The list opens a game as an app inside
+it (`App.Use`), so every game starts with fresh state and has its own files,
+sounds and GPU resources. A game that is left has one last frame, in which it
+writes its record; its sounds and GPU resources are released with it. A game
+that stops on an error returns to the list, which shows the error.
 
 Each game saves to its own directory, `$XDG_DATA_HOME/<game id>/` (by default
 `~/.local/share/<game id>/`), the same place as the existing native games.
@@ -27,60 +28,61 @@ Do not delete these directories when updating the game files.
 
 ## Build
 
-Use .NET SDK 11 and the pinned lub checkout (`tools/setup_lub.sh`).
-Prepare assets using `tools/build.py`, then unpack the lub release of the same
-revision for the target, `lub-linux-x64.tar.gz` or `lub-linux-arm64.tar.gz`.
-It provides the player and its native libraries.
+Use .NET SDK 11, Python 3.12, FFmpeg, CMake, Ninja, a C/C++ compiler and the
+development packages that the `collection` job of `.github/workflows/release.yml`
+installs on Ubuntu.
 
 ```
-python3 tools/build_collection.py --lub .cache/lub --native ../lub --rid linux-x64
-```
-
-The games and the list are bytecode, which is the same on every machine. The
-native files are lub, the libraries it loads and `Ode.so`, the physics of
-Mu-cade. `tools/build_mucade_native.py` builds `Ode.so` for the machine it runs
-on; for another architecture, use `--physics` with a prebuilt library that has
-its ODE license files beside it. The builder checks ELF architectures and does
-not install or register anything in Steam. `--game` builds a package with a
-part of the list, and `--bytecode-only` leaves `native/` out; neither is a
-release package.
-
-The output is `build/collection/publish/`. Keep the native libraries, per-game
-data, fonts and all license files together. `native/THIRD_PARTY_NOTICES.txt`,
-the notices inside the sources of the native libraries, comes from lub's list
-for its ARM64 libraries and is in the ARM64 package only.
-
-The existing Click-to-Install entry and release workflow still describe and
-package the three previously released games. They do not install this new
-collection or register it in Steam. The collection is currently a separately
-built review candidate; its release jobs and easy-install path need updating
-before an RC is published. Building the candidate never changes a Steam library.
-
-Native assets can be prepared independently of the WebAssembly build:
-
-```
+bash tools/setup_lub.sh
 python3 tools/prepare_collection_assets.py --lub .cache/lub
-python3 tools/build_collection.py --lub .cache/lub --dist build/collection-assets --native ../lub --rid linux-x64
+python3 tools/build_collection.py --lub .cache/lub
 ```
+
+The first command gets the pinned lub, and the second one gets the originals and
+makes the C# and the assets of them. The third one compiles the program and
+writes the package to `build/collection/publish/`. Keep the native libraries,
+per-game data, fonts, all license files and `source.tar.gz` together. Nothing is
+installed or registered in Steam.
+
+The package is for the architecture of the machine that builds it, and needs
+its GLIBC or a newer one. The workflow builds the packages for x64 and ARM64 on
+Ubuntu 24.04 and keeps them as the artifacts `collection-linux-x64` and
+`collection-linux-arm64`. They need GLIBC 2.39 and GLIBCXX 3.4.32, which comes
+from inspecting the binaries, not from testing a particular SteamOS image.
+
+`native/THIRD_PARTY_NOTICES.txt`, the notices inside the sources of the native
+libraries, comes from lub's list for its ARM64 libraries and is in the ARM64
+package only.
+
+A release still has the three previously released games only, and Click-to-Install
+installs only them. Building the collection never changes a Steam library.
+
+## Source
+
+Masashikun Hi! is GPL-2.0-or-later and is linked into `native/aba-games` with
+everything else, so the program as a whole is distributed under the GPL, and the
+package has the source of all of it: `source.tar.gz`, with `SOURCE-README.txt`
+on how to build the program from it. The other games, ODE and lub keep their own
+licenses.
+
+The archive has the files that Git tracks here and in lub, the originals without
+their programs and sounds, and ODE. `tools/build_collection.py` stops at a file
+that Git neither tracks nor ignores, because the archive would lack it.
 
 ## Check
-
-`tools/check_collection_package.py` verifies the final file set, ELF
-architectures, audio/images and dependency metadata. `tools/check_collection.py`
-plays a package for the machine it runs on, without a window and on a device
-that draws with the CPU: it opens every game, returns to the list, opens one
-again, and reads what they saved.
 
 ```
 python3 tools/check_collection_package.py build/collection/publish --rid linux-x64
 python3 tools/check_collection.py
+python3 tools/check_collection_source.py
 ```
 
-The native files of lub v0.2.0-rc.9 for x64 and ARM64 require GLIBC 2.39,
-GLIBCXX 3.4.32 and CXXABI 1.3.9 or newer. These requirements come from
-inspecting the binaries, not from testing a particular SteamOS image. An older
-Linux baseline needs the native files rebuilt against its sysroot and C++
-toolchain; changing a user's system libraries is not part of installation.
+The first one verifies the final file set, ELF architectures, audio/images and
+dependency metadata. The second one plays a package for the machine it runs on,
+without a window and on a device that draws with the CPU: it opens every game,
+returns to the list, opens one again, and reads what they saved. The third one
+builds the program again from `source.tar.gz` and compares it with the one in
+the package, on the machine that built it.
 
 Desktop builds use Vulkan, on Wayland or X11. VR needs an active OpenXR runtime
 and uses the existing dummy-window OpenXR path. Neither a Steam Deck nor a Steam

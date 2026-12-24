@@ -11,5 +11,4 @@ case "$mode" in
   desktop) backend=vulkan; unset SDL_VIDEO_DRIVER ;;
   *) printf 'Unknown ABA_MODE: %s\n' "$mode" >&2; exit 2 ;;
 esac
-if [ -f native/Ode.so ]; then set -- --extension native/Ode.so -- "$@"; else set -- -- "$@"; fi
-exec native/lub Collection.tcsb --backend "$backend" "$@"
+exec native/aba-games --backend "$backend" -- "$@"

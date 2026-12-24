@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Play a built collection without a window, on a device that draws with the CPU: open the games, go back to the list, and read what they saved.
 
-The package must be for this machine, with native/ in it. Its saves go to a temporary directory.
+The package must be for this machine. Its saves go to a temporary directory.
 OpenXR, the sound that comes out and the devices are outside of this check.
 """
 import argparse
@@ -16,13 +16,11 @@ PLAYED = 90
 
 
 class Launcher:
-    """A launcher that runs only the frames it is told to (lub --virtual)."""
+    """A launcher that runs only the frames it is told to (--virtual)."""
 
     def __init__(self, package, state, *words, rate=60):
-        command = [package / 'native/lub', 'Collection.tcsb', '--virtual', '--fixed-dt', 1 / rate, '--backend', 'vulkan:lavapipe', '--state-dir', state]
-        if (package / 'native/Ode.so').exists():
-            command += ['--extension', 'native/Ode.so']
-        self.process = subprocess.Popen([*map(str, command), '--', *words], cwd=package, text=True,
+        command = [package / 'native/aba-games', '--virtual', '--fixed-dt', 1 / rate, '--backend', 'vulkan:lavapipe', '--state-dir', state, '--', *words]
+        self.process = subprocess.Popen([*map(str, command)], cwd=package, text=True,
                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         self.lines = []
 
@@ -57,10 +55,6 @@ class Launcher:
         self.run(1)
         self.key(name, False)
 
-    def field(self, name):
-        path = 'game(Collection)'
-        return next(node['text'] for node in self.send(cmd='inspect', path=path)['nodes'] if node['name'] == name)
-
     def games(self, word):
         return [line.split()[1] for line in self.lines if line.startswith(word + ' ')]
 
@@ -84,31 +78,34 @@ def saved(state, game):
 def check_rules(package, games, folder):
     """Selection, the way back to the list and what is saved, with the first two games of the package."""
     state = folder / 'rules'
-    launcher = Launcher(package, state)
     first, second = games[0]['id'], games[1]['id']
+    launcher = Launcher(package, folder / 'title', '--game', first)
+    launcher.run(PLAYED, folder / 'title.png')
+    launcher.run(10, folder / 'later.png')
+    assert launcher.end() == 0
+    title = (folder / 'title.png').read_bytes()
+    assert title != (folder / 'later.png').read_bytes(), 'the picture of the game does not say how long it has run'
+    launcher = Launcher(package, state)
     launcher.run(5, folder / 'list.png')
-    pictures = []
     for name in ['first', 'again']:
         launcher.key('enter', True)
         launcher.run(10)
         assert launcher.games('ABA_GAME_STARTED')[-1] == first
-        assert launcher.field('played') == '0', 'the game runs while the button that selected it is held'
         launcher.key('enter', False)
         launcher.run(PLAYED, folder / f'{name}.png')
-        assert launcher.field('played') == str(PLAYED)
-        pictures.append((folder / f'{name}.png').read_bytes())
+        assert (folder / f'{name}.png').read_bytes() == title, 'the game does not begin when the button that selected it is released'
         launcher.key('f12', True)
         launcher.run(1)
         assert launcher.games('ABA_GAME_STOPPED')[-1] == first
         launcher.run(1)
         assert saved(state, first), 'the record is not written when the game is closed'
+        opened = len(launcher.games('ABA_GAME_STARTED'))
         launcher.key('enter', True)
         launcher.run(10)
         launcher.key('f12', False)
         launcher.key('enter', False)
-        assert launcher.field('game') == 'null', 'the list takes a button that was held when it appeared'
         launcher.run(2)
-    assert pictures[0] == pictures[1], 'a game that is opened again does not start from its title'
+        assert len(launcher.games('ABA_GAME_STARTED')) == opened, 'the list takes a button that was held when it appeared'
     launcher.send(cmd='mouse', x=36 + 448 + 200, y=122 + 30)
     launcher.send(cmd='mouse', button=1, down=True)
     launcher.run(2)
@@ -123,6 +120,18 @@ def check_rules(package, games, folder):
     launcher = Launcher(package, state, '--no-such-option')
     launcher.run(3)
     assert launcher.wait() == 2, 'an unknown option is not refused'
+
+
+def check_ends(package, folder):
+    """A game that ends by itself leaves the same list as one that the player leaves: without an error on it."""
+    for name, key in [('left', 'f12'), ('ended', 'escape')]:
+        launcher = Launcher(package, folder / name, '--game', 'wok')
+        launcher.run(PLAYED)
+        launcher.tap(key)
+        launcher.run(5, folder / f'{name}.png')
+        assert launcher.games('ABA_GAME_STOPPED') == ['wok'], launcher.lines[-20:]
+        assert launcher.end() == 0
+    assert (folder / 'left.png').read_bytes() == (folder / 'ended.png').read_bytes(), 'a game that ends by itself leaves an error on the list'
 
 
 def check_games(package, games, frames, folder):
@@ -140,7 +149,7 @@ def check_games(package, games, frames, folder):
         state_alone = folder / name
         launcher = Launcher(package, state_alone, '--game', name)
         launcher.run(PLAYED, folder / f'{name}.png')
-        assert launcher.field('played') == str(PLAYED)
+        assert launcher.games('ABA_GAME_STARTED') == [name] and not launcher.games('ABA_GAME_STOPPED'), launcher.lines[-20:]
         assert launcher.end() == 0
         assert saved(state_alone, name), f'{name}: nothing is saved when the launcher ends'
         print(f'PASS {name}', flush=True)
@@ -160,6 +169,7 @@ def main():
             folder = args.pictures.resolve()
             folder.mkdir(parents=True)
         check_rules(package, games, folder)
+        check_ends(package, folder)
         print('PASS selection, the way back to the list, records and the end', flush=True)
         check_games(package, games, args.frames, folder)
     print(f'Collection check passed: {len(games)} games')

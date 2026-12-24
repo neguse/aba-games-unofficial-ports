@@ -4,7 +4,7 @@ using Lub;
 record struct GameInfo(string Id, string Title, bool Vr);
 
 // 作品を選ぶ一覧と、選んだ作品を載せるアプリ。
-// 作品は games/<Id>/Entry.tcsb で、開いている間だけ毎 frame 宣言して動かす。
+// 作品はこの一覧と 1 つの実行 file につながっていて (tools/compile_collection.py)、開いている間だけ毎 frame 宣言して動かす。file は games/<Id>/ から読む。
 class Collection : IGame
 {
     // 平らな作品の画面の大きさ
@@ -111,7 +111,7 @@ class Collection : IGame
         }
     }
 
-    static AppRef Use(GameInfo info) => App.Use(info.Id, $"games/{info.Id}/Entry.tcsb", "");
+    static AppRef Use(GameInfo info) => App.Use(info.Id, $"games/{info.Id}/Entry", "");
 
     void WaitForRelease(GameInfo info)
     {
@@ -158,15 +158,12 @@ class Collection : IGame
         if (smokeFrames > 0 && played >= smokeFrames) Close();
     }
 
-    // 動かなくなった作品の、一覧に出す理由。作品が自分で終わったのなら "" (終わるときは Scene.End を呼ぶ)。
+    // 動かなくなった作品の、一覧に出す理由。作品が自分で終わったのなら ""。
     static string WhyStopped(GameInfo info, AppRef app)
     {
-        var errors = App.Status(app).BuildErrors;
-        if (errors.Count > 0) return errors[0].Text;
-        foreach (var field in Sys.Inspect(app, "Scene", 0, 64))
-            if (field.Name == "Ended" && field.Text == "true")
-                return "";
-        return $"{info.Title} stopped on an error. The log says where.";
+        var status = App.Status(app);
+        if (status.BuildErrors.Count > 0) return status.BuildErrors[0].Text;
+        return status.ExitCode != null ? "" : $"{info.Title} stopped on an error. The log says where.";
     }
 
     void Menu(float dt, XrInput? left, bool confirm, bool exitMenu)

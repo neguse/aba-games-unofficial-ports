@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+import shutil
 import subprocess
 
 # The C# of lub that every game gets: the standard library, the engine's declarations and lubx.
@@ -17,7 +18,11 @@ def tcs(lub):
 
 
 def program(lub, sources):
-    """The arguments that name a program to tcs: the libraries of lub and the C# `sources`."""
+    """The arguments that name a program to tcs: the libraries of lub and the C# `sources`.
+
+    A game that stops shows these names, so they are the ones from the current directory and not those of the machine that built it.
+    """
+    lub = Path(os.path.relpath(lub))
     libraries = [path for pattern in LIBRARIES for path in sorted(lub.glob(pattern))]
     return [*[argument for path in libraries for argument in ['--lib', str(path)]], *map(str, sources)]
 
@@ -33,3 +38,16 @@ def to_c(lub, sources, output):
     lub, output = Path(lub).resolve(), Path(output)
     output.mkdir(parents=True, exist_ok=True)
     subprocess.run([*tcs(lub), 'c', str(output / 'game.c'), *program(lub, sources)], check=True)
+
+
+def link_native(lub, build, game, executable, *definitions):
+    """Link the C file `game` with lub into the native program `executable`, in the build tree `build`.
+
+    The program finds the shared libraries of NATIVE in its own folder. liblub.so is not among them: the engine is in the program.
+    """
+    subprocess.run(['cmake', '-S', str(Path(lub).resolve()), '-B', str(build), '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
+                    '-DCMAKE_SKIP_RPATH=ON', r'-DCMAKE_EXE_LINKER_FLAGS=-Wl,-rpath,\$ORIGIN',
+                    f'-DLUB_GAME_C={Path(game).resolve().as_posix()}', *definitions], check=True)
+    subprocess.run(['cmake', '--build', str(build), '--target', 'lub'], check=True)
+    Path(executable).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(Path(build) / 'lub', executable)
