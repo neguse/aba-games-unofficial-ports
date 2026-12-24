@@ -27,16 +27,12 @@ static class SoundManager
         false,
         false
     ];
-    public static GunroarRand rand = Gunroarnew Rand { };
+    public static GunroarRand rand = new GunroarRand { };
     public static bool bgmDisabled = false;
     public static bool seDisabled = false;
     public static int currentBgm = 0;
     public static int prevBgmIdx = 0;
     public static int nextIdxMv = 0;
-    public static void loadSounds()
-    {
-    }
-
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);

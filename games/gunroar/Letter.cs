@@ -1,10 +1,9 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
 using Lub;
 
-class Letter
+static class Letter
 {
-    // TODO(tcs): give glyphs a value
-    public static List<Mesh> glyphs;
+    public static List<Mesh> glyphs = [];
     public const float LETTER_WIDTH = 2.1f;
     public const float LETTER_HEIGHT = 3.0f;
     public const int LINE_COLOR = 2;
@@ -18,22 +17,15 @@ class Letter
     public const int GLYPH_COUNT = LETTER_NUM * COLOR_NUM;
     public static void init()
     {
-        // TODO(tcs): fill this list: every item needs a value
-        glyphs = [];
         for (int j = 0; j < COLOR_NUM; j++)
         {
             for (int i = 0; i < LETTER_NUM; i++)
             {
                 var mesh = new Mesh { key = $"letter-{i + j * LETTER_NUM}" };
                 setLetter(mesh, null, i, j);
-                glyphs[i + j * LETTER_NUM] = mesh;
+                glyphs.Add(mesh);
             }
         }
-    }
-
-    public static void close()
-    {
-        glyphs = null;
     }
 
     public static float getWidth(int n, float s)
@@ -46,14 +38,14 @@ class Letter
         return s * LETTER_HEIGHT;
     }
 
-    public static void drawLetter_2(List<float> model, int n, int c, List<float> color = null)
+    public static void drawLetter_2(List<float> model, int n, int c, List<float>? color = null)
     {
         var mesh = glyphs[n + c * LETTER_NUM];
         Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, color, 1),
             new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOne });
     }
 
-    public static void drawLetter_6(List<float> model, int n, float x, float y, float s, float d, int c, List<float> color = null)
+    public static void drawLetter_6(List<float> model, int n, float x, float y, float s, float d, int c, List<float>? color = null)
     {
         model = Transform.Translate(model, x, y, 0);
         model = Transform.Scale(model, s, s, s);
@@ -63,7 +55,7 @@ class Letter
             new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOne });
     }
 
-    public static void drawLetterRev(List<float> model, int n, float x, float y, float s, float d, int c, List<float> color = null)
+    public static void drawLetterRev(List<float> model, int n, float x, float y, float s, float d, int c, List<float>? color = null)
     {
         model = Transform.Translate(model, x, y, 0);
         model = Transform.Scale(model, s, -s, s);
@@ -79,7 +71,7 @@ class Letter
         return index < 0 ? 0 : index;
     }
 
-    public static void drawString(List<float> model, string str, float lx, float y, float s, int d = LetterDirection.TO_RIGHT, int cl = 0, bool rev = false, float od = 0, List<float> color = null)
+    public static void drawString(List<float> model, string str, float lx, float y, float s, int d = LetterDirection.TO_RIGHT, int cl = 0, bool rev = false, float od = 0, List<float>? color = null)
     {
         lx = lx + (LETTER_WIDTH * s / 2);
         y = y + (LETTER_HEIGHT * s / 2);
@@ -111,6 +103,8 @@ class Letter
                 ld = 270;
                 break;
             }
+            default:
+                break;
         }
 
         ld = ld + (od);
@@ -154,17 +148,19 @@ class Letter
                         y = y - (s * LETTER_WIDTH);
                         break;
                     }
+                    default:
+                        break;
                 }
             }
             else
             {
-                x = x + (GameMath.cos(ld * Math.PI / 180) * s * LETTER_WIDTH);
-                y = y + (GameMath.sin(ld * Math.PI / 180) * s * LETTER_WIDTH);
+                x = x + (Math.Cos(ld * Math.PI / 180) * s * LETTER_WIDTH);
+                y = y + (Math.Sin(ld * Math.PI / 180) * s * LETTER_WIDTH);
             }
         }
     }
 
-    public static void drawNum(List<float> model, int num, float lx, float y, float s, int cl = 0, int dg = 0, int headChar = -1, int floatDigit = -1, List<float> color = null)
+    public static void drawNum(List<float> model, int num, float lx, float y, float s, int cl = 0, int dg = 0, int headChar = -1, int floatDigit = -1, List<float>? color = null)
     {
         lx = lx + (LETTER_WIDTH * s / 2);
         y = y + (LETTER_HEIGHT * s / 2);
@@ -202,7 +198,7 @@ class Letter
             drawLetter_6(model, headChar, x + s * LETTER_WIDTH * 0.2f, y + s * LETTER_WIDTH * 0.2f, s * 0.6f, ld, cl, color);
     }
 
-    public static void drawNumSign(List<float> model, int num, float lx, float ly, float s, int cl = 0, int headChar = -1, int floatDigit = -1, List<float> color = null)
+    public static void drawNumSign(List<float> model, int num, float lx, float ly, float s, int cl = 0, int headChar = -1, int floatDigit = -1, List<float>? color = null)
     {
         float x = lx;
         float y = ly;
@@ -236,7 +232,7 @@ class Letter
             drawLetterRev(model, headChar, x + s * LETTER_WIDTH * 0.2f, y - s * LETTER_WIDTH * 0.2f, s * 0.6f, 0, cl, color);
     }
 
-    public static void drawTime(List<float> model, int time, float lx, float y, float s, int cl = 0, List<float> color = null)
+    public static void drawTime(List<float> model, int time, float lx, float y, float s, int cl = 0, List<float>? color = null)
     {
         int n = time;
         if (n < 0)
@@ -289,7 +285,7 @@ class Letter
         }
     }
 
-    public static void setLetter(Mesh mesh, List<float> color, int idx, int c)
+    public static void setLetter(Mesh mesh, List<float>? color, int idx, int c)
     {
         float x = 0;
         float y = 0;
@@ -323,7 +319,7 @@ class Letter
         }
     }
 
-    public static void setBox(Mesh mesh, List<float> color, float x, float y, float width, float height, float deg, float r, float g, float b)
+    public static void setBox(Mesh mesh, List<float>? color, float x, float y, float width, float height, float deg, float r, float g, float b)
     {
         List<float> model = Transform.Identity();
         model = Transform.Translate(model, x - width / 2, y - height / 2, 0);
@@ -338,7 +334,7 @@ class Letter
         mesh.LineStrip(first2, mesh.vertexCount() - first2, true);
     }
 
-    public static void setBoxLine(Mesh mesh, List<float> color, float x, float y, float width, float height, float deg)
+    public static void setBoxLine(Mesh mesh, List<float>? color, float x, float y, float width, float height, float deg)
     {
         List<float> model = Transform.Identity();
         model = Transform.Translate(model, x - width / 2, y - height / 2, 0);
@@ -348,7 +344,7 @@ class Letter
         mesh.LineStrip(first1, mesh.vertexCount() - first1, true);
     }
 
-    public static void setBoxPoly(Mesh mesh, List<float> color, float x, float y, float width, float height, float deg)
+    public static void setBoxPoly(Mesh mesh, List<float>? color, float x, float y, float width, float height, float deg)
     {
         List<float> model = Transform.Identity();
         model = Transform.Translate(model, x - width / 2, y - height / 2, 0);
@@ -358,7 +354,7 @@ class Letter
         mesh.Fan(first1, mesh.vertexCount() - first1);
     }
 
-    public static void setBoxPart(Mesh mesh, List<float> color, List<float> model, float width, float height)
+    public static void setBoxPart(Mesh mesh, List<float>? color, List<float> model, float width, float height)
     {
         mesh.Vertex(-width / 2, 0, 0, color, model);
         mesh.Vertex(-width / 3 * 1, -height / 2, 0, color, model);

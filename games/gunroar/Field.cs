@@ -19,27 +19,21 @@ class Field
     public const float SIDEWALL_Y = 15;
     public const float TIME_COLOR_INDEX = 5;
     public const float TIME_CHANGE_RATIO = 0.00033f;
-    // TODO(tcs): give stageManager a value
-    public StageManager stageManager;
-    // TODO(tcs): give ship a value
-    public Ship ship;
-    // TODO(tcs): give rand a value
-    public GunroarRand rand;
-    public Vector _size = new Vector { };
-    public Vector _outerSize = new Vector { };
+    public GunroarRand rand = new GunroarRand { };
     public const int SCREEN_BLOCK_SIZE_X = 20;
     public const int SCREEN_BLOCK_SIZE_Y = 24;
+    public Vector size = new Vector { x = SCREEN_BLOCK_SIZE_X / 2 * 0.9f, y = SCREEN_BLOCK_SIZE_Y / 2 * 0.8f };
+    public Vector outerSize = new Vector { x = SCREEN_BLOCK_SIZE_X / 2, y = SCREEN_BLOCK_SIZE_Y / 2 };
     public const float BLOCK_WIDTH = 1;
-    public required List<List<int>> block;
+    public List<List<int>> block = [];
     public const float PANEL_WIDTH = 1.8f;
     public const float PANEL_HEIGHT_BASE = 0.66f;
-    public required List<List<FieldPanel>> panel;
+    public List<List<FieldPanel>> panel = [];
     public int nextBlockY = 0;
     public float screenY = 0;
     public float blockCreateCnt = 0;
-    public float _lastScrollY = 0;
+    public float lastScrollY = 0;
     public Vector screenPos = new Vector { };
-    // TODO(tcs): fill this list: every item needs a value
     public List<PlatformPos> platformPos = [];
     public int platformPosNum = 0;
     public List<List<List<float>>> baseColorTime = [
@@ -84,44 +78,21 @@ class Field
             [0.0f, 0.15f, 0.0f]
         ]
     ];
-    public required List<List<float>> baseColor;
+    public List<List<float>> baseColor = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
     public float time = 0;
-    public static Field Make()
+    public void init()
     {
-        // TODO(tcs): fill this list: every item needs a value
-        var itsBlock = [];
-        // TODO(tcs): fill this list: every item needs a value
-        var itsPanel = [];
         for (int ix = 0; ix < BLOCK_SIZE_X; ix++)
         {
-            itsBlock[ix] = Lists.Repeat(0, BLOCK_SIZE_Y);
-            // TODO(tcs): fill this list: every item needs a value
-            itsPanel[ix] = [];
+            block.Add(Lists.Repeat(0, BLOCK_SIZE_Y));
+            List<FieldPanel> column = [];
             for (int iy = 0; iy < BLOCK_SIZE_Y; iy++)
-            {
-                itsBlock[ix][iy] = 0;
-                itsPanel[ix][iy] = new FieldPanel { };
-            }
+                column.Add(new FieldPanel { });
+            panel.Add(column);
         }
-        // TODO(tcs): fill this list: every item needs a value
-        var itsBaseColor = [];
-        for (int i = 0; i < 6; i++)
-            itsBaseColor[i] = [0, 0, 0];
-        var field = new Field { block = itsBlock, panel = itsPanel, baseColor = itsBaseColor };
+
         for (int i = 0; i < SCREEN_BLOCK_SIZE_X * NEXT_BLOCK_AREA_SIZE; i++)
-            field.platformPos[i] = new PlatformPos { };
-        field.rand = Gunroarnew Rand { };
-        field._size = new Vector { x = SCREEN_BLOCK_SIZE_X / 2 * 0.9f, y = SCREEN_BLOCK_SIZE_Y / 2 * 0.8f };
-        field._outerSize = new Vector { x = SCREEN_BLOCK_SIZE_X / 2, y = SCREEN_BLOCK_SIZE_Y / 2 };
-        field.screenPos = new Vector { };
-        for (int index0 = 0; index0 < SCREEN_BLOCK_SIZE_X * NEXT_BLOCK_AREA_SIZE; index0++)
-        {
-            field.platformPos[index0].pos = new Vector { };
-        }
-        field._lastScrollY = 0;
-        field.platformPosNum = 0;
-        field.time = 0;
-        return field;
+            platformPos.Add(new PlatformPos { });
     }
 
     public void setRandSeed(int s)
@@ -129,19 +100,9 @@ class Field
         rand.setSeed(s);
     }
 
-    public void setStageManager(StageManager sm)
-    {
-        stageManager = sm;
-    }
-
-    public void setShip(Ship sp)
-    {
-        ship = sp;
-    }
-
     public void start()
     {
-        _lastScrollY = 0;
+        lastScrollY = 0;
         nextBlockY = 0;
         screenY = NEXT_BLOCK_AREA_SIZE;
         blockCreateCnt = 0;
@@ -174,7 +135,8 @@ class Field
 
     public void scroll(float my, bool isDemo = false)
     {
-        _lastScrollY = my;
+        var stageManager = Game.manager.stageManager;
+        lastScrollY = my;
         screenY = screenY - (my);
         if (screenY < 0)
             screenY = screenY + (BLOCK_SIZE_Y);
@@ -183,10 +145,10 @@ class Field
         {
             stageManager.gotoNextBlockArea();
             int bd = 0;
-            if (stageManager.bossMode())
+            if (stageManager.bossMode)
                 bd = 0;
             else
-                bd = stageManager.blockDensity();
+                bd = stageManager.blockDensity;
             createBlocks(bd);
             if (!isDemo)
             {
@@ -262,6 +224,8 @@ class Field
                             b = 2;
                             break;
                         }
+                        default:
+                            break;
                     }
                 }
                 else
@@ -279,6 +243,8 @@ class Field
                             b = -1;
                             break;
                         }
+                        default:
+                            break;
                     }
                 }
 
@@ -344,6 +310,8 @@ class Field
                     cx = rand.nextInt(GameMath.integer((BLOCK_SIZE_X * 0.4f))) + GameMath.integer((BLOCK_SIZE_X * 0.8f));
                 break;
             }
+            default:
+                break;
         }
 
         int cy = rand.nextInt(GameMath.integer((NEXT_BLOCK_AREA_SIZE * 0.6f))) + GameMath.integer((NEXT_BLOCK_AREA_SIZE * 0.2f));
@@ -444,7 +412,7 @@ class Field
 
     public void drawSideWalls(List<float> model)
     {
-        List<float> color = null;
+        List<float>? color = null;
         color = [0, 0, 0, 1];
         var geometry1 = new Mesh { key = "Field-drawSideWalls-1" };
         int first1 = geometry1.vertexCount();
@@ -468,7 +436,7 @@ class Field
 
     public void drawPanel(List<float> model)
     {
-        List<float> color = null;
+        List<float>? color = null;
         int ci = GameMath.integer(time);
         int nci = ci + 1;
         if (nci >= TIME_COLOR_INDEX)
@@ -587,27 +555,27 @@ class Field
 
     public bool checkInField_1(Vector p)
     {
-        return _size.contains_2(p);
+        return size.contains_2(p);
     }
 
     public bool checkInField_2(float x, float y)
     {
-        return _size.contains_3(x, y);
+        return size.contains_3(x, y);
     }
 
     public bool checkInOuterField_1(Vector p)
     {
-        return _outerSize.contains_2(p);
+        return outerSize.contains_2(p);
     }
 
     public bool checkInOuterField_2(float x, float y)
     {
-        return _outerSize.contains_3(x, y);
+        return outerSize.contains_3(x, y);
     }
 
     public bool checkInOuterHeightField(Vector p)
     {
-        if ((((p.x >= -_size.x) && (p.x <= _size.x)) && (p.y >= -_outerSize.y)) && (p.y <= _outerSize.y))
+        if ((((p.x >= -size.x) && (p.x <= size.x)) && (p.y >= -outerSize.y)) && (p.y <= outerSize.y))
             return true;
         else
             return false;
@@ -615,7 +583,7 @@ class Field
 
     public bool checkInFieldExceptTop(Vector p)
     {
-        if (((p.x >= -_size.x) && (p.x <= _size.x)) && (p.y >= -_size.y))
+        if (((p.x >= -size.x) && (p.x <= size.x)) && (p.y >= -size.y))
             return true;
         else
             return false;
@@ -623,52 +591,10 @@ class Field
 
     public bool checkInOuterFieldExceptTop(Vector p)
     {
-        if ((((p.x >= -_outerSize.x) && (p.x <= _outerSize.x)) && (p.y >= -_outerSize.y)) && (p.y <= _outerSize.y * 2))
+        if ((((p.x >= -outerSize.x) && (p.x <= outerSize.x)) && (p.y >= -outerSize.y)) && (p.y <= outerSize.y * 2))
             return true;
         else
             return false;
-    }
-
-    // TODO(tcs): make this property two methods, or a field
-    public Vector size()
-    {
-        get
-        {
-            return _size;
-        }
-
-        set
-        {
-            _size = value;
-        }
-    }
-
-    // TODO(tcs): make this property two methods, or a field
-    public Vector outerSize()
-    {
-        get
-        {
-            return _outerSize;
-        }
-
-        set
-        {
-            _outerSize = value;
-        }
-    }
-
-    // TODO(tcs): make this property two methods, or a field
-    public float lastScrollY()
-    {
-        get
-        {
-            return _lastScrollY;
-        }
-
-        set
-        {
-            _lastScrollY = value;
-        }
     }
 }
 

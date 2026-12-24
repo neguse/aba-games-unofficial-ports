@@ -4,52 +4,21 @@ using Lub;
 class TitleManager
 {
     public const float INITIAL_SCROLL_SPEED = 0.025f;
-    public required PrefManager prefManager;
-    public required RecordablePad pad;
-    public required RecordableMouse mouse;
-    public required Field field;
-    public required GameManager gameManager;
-    // TODO(tcs): give logo a value
-    public Mesh logo;
-    // TODO(tcs): give decoration a value
-    public Mesh decoration;
+    public Mesh logo = new Mesh { key = "title-logo" };
+    public Mesh decoration = new Mesh { key = "title-decoration" };
     public int cnt = 0;
-    // TODO(tcs): give _replayData a value
-    public ReplayData _replayData;
-    // TODO(tcs): make this property two methods, or a field
-    public ReplayData replayData()
-    {
-        set
-        {
-            _replayData = value;
-        }
-    }
-
+    // 後ろで流している replay。無ければ null。
+    public ReplayData? replayData = null;
     public int btnPressedCnt = 0;
     public int gameMode = 0;
-    public static TitleManager Make(PrefManager prefManager, RecordablePad pad, RecordableMouse mouse, Field field, GameManager gameManager)
-    {
-        var titleManager = new TitleManager
-        {
-            prefManager = prefManager,
-            pad = pad,
-            mouse = mouse,
-            field = field,
-            gameManager = gameManager,
-        };
-        titleManager.init();
-        return titleManager;
-    }
-
     public void init()
     {
-        logo = new Mesh { key = "title-logo" };
+        var prefManager = Game.manager.prefManager;
         logo.Vertex(0, -63, 0, [0, 0, 0, 1]);
         logo.Vertex(255, -63, 0, [1, 0, 0, 1]);
         logo.Vertex(255, 0, 0, [1, 1, 0, 1]);
         logo.Vertex(0, 0, 0, [0, 1, 0, 1]);
         logo.Quads(0, 4);
-        decoration = new Mesh { key = "title-decoration" };
         List<float> color = [1, 1, 1, 1];
         int first1 = decoration.vertexCount();
         decoration.Vertex(-80, -7, 0, color);
@@ -78,13 +47,9 @@ class TitleManager
         gameMode = prefManager.prefData.gameMode;
     }
 
-    public void close()
-    {
-        logo = null; decoration = null;
-    }
-
     public void start()
     {
+        var field = Game.manager.field;
         cnt = 0;
         field.start();
         btnPressedCnt = 1;
@@ -92,7 +57,10 @@ class TitleManager
 
     public void move()
     {
-        if (!(_replayData != null))
+        var field = Game.manager.field;
+        var pad = Game.manager.pad;
+        var mouse = Game.manager.mouse;
+        if (replayData == null)
         {
             field.move();
             field.scroll(INITIAL_SCROLL_SPEED, true);
@@ -103,7 +71,7 @@ class TitleManager
         if (btnPressedCnt <= 0)
         {
             if ((((input.button & PadStateButton.A) != 0) || ((gameMode == InGameStateGameMode.MOUSE) && ((mouseInput.button & MouseStateButton.LEFT) != 0))) && (gameMode >= 0))
-                gameManager.startInGame(gameMode);
+                Game.manager.startInGame(gameMode);
             int gmc = 0;
             if (((input.button & PadStateButton.B) != 0) || ((input.dir & PadStateDir.DOWN) != 0))
                 gmc = 1;
@@ -116,7 +84,7 @@ class TitleManager
                     gameMode = -1;
                 else if (gameMode < -1)
                     gameMode = InGameState.GAME_MODE_NUM - 1;
-                if ((gameMode == -1) && (_replayData != null))
+                if ((gameMode == -1) && (replayData != null))
                 {
                     SoundManager.enableBgm();
                     SoundManager.enableSe();
@@ -140,6 +108,7 @@ class TitleManager
 
     public void draw(List<float> model)
     {
+        var prefManager = Game.manager.prefManager;
         if (gameMode < 0)
         {
             Letter.drawString(model, "REPLAY", 3, 400, 5);
@@ -172,8 +141,8 @@ class TitleManager
         {
             Letter.drawString(model, "LAST", 3, 345, 4, LetterDirection.TO_RIGHT, 1);
             int ls = 0;
-            if (_replayData != null)
-                ls = _replayData.score;
+            if (replayData is { } replay)
+                ls = replay.score;
             Letter.drawNum(model, ls, 80, 360, 4, 0, 9);
         }
 

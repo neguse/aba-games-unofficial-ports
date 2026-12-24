@@ -6,80 +6,33 @@ class Ship
     public const float INITIAL_SCROLL_SPEED = 0.01f;
     public const float SCROLL_SPEED_MAX = 0.1f;
     public const float SCROLL_START_Y = 2.5f;
-    public required Field field;
-    // TODO(tcs): fill this list: every item needs a value
-    public List<Boat> boat = [];
+    public List<Boat> boat = [
+        new Boat
+        {
+            idx = 0,
+            shape = new BaseShape { size = 0.7f, distRatio = 0.6f, spinyRatio = 0.6f, type = BaseShapeShapeType.SHIP_ROUNDTAIL, r = 0.5f, g = 0.7f, b = 0.5f },
+            bridgeShape = new BaseShape { size = 0.3f, distRatio = 0.6f, spinyRatio = 0.6f, type = BaseShapeShapeType.BRIDGE, r = 0.3f, g = 0.7f, b = 0.3f },
+        },
+        new Boat
+        {
+            idx = 1,
+            shape = new BaseShape { size = 0.7f, distRatio = 0.6f, spinyRatio = 0.6f, type = BaseShapeShapeType.SHIP_ROUNDTAIL, r = 0.4f, g = 0.3f, b = 0.8f },
+            bridgeShape = new BaseShape { size = 0.3f, distRatio = 0.6f, spinyRatio = 0.6f, type = BaseShapeShapeType.BRIDGE, r = 0.2f, g = 0.3f, b = 0.6f },
+        }
+    ];
     public int gameMode = 0;
-    public int boatNum = 0;
-    // TODO(tcs): give gameState a value
-    public InGameState gameState;
-    public float scrollSpeed = 0;
-    public float _scrollSpeedBase = 0;
+    public int boatNum = 1;
+    public float scrollSpeed = INITIAL_SCROLL_SPEED;
+    public float scrollSpeedBase = INITIAL_SCROLL_SPEED;
     public Vector _midstPos = new Vector { };
     public Vector _higherPos = new Vector { };
     public Vector _lowerPos = new Vector { };
     public Vector _nearPos = new Vector { };
     public Vector _nearVel = new Vector { };
-    // TODO(tcs): give bridgeShape a value
-    public BaseShape bridgeShape;
-    public static Ship Make(RecordablePad pad, RecordableTwinStick twinStick, RecordableMouse mouse, RecordableMouseAndPad mouseAndPad, Field field, GrScreen screen, SparkPool sparks, SmokePool smokes, FragmentPool fragments, WakePool wakes)
-    {
-        Boat.init();
-        int i = 0;
-        var made = new Ship { field = field };
-        for (int index0 = 0; index0 < 2; index0++)
-        {
-            made.boat[index0] = Boat.Make(i, made, pad, twinStick, mouse, mouseAndPad, field, screen, sparks, smokes, fragments, wakes);
-            i++;
-        }
-        made.boatNum = 1;
-        {
-            made._scrollSpeedBase = INITIAL_SCROLL_SPEED;
-            made.scrollSpeed = made._scrollSpeedBase;
-        }
-        made._midstPos = new Vector { };
-        made._higherPos = new Vector { };
-        made._lowerPos = new Vector { };
-        made._nearPos = new Vector { };
-        made._nearVel = new Vector { };
-        made.bridgeShape = BaseShape.Make(0.3f, 0.2f, 0.1f, BaseShapeShapeType.BRIDGE, 0.3f, 0.7f, 0.7f);
-        return made;
-    }
-
+    public BaseShape bridgeShape = new BaseShape { size = 0.3f, distRatio = 0.2f, spinyRatio = 0.1f, type = BaseShapeShapeType.BRIDGE, r = 0.3f, g = 0.7f, b = 0.7f };
     public void setRandSeed(int seed)
     {
         Boat.setRandSeed(seed);
-    }
-
-    public void close()
-    {
-        foreach (var b in boat)
-            b.close();
-    }
-
-    public void setShots(ShotPool shots)
-    {
-        foreach (var b in boat)
-            b.setShots(shots);
-    }
-
-    public void setEnemies(EnemyPool enemies)
-    {
-        foreach (var b in boat)
-            b.setEnemies(enemies);
-    }
-
-    public void setStageManager(StageManager stageManager)
-    {
-        foreach (var b in boat)
-            b.setStageManager(stageManager);
-    }
-
-    public void setGameState(InGameState gameState)
-    {
-        this.gameState = gameState;
-        foreach (var b in boat)
-            b.setGameState(gameState);
     }
 
     public void start(int gameMode)
@@ -89,52 +42,44 @@ class Ship
             boatNum = 2;
         else
             boatNum = 1;
-        _scrollSpeedBase = INITIAL_SCROLL_SPEED;
+        scrollSpeedBase = INITIAL_SCROLL_SPEED;
         for (int i = 0; i < boatNum; i++)
             boat[i].start(gameMode);
-        {
-            _midstPos.y = 0;
-            _midstPos.x = _midstPos.y;
-        }
+        _midstPos.y = 0;
+        _midstPos.x = 0;
 
-        {
-            _higherPos.y = 0;
-            _higherPos.x = _higherPos.y;
-        }
+        _higherPos.y = 0;
+        _higherPos.x = 0;
 
-        {
-            _lowerPos.y = 0;
-            _lowerPos.x = _lowerPos.y;
-        }
+        _lowerPos.y = 0;
+        _lowerPos.x = 0;
 
-        {
-            _nearPos.y = 0;
-            _nearPos.x = _nearPos.y;
-        }
+        _nearPos.y = 0;
+        _nearPos.x = 0;
 
-        {
-            _nearVel.y = 0;
-            _nearVel.x = _nearVel.y;
-        }
+        _nearVel.y = 0;
+        _nearVel.x = 0;
 
         restart();
     }
 
     public void restart()
     {
-        scrollSpeed = _scrollSpeedBase;
+        scrollSpeed = scrollSpeedBase;
         for (int i = 0; i < boatNum; i++)
             boat[i].restart();
     }
 
     public void move()
     {
+        var field = Game.manager.field;
+        var gameState = Game.manager.inGameState;
         field.scroll(scrollSpeed);
         bool sf = false;
         for (int i = 0; i < boatNum; i++)
         {
             boat[i].move();
-            if ((boat[i].hasCollision() && (boat[i].pos().x > field.size().x / 3)) && (boat[i].pos().y < -field.size().y / 4 * 3))
+            if ((boat[i].hasCollision() && (boat[i].pos.x > field.size.x / 3)) && (boat[i].pos.y < -field.size.y / 4 * 3))
                 sf = true;
         }
 
@@ -143,8 +88,8 @@ class Ship
         if (higherPos().y >= SCROLL_START_Y)
             scrollSpeed = scrollSpeed + ((SCROLL_SPEED_MAX - scrollSpeed) * 0.1f);
         else
-            scrollSpeed = scrollSpeed + ((_scrollSpeedBase - scrollSpeed) * 0.1f);
-        _scrollSpeedBase = _scrollSpeedBase + ((SCROLL_SPEED_MAX - _scrollSpeedBase) * 0.00001f);
+            scrollSpeed = scrollSpeed + ((scrollSpeedBase - scrollSpeed) * 0.1f);
+        scrollSpeedBase = scrollSpeedBase + ((SCROLL_SPEED_MAX - scrollSpeedBase) * 0.00001f);
     }
 
     public bool checkBulletHit(Vector p, Vector pp)
@@ -157,6 +102,7 @@ class Ship
 
     public void clearBullets()
     {
+        var gameState = Game.manager.inGameState;
         gameState.clearBullets();
     }
 
@@ -168,7 +114,7 @@ class Ship
 
     public void draw(List<float> model)
     {
-        List<float> color = null;
+        List<float>? color = null;
         for (int i = 0; i < boatNum; i++)
             boat[i].draw(model);
         if ((gameMode == InGameStateGameMode.DOUBLE_PLAY) && boat[0].hasCollision())
@@ -176,11 +122,11 @@ class Ship
             color = [0.5f, 0.5f, 0.9f, 0.8f];
             var geometry1 = new Mesh { key = "ship-link" };
             int first1 = geometry1.vertexCount();
-            geometry1.Vertex(boat[0].pos().x, boat[0].pos().y, 0, color);
+            geometry1.Vertex(boat[0].pos.x, boat[0].pos.y, 0, color);
             color = [0.5f, 0.5f, 0.9f, 0.3f];
             geometry1.Vertex(midstPos().x, midstPos().y, 0, color);
             color = [0.5f, 0.5f, 0.9f, 0.8f];
-            geometry1.Vertex(boat[1].pos().x, boat[1].pos().y, 0, color);
+            geometry1.Vertex(boat[1].pos.x, boat[1].pos.y, 0, color);
             geometry1.LineStrip(first1, geometry1.vertexCount() - first1);
             Gfx.Draw(Game.shader, geometry1.count(), geometry1.Bindings(model, null, 1),
                 new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOne });
@@ -203,20 +149,6 @@ class Ship
         boat[0].drawShape(model);
     }
 
-    // TODO(tcs): make this property two methods, or a field
-    public float scrollSpeedBase()
-    {
-        get
-        {
-            return _scrollSpeedBase;
-        }
-
-        set
-        {
-            _scrollSpeedBase = value;
-        }
-    }
-
     public void setReplayMode(float turnSpeed, bool reverseFire)
     {
         foreach (var b in boat)
@@ -236,15 +168,13 @@ class Ship
 
     public Vector midstPos()
     {
-        {
-            _midstPos.y = 0;
-            _midstPos.x = _midstPos.y;
-        }
+        _midstPos.y = 0;
+        _midstPos.x = 0;
 
         for (int i = 0; i < boatNum; i++)
         {
-            _midstPos.x = _midstPos.x + (boat[i].pos().x);
-            _midstPos.y = _midstPos.y + (boat[i].pos().y);
+            _midstPos.x = _midstPos.x + (boat[i].pos.x);
+            _midstPos.y = _midstPos.y + (boat[i].pos.y);
         }
 
         _midstPos.opDivAssign(boatNum);
@@ -256,10 +186,10 @@ class Ship
         _higherPos.y = -99999;
         for (int i = 0; i < boatNum; i++)
         {
-            if (boat[i].pos().y > _higherPos.y)
+            if (boat[i].pos.y > _higherPos.y)
             {
-                _higherPos.x = boat[i].pos().x;
-                _higherPos.y = boat[i].pos().y;
+                _higherPos.x = boat[i].pos.x;
+                _higherPos.y = boat[i].pos.y;
             }
         }
 
@@ -271,10 +201,10 @@ class Ship
         _lowerPos.y = 99999;
         for (int i = 0; i < boatNum; i++)
         {
-            if (boat[i].pos().y < _lowerPos.y)
+            if (boat[i].pos.y < _lowerPos.y)
             {
-                _lowerPos.x = boat[i].pos().x;
-                _lowerPos.y = boat[i].pos().y;
+                _lowerPos.x = boat[i].pos.x;
+                _lowerPos.y = boat[i].pos.y;
             }
         }
 
@@ -286,11 +216,11 @@ class Ship
         float dist = 99999;
         for (int i = 0; i < boatNum; i++)
         {
-            if (boat[i].pos().dist_1(p) < dist)
+            if (boat[i].pos.dist_1(p) < dist)
             {
-                dist = boat[i].pos().dist_1(p);
-                _nearPos.x = boat[i].pos().x;
-                _nearPos.y = boat[i].pos().y;
+                dist = boat[i].pos.dist_1(p);
+                _nearPos.x = boat[i].pos.x;
+                _nearPos.y = boat[i].pos.y;
             }
         }
 
@@ -302,11 +232,11 @@ class Ship
         float dist = 99999;
         for (int i = 0; i < boatNum; i++)
         {
-            if (boat[i].pos().dist_1(p) < dist)
+            if (boat[i].pos.dist_1(p) < dist)
             {
-                dist = boat[i].pos().dist_1(p);
-                _nearVel.x = boat[i].vel().x;
-                _nearVel.y = boat[i].vel().y;
+                dist = boat[i].pos.dist_1(p);
+                _nearVel.x = boat[i].vel.x;
+                _nearVel.y = boat[i].vel.y;
             }
         }
 
@@ -315,7 +245,7 @@ class Ship
 
     public float distAmongBoats()
     {
-        return boat[0].pos().dist_1(boat[1].pos());
+        return boat[0].pos.dist_1(boat[1].pos);
     }
 
     public float degAmongBoats()
@@ -323,7 +253,7 @@ class Ship
         if (distAmongBoats() < 0.1f)
             return 0;
         else
-            return GameMath.atan2(boat[0].pos().x - boat[1].pos().x, boat[0].pos().y - boat[1].pos().y);
+            return Math.Atan2(boat[0].pos.x - boat[1].pos.x, boat[0].pos.y - boat[1].pos.y);
     }
 }
 
@@ -339,44 +269,20 @@ class Boat
     public const float TURN_RATIO_BASE = 0.2f;
     public const float SLOW_TURN_RATIO = 0;
     public const float TURN_CHANGE_RATIO = 0.5f;
-    // TODO(tcs): give rand a value
-    public static GunroarRand rand;
-    // TODO(tcs): give padInput a value
-    public static PadState padInput;
-    // TODO(tcs): give stickInput a value
-    public static TwinStickState stickInput;
-    // TODO(tcs): give mouseInput a value
-    public static MouseState mouseInput;
-    public required RecordablePad pad;
-    public required RecordableTwinStick twinStick;
-    public required RecordableMouse mouse;
-    public required RecordableMouseAndPad mouseAndPad;
-    public required Field field;
-    public required GrScreen screen;
-    // TODO(tcs): give shots a value
-    public ShotPool shots;
-    public required SparkPool sparks;
-    public required SmokePool smokes;
-    public required FragmentPool fragments;
-    public required WakePool wakes;
-    // TODO(tcs): give enemies a value
-    public EnemyPool enemies;
-    // TODO(tcs): give stageManager a value
-    public StageManager stageManager;
-    // TODO(tcs): give gameState a value
-    public InGameState gameState;
-    public required Vector _pos;
-    public required Vector firePos;
+    public static GunroarRand rand = new GunroarRand { };
+    public static PadState padInput = new PadState { };
+    public static TwinStickState stickInput = new TwinStickState { };
+    public static MouseState mouseInput = new MouseState { };
+    public Vector pos = new Vector { };
+    public Vector firePos = new Vector { };
     public float deg = 0;
     public float speed = 0;
     public float turnRatio = 0;
-    // TODO(tcs): give _shape a value
-    public BaseShape _shape;
-    // TODO(tcs): give bridgeShape a value
-    public BaseShape bridgeShape;
+    public required BaseShape shape;
+    public required BaseShape bridgeShape;
     public int fireCnt = 0;
     public int fireSprCnt = 0;
-    public float fireInterval = 0;
+    public float fireInterval = INITIAL_FIRE_INTERVAL;
     public float fireSprDeg = 0;
     public int fireLanceCnt = 0;
     public float fireDeg = 0;
@@ -384,107 +290,28 @@ class Boat
     public bool bPressed = false;
     public int cnt = 0;
     public bool onBlock = false;
-    public required Vector _vel;
-    public required Vector refVel;
+    public Vector vel = new Vector { };
+    public Vector refVel = new Vector { };
     public int shieldCnt = 0;
-    // TODO(tcs): give shieldShape a value
-    public ShieldShape shieldShape;
+    public ShieldShape shieldShape = new ShieldShape { };
     public bool _replayMode = false;
-    public float turnSpeed = 0;
+    public float turnSpeed = 1;
     public bool reverseFire = false;
     public int gameMode = 0;
     public float vx = 0;
     public float vy = 0;
     public required int idx;
-    public required Ship ship;
-    public static void init()
-    {
-        rand = Gunroarnew Rand { };
-    }
-
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
     }
 
-    public static Boat Make(int idx, Ship ship, RecordablePad pad, RecordableTwinStick twinStick, RecordableMouse mouse, RecordableMouseAndPad mouseAndPad, Field field, GrScreen screen, SparkPool sparks, SmokePool smokes, FragmentPool fragments, WakePool wakes)
-    {
-        var made = new Boat
-        {
-            idx = idx,
-            ship = ship,
-            pad = pad,
-            twinStick = twinStick,
-            mouse = mouse,
-            mouseAndPad = mouseAndPad,
-            field = field,
-            screen = screen,
-            sparks = sparks,
-            smokes = smokes,
-            fragments = fragments,
-            wakes = wakes,
-            _pos = new Vector { },
-            firePos = new Vector { },
-            _vel = new Vector { },
-            refVel = new Vector { },
-        };
-        switch (idx)
-        {
-            case 0:
-            {
-                made._shape = BaseShape.Make(0.7f, 0.6f, 0.6f, BaseShapeShapeType.SHIP_ROUNDTAIL, 0.5f, 0.7f, 0.5f);
-                made.bridgeShape = BaseShape.Make(0.3f, 0.6f, 0.6f, BaseShapeShapeType.BRIDGE, 0.3f, 0.7f, 0.3f);
-                break;
-            }
-
-            case 1:
-            {
-                made._shape = BaseShape.Make(0.7f, 0.6f, 0.6f, BaseShapeShapeType.SHIP_ROUNDTAIL, 0.4f, 0.3f, 0.8f);
-                made.bridgeShape = BaseShape.Make(0.3f, 0.6f, 0.6f, BaseShapeShapeType.BRIDGE, 0.2f, 0.3f, 0.6f);
-                break;
-            }
-        }
-        made.deg = 0;
-        made.speed = 0;
-        made.turnRatio = 0;
-        made.turnSpeed = 1;
-        made.fireInterval = INITIAL_FIRE_INTERVAL;
-        made.fireSprDeg = 0;
-        made.cnt = 0;
-        made.shieldCnt = 0;
-        made.shieldShape = ShieldShape.Make();
-        return made;
-    }
-
-    public void close()
-    {
-        _shape.close();
-        bridgeShape.close();
-        shieldShape.close();
-    }
-
-    public void setShots(ShotPool shots)
-    {
-        this.shots = shots;
-    }
-
-    public void setEnemies(EnemyPool enemies)
-    {
-        this.enemies = enemies;
-    }
-
-    public void setStageManager(StageManager stageManager)
-    {
-        this.stageManager = stageManager;
-    }
-
-    public void setGameState(InGameState gameState)
-    {
-        this.gameState = gameState;
-    }
-
     public void start(int gameMode)
     {
+        var field = Game.manager.field;
+        var pad = Game.manager.pad;
+        var twinStick = Game.manager.twinStick;
+        var mouse = Game.manager.mouse;
         this.gameMode = gameMode;
         if (gameMode == InGameStateGameMode.DOUBLE_PLAY)
         {
@@ -492,41 +319,37 @@ class Boat
             {
                 case 0:
                 {
-                    _pos.x = -field.size().x * 0.5f;
+                    pos.x = -field.size.x * 0.5f;
                     break;
                 }
 
                 case 1:
                 {
-                    _pos.x = field.size().x * 0.5f;
+                    pos.x = field.size.x * 0.5f;
                     break;
                 }
+                default:
+                    break;
             }
         }
         else
         {
-            _pos.x = 0;
+            pos.x = 0;
         }
 
-        _pos.y = -field.size().y * 0.8f;
-        {
-            firePos.y = 0;
-            firePos.x = firePos.y;
-        }
+        pos.y = -field.size.y * 0.8f;
+        firePos.y = 0;
+        firePos.x = 0;
 
-        {
-            _vel.y = 0;
-            _vel.x = _vel.y;
-        }
+        vel.y = 0;
+        vel.x = 0;
 
         deg = 0;
         speed = SPEED_BASE;
         turnRatio = TURN_RATIO_BASE;
         cnt = -INVINCIBLE_CNT;
-        {
-            bPressed = true;
-            aPressed = bPressed;
-        }
+        bPressed = true;
+        aPressed = true;
 
         padInput = pad.getNullState();
         stickInput = twinStick.getNullState();
@@ -535,6 +358,7 @@ class Boat
 
     public void restart()
     {
+        var field = Game.manager.field;
         switch (gameMode)
         {
             case InGameStateGameMode.NORMAL:
@@ -550,32 +374,34 @@ class Boat
                 fireInterval = INITIAL_FIRE_INTERVAL;
                 break;
             }
+            default:
+                break;
         }
 
         fireSprCnt = 0;
         fireSprDeg = 0.5f;
         fireLanceCnt = 0;
-        if (field.getBlock_1(_pos) >= 0)
+        if (field.getBlock_1(pos) >= 0)
             onBlock = true;
         else
             onBlock = false;
-        {
-            refVel.y = 0;
-            refVel.x = refVel.y;
-        }
+        refVel.y = 0;
+        refVel.x = 0;
 
         shieldCnt = 20 * 60;
     }
 
     public void move()
     {
-        float px = _pos.x;
-        float py = _pos.y;
+        var field = Game.manager.field;
+        var wakes = Game.manager.wakes;
+        var enemies = Game.manager.enemies;
+        var gameState = Game.manager.inGameState;
+        float px = pos.x;
+        float py = pos.y;
         cnt++;
-        {
-            vy = 0;
-            vx = vy;
-        }
+        vy = 0;
+        vx = 0;
 
         switch (gameMode)
         {
@@ -602,6 +428,8 @@ class Boat
                 moveMouse();
                 break;
             }
+            default:
+                break;
         }
 
         if (gameState.isGameOver)
@@ -620,42 +448,42 @@ class Boat
         vx = vx + (refVel.x);
         vy = vy + (refVel.y);
         refVel.opMulAssign(0.9f);
-        if (field.checkInField_2(_pos.x, _pos.y - field.lastScrollY()))
-            _pos.y = _pos.y - (field.lastScrollY());
-        if ((onBlock || (field.getBlock_2(_pos.x + vx, _pos.y) < 0)) && field.checkInField_2(_pos.x + vx, _pos.y))
+        if (field.checkInField_2(pos.x, pos.y - field.lastScrollY))
+            pos.y = pos.y - (field.lastScrollY);
+        if ((onBlock || (field.getBlock_2(pos.x + vx, pos.y) < 0)) && field.checkInField_2(pos.x + vx, pos.y))
         {
-            _pos.x = _pos.x + (vx);
-            _vel.x = vx;
+            pos.x = pos.x + (vx);
+            vel.x = vx;
         }
         else
         {
-            _vel.x = 0;
+            vel.x = 0;
             refVel.x = 0;
         }
 
         bool srf = false;
-        if ((onBlock || (field.getBlock_2(px, _pos.y + vy) < 0)) && field.checkInField_2(_pos.x, _pos.y + vy))
+        if ((onBlock || (field.getBlock_2(px, pos.y + vy) < 0)) && field.checkInField_2(pos.x, pos.y + vy))
         {
-            _pos.y = _pos.y + (vy);
-            _vel.y = vy;
+            pos.y = pos.y + (vy);
+            vel.y = vy;
         }
         else
         {
-            _vel.y = 0;
+            vel.y = 0;
             refVel.y = 0;
         }
 
-        if (field.getBlock_2(_pos.x, _pos.y) >= 0)
+        if (field.getBlock_2(pos.x, pos.y) >= 0)
         {
             if (!onBlock)
                 if (cnt <= 0)
                     onBlock = true;
                 else
                 {
-                    if (field.checkInField_2(_pos.x, _pos.y - field.lastScrollY()))
+                    if (field.checkInField_2(pos.x, pos.y - field.lastScrollY))
                     {
-                        _pos.x = px;
-                        _pos.y = py;
+                        pos.x = px;
+                        pos.y = py;
                     }
                     else
                     {
@@ -693,6 +521,8 @@ class Boat
                 fireMouse();
                 break;
             }
+            default:
+                break;
         }
 
         if ((cnt % 3 == 0) && (cnt >= -INVINCIBLE_CNT))
@@ -704,20 +534,19 @@ class Boat
                 sp = 0.2f;
             sp = sp * (1 + rand.nextSignedFloat(0.33f));
             sp = sp * (SPEED_BASE);
-            _shape.addWake(wakes, _pos, deg, sp);
+            shape.addWake(wakes, pos, deg, sp);
         }
 
-        Enemy he = enemies.checkHitShip(pos().x, pos().y);
-        if (he != null)
+        if (enemies.checkHitShip(pos.x, pos.y) is { } he)
         {
             float rd = 0;
-            if (pos().dist_1(he.pos()) < 0.1f)
+            if (pos.dist_1(he.pos()) < 0.1f)
                 rd = 0;
             else
-                rd = GameMath.atan2(_pos.x - he.pos().x, _pos.y - he.pos().y);
+                rd = Math.Atan2(pos.x - he.pos().x, pos.y - he.pos().y);
             float sz = he.size();
-            refVel.x = GameMath.sin(rd) * sz * 0.1f;
-            refVel.y = GameMath.cos(rd) * sz * 0.1f;
+            refVel.x = Math.Sin(rd) * sz * 0.1f;
+            refVel.y = Math.Cos(rd) * sz * 0.1f;
             float rs = refVel.vctSize();
             if (rs > 1)
             {
@@ -732,6 +561,8 @@ class Boat
 
     public void moveNormal()
     {
+        var pad = Game.manager.pad;
+        var gameState = Game.manager.inGameState;
         if (!_replayMode)
         {
             padInput = pad.getState();
@@ -767,7 +598,7 @@ class Boat
 
         if ((vx != 0) || (vy != 0))
         {
-            float ad = GameMath.atan2(vx, vy);
+            float ad = Math.Atan2(vx, vy);
             ad = GameMath.normalizeDeg(ad);
             ad = ad - (deg);
             ad = GameMath.normalizeDeg(ad);
@@ -778,6 +609,8 @@ class Boat
 
     public void moveTwinStick()
     {
+        var twinStick = Game.manager.twinStick;
+        var gameState = Game.manager.inGameState;
         if (!_replayMode)
         {
             stickInput = twinStick.getState();
@@ -801,7 +634,7 @@ class Boat
         vy = stickInput.left.y;
         if ((vx != 0) || (vy != 0))
         {
-            float ad = GameMath.atan2(vx, vy);
+            float ad = Math.Atan2(vx, vy);
             ad = GameMath.normalizeDeg(ad);
             ad = ad - (deg);
             ad = GameMath.normalizeDeg(ad);
@@ -812,6 +645,8 @@ class Boat
 
     public void moveDoublePlay()
     {
+        var twinStick = Game.manager.twinStick;
+        var gameState = Game.manager.inGameState;
         switch (idx)
         {
             case 0:
@@ -846,11 +681,13 @@ class Boat
                 vy = stickInput.right.y;
                 break;
             }
+            default:
+                break;
         }
 
         if ((vx != 0) || (vy != 0))
         {
-            float ad = GameMath.atan2(vx, vy);
+            float ad = Math.Atan2(vx, vy);
             ad = GameMath.normalizeDeg(ad);
             ad = ad - (deg);
             ad = GameMath.normalizeDeg(ad);
@@ -861,6 +698,10 @@ class Boat
 
     public void moveMouse()
     {
+        var pad = Game.manager.pad;
+        var mouse = Game.manager.mouse;
+        var mouseAndPad = Game.manager.mouseAndPad;
+        var gameState = Game.manager.inGameState;
         if (!_replayMode)
         {
             MouseAndPadState mps = mouseAndPad.getState();
@@ -905,7 +746,7 @@ class Boat
 
         if ((vx != 0) || (vy != 0))
         {
-            float ad = GameMath.atan2(vx, vy);
+            float ad = Math.Atan2(vx, vy);
             ad = GameMath.normalizeDeg(ad);
             ad = ad - (deg);
             ad = GameMath.normalizeDeg(ad);
@@ -916,6 +757,8 @@ class Boat
 
     public void fireNormal()
     {
+        var smokes = Game.manager.smokes;
+        var shots = Game.manager.shots;
         if ((padInput.button & PadStateButton.A) != 0)
         {
             turnRatio = turnRatio + ((SLOW_TURN_RATIO - turnRatio) * TURN_CHANGE_RATIO);
@@ -941,11 +784,10 @@ class Boat
         if (fireCnt <= 0)
         {
             SoundManager.playSe("shot.wav");
-            Shot s = shots.getInstance();
             int foc = (fireSprCnt % 2) * 2 - 1;
-            firePos.x = _pos.x + GameMath.cos(fireDeg + Math.PI) * 0.2f * foc;
-            firePos.y = _pos.y - GameMath.sin(fireDeg + Math.PI) * 0.2f * foc;
-            if (s != null)
+            firePos.x = pos.x + Math.Cos(fireDeg + Math.PI) * 0.2f * foc;
+            firePos.y = pos.y - Math.Sin(fireDeg + Math.PI) * 0.2f * foc;
+            if (shots.getInstance() is { } s)
                 s.set(firePos, fireDeg);
             fireCnt = GameMath.integer(fireInterval);
             float td = 0;
@@ -962,15 +804,16 @@ class Boat
                     td = -fireSprDeg * (fireSprCnt / 2 % 4 + 1) * 0.2f;
                     break;
                 }
+                default:
+                    break;
             }
 
             fireSprCnt++;
-            s = shots.getInstance();
-            if (s != null)
-                s.set(firePos, fireDeg + td);
+            if (shots.getInstance() is { } s2)
+                s2.set(firePos, fireDeg + td);
             Smoke sm = smokes.getInstanceForced();
             float sd = fireDeg + td / 2;
-            sm.set_7(firePos, GameMath.sin(sd) * Shot.SPEED * 0.33f, GameMath.cos(sd) * Shot.SPEED * 0.33f, 0, SmokeSmokeType.SPARK, 10, 0.33f);
+            sm.setUp_7(firePos, Math.Sin(sd) * Shot.SPEED * 0.33f, Math.Cos(sd) * Shot.SPEED * 0.33f, 0, SmokeSmokeType.SPARK, 10, 0.33f);
         }
 
         fireCnt--;
@@ -982,14 +825,13 @@ class Boat
                 float fd = deg;
                 if (reverseFire)
                     fd = fd + (Math.PI);
-                Shot s = shots.getInstance();
-                if (s != null)
-                    s.set(pos(), fd, true);
+                if (shots.getInstance() is { } s)
+                    s.set(pos, fd, true);
                 for (int i = 0; i < 4; i++)
                 {
                     Smoke sm = smokes.getInstanceForced();
                     float sd = fd + rand.nextSignedFloat(1);
-                    sm.set_7(pos(), GameMath.sin(sd) * Shot.LANCE_SPEED * i * 0.2f, GameMath.cos(sd) * Shot.LANCE_SPEED * i * 0.2f, 0, SmokeSmokeType.SPARK, 15, 0.5f);
+                    sm.setUp_7(pos, Math.Sin(sd) * Shot.LANCE_SPEED * i * 0.2f, Math.Cos(sd) * Shot.LANCE_SPEED * i * 0.2f, 0, SmokeSmokeType.SPARK, 15, 0.5f);
                 }
 
                 fireLanceCnt = FIRE_LANCE_INTERVAL;
@@ -1007,9 +849,11 @@ class Boat
 
     public void fireTwinStick()
     {
-        if (GameMath.fabs(stickInput.right.x) + GameMath.fabs(stickInput.right.y) > 0.01f)
+        var smokes = Game.manager.smokes;
+        var shots = Game.manager.shots;
+        if (Math.Abs(stickInput.right.x) + Math.Abs(stickInput.right.y) > 0.01f)
         {
-            fireDeg = GameMath.atan2(stickInput.right.x, stickInput.right.y);
+            fireDeg = Math.Atan2(stickInput.right.x, stickInput.right.y);
             if (fireCnt <= 0)
             {
                 SoundManager.playSe("shot.wav");
@@ -1018,8 +862,8 @@ class Boat
                 if (rsd > 1)
                     rsd = 1;
                 fireSprDeg = 1 - rsd + 0.05f;
-                firePos.x = _pos.x + GameMath.cos(fireDeg + Math.PI) * 0.2f * foc;
-                firePos.y = _pos.y - GameMath.sin(fireDeg + Math.PI) * 0.2f * foc;
+                firePos.x = pos.x + Math.Cos(fireDeg + Math.PI) * 0.2f * foc;
+                firePos.y = pos.y - Math.Sin(fireDeg + Math.PI) * 0.2f * foc;
                 fireCnt = GameMath.integer(fireInterval);
                 float td = 0;
                 switch (foc)
@@ -1035,18 +879,18 @@ class Boat
                         td = -fireSprDeg * (fireSprCnt / 2 % 4 + 1) * 0.2f;
                         break;
                     }
+                    default:
+                        break;
                 }
 
                 fireSprCnt++;
-                Shot s = shots.getInstance();
-                if (s != null)
+                if (shots.getInstance() is { } s)
                     s.set(firePos, fireDeg + td / 2, false, 2);
-                s = shots.getInstance();
-                if (s != null)
-                    s.set(firePos, fireDeg + td, false, 2);
+                if (shots.getInstance() is { } s2)
+                    s2.set(firePos, fireDeg + td, false, 2);
                 Smoke sm = smokes.getInstanceForced();
                 float sd = fireDeg + td / 2;
-                sm.set_7(firePos, GameMath.sin(sd) * Shot.SPEED * 0.33f, GameMath.cos(sd) * Shot.SPEED * 0.33f, 0, SmokeSmokeType.SPARK, 10, 0.33f);
+                sm.setUp_7(firePos, Math.Sin(sd) * Shot.SPEED * 0.33f, Math.Cos(sd) * Shot.SPEED * 0.33f, 0, SmokeSmokeType.SPARK, 10, 0.33f);
             }
         }
         else
@@ -1059,6 +903,10 @@ class Boat
 
     public void fireDobulePlay()
     {
+        var ship = Game.manager.ship;
+        var smokes = Game.manager.smokes;
+        var shots = Game.manager.shots;
+        var gameState = Game.manager.inGameState;
         if (gameState.isGameOver || (cnt < -INVINCIBLE_CNT))
             return;
         float dist = ship.distAmongBoats();
@@ -1076,15 +924,14 @@ class Boat
             SoundManager.playSe("shot.wav");
             int foc = (fireSprCnt % 2) * 2 - 1;
             fireDeg = 0;
-            firePos.x = _pos.x + GameMath.cos(fireDeg + Math.PI) * 0.2f * foc;
-            firePos.y = _pos.y - GameMath.sin(fireDeg + Math.PI) * 0.2f * foc;
-            Shot s = shots.getInstance();
-            if (s != null)
+            firePos.x = pos.x + Math.Cos(fireDeg + Math.PI) * 0.2f * foc;
+            firePos.y = pos.y - Math.Sin(fireDeg + Math.PI) * 0.2f * foc;
+            if (shots.getInstance() is { } s)
                 s.set(firePos, fireDeg, false, 2);
             fireCnt = GameMath.integer(fireInterval);
             Smoke sm = smokes.getInstanceForced();
             float sd = fireDeg;
-            sm.set_7(firePos, GameMath.sin(sd) * Shot.SPEED * 0.33f, GameMath.cos(sd) * Shot.SPEED * 0.33f, 0, SmokeSmokeType.SPARK, 10, 0.33f);
+            sm.setUp_7(firePos, Math.Sin(sd) * Shot.SPEED * 0.33f, Math.Cos(sd) * Shot.SPEED * 0.33f, 0, SmokeSmokeType.SPARK, 10, 0.33f);
             if (idx == 0)
             {
                 float fd = ship.degAmongBoats() + Math.PI / 2;
@@ -1102,18 +949,18 @@ class Boat
                         td = -fireSprDeg * (fireSprCnt / 2 % 4 + 1) * 0.15f;
                         break;
                     }
+                    default:
+                        break;
                 }
 
-                firePos.x = ship.midstPos().x + GameMath.cos(fd + Math.PI) * 0.2f * foc;
-                firePos.y = ship.midstPos().y - GameMath.sin(fd + Math.PI) * 0.2f * foc;
-                s = shots.getInstance();
-                if (s != null)
-                    s.set(firePos, fd, false, 2);
-                s = shots.getInstance();
-                if (s != null)
-                    s.set(firePos, fd + td, false, 2);
+                firePos.x = ship.midstPos().x + Math.Cos(fd + Math.PI) * 0.2f * foc;
+                firePos.y = ship.midstPos().y - Math.Sin(fd + Math.PI) * 0.2f * foc;
+                if (shots.getInstance() is { } s2)
+                    s2.set(firePos, fd, false, 2);
+                if (shots.getInstance() is { } s3)
+                    s3.set(firePos, fd + td, false, 2);
                 sm = smokes.getInstanceForced();
-                sm.set_7(firePos, GameMath.sin(fd + td / 2) * Shot.SPEED * 0.33f, GameMath.cos(fd + td / 2) * Shot.SPEED * 0.33f, 0, SmokeSmokeType.SPARK, 10, 0.33f);
+                sm.setUp_7(firePos, Math.Sin(fd + td / 2) * Shot.SPEED * 0.33f, Math.Cos(fd + td / 2) * Shot.SPEED * 0.33f, 0, SmokeSmokeType.SPARK, 10, 0.33f);
             }
 
             fireSprCnt++;
@@ -1124,13 +971,15 @@ class Boat
 
     public void fireMouse()
     {
-        float fox = mouseInput.x - _pos.x;
-        float foy = mouseInput.y - _pos.y;
-        if (GameMath.fabs(fox) < 0.01f)
+        var smokes = Game.manager.smokes;
+        var shots = Game.manager.shots;
+        float fox = mouseInput.x - pos.x;
+        float foy = mouseInput.y - pos.y;
+        if (Math.Abs(fox) < 0.01f)
             fox = 0.01f;
-        if (GameMath.fabs(foy) < 0.01f)
+        if (Math.Abs(foy) < 0.01f)
             foy = 0.01f;
-        fireDeg = GameMath.atan2(fox, foy);
+        fireDeg = Math.Atan2(fox, foy);
         if ((mouseInput.button & (MouseStateButton.LEFT | MouseStateButton.RIGHT)) != 0)
         {
             if (fireCnt <= 0)
@@ -1142,8 +991,8 @@ class Boat
                 if ((mouseInput.button & MouseStateButton.RIGHT) != 0)
                     fstd = fstd + (0.5f);
                 fireSprDeg = fireSprDeg + ((fstd - fireSprDeg) * 0.16f);
-                firePos.x = _pos.x + GameMath.cos(fireDeg + Math.PI) * 0.2f * foc;
-                firePos.y = _pos.y - GameMath.sin(fireDeg + Math.PI) * 0.2f * foc;
+                firePos.x = pos.x + Math.Cos(fireDeg + Math.PI) * 0.2f * foc;
+                firePos.y = pos.y - Math.Sin(fireDeg + Math.PI) * 0.2f * foc;
                 fireCnt = GameMath.integer(fireInterval);
                 float td = 0;
                 switch (foc)
@@ -1159,18 +1008,18 @@ class Boat
                         td = -fireSprDeg * (fireSprCnt / 2 % 4 + 1) * 0.2f;
                         break;
                     }
+                    default:
+                        break;
                 }
 
                 fireSprCnt++;
-                Shot s = shots.getInstance();
-                if (s != null)
+                if (shots.getInstance() is { } s)
                     s.set(firePos, fireDeg + td / 2, false, 2);
-                s = shots.getInstance();
-                if (s != null)
-                    s.set(firePos, fireDeg + td, false, 2);
+                if (shots.getInstance() is { } s2)
+                    s2.set(firePos, fireDeg + td, false, 2);
                 Smoke sm = smokes.getInstanceForced();
                 float sd = fireDeg + td / 2;
-                sm.set_7(firePos, GameMath.sin(sd) * Shot.SPEED * 0.33f, GameMath.cos(sd) * Shot.SPEED * 0.33f, 0, SmokeSmokeType.SPARK, 10, 0.33f);
+                sm.setUp_7(firePos, Math.Sin(sd) * Shot.SPEED * 0.33f, Math.Cos(sd) * Shot.SPEED * 0.33f, 0, SmokeSmokeType.SPARK, 10, 0.33f);
             }
         }
 
@@ -1195,8 +1044,8 @@ class Boat
             float sofsy = 0;
             float inab = 0;
             float hd = 0;
-            sofsx = _pos.x;
-            sofsy = _pos.y;
+            sofsx = pos.x;
+            sofsy = pos.y;
             sofsx = sofsx - (p.x);
             sofsy = sofsy - (p.y);
             inab = bmvx * sofsx + bmvy * sofsy;
@@ -1216,6 +1065,8 @@ class Boat
 
     public void destroyed()
     {
+        var ship = Game.manager.ship;
+        var gameState = Game.manager.inGameState;
         if (cnt <= 0)
             return;
         if (shieldCnt > 0)
@@ -1230,10 +1081,12 @@ class Boat
 
     public void destroyedBoatShield()
     {
+        var sparks = Game.manager.sparks;
+        var screen = Game.manager.screen;
         for (int i = 0; i < 100; i++)
         {
             Spark sp = sparks.getInstanceForced();
-            sp.set(pos(), rand.nextSignedFloat(1), rand.nextSignedFloat(1), 0.5f + rand.nextFloat(0.5f), 0.5f + rand.nextFloat(0.5f), 0, 40 + rand.nextInt(40));
+            sp.set(pos, rand.nextSignedFloat(1), rand.nextSignedFloat(1), 0.5f + rand.nextFloat(0.5f), 0.5f + rand.nextFloat(0.5f), 0, 40 + rand.nextInt(40));
         }
 
         SoundManager.playSe("ship_shield_lost.wav");
@@ -1244,17 +1097,20 @@ class Boat
 
     public void destroyedBoat()
     {
+        var sparks = Game.manager.sparks;
+        var smokes = Game.manager.smokes;
+        var screen = Game.manager.screen;
         for (int i = 0; i < 128; i++)
         {
             Spark sp = sparks.getInstanceForced();
-            sp.set(pos(), rand.nextSignedFloat(1), rand.nextSignedFloat(1), 0.5f + rand.nextFloat(0.5f), 0.5f + rand.nextFloat(0.5f), 0, 40 + rand.nextInt(40));
+            sp.set(pos, rand.nextSignedFloat(1), rand.nextSignedFloat(1), 0.5f + rand.nextFloat(0.5f), 0.5f + rand.nextFloat(0.5f), 0, 40 + rand.nextInt(40));
         }
 
         SoundManager.playSe("ship_destroyed.wav");
         for (int i = 0; i < 64; i++)
         {
             Smoke s = smokes.getInstanceForced();
-            s.set_7(pos(), rand.nextSignedFloat(0.2f), rand.nextSignedFloat(0.2f), rand.nextFloat(0.1f), SmokeSmokeType.EXPLOSION, 50 + rand.nextInt(30), 1);
+            s.setUp_7(pos, rand.nextSignedFloat(0.2f), rand.nextSignedFloat(0.2f), rand.nextFloat(0.1f), SmokeSmokeType.EXPLOSION, 50 + rand.nextInt(30), 1);
         }
 
         screen.setScreenShake(60, 0.05f);
@@ -1272,7 +1128,7 @@ class Boat
 
     public void draw(List<float> model)
     {
-        List<float> color = null;
+        List<float>? color = null;
         if (cnt < -INVINCIBLE_CNT)
             return;
         if (fireDeg < 99999)
@@ -1280,9 +1136,9 @@ class Boat
             color = [0.5f, 0.9f, 0.7f, 0.4f];
             var geometry1 = new Mesh { key = $"boat-aim-{idx}" };
             int first1 = geometry1.vertexCount();
-            geometry1.Vertex(_pos.x, _pos.y, 0, color);
+            geometry1.Vertex(pos.x, pos.y, 0, color);
             color = [0.5f, 0.9f, 0.7f, 0.8f];
-            geometry1.Vertex(_pos.x + GameMath.sin(fireDeg) * 20, _pos.y + GameMath.cos(fireDeg) * 20, 0, color);
+            geometry1.Vertex(pos.x + Math.Sin(fireDeg) * 20, pos.y + Math.Cos(fireDeg) * 20, 0, color);
             geometry1.LineStrip(first1, geometry1.vertexCount() - first1);
             Gfx.Draw(Game.shader, geometry1.count(), geometry1.Bindings(model, null, 1),
                 new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOne });
@@ -1290,9 +1146,9 @@ class Boat
 
         if ((cnt < 0) && ((-cnt % 32) < 16))
             return;
-        model = Transform.Translate(model, pos().x, pos().y, 0);
+        model = Transform.Translate(model, pos.x, pos.y, 0);
         model = Transform.Rotate(model, -deg * 180 / Math.PI, 0, 0, 1);
-        _shape.draw(model, null, GlBlend.SrcAlphaOne);
+        shape.draw(model, null, GlBlend.SrcAlphaOne);
         bridgeShape.draw(model, null, GlBlend.SrcAlphaOne);
         if (shieldCnt > 0)
         {
@@ -1303,12 +1159,11 @@ class Boat
             model = Transform.Rotate(model, shieldCnt * 5, 0, 0, 1);
             shieldShape.draw(model, null, GlBlend.SrcAlphaOne);
         }
-
     }
 
     public void drawFront(List<float> model)
     {
-        List<float> color = null;
+        List<float>? color = null;
         if (cnt < -INVINCIBLE_CNT)
             return;
         if (gameMode == InGameStateGameMode.MOUSE)
@@ -1322,7 +1177,7 @@ class Boat
         }
     }
 
-    public void drawSight(List<float> model, float x, float y, float size, List<float> color, float width, string key)
+    public void drawSight(List<float> model, float x, float y, float size, List<float>? color, float width, string key)
     {
         var geometry1 = new Mesh { key = $"{key}-1" };
         int first1 = geometry1.vertexCount();
@@ -1360,41 +1215,14 @@ class Boat
 
     public void drawShape(List<float> model)
     {
-        _shape.draw(model, null, GlBlend.SrcAlphaOne);
+        shape.draw(model, null, GlBlend.SrcAlphaOne);
         bridgeShape.draw(model, null, GlBlend.SrcAlphaOne);
     }
 
     public void clearBullets()
     {
+        var gameState = Game.manager.inGameState;
         gameState.clearBullets();
-    }
-
-    // TODO(tcs): make this property two methods, or a field
-    public Vector pos()
-    {
-        get
-        {
-            return _pos;
-        }
-
-        set
-        {
-            _pos = value;
-        }
-    }
-
-    // TODO(tcs): make this property two methods, or a field
-    public Vector vel()
-    {
-        get
-        {
-            return _vel;
-        }
-
-        set
-        {
-            _vel = value;
-        }
     }
 
     public void setReplayMode(float turnSpeed, bool reverseFire)

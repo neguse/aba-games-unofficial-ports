@@ -5,28 +5,21 @@ class ScoreReel
     public const int MAX_DIGIT = 16;
     public int score = 0;
     public int targetScore = 0;
-    public int _actualScore = 0;
-    public int digit = 0;
-    // TODO(tcs): fill this list: every item needs a value
+    public int actualScore = 0;
+    public int digit = 1;
     public List<NumReel> numReel = [];
-    public static ScoreReel Make()
+
+    public void init()
     {
-        var made = new ScoreReel { };
-        for (int index1 = 0; index1 < MAX_DIGIT; index1++)
-        {
-            made.numReel[index1] = NumReel.Make();
-        }
-        made.digit = 1;
-        return made;
+        for (int i = 0; i < MAX_DIGIT; i++)
+            numReel.Add(new NumReel { });
     }
 
     public void clear(int digit = 9)
     {
-        {
-            _actualScore = 0;
-            targetScore = _actualScore;
-            score = targetScore;
-        }
+        actualScore = 0;
+        targetScore = 0;
+        score = 0;
 
         this.digit = digit;
         for (int i = 0; i < digit; i++)
@@ -71,50 +64,27 @@ class ScoreReel
 
     public void addActualScore(int actual)
     {
-        _actualScore = _actualScore + (actual);
-    }
-
-    // TODO(tcs): make this property two methods, or a field
-    public int actualScore()
-    {
-        get
-        {
-            return _actualScore;
-        }
-
-        set
-        {
-            _actualScore = value;
-        }
+        actualScore = actualScore + (actual);
     }
 }
 
 class NumReel
 {
     public const float VEL_MIN = 5;
-    public static GunroarRand rand = Gunroarnew Rand { };
+    public static GunroarRand rand = new GunroarRand { };
     public float deg = 0;
     public float _targetDeg = 0;
     public float ofs = 0;
-    public float velRatio = 0;
+    public float velRatio = 1;
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
     }
 
-    public static NumReel Make()
-    {
-        var made = new NumReel { };
-        made.init();
-        return made;
-    }
-
     public void init()
     {
-        {
-            _targetDeg = 0;
-            deg = _targetDeg;
-        }
+        _targetDeg = 0;
+        deg = 0;
 
         ofs = 0;
         velRatio = 1;
@@ -138,7 +108,7 @@ class NumReel
 
     public void draw(List<float> model, float x, float y, float s)
     {
-        List<float> color = null;
+        List<float>? color = null;
         int n = GameMath.integer(((deg * 10 / 360 + 0.99f) + 1)) % 10;
         float d = deg % 360;
         float od = d - n * 360 / 10;
@@ -155,7 +125,7 @@ class NumReel
             model = Transform.Rotate(model, od, 1, 0, 0);
             model = Transform.Translate(model, 0, 0, s * 2.4f);
             model = Transform.Scale(model, s, -s, s);
-            float a = 1 - GameMath.fabs((od + 15) / (360 / 10 * 1.5f)) / 2;
+            float a = 1 - Math.Abs((od + 15) / (360 / 10 * 1.5f)) / 2;
             if (a < 0)
                 a = 0;
             color = [a, a, a, 1];
@@ -189,38 +159,19 @@ class NumReel
 class NumIndicator
 {
     public bool exists = false;
-    public int poolIndex = 0;
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public void setPoolIndex(int poolIndex)
-    {
-        this.poolIndex = poolIndex;
-    }
-
-    public static GunroarRand rand = Gunroarnew Rand { };
+    public static GunroarRand rand = new GunroarRand { };
     public const float TARGET_Y_MIN = -7;
     public const float TARGET_Y_MAX = 7;
     public const float TARGET_Y_INTERVAL = 1;
     public static float targetY = TARGET_Y_MIN;
-    // TODO(tcs): give scoreReel a value
-    public ScoreReel scoreReel;
     public Vector pos = new Vector { };
     public Vector vel = new Vector { };
     public int n = 0;
     public int type = 0;
     public float size = 0;
     public int cnt = 0;
-    public float alpha = 0;
-    // TODO(tcs): fill this list: every item needs a value
-    public List<NumIndicatorTarget> target = [];
+    public float alpha = 1;
+    public List<NumIndicatorTarget> target = [new NumIndicatorTarget { }, new NumIndicatorTarget { }, new NumIndicatorTarget { }, new NumIndicatorTarget { }];
     public int targetIdx = 0;
     public int targetNum = 0;
     public static void setRandSeed(int seed)
@@ -249,40 +200,14 @@ class NumIndicator
             targetY = TARGET_Y_MAX;
     }
 
-    public static NumIndicator Make()
+    public void setUp_4(int n, int type, float size, Vector p)
     {
-        var numIndicator = new NumIndicator { };
-        for (int i = 0; i < 4; i++)
-            numIndicator.target[i] = new NumIndicatorTarget { };
-        numIndicator.pos = new Vector { };
-        numIndicator.vel = new Vector { };
-        for (int index0 = 0; index0 < 4; index0++)
-        {
-            numIndicator.target[index0].pos = new Vector { };
-            numIndicator.target[index0].initialVelRatio = 0;
-            numIndicator.target[index0].size = 0;
-        }
-        {
-            numIndicator.targetNum = 0;
-            numIndicator.targetIdx = numIndicator.targetNum;
-        }
-        numIndicator.alpha = 1;
-        return numIndicator;
+        setUp_5(n, type, size, p.x, p.y);
     }
 
-    // TODO(tcs): this is no TinyC#: type object
-    public void init(List<object> args)
+    public void setUp_5(int n, int type, float size, float x, float y)
     {
-        scoreReel = (ScoreReel)args[0];
-    }
-
-    public void set_4(int n, int type, float size, Vector p)
-    {
-        set_5(n, type, size, p.x, p.y);
-    }
-
-    public void set_5(int n, int type, float size, float x, float y)
-    {
+        var scoreReel = Game.manager.scoreReel;
         if (exists && (this.type == NumIndicatorIndicatorType.SCORE))
         {
             if (target[targetIdx].flyingTo == NumIndicatorFlyingToType.RIGHT)
@@ -315,6 +240,7 @@ class NumIndicator
 
     public void gotoNextTarget()
     {
+        var scoreReel = Game.manager.scoreReel;
         targetIdx++;
         if (targetIdx > 0)
             SoundManager.playSe("score_up.wav");
@@ -342,6 +268,8 @@ class NumIndicator
                 decTargetY();
                 break;
             }
+            default:
+                break;
         }
 
         vel.opMulAssign(target[targetIdx].initialVelRatio);
@@ -359,7 +287,7 @@ class NumIndicator
             {
                 vel.x = vel.x + ((tp.x - pos.x) * 0.0036f);
                 pos.y = pos.y + ((tp.y - pos.y) * 0.1f);
-                if (GameMath.fabs(pos.y - tp.y) < 0.5f)
+                if (Math.Abs(pos.y - tp.y) < 0.5f)
                     pos.y = pos.y + ((tp.y - pos.y) * 0.33f);
                 alpha = alpha + ((1 - alpha) * 0.03f);
                 break;
@@ -372,6 +300,8 @@ class NumIndicator
                 alpha = alpha * (0.97f);
                 break;
             }
+            default:
+                break;
         }
 
         vel.opMulAssign(0.98f);
@@ -405,6 +335,8 @@ class NumIndicator
 
                 break;
             }
+            default:
+                break;
         }
 
         cnt--;
@@ -412,9 +344,9 @@ class NumIndicator
             gotoNextTarget();
     }
 
-    public void draw(List<float> model, Mesh particles = null)
+    public void draw(List<float> model)
     {
-        List<float> color = null;
+        List<float>? color = null;
         color = [alpha, alpha, alpha, 1];
         switch (type)
         {
@@ -430,16 +362,20 @@ class NumIndicator
                 Letter.drawNumSign(model, n, pos.x, pos.y, size, Letter.LINE_COLOR, 33, 3, color);
                 break;
             }
+            default:
+                break;
         }
     }
 }
 
 class NumIndicatorPool
 {
-    public required ActorPool<NumIndicator> pool;
-    // TODO(tcs): this is no TinyC#: type object
-    public static NumIndicatorPool Make(int n, List<object> args) =>
-        new NumIndicatorPool { pool = ActorPool<NumIndicator>.Make(n, args, () => NumIndicator.Make()) };
+    public ActorPool<NumIndicator> pool = new ActorPool<NumIndicator> { };
+
+    public void init(int n)
+    {
+        pool.fill(n, () => new NumIndicator { });
+    }
 
     public NumIndicator getInstanceForced()
     {
@@ -448,17 +384,23 @@ class NumIndicatorPool
 
     public void move()
     {
-        pool.move();
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.move();
     }
 
-    public void draw(List<float> model, Mesh particles = null)
+    public void draw(List<float> model)
     {
-        pool.draw(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.draw(model);
     }
 
     public void clear()
     {
-        pool.clear();
+        foreach (var a in pool.actor)
+            a.exists = false;
+        pool.rewind();
     }
 }
 

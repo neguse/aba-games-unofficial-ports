@@ -2,7 +2,7 @@
 
 class GrScreen
 {
-    public static GunroarRand rand = Gunroarnew Rand { };
+    public static GunroarRand rand = new GunroarRand { };
     public int screenShakeCnt = 0;
     public float screenShakeIntense = 0;
     public static void setRandSeed(int seed)

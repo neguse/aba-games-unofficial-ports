@@ -1,29 +1,13 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
 using Lub;
 
-class Spark : LuminousActor
+class Spark
 {
     public bool exists = false;
-    public int poolIndex = 0;
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public void setPoolIndex(int poolIndex)
-    {
-        this.poolIndex = poolIndex;
-    }
-
-    public static GunroarRand rand = Gunroarnew Rand { };
-    public required Vector pos;
-    public required Vector ppos;
-    public required Vector vel;
+    public static GunroarRand rand = new GunroarRand { };
+    public Vector pos = new Vector { };
+    public Vector ppos = new Vector { };
+    public Vector vel = new Vector { };
     public float r = 0;
     public float g = 0;
     public float b = 0;
@@ -33,34 +17,13 @@ class Spark : LuminousActor
         rand.setSeed(seed);
     }
 
-    public static Spark Make()
-    {
-        var spark = new Spark { pos = new Vector { }, ppos = new Vector { }, vel = new Vector { } };
-        {
-            spark.b = 0;
-            spark.g = spark.b;
-            spark.r = spark.g;
-        }
-        spark.cnt = 0;
-        return spark;
-    }
-
-    // TODO(tcs): this is no TinyC#: type object
-    public void init(List<object> args)
-    {
-    }
-
     public void set(Vector p, float vx, float vy, float r, float g, float b, int c)
     {
-        {
-            pos.x = p.x;
-            ppos.x = pos.x;
-        }
+        pos.x = p.x;
+        ppos.x = pos.x;
 
-        {
-            pos.y = p.y;
-            ppos.y = pos.y;
-        }
+        pos.y = p.y;
+        ppos.y = pos.y;
 
         vel.x = vx;
         vel.y = vy;
@@ -86,9 +49,9 @@ class Spark : LuminousActor
         vel.opMulAssign(0.96f);
     }
 
-    public void draw(List<float> model, Mesh particles = null)
+    public void draw(List<float> model, Mesh particles)
     {
-        List<float> color = null;
+        List<float>? color = null;
         float ox = vel.x;
         float oy = vel.y;
         color = [r, g, b, 1];
@@ -102,9 +65,9 @@ class Spark : LuminousActor
         particles.Vertex(pos.x + oy, pos.y - ox, 0, color);
     }
 
-    public void drawLuminous(List<float> model, Mesh particles = null)
+    public void drawLuminous(List<float> model, Mesh particles)
     {
-        List<float> color = null;
+        List<float>? color = null;
         float ox = vel.x;
         float oy = vel.y;
         color = [r, g, b, 1];
@@ -121,10 +84,12 @@ class Spark : LuminousActor
 
 class SparkPool
 {
-    public required LuminousActorPool<Spark> pool;
-    // TODO(tcs): this is no TinyC#: type object
-    public static SparkPool Make(int n, List<object> args) =>
-        new SparkPool { pool = LuminousActorPool<Spark>.Make(n, args, () => Spark.Make()) };
+    public ActorPool<Spark> pool = new ActorPool<Spark> { };
+
+    public void init(int n)
+    {
+        pool.fill(n, () => new Spark { });
+    }
 
     public Spark getInstanceForced()
     {
@@ -133,57 +98,45 @@ class SparkPool
 
     public void move()
     {
-        pool.move();
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.move();
     }
 
-    public void draw(List<float> model, Mesh particles = null)
+    public void draw(List<float> model, Mesh particles)
     {
-        pool.draw(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.draw(model, particles);
     }
 
-    public void drawLuminous(List<float> model, Mesh particles = null)
+    public void drawLuminous(List<float> model, Mesh particles)
     {
-        pool.drawLuminous(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.drawLuminous(model, particles);
     }
 
     public void clear()
     {
-        pool.clear();
+        foreach (var a in pool.actor)
+            a.exists = false;
+        pool.rewind();
     }
 }
 
-class Smoke : LuminousActor
+class Smoke
 {
     public bool exists = false;
-    public int poolIndex = 0;
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public void setPoolIndex(int poolIndex)
-    {
-        this.poolIndex = poolIndex;
-    }
-
-    public static GunroarRand rand = Gunroarnew Rand { };
+    public static GunroarRand rand = new GunroarRand { };
     public static Vector3 windVel = new Vector3 { x = 0.04f, y = 0.04f, z = 0.02f };
     public static Vector wakePos = new Vector { };
-    // TODO(tcs): give field a value
-    public Field field;
-    // TODO(tcs): give wakes a value
-    public WakePool wakes;
-    public required Vector3 pos;
-    public required Vector3 vel;
-    public required int type;
-    public required int cnt;
-    public required int startCnt;
-    public required float size;
+    public Vector3 pos = new Vector3 { };
+    public Vector3 vel = new Vector3 { };
+    public int type = 0;
+    public int cnt = 0;
+    public int startCnt = 1;
+    public float size = 1;
     public float r = 0;
     public float g = 0;
     public float b = 0;
@@ -193,38 +146,20 @@ class Smoke : LuminousActor
         rand.setSeed(seed);
     }
 
-    public static Smoke Make()
+    public void setUp_7(Vector p, float mx, float my, float mz, int t, int c = 60, float sz = 2)
     {
-        var smoke = new Smoke { pos = new Vector3 { }, vel = new Vector3 { }, type = 0, cnt = 0, startCnt = 1, size = 1 };
-        {
-            smoke.a = 0;
-            smoke.b = smoke.a;
-            smoke.g = smoke.b;
-            smoke.r = smoke.g;
-        }
-        return smoke;
-    }
-
-    // TODO(tcs): this is no TinyC#: type object
-    public void init(List<object> args)
-    {
-        field = (Field)args[0];
-        wakes = (WakePool)args[1];
-    }
-
-    public void set_7(Vector p, float mx, float my, float mz, int t, int c = 60, float sz = 2)
-    {
-        set_8(p.x, p.y, mx, my, mz, t, c, sz);
+        setUp_8(p.x, p.y, mx, my, mz, t, c, sz);
     }
 
     public void set3(Vector3 p, float mx, float my, float mz, int t, int c = 60, float sz = 2)
     {
-        set_8(p.x, p.y, mx, my, mz, t, c, sz);
+        setUp_8(p.x, p.y, mx, my, mz, t, c, sz);
         pos.z = p.z;
     }
 
-    public void set_8(float x, float y, float mx, float my, float mz, int t, int c = 60, float sz = 2)
+    public void setUp_8(float x, float y, float mx, float my, float mz, int t, int c = 60, float sz = 2)
     {
+        var field = Game.manager.field;
         if (!field.checkInOuterField_2(x, y))
             return;
         pos.x = x;
@@ -234,10 +169,8 @@ class Smoke : LuminousActor
         vel.y = my;
         vel.z = mz;
         type = t;
-        {
-            cnt = c;
-            startCnt = cnt;
-        }
+        cnt = c;
+        startCnt = c;
 
         size = sz;
         switch (type)
@@ -304,6 +237,8 @@ class Smoke : LuminousActor
                 a = 1;
                 break;
             }
+            default:
+                break;
         }
 
         exists = true;
@@ -311,6 +246,8 @@ class Smoke : LuminousActor
 
     public void move()
     {
+        var field = Game.manager.field;
+        var wakes = Game.manager.wakes;
         cnt--;
         if ((cnt <= 0) || (!field.checkInOuterField_2(pos.x, pos.y)))
         {
@@ -326,7 +263,7 @@ class Smoke : LuminousActor
         }
 
         pos.opAddAssign(vel);
-        pos.y = pos.y - (field.lastScrollY());
+        pos.y = pos.y - (field.lastScrollY);
         switch (type)
         {
             case SmokeSmokeType.FIRE or SmokeSmokeType.EXPLOSION or SmokeSmokeType.SMOKE:
@@ -377,6 +314,8 @@ class Smoke : LuminousActor
                 size = size * (0.97f);
                 break;
             }
+            default:
+                break;
         }
 
         if (size > 5)
@@ -388,16 +327,16 @@ class Smoke : LuminousActor
                 vel.opMulAssign(0.8f);
             if ((cnt % 3 == 0) && (bl < -1))
             {
-                float sp = GameMath.sqrt(vel.x * vel.x + vel.y * vel.y);
+                float sp = Math.Sqrt(vel.x * vel.x + vel.y * vel.y);
                 if (sp > 0.3f)
                 {
-                    float d = GameMath.atan2(vel.x, vel.y);
-                    wakePos.x = pos.x + GameMath.sin(d + Math.PI / 2) * size * 0.25f;
-                    wakePos.y = pos.y + GameMath.cos(d + Math.PI / 2) * size * 0.25f;
+                    float d = Math.Atan2(vel.x, vel.y);
+                    wakePos.x = pos.x + Math.Sin(d + Math.PI / 2) * size * 0.25f;
+                    wakePos.y = pos.y + Math.Cos(d + Math.PI / 2) * size * 0.25f;
                     Wake w = wakes.getInstanceForced();
                     w.set(wakePos, d + Math.PI - 0.2f + rand.nextSignedFloat(0.1f), sp * 0.33f, 20 + rand.nextInt(12), size * (7.0f + rand.nextFloat(3)));
-                    wakePos.x = pos.x + GameMath.sin(d - Math.PI / 2) * size * 0.25f;
-                    wakePos.y = pos.y + GameMath.cos(d - Math.PI / 2) * size * 0.25f;
+                    wakePos.x = pos.x + Math.Sin(d - Math.PI / 2) * size * 0.25f;
+                    wakePos.y = pos.y + Math.Cos(d - Math.PI / 2) * size * 0.25f;
                     w = wakes.getInstanceForced();
                     w.set(wakePos, d + Math.PI + 0.2f + rand.nextSignedFloat(0.1f), sp * 0.33f, 20 + rand.nextInt(12), size * (7.0f + rand.nextFloat(3)));
                 }
@@ -405,9 +344,9 @@ class Smoke : LuminousActor
         }
     }
 
-    public void draw(List<float> model, Mesh particles = null)
+    public void draw(List<float> model, Mesh particles)
     {
-        List<float> color = null;
+        List<float>? color = null;
         float quadSize = size / 2;
         color = [r, g, b, a];
         particles.Vertex(pos.x - quadSize, pos.y - quadSize, pos.z, color);
@@ -416,9 +355,9 @@ class Smoke : LuminousActor
         particles.Vertex(pos.x - quadSize, pos.y + quadSize, pos.z, color);
     }
 
-    public void drawLuminous(List<float> model, Mesh particles = null)
+    public void drawLuminous(List<float> model, Mesh particles)
     {
-        List<float> color = null;
+        List<float>? color = null;
         if ((r + g > 0.8f) && (b < 0.5f))
         {
             float quadSize = size / 2;
@@ -433,14 +372,17 @@ class Smoke : LuminousActor
 
 class SmokePool
 {
-    public required LuminousActorPool<Smoke> pool;
-    // TODO(tcs): this is no TinyC#: type object
-    public static SmokePool Make(int n, List<object> args) =>
-        new SmokePool { pool = LuminousActorPool<Smoke>.Make(n, args, () => Smoke.Make()) };
+    public ActorPool<Smoke> pool = new ActorPool<Smoke> { };
 
-    public Smoke getInstance()
+    public void init(int n)
     {
-        return pool.getInstance();
+        pool.fill(n, () => new Smoke { });
+    }
+
+    // 空きが無ければ null。
+    public Smoke? getInstance()
+    {
+        return pool.getInstance(a => a.exists) is { } i ? pool.actor[i] : null;
     }
 
     public Smoke getInstanceForced()
@@ -450,62 +392,46 @@ class SmokePool
 
     public void move()
     {
-        pool.move();
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.move();
     }
 
-    public void draw(List<float> model, Mesh particles = null)
+    public void draw(List<float> model, Mesh particles)
     {
-        pool.draw(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.draw(model, particles);
     }
 
-    public void drawLuminous(List<float> model, Mesh particles = null)
+    public void drawLuminous(List<float> model, Mesh particles)
     {
-        pool.drawLuminous(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.drawLuminous(model, particles);
     }
 
     public void clear()
     {
-        pool.clear();
+        foreach (var a in pool.actor)
+            a.exists = false;
+        pool.rewind();
     }
 }
 
 class Fragment
 {
     public bool exists = false;
-    public int poolIndex = 0;
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public void setPoolIndex(int poolIndex)
-    {
-        this.poolIndex = poolIndex;
-    }
-
-    // TODO(tcs): give mesh a value
-    public static Mesh mesh;
-    // TODO(tcs): give rand a value
-    public static GunroarRand rand;
-    // TODO(tcs): give field a value
-    public Field field;
-    // TODO(tcs): give smokes a value
-    public SmokePool smokes;
-    public required Vector3 pos;
-    public required Vector3 vel;
-    public required float size;
+    public static Mesh mesh = new Mesh { key = "fragment" };
+    public static GunroarRand rand = new GunroarRand { };
+    public Vector3 pos = new Vector3 { };
+    public Vector3 vel = new Vector3 { };
+    public float size = 1;
     public float d2 = 0;
     public float md2 = 0;
-    public static void init_0()
+    public static void init()
     {
-        List<float> color = null;
-        rand = Gunroarnew Rand { };
-        mesh = new Mesh { key = "fragment" };
+        List<float>? color = null;
         color = [0.7f, 0.5f, 0.5f, 0.5f];
         int first1 = mesh.vertexCount();
         mesh.Vertex(-0.5f, -0.25f, 0, color);
@@ -527,30 +453,9 @@ class Fragment
         rand.setSeed(seed);
     }
 
-    public static void close()
-    {
-        mesh = null;
-    }
-
-    public static Fragment Make()
-    {
-        var fragment = new Fragment { pos = new Vector3 { }, vel = new Vector3 { }, size = 1 };
-        {
-            fragment.md2 = 0;
-            fragment.d2 = fragment.md2;
-        }
-        return fragment;
-    }
-
-    // TODO(tcs): this is no TinyC#: type object
-    public void init(List<object> args)
-    {
-        field = (Field)args[0];
-        smokes = (SmokePool)args[1];
-    }
-
     public void set(Vector p, float mx, float my, float mz, float sz = 1)
     {
+        var field = Game.manager.field;
         if (!field.checkInOuterField_2(p.x, p.y))
             return;
         pos.x = p.x;
@@ -569,6 +474,8 @@ class Fragment
 
     public void move()
     {
+        var field = Game.manager.field;
+        var smokes = Game.manager.smokes;
         if (!field.checkInOuterField_2(pos.x, pos.y))
         {
             exists = false;
@@ -583,20 +490,20 @@ class Fragment
         {
             Smoke s = smokes.getInstanceForced();
             if (field.getBlock_2(pos.x, pos.y) < 0)
-                s.set_8(pos.x, pos.y, 0, 0, 0, SmokeSmokeType.WAKE, 60, size * 0.66f);
+                s.setUp_8(pos.x, pos.y, 0, 0, 0, SmokeSmokeType.WAKE, 60, size * 0.66f);
             else
-                s.set_8(pos.x, pos.y, 0, 0, 0, SmokeSmokeType.SAND, 60, size * 0.75f);
+                s.setUp_8(pos.x, pos.y, 0, 0, 0, SmokeSmokeType.SAND, 60, size * 0.75f);
             exists = false;
             return;
         }
 
-        pos.y = pos.y - (field.lastScrollY());
+        pos.y = pos.y - (field.lastScrollY);
         d2 = d2 + (md2);
     }
 
-    public void draw(List<float> model, Mesh particles = null)
+    public void draw(List<float> model)
     {
-        List<float> color = null;
+        List<float>? color = null;
         model = Transform.Translate(model, pos.x, pos.y, pos.z);
         model = Transform.Rotate(model, d2, 1, 0, 0);
         model = Transform.Scale(model, size, size, 1);
@@ -607,10 +514,12 @@ class Fragment
 
 class FragmentPool
 {
-    public required ActorPool<Fragment> pool;
-    // TODO(tcs): this is no TinyC#: type object
-    public static FragmentPool Make(int n, List<object> args) =>
-        new FragmentPool { pool = ActorPool<Fragment>.Make(n, args, () => Fragment.Make()) };
+    public ActorPool<Fragment> pool = new ActorPool<Fragment> { };
+
+    public void init(int n)
+    {
+        pool.fill(n, () => new Fragment { });
+    }
 
     public Fragment getInstanceForced()
     {
@@ -619,59 +528,41 @@ class FragmentPool
 
     public void move()
     {
-        pool.move();
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.move();
     }
 
-    public void draw(List<float> model, Mesh particles = null)
+    public void draw(List<float> model)
     {
-        pool.draw(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.draw(model);
     }
 
     public void clear()
     {
-        pool.clear();
+        foreach (var a in pool.actor)
+            a.exists = false;
+        pool.rewind();
     }
 }
 
-class SparkFragment : LuminousActor
+class SparkFragment
 {
     public bool exists = false;
-    public int poolIndex = 0;
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public void setPoolIndex(int poolIndex)
-    {
-        this.poolIndex = poolIndex;
-    }
-
-    // TODO(tcs): give mesh a value
-    public static Mesh mesh;
-    // TODO(tcs): give rand a value
-    public static GunroarRand rand;
-    // TODO(tcs): give field a value
-    public Field field;
-    // TODO(tcs): give smokes a value
-    public SmokePool smokes;
-    public required Vector3 pos;
-    public required Vector3 vel;
-    public required float size;
+    public static Mesh mesh = new Mesh { key = "spark-fragment" };
+    public static GunroarRand rand = new GunroarRand { };
+    public Vector3 pos = new Vector3 { };
+    public Vector3 vel = new Vector3 { };
+    public float size = 1;
     public float d2 = 0;
     public float md2 = 0;
     public int cnt = 0;
     public bool hasSmoke = false;
-    public static void init_0()
+    public static void init()
     {
-        List<float> color = null;
-        rand = Gunroarnew Rand { };
-        mesh = new Mesh { key = "spark-fragment" };
+        List<float>? color = null;
         int first1 = mesh.vertexCount();
         mesh.Vertex(-0.25f, -0.25f, 0, color);
         mesh.Vertex(0.25f, -0.25f, 0, color);
@@ -685,31 +576,9 @@ class SparkFragment : LuminousActor
         rand.setSeed(seed);
     }
 
-    public static void close()
-    {
-        mesh = null;
-    }
-
-    public static SparkFragment Make()
-    {
-        var sparkFragment = new SparkFragment { pos = new Vector3 { }, vel = new Vector3 { }, size = 1 };
-        {
-            sparkFragment.md2 = 0;
-            sparkFragment.d2 = sparkFragment.md2;
-        }
-        sparkFragment.cnt = 0;
-        return sparkFragment;
-    }
-
-    // TODO(tcs): this is no TinyC#: type object
-    public void init(List<object> args)
-    {
-        field = (Field)args[0];
-        smokes = (SmokePool)args[1];
-    }
-
     public void set(Vector p, float mx, float my, float mz, float sz = 1)
     {
+        var field = Game.manager.field;
         if (!field.checkInOuterField_2(p.x, p.y))
             return;
         pos.x = p.x;
@@ -733,6 +602,8 @@ class SparkFragment : LuminousActor
 
     public void move()
     {
+        var field = Game.manager.field;
+        var smokes = Game.manager.smokes;
         if (!field.checkInOuterField_2(pos.x, pos.y))
         {
             exists = false;
@@ -747,27 +618,26 @@ class SparkFragment : LuminousActor
         {
             Smoke s = smokes.getInstanceForced();
             if (field.getBlock_2(pos.x, pos.y) < 0)
-                s.set_8(pos.x, pos.y, 0, 0, 0, SmokeSmokeType.WAKE, 60, size * 0.66f);
+                s.setUp_8(pos.x, pos.y, 0, 0, 0, SmokeSmokeType.WAKE, 60, size * 0.66f);
             else
-                s.set_8(pos.x, pos.y, 0, 0, 0, SmokeSmokeType.SAND, 60, size * 0.75f);
+                s.setUp_8(pos.x, pos.y, 0, 0, 0, SmokeSmokeType.SAND, 60, size * 0.75f);
             exists = false;
             return;
         }
 
-        pos.y = pos.y - (field.lastScrollY());
+        pos.y = pos.y - (field.lastScrollY);
         d2 = d2 + (md2);
         cnt++;
         if (hasSmoke && (cnt % 5 == 0))
         {
-            Smoke s = smokes.getInstance();
-            if (s != null)
+            if (smokes.getInstance() is { } s)
                 s.set3(pos, 0, 0, 0, SmokeSmokeType.SMOKE, 90 + rand.nextInt(60), size * 0.5f);
         }
     }
 
-    public void draw(List<float> model, Mesh particles = null)
+    public void draw(List<float> model)
     {
-        List<float> color = null;
+        List<float>? color = null;
         color = [1, rand.nextFloat(1), 0, 0.8f];
         model = Transform.Translate(model, pos.x, pos.y, pos.z);
         model = Transform.Rotate(model, d2, 1, 0, 0);
@@ -776,9 +646,9 @@ class SparkFragment : LuminousActor
             new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOneMinusSrcAlpha });
     }
 
-    public void drawLuminous(List<float> model, Mesh particles = null)
+    public void drawLuminous(List<float> model)
     {
-        List<float> color = null;
+        List<float>? color = null;
         color = [1, rand.nextFloat(1), 0, 0.8f];
         model = Transform.Translate(model, pos.x, pos.y, pos.z);
         model = Transform.Rotate(model, d2, 1, 0, 0);
@@ -790,10 +660,12 @@ class SparkFragment : LuminousActor
 
 class SparkFragmentPool
 {
-    public required LuminousActorPool<SparkFragment> pool;
-    // TODO(tcs): this is no TinyC#: type object
-    public static SparkFragmentPool Make(int n, List<object> args) =>
-        new SparkFragmentPool { pool = LuminousActorPool<SparkFragment>.Make(n, args, () => SparkFragment.Make()) };
+    public ActorPool<SparkFragment> pool = new ActorPool<SparkFragment> { };
+
+    public void init(int n)
+    {
+        pool.fill(n, () => new SparkFragment { });
+    }
 
     public SparkFragment getInstanceForced()
     {
@@ -802,72 +674,54 @@ class SparkFragmentPool
 
     public void move()
     {
-        pool.move();
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.move();
     }
 
-    public void draw(List<float> model, Mesh particles = null)
+    public void draw(List<float> model)
     {
-        pool.draw(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.draw(model);
     }
 
-    public void drawLuminous(List<float> model, Mesh particles = null)
+    public void drawLuminous(List<float> model)
     {
-        pool.drawLuminous(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.drawLuminous(model);
     }
 
     public void clear()
     {
-        pool.clear();
+        foreach (var a in pool.actor)
+            a.exists = false;
+        pool.rewind();
     }
 }
 
 class Wake
 {
     public bool exists = false;
-    public int poolIndex = 0;
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public void setPoolIndex(int poolIndex)
-    {
-        this.poolIndex = poolIndex;
-    }
-
-    // TODO(tcs): give field a value
-    public Field field;
-    public required Vector pos;
-    public required Vector vel;
-    public required float deg;
-    public required float speed;
-    public required float size;
-    public required int cnt;
+    public Vector pos = new Vector { };
+    public Vector vel = new Vector { };
+    public float deg = 0;
+    public float speed = 0;
+    public float size = 1;
+    public int cnt = 0;
     public bool revShape = false;
-    public static Wake Make() =>
-        new Wake { pos = new Vector { }, vel = new Vector { }, size = 1, deg = 0, speed = 0, cnt = 0 };
-
-    // TODO(tcs): this is no TinyC#: type object
-    public void init(List<object> args)
-    {
-        field = (Field)args[0];
-    }
-
     public void set(Vector p, float deg, float speed, int c = 60, float sz = 1, bool rs = false)
     {
+        var field = Game.manager.field;
         if (!field.checkInOuterField_2(p.x, p.y))
             return;
         pos.x = p.x;
         pos.y = p.y;
         this.deg = deg;
         this.speed = speed;
-        vel.x = GameMath.sin(deg) * speed;
-        vel.y = GameMath.cos(deg) * speed;
+        vel.x = Math.Sin(deg) * speed;
+        vel.y = Math.Cos(deg) * speed;
         cnt = c;
         size = sz;
         revShape = rs;
@@ -876,6 +730,7 @@ class Wake
 
     public void move()
     {
+        var field = Game.manager.field;
         cnt--;
         if (((cnt <= 0) || (vel.dist_2() < 0.005f)) || (!field.checkInOuterField_2(pos.x, pos.y)))
         {
@@ -884,14 +739,14 @@ class Wake
         }
 
         pos.opAddAssign(vel);
-        pos.y = pos.y - (field.lastScrollY());
+        pos.y = pos.y - (field.lastScrollY);
         vel.opMulAssign(0.96f);
         size = size * (1.02f);
     }
 
-    public void draw(List<float> model, Mesh particles = null)
+    public void draw(List<float> model, Mesh particles)
     {
-        List<float> color = null;
+        List<float>? color = null;
         float ox = vel.x;
         float oy = vel.y;
         color = [0.33f, 0.33f, 1, 1];
@@ -911,10 +766,12 @@ class Wake
 
 class WakePool
 {
-    public required ActorPool<Wake> pool;
-    // TODO(tcs): this is no TinyC#: type object
-    public static WakePool Make(int n, List<object> args) =>
-        new WakePool { pool = ActorPool<Wake>.Make(n, args, () => Wake.Make()) };
+    public ActorPool<Wake> pool = new ActorPool<Wake> { };
+
+    public void init(int n)
+    {
+        pool.fill(n, () => new Wake { });
+    }
 
     public Wake getInstanceForced()
     {
@@ -923,17 +780,23 @@ class WakePool
 
     public void move()
     {
-        pool.move();
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.move();
     }
 
-    public void draw(List<float> model, Mesh particles = null)
+    public void draw(List<float> model, Mesh particles)
     {
-        pool.draw(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.draw(model, particles);
     }
 
     public void clear()
     {
-        pool.clear();
+        foreach (var a in pool.actor)
+            a.exists = false;
+        pool.rewind();
     }
 }
 

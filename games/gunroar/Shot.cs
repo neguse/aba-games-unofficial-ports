@@ -4,60 +4,26 @@ using Lub;
 class Shot
 {
     public bool exists = false;
-    public int poolIndex = 0;
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public void setPoolIndex(int poolIndex)
-    {
-        this.poolIndex = poolIndex;
-    }
-
     public const float SPEED = 0.6f;
     public const float LANCE_SPEED = 0.5f;
-    // TODO(tcs): give shape a value
-    public static ShotShape shape;
-    // TODO(tcs): give lanceShape a value
-    public static LanceShape lanceShape;
-    // TODO(tcs): give lanceMesh a value
-    public static Mesh lanceMesh;
-    // TODO(tcs): give rand a value
-    public static GunroarRand rand;
-    // TODO(tcs): give field a value
-    public Field field;
-    // TODO(tcs): give enemies a value
-    public EnemyPool enemies;
-    // TODO(tcs): give sparks a value
-    public SparkPool sparks;
-    // TODO(tcs): give smokes a value
-    public SmokePool smokes;
-    // TODO(tcs): give bullets a value
-    public BulletPool bullets;
-    public required Vector pos;
+    public static ShotShape shape = new ShotShape { };
+    public static LanceShape lanceShape = new LanceShape { };
+    public static Mesh lanceMesh = new Mesh { key = "lance" };
+    public static GunroarRand rand = new GunroarRand { };
+    public Vector pos = new Vector { };
     public int cnt = 0;
     public int hitCnt = 0;
-    public float _deg = 0;
-    public int _damage = 0;
+    public float deg = 0;
+    public int damage = 1;
     public bool lance = false;
-    public static void init_0()
+    public static void init()
     {
-        shape = ShotShape.Make();
-        lanceShape = LanceShape.Make();
-        lanceMesh = new Mesh { key = "lance" };
         lanceMesh.Vertex(-1, LANCE_SPEED, 0.5f, null);
         lanceMesh.Vertex(1, LANCE_SPEED, 0.5f, null);
         lanceMesh.Vertex(1, -LANCE_SPEED, 0.5f, null);
         lanceMesh.Vertex(-1, -LANCE_SPEED, 0.5f, null);
         lanceMesh.LineStrip(0, 4, true);
         lanceMesh.Fan(0, 4);
-        rand = Gunroarnew Rand { };
     }
 
     public static void setRandSeed(int seed)
@@ -65,56 +31,29 @@ class Shot
         rand.setSeed(seed);
     }
 
-    public static void close()
-    {
-        shape.close();
-    }
-
-    public static Shot Make()
-    {
-        var shot = new Shot { pos = new Vector { } };
-        {
-            shot.hitCnt = 0;
-            shot.cnt = shot.hitCnt;
-        }
-        shot._deg = 0;
-        shot._damage = 1;
-        shot.lance = false;
-        return shot;
-    }
-
-    // TODO(tcs): this is no TinyC#: type object
-    public void init(List<object> args)
-    {
-        field = (Field)args[0];
-        enemies = (EnemyPool)args[1];
-        sparks = (SparkPool)args[2];
-        smokes = (SmokePool)args[3];
-        bullets = (BulletPool)args[4];
-    }
-
     public void set(Vector p, float d, bool lance = false, int dmg = -1)
     {
         pos.x = p.x;
         pos.y = p.y;
-        {
-            hitCnt = 0;
-            cnt = hitCnt;
-        }
+        hitCnt = 0;
+        cnt = 0;
 
-        _deg = d;
+        deg = d;
         this.lance = lance;
         if (lance)
-            _damage = 10;
+            damage = 10;
         else
-            _damage = 1;
+            damage = 1;
         if (dmg >= 0)
-            _damage = dmg;
+            damage = dmg;
         exists = true;
     }
 
     public void move()
     {
+        var field = Game.manager.field;
+        var enemies = Game.manager.enemies;
+        var bullets = Game.manager.bullets;
         cnt++;
         if (hitCnt > 0)
         {
@@ -137,10 +76,10 @@ class Shot
                 sp = LANCE_SPEED;
         }
 
-        pos.x = pos.x + (GameMath.sin(_deg) * sp);
-        pos.y = pos.y + (GameMath.cos(_deg) * sp);
-        pos.y = pos.y - (field.lastScrollY());
-        if (((field.getBlock_1(pos) >= Field.ON_BLOCK_THRESHOLD) || (!field.checkInOuterField_1(pos))) || (pos.y > field.size().y))
+        pos.x = pos.x + (Math.Sin(deg) * sp);
+        pos.y = pos.y + (Math.Cos(deg) * sp);
+        pos.y = pos.y - (field.lastScrollY);
+        if (((field.getBlock_1(pos) >= Field.ON_BLOCK_THRESHOLD) || (!field.checkInOuterField_1(pos))) || (pos.y > field.size.y))
             remove();
         if (lance)
         {
@@ -179,6 +118,8 @@ class Shot
 
     public void removeHit()
     {
+        var sparks = Game.manager.sparks;
+        var smokes = Game.manager.smokes;
         remove();
         int sn = 0;
         if (lance)
@@ -186,27 +127,27 @@ class Shot
             for (int i = 0; i < 10; i++)
             {
                 Smoke s = smokes.getInstanceForced();
-                float d = _deg + rand.nextSignedFloat(0.1f);
+                float d = deg + rand.nextSignedFloat(0.1f);
                 float sp = rand.nextFloat(LANCE_SPEED);
-                s.set_7(pos, GameMath.sin(d) * sp, GameMath.cos(d) * sp, 0, SmokeSmokeType.LANCE_SPARK, 30 + rand.nextInt(30), 1);
+                s.setUp_7(pos, Math.Sin(d) * sp, Math.Cos(d) * sp, 0, SmokeSmokeType.LANCE_SPARK, 30 + rand.nextInt(30), 1);
                 s = smokes.getInstanceForced();
-                d = _deg + rand.nextSignedFloat(0.1f);
+                d = deg + rand.nextSignedFloat(0.1f);
                 sp = rand.nextFloat(LANCE_SPEED);
-                s.set_7(pos, -GameMath.sin(d) * sp, -GameMath.cos(d) * sp, 0, SmokeSmokeType.LANCE_SPARK, 30 + rand.nextInt(30), 1);
+                s.setUp_7(pos, -Math.Sin(d) * sp, -Math.Cos(d) * sp, 0, SmokeSmokeType.LANCE_SPARK, 30 + rand.nextInt(30), 1);
             }
         }
         else
         {
             Spark s = sparks.getInstanceForced();
-            float d = _deg + rand.nextSignedFloat(0.5f);
-            s.set(pos, GameMath.sin(d) * SPEED, GameMath.cos(d) * SPEED, 0.6f + rand.nextSignedFloat(0.4f), 0.6f + rand.nextSignedFloat(0.4f), 0.1f, 20);
+            float d = deg + rand.nextSignedFloat(0.5f);
+            s.set(pos, Math.Sin(d) * SPEED, Math.Cos(d) * SPEED, 0.6f + rand.nextSignedFloat(0.4f), 0.6f + rand.nextSignedFloat(0.4f), 0.1f, 20);
             s = sparks.getInstanceForced();
-            d = _deg + rand.nextSignedFloat(0.5f);
-            s.set(pos, -GameMath.sin(d) * SPEED, -GameMath.cos(d) * SPEED, 0.6f + rand.nextSignedFloat(0.4f), 0.6f + rand.nextSignedFloat(0.4f), 0.1f, 20);
+            d = deg + rand.nextSignedFloat(0.5f);
+            s.set(pos, -Math.Sin(d) * SPEED, -Math.Cos(d) * SPEED, 0.6f + rand.nextSignedFloat(0.4f), 0.6f + rand.nextSignedFloat(0.4f), 0.1f, 20);
         }
     }
 
-    public void draw(List<float> model, Mesh particles = null)
+    public void draw(List<float> model)
     {
         if (lance)
         {
@@ -230,7 +171,7 @@ class Shot
                 {
                     List<float> parent1 = model;
                     model = Transform.Translate(model, x, y, 0);
-                    model = Transform.Rotate(model, -_deg * 180 / Math.PI, 0, 0, 1);
+                    model = Transform.Rotate(model, -deg * 180 / Math.PI, 0, 0, 1);
                     model = Transform.Rotate(model, d, 0, 1, 0);
                     model = Transform.Scale(model, size, 1, size);
                     Gfx.Draw(Game.shader, 24, lanceMesh.Bindings(model, [0.4f, 0.8f, 0.8f, a]),
@@ -241,44 +182,16 @@ class Shot
                     d = d + (60);
                 }
 
-                x = x - (GameMath.sin(deg()) * LANCE_SPEED * 2);
-                y = y - (GameMath.cos(deg()) * LANCE_SPEED * 2);
+                x = x - (Math.Sin(deg) * LANCE_SPEED * 2);
+                y = y - (Math.Cos(deg) * LANCE_SPEED * 2);
             }
         }
         else
         {
             model = Transform.Translate(model, pos.x, pos.y, 0);
-            model = Transform.Rotate(model, -_deg * 180 / Math.PI, 0, 0, 1);
+            model = Transform.Rotate(model, -deg * 180 / Math.PI, 0, 0, 1);
             model = Transform.Rotate(model, cnt * 31, 0, 1, 0);
             shape.draw(model, null, GlBlend.SrcAlphaOne);
-        }
-    }
-
-    // TODO(tcs): make this property two methods, or a field
-    public float deg()
-    {
-        get
-        {
-            return _deg;
-        }
-
-        set
-        {
-            _deg = value;
-        }
-    }
-
-    // TODO(tcs): make this property two methods, or a field
-    public int damage()
-    {
-        get
-        {
-            return _damage;
-        }
-
-        set
-        {
-            _damage = value;
         }
     }
 
@@ -293,38 +206,43 @@ class Shot
 
 class ShotPool
 {
-    public required ActorPool<Shot> pool;
-    public required List<Shot> actor;
-    // TODO(tcs): this is no TinyC#: type object
-    public static ShotPool Make(int n, List<object> args)
+    public ActorPool<Shot> pool = new ActorPool<Shot> { };
+
+    public void init(int n)
     {
-        var itsPool = ActorPool<Shot>.Make(n, args, () => Shot.Make());
-        return new ShotPool { pool = itsPool, actor = itsPool.actor };
+        pool.fill(n, () => new Shot { });
     }
 
-    public Shot getInstance()
+    // 空きが無ければ null。
+    public Shot? getInstance()
     {
-        return pool.getInstance();
+        return pool.getInstance(a => a.exists) is { } i ? pool.actor[i] : null;
     }
 
     public void move()
     {
-        pool.move();
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.move();
     }
 
-    public void draw(List<float> model, Mesh particles = null)
+    public void draw(List<float> model)
     {
-        pool.draw(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.draw(model);
     }
 
     public void clear()
     {
-        pool.clear();
+        foreach (var a in pool.actor)
+            a.exists = false;
+        pool.rewind();
     }
 
     public bool existsLance()
     {
-        foreach (var s in actor)
+        foreach (var s in pool.actor)
             if (s.exists)
                 if (s.lance && (!s.removed()))
                     return true;
@@ -332,31 +250,17 @@ class ShotPool
     }
 }
 
-class ShotShape : DrawableShape, Collidable
+class ShotShape : Drawable, MeshBuilder, Collidable
 {
-    public required Mesh mesh;
-    public int opaqueCount = 0;
-    public static ShotShape Make()
+    ShapeMesh mesh = new ShapeMesh { };
+    public void draw(List<float> model, List<float>? color, Blend? blend)
     {
-        var shotShape = new ShotShape { mesh = ShapeMesh.create() };
-        shotShape.createMesh();
-        shotShape.setCollision();
-        return shotShape;
+        mesh.draw(this, model, color, blend);
     }
 
-    public void close()
+    public int createMesh(Mesh mesh)
     {
-        mesh = null;
-    }
-
-    public void draw(List<float> model, List<float> color, Blend? blend)
-    {
-        ShapeMesh.draw(mesh, opaqueCount, model, color, blend);
-    }
-
-    public void createMesh()
-    {
-        List<float> color = null;
+        List<float>? color = null;
         color = [0.1f, 0.33f, 0.1f, 1];
         int first1 = mesh.vertexCount();
         mesh.Vertex(0, 0.3f, 0.1f, color);
@@ -372,98 +276,21 @@ class ShotShape : DrawableShape, Collidable
         mesh.Vertex(0, -0.3f, 0.15f, color);
         mesh.Vertex(-0.1f, -0.3f, -0.05f, color);
         mesh.Quads(first1, mesh.vertexCount() - first1);
+        return 0;
     }
 
+    Vector collision = new Vector { x = 0.33f, y = 0.33f };
     public Vector getCollision()
     {
-        return collisionBounds();
-    }
-
-    public bool checkCollision(float ax, float ay, Collidable shape = null)
-    {
-        float cx = 0;
-        float cy = 0;
-        if (shape != null)
-        {
-            cx = collisionBounds().x + shape.getCollision().x;
-            cy = collisionBounds().y + shape.getCollision().y;
-        }
-        else
-        {
-            cx = collisionBounds().x;
-            cy = collisionBounds().y;
-        }
-
-        if ((ax <= cx) && (ay <= cy))
-            return true;
-        else
-            return false;
-    }
-
-    public Vector _collision = new Vector { };
-    public void setCollision()
-    {
-        _collision = new Vector { x = 0.33f, y = 0.33f };
-    }
-
-    // TODO(tcs): make this property two methods, or a field
-    public Vector collisionBounds()
-    {
-        get
-        {
-            return _collision;
-        }
-
-        set
-        {
-            _collision = value;
-        }
+        return collision;
     }
 }
 
 class LanceShape : Collidable
 {
+    Vector collision = new Vector { x = 0.66f, y = 0.66f };
     public Vector getCollision()
     {
-        return collisionBounds();
-    }
-
-    public bool checkCollision(float ax, float ay, Collidable shape = null)
-    {
-        float cx = 0;
-        float cy = 0;
-        if (shape != null)
-        {
-            cx = collisionBounds().x + shape.getCollision().x;
-            cy = collisionBounds().y + shape.getCollision().y;
-        }
-        else
-        {
-            cx = collisionBounds().x;
-            cy = collisionBounds().y;
-        }
-
-        if ((ax <= cx) && (ay <= cy))
-            return true;
-        else
-            return false;
-    }
-
-    public required Vector _collision;
-    public static LanceShape Make() =>
-        new LanceShape { _collision = new Vector { x = 0.66f, y = 0.66f } };
-
-    // TODO(tcs): make this property two methods, or a field
-    public Vector collisionBounds()
-    {
-        get
-        {
-            return _collision;
-        }
-
-        set
-        {
-            _collision = value;
-        }
+        return collision;
     }
 }

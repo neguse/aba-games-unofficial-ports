@@ -1,31 +1,29 @@
 using Lub;
 
-class Game : IGame
+static class Game
 {
-    // TODO(tcs): give manager a value
-    public static GameManager manager;
-    // TODO(tcs): give shader a value
-    public static ShaderRef shader;
-    string shaderSource = "";
-    float elapsed = 0;
-    int inputMask = 0;
-    int mouseX = 320;
-    int mouseY = 240;
-    int mouseButtons = 0;
-    bool scoresLoaded = false;
+    public static GameManager manager = new GameManager { };
+    // この frame の shader。
+    public static ShaderRef shader = new ShaderRef(0);
+    static float elapsed = 0;
+    static int inputMask = 0;
+    static int mouseX = 320;
+    static int mouseY = 240;
+    static int mouseButtons = 0;
+    static bool scoresLoaded = false;
     // GameManager.loadLastReplay が立て、記録を読み終えたら下ろす。
     public static bool replayRequested = false;
-    public void Init()
+    public static void Init()
     {
-        manager = new GameManager { };
         manager.init();
         manager.start();
-        manager.inGameState.rand.setSeed(Random.Shared.Next());
+        // 起動するたびに違う種にする。
+        manager.inGameState.rand.setSeed(Bits.OfFloat(Sys.Seconds()));
     }
 
     // マウスを動かすかクリックしたときだけ、pointer をマウスの位置に合わせる。
     // ボタンはマウスと pad の両方から取り、フレームの間に押して離したクリックも押したことにする。
-    void readPointer()
+    static void readPointer()
     {
         if (!GameInput.Focused())
         {
@@ -42,7 +40,7 @@ class Game : IGame
         mouseButtons = (Input.MouseDown(MouseButton.Left) || Input.MousePressed(MouseButton.Left) || pad.A() ? 1 : 0) | (Input.MouseDown(MouseButton.Right) || pad.Secondary ? 2 : 0);
     }
 
-    public void applyInput()
+    static void applyInput()
     {
         manager.pad.state.dir = (inputMask & 15) | ((inputMask >> 8) & 15) | ((inputMask >> 12) & 15);
         manager.pad.state.button = inputMask & 48;
@@ -57,9 +55,8 @@ class Game : IGame
         manager.mouse.state.button = mouseButtons;
     }
 
-    public void Frame(float dt)
+    public static void Frame(float dt)
     {
-        if (App.Quitting()) OnQuit();
         inputMask = GameInput.Mask();
         readPointer();
         if (!scoresLoaded && GameSave.Ready("scores"))
@@ -68,7 +65,7 @@ class Game : IGame
             if (GameSave.Load("scores") is { } scores)
             {
                 manager.prefManager.load(scores);
-                if (manager.state == manager.titleState)
+                if (!manager.isInGame)
                     manager.titleManager.gameMode = manager.prefManager.prefData.gameMode;
             }
         }
@@ -76,12 +73,10 @@ class Game : IGame
         if (replayRequested && GameSave.Ready("replay"))
         {
             replayRequested = false;
-            string? textOrNull = GameSave.Load("replay");
-            ReplayData replay = new ReplayData { };
-            if (textOrNull is { } text && text != "" && manager.state == manager.titleState && replay.loadData(text))
+            var replay = new ReplayData { };
+            if (GameSave.Load("replay") is { } text && text != "" && !manager.isInGame && replay.loadData(text))
             {
-                // TODO(tcs): replayData is a method now: set it with a method of its own
-                manager.inGameState.replayData() = replay;
+                manager.inGameState.replayData = replay;
                 manager.startTitle();
             }
         }
@@ -99,22 +94,15 @@ class Game : IGame
                 manager.interval = manager.interval + ((16 - manager.interval) * 0.08f);
         }
 
-        string source = $"{GameShaders.vertex}{GameShaders.fragment}";
-        // TODO(tcs): Version of ShaderRef is gone
         shader = Gfx.UseShader("gunroar", GameShaders.vertex, GameShaders.fragment);
-        shaderSource = source;
         GameAudio.Update(dt);
-        if (shader == null)
-            return;
         Gfx.BeginPass(new PassOptions { Target = Scene.Target, ClearColor = new Color(0, 0, 0) });
         manager.draw();
         Gfx.EndPass();
     }
 
-    // TODO(tcs): this runs in the last frame now, before anything is drawn
-    public void OnQuit()
+    public static void Quit()
     {
         manager.prefManager.save();
-        manager.close();
     }
 }

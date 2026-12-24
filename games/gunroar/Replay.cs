@@ -3,12 +3,9 @@ using Lub;
 
 class ReplayData
 {
-    // TODO(tcs): give padInputRecord a value
-    public InputRecord<PadState> padInputRecord;
-    // TODO(tcs): give twinStickInputRecord a value
-    public InputRecord<TwinStickState> twinStickInputRecord;
-    // TODO(tcs): give mouseAndPadInputRecord a value
-    public InputRecord<MouseAndPadState> mouseAndPadInputRecord;
+    public InputRecord padInputRecord = new InputRecord { };
+    public InputRecord twinStickInputRecord = new InputRecord { };
+    public InputRecord mouseAndPadInputRecord = new InputRecord { };
     public int seed = 0;
     public int score = 0;
     public int gameMode = 0;
@@ -35,17 +32,14 @@ class ReplayData
             return false;
         if (gameMode == 0)
         {
-            padInputRecord = new InputRecord<PadState> { replayData = new PadState { } };
             padInputRecord.decode(v[6]);
         }
         else if (gameMode == 3)
         {
-            mouseAndPadInputRecord = new InputRecord<MouseAndPadState> { replayData = new MouseAndPadState { } };
             mouseAndPadInputRecord.decode(v[6]);
         }
         else
         {
-            twinStickInputRecord = new InputRecord<TwinStickState> { replayData = new TwinStickState { } };
             twinStickInputRecord.decode(v[6]);
         }
 
