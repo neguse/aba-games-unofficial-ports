@@ -1,83 +1,138 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class Stage
+class Stage
 {
-    public bool randomized;
+    public bool randomized = false;
     public const int PHASE_RESULT_SHOW_CNT = 150;
     public const int PHASE_START_SHOW_CNT = 90;
-    public Field field;
-    public EnemyPool enemies;
-    public BulletPool bullets;
-    public Player player;
-    public ParticlePool particles, bonusParticles;
-    public PillarPool pillars;
-    public GameState gameState;
-    public TitanionRand rand;
-    public int appCnt;
-    public EnemySpec middleEnemySpec, smallEnemy1Spec, smallEnemy2Spec;
-    public EnemyShape enemy1Shape, enemy2Shape, enemy3Shape;
-    public EnemyShape enemy1TrailShape, enemy2TrailShape, enemy3TrailShape;
-    public BulletSpec bulletSpec, middleBulletSpec, counterBulletSpec;
-    public BulletShapeBase bulletShape, bulletLineShape, middleBulletShape, middleBulletLineShape;
-    public BulletShapeBase counterBulletShape, counterBulletLineShape;
-    public PillarSpec pillarSpec;
-    public List<PillarShape> pillarShapes = new List<PillarShape>();
+    public required Field field;
+    public required EnemyPool enemies;
+    public required BulletPool bullets;
+    public required Player player;
+    public required ParticlePool particles;
+    public required ParticlePool bonusParticles;
+    public required PillarPool pillars;
+    public required GameState gameState;
+    public required TitanionRand rand;
+    public int appCnt = 0;
+    // TODO(tcs): give middleEnemySpec a value
+    public EnemySpec middleEnemySpec;
+    // TODO(tcs): give smallEnemy1Spec a value
+    public EnemySpec smallEnemy1Spec;
+    // TODO(tcs): give smallEnemy2Spec a value
+    public EnemySpec smallEnemy2Spec;
+    public required EnemyShape enemy1Shape;
+    public required EnemyShape enemy2Shape;
+    public required EnemyShape enemy3Shape;
+    public required EnemyShape enemy1TrailShape;
+    public required EnemyShape enemy2TrailShape;
+    public required EnemyShape enemy3TrailShape;
+    public required BulletSpec bulletSpec;
+    public required BulletSpec middleBulletSpec;
+    public required BulletSpec counterBulletSpec;
+    public required BulletShapeBase bulletShape;
+    public required BulletShapeBase bulletLineShape;
+    public required BulletShapeBase middleBulletShape;
+    public required BulletShapeBase middleBulletLineShape;
+    public required BulletShapeBase counterBulletShape;
+    public required BulletShapeBase counterBulletLineShape;
+    public required PillarSpec pillarSpec;
+    public List<PillarShape> pillarShapes = [];
+    // TODO(tcs): give outsidePillarShape a value
     public PillarShape outsidePillarShape;
-    public int smallEnemyNum;
-    public int smallEnemyFormationNum;
-    public float rank;
-    public int phaseTime;
-    public bool stageStarted, waitNextFormationPhase;
-    public int middleEnemyAppInterval;
-    public int _attackSmallEnemyNum;
-    public float goingDownBeforeStandByRatio;
-    public int appCntInterval;
-    public int formationIdx;
-    public int cnt;
-    public float rankTrg;
-    public int phaseNum;
-    public int shotFiredNum, shotHitNum;
-    public int shotFiredNumRsl, shotHitNumRsl;
-    public int shotFiredNumTotal, shotHitNumTotal;
-    public float hitRatio;
-    public int hitRatioBonus;
-    public bool counterBulletEnabled;
-    public Stage(Field field, EnemyPool enemies, BulletPool bullets, Player player, ParticlePool particles, ParticlePool bonusParticles, PillarPool pillars, GameState gameState)
+    public int smallEnemyNum = 0;
+    public int smallEnemyFormationNum = 0;
+    public float rank = 0;
+    public int phaseTime = 0;
+    public bool stageStarted = false;
+    public bool waitNextFormationPhase = false;
+    public int middleEnemyAppInterval = 0;
+    public int _attackSmallEnemyNum = 0;
+    public float goingDownBeforeStandByRatio = 0;
+    public int appCntInterval = 0;
+    public int formationIdx = 0;
+    public int cnt = 0;
+    public float rankTrg = 0;
+    public int phaseNum = 0;
+    public int shotFiredNum = 0;
+    public int shotHitNum = 0;
+    public int shotFiredNumRsl = 0;
+    public int shotHitNumRsl = 0;
+    public int shotFiredNumTotal = 0;
+    public int shotHitNumTotal = 0;
+    public float hitRatio = 0;
+    public int hitRatioBonus = 0;
+    public bool counterBulletEnabled = false;
+    public static Stage Make(Field field, EnemyPool enemies, BulletPool bullets, Player player, ParticlePool particles, ParticlePool bonusParticles, PillarPool pillars, GameState gameState)
     {
-        this.field = field;
-        this.enemies = enemies;
-        this.bullets = bullets;
-        this.player = player;
-        this.particles = particles;
-        this.bonusParticles = bonusParticles;
-        this.pillars = pillars;
-        this.gameState = gameState;
-        rand = new TitanionRand();
-        enemy1Shape = new EnemyShape(new Enemy1Shape());
-        enemy2Shape = new EnemyShape(new Enemy2Shape());
-        enemy3Shape = new EnemyShape(new Enemy3Shape());
-        enemy1TrailShape = new EnemyShape(new Enemy1TrailShape());
-        enemy2TrailShape = new EnemyShape(new Enemy2TrailShape());
-        enemy3TrailShape = new EnemyShape(new Enemy3TrailShape());
-        bulletShape = new BulletShapeBase(new BulletShape(), false);
-        bulletLineShape = new BulletShapeBase(new BulletLineShape(), false);
-        middleBulletShape = new BulletShapeBase(new MiddleBulletShape(), false);
-        middleBulletLineShape = new BulletShapeBase(new MiddleBulletLineShape(), false);
-        counterBulletShape = new BulletShapeBase(new CounterBulletShape(), true);
-        counterBulletLineShape = new BulletShapeBase(new CounterBulletLineShape(), true);
-        bulletSpec = new BulletSpec(field, player, enemies, particles, bulletShape, bulletLineShape, gameState);
-        middleBulletSpec = new BulletSpec(field, player, enemies, particles, middleBulletShape, middleBulletLineShape, gameState);
-        counterBulletSpec = new BulletSpec(field, player, enemies, particles, counterBulletShape, counterBulletLineShape, gameState);
-        pillarSpec = new PillarSpec(field);
-        pillarShapes.Add(new PillarShape(new Pillar1Shape()));
-        pillarShapes.Add(new PillarShape(new Pillar2Shape()));
-        pillarShapes.Add(new PillarShape(new Pillar3Shape()));
-        pillarShapes.Add(new PillarShape(new Pillar4Shape()));
-        outsidePillarShape = new PillarShape(new OutsidePillarShape());
+        var itsBulletShape = BulletShapeBase.Make(new BulletShape { }, false);
+        var itsBulletLineShape = BulletShapeBase.Make(new BulletLineShape { }, false);
+        var itsMiddleBulletShape = BulletShapeBase.Make(new MiddleBulletShape { }, false);
+        var itsMiddleBulletLineShape = BulletShapeBase.Make(new MiddleBulletLineShape { }, false);
+        var itsCounterBulletShape = BulletShapeBase.Make(new CounterBulletShape { }, true);
+        var itsCounterBulletLineShape = BulletShapeBase.Make(new CounterBulletLineShape { }, true);
+        var stage = new Stage
+        {
+            field = field,
+            enemies = enemies,
+            bullets = bullets,
+            player = player,
+            particles = particles,
+            bonusParticles = bonusParticles,
+            pillars = pillars,
+            gameState = gameState,
+            rand = Titanionnew Rand { },
+            enemy1Shape = EnemyShape.Make(new Enemy1Shape { }),
+            enemy2Shape = EnemyShape.Make(new Enemy2Shape { }),
+            enemy3Shape = EnemyShape.Make(new Enemy3Shape { }),
+            enemy1TrailShape = EnemyShape.Make(new Enemy1TrailShape { }),
+            enemy2TrailShape = EnemyShape.Make(new Enemy2TrailShape { }),
+            enemy3TrailShape = EnemyShape.Make(new Enemy3TrailShape { }),
+            bulletShape = itsBulletShape,
+            bulletLineShape = itsBulletLineShape,
+            middleBulletShape = itsMiddleBulletShape,
+            middleBulletLineShape = itsMiddleBulletLineShape,
+            counterBulletShape = itsCounterBulletShape,
+            counterBulletLineShape = itsCounterBulletLineShape,
+            bulletSpec = new BulletSpec
+        {
+            field = field,
+            player = player,
+            enemies = enemies,
+            particles = particles,
+            shape = itsBulletShape,
+            lineShape = itsBulletLineShape,
+            gameState = gameState,
+        },
+            middleBulletSpec = new BulletSpec
+        {
+            field = field,
+            player = player,
+            enemies = enemies,
+            particles = particles,
+            shape = itsMiddleBulletShape,
+            lineShape = itsMiddleBulletLineShape,
+            gameState = gameState,
+        },
+            counterBulletSpec = new BulletSpec
+        {
+            field = field,
+            player = player,
+            enemies = enemies,
+            particles = particles,
+            shape = itsCounterBulletShape,
+            lineShape = itsCounterBulletLineShape,
+            gameState = gameState,
+        },
+            pillarSpec = new PillarSpec { field = field },
+        };
+        stage.pillarShapes.Add(PillarShape.Make(new Pillar1Shape { }));
+        stage.pillarShapes.Add(PillarShape.Make(new Pillar2Shape { }));
+        stage.pillarShapes.Add(PillarShape.Make(new Pillar3Shape { }));
+        stage.pillarShapes.Add(PillarShape.Make(new Pillar4Shape { }));
+        stage.outsidePillarShape = PillarShape.Make(new OutsidePillarShape { });
+        return stage;
     }
 
     public void close()
@@ -94,7 +149,7 @@ public class Stage
         middleBulletLineShape.close();
         counterBulletShape.close();
         counterBulletLineShape.close();
-        foreach (PillarShape ps in pillarShapes)
+        foreach (var ps in pillarShapes)
             ps.close();
         outsidePillarShape.close();
     }
@@ -244,37 +299,37 @@ public class Stage
         switch (gameState.mode_0())
         {
             case GameStateMode.CLASSIC:
-                en = 24 + GameMath.integer(((50 + rand.nextInt(10)) * sqrt(rank) * 0.2f));
+                en = 24 + GameMath.integer(((50 + rand.nextInt(10)) * GameMath.sqrt(rank) * 0.2f));
                 smallEnemyNum = 4 + rand.nextInt(2);
                 if (rank > 10)
                     counterBulletEnabled = true;
                 middleEnemyAppInterval = 6 + rand.nextInt(2);
                 break;
             case GameStateMode.BASIC:
-                en = 32 + GameMath.integer(((50 + rand.nextInt(10)) * sqrt(rank) * 0.33f));
+                en = 32 + GameMath.integer(((50 + rand.nextInt(10)) * GameMath.sqrt(rank) * 0.33f));
                 smallEnemyNum = 7 + rand.nextInt(4);
                 middleEnemyAppInterval = 5 + rand.nextInt(2);
                 break;
             case GameStateMode.MODERN:
-                en = 24 + GameMath.integer(((50 + rand.nextInt(10)) * sqrt(rank) * 0.5f));
+                en = 24 + GameMath.integer(((50 + rand.nextInt(10)) * GameMath.sqrt(rank) * 0.5f));
                 smallEnemyNum = 4 + rand.nextInt(2);
                 middleEnemyAppInterval = 7 + rand.nextInt(3);
                 break;
         }
 
         smallEnemyFormationNum = (int)(GameMath.integer(en / smallEnemyNum)) + 1;
-        middleEnemySpec = new MiddleEnemySpec(field, bullets, player, particles, bonusParticles, enemies, this, enemy3Shape, enemy3TrailShape, middleBulletSpec, counterBulletSpec, gameState).spec;
+        middleEnemySpec = MiddleEnemySpec.Make(field, bullets, player, particles, bonusParticles, enemies, this, enemy3Shape, enemy3TrailShape, middleBulletSpec, counterBulletSpec, gameState).spec;
         middleEnemySpec.setRank(rank * 0.15f);
-        smallEnemy1Spec = new SE1Spec(field, bullets, player, particles, bonusParticles, enemies, this, enemy1Shape, enemy1TrailShape, bulletSpec, counterBulletSpec, gameState).spec;
+        smallEnemy1Spec = SE1Spec.Make(field, bullets, player, particles, bonusParticles, enemies, this, enemy1Shape, enemy1TrailShape, bulletSpec, counterBulletSpec, gameState).spec;
         smallEnemy1Spec.setRank(rank * 0.22f);
-        smallEnemy2Spec = new SE2Spec(field, bullets, player, particles, bonusParticles, enemies, this, enemy2Shape, enemy2TrailShape, bulletSpec, counterBulletSpec, gameState).spec;
+        smallEnemy2Spec = SE2Spec.Make(field, bullets, player, particles, bonusParticles, enemies, this, enemy2Shape, enemy2TrailShape, bulletSpec, counterBulletSpec, gameState).spec;
         smallEnemy2Spec.setRank(rank * 0.22f);
-        _attackSmallEnemyNum = GameMath.integer(sqrt(rank + 2));
+        _attackSmallEnemyNum = GameMath.integer(GameMath.sqrt(rank + 2));
         goingDownBeforeStandByRatio = 0;
         if (rand.nextFloat(rank + 1) > 2)
             goingDownBeforeStandByRatio = rand.nextFloat(0.2f) + 0.1f;
         appCntInterval = 48 + rand.nextSignedInt(10);
-        appCntInterval = GameMath.integer(appCntInterval * ((0.5f + 0.5f / sqrt(rank))));
+        appCntInterval = GameMath.integer(appCntInterval * ((0.5f + 0.5f / GameMath.sqrt(rank))));
         if ((gameState.mode_0() == GameStateMode.MODERN))
         {
             appCntInterval = GameMath.integer(appCntInterval * (0.75f));
@@ -293,8 +348,8 @@ public class Stage
         Pillar pp = null;
         int pln = 0;
         int pn = phaseNum;
-        List<int> pshapes = new List<int>();
-        for (;;)
+        List<int> pshapes = [];
+        while (true)
         {
             if (pn <= 0)
                 break;
@@ -347,8 +402,8 @@ public class Stage
                 float middleSP = 0.1f + rand.nextSignedFloat(0.01f);
                 float middleAV = middleSP * 0.4f + rand.nextSignedFloat(0.005f);
                 float middleER = rand.nextFloat(0.5f);
-                float middleED = rand.nextFloat(PI * 2);
-                me.set_5(middleEnemySpec, middleX, field.size().y * Field.PIT_SIZE_Y_RATIO, PI, middleSP);
+                float middleED = rand.nextFloat(Math.PI * 2);
+                me.set_5(middleEnemySpec, middleX, field.size().y * Field.PIT_SIZE_Y_RATIO, Math.PI, middleSP);
                 me.setMiddleEnemyState(middleSP, middleAV, middleER, middleED);
             }
 
@@ -358,7 +413,7 @@ public class Stage
             float av = sp * 0.5f + rand.nextSignedFloat(0.005f);
             float dst = sp * 6.0f;
             float er = rand.nextFloat(0.8f);
-            float ed = rand.nextFloat(PI * 2);
+            float ed = rand.nextFloat(Math.PI * 2);
             Enemy fe = null;
             float fir = 0;
             for (int i = 0; i < smallEnemyNum; i++)
@@ -370,8 +425,7 @@ public class Stage
                 int appPattern = formationIdx % 2;
                 switch (formationIdx % 3)
                 {
-                    case 0:
-                    case 1:
+                    case 0 or 1:
                         ses = smallEnemy1Spec;
                         break;
                     case 2:
@@ -379,7 +433,7 @@ public class Stage
                         break;
                 }
 
-                e.set_5(ses, x, field.size().y * Field.PIT_SIZE_Y_RATIO + i * dst, PI, sp);
+                e.set_5(ses, x, field.size().y * Field.PIT_SIZE_Y_RATIO + i * dst, Math.PI, sp);
                 bool gd = false;
                 if (rand.nextFloat(1) < goingDownBeforeStandByRatio)
                     gd = true;
@@ -449,7 +503,7 @@ public class Stage
         }
     }
 
-    public void draw_0(float[] model, float[] color, Blend? blend)
+    public void draw_0(List<float> model, List<float> color, Blend? blend)
     {
         if ((((((((gameState.mode_0() != GameStateMode.MODERN))) && ((phaseTime < PHASE_RESULT_SHOW_CNT))))) && ((phaseNum > 1))))
         {
@@ -469,12 +523,12 @@ public class Stage
         }
     }
 
-    public void drawPhaseNum(float[] model, float[] color, Blend? blend)
+    public void drawPhaseNum(List<float> model, List<float> color, Blend? blend)
     {
         Letter.drawNum(model, color, blend, phaseNum, 622, 448, 10);
     }
 
-    public void drawGameover(float[] model, float[] color, Blend? blend)
+    public void drawGameover(List<float> model, List<float> color, Blend? blend)
     {
         float hr = 0;
         if (shotFiredNumTotal > 0)

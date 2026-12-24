@@ -1,42 +1,45 @@
 // Copyright 2004-2005 Kenta Cho. Some rights reserved.
-using System;
 using Lub;
-using System.Collections.Generic;
 
-public interface Actor
+interface Actor
 {
     public bool getExists();
     public void setExists(bool v);
+    // TODO(tcs): this is no TinyC#: type object
     public void init_1(List<object> args);
     public void move_0();
-    public void draw_0(float[] model, float[] color, Blend? blend);
+    public void draw_0(List<float> model, List<float> color, Blend? blend);
 }
 
-public class ActorPool<T>
+// TODO(tcs): this is no TinyC#: where
+class ActorPool<T>
     where T : class, Actor
 {
-    public T[] actors;
-    public int actorIdx;
-    public bool hasNoActor;
-    public ActorPool(int n, List<object> args, Func<T> create)
+    public required List<T> actors;
+    public int actorIdx = 0;
+    public bool hasNoActor = false;
+    // TODO(tcs): this is no TinyC#: type object
+    public static ActorPool<T> Make(int n, List<object> args, Func<T> create)
     {
-        actors = new T[n];
+        // TODO(tcs): fill this list: every item needs a value
+        var itsActors = [];
         for (int i = 0; i < n; i++)
         {
-            actors[i] = create();
-            actors[i].init_1(args);
+            itsActors[i] = create();
+            itsActors[i].init_1(args);
         }
+        return new ActorPool<T> { actors = itsActors };
     }
 
     public T getInstance()
     {
         if (hasNoActor)
             return null;
-        for (int i = 0; i < actors.Length; i++)
+        for (int i = 0; i < actors.Count; i++)
         {
             actorIdx--;
             if (actorIdx < 0)
-                actorIdx = actors.Length - 1;
+                actorIdx = actors.Count - 1;
             if (!((actors[actorIdx].getExists())))
                 return actors[actorIdx];
         }
@@ -49,13 +52,14 @@ public class ActorPool<T>
     {
         actorIdx--;
         if (actorIdx < 0)
-            actorIdx = actors.Length - 1;
+            actorIdx = actors.Count - 1;
         return actors[actorIdx];
     }
 
-    public T[] getMultipleInstances(int n)
+    public List<T> getMultipleInstances(int n)
     {
-        T[] result = new T[n];
+        // TODO(tcs): fill this list: every item needs a value
+        List<T> result = [];
         for (int i = 0; i < n; i++)
         {
             T item = getInstance();
@@ -78,21 +82,21 @@ public class ActorPool<T>
     public void move_0()
     {
         hasNoActor = false;
-        foreach (T item in actors)
+        foreach (var item in actors)
             if (item.getExists())
                 item.move_0();
     }
 
-    public void draw_0(float[] model, float[] color, Blend? blend)
+    public void draw_0(List<float> model, List<float> color, Blend? blend)
     {
-        foreach (T item in actors)
+        foreach (var item in actors)
             if (item.getExists())
                 item.draw_0(model, color, blend);
     }
 
     public void clear()
     {
-        foreach (T item in actors)
+        foreach (var item in actors)
             item.setExists(false);
         actorIdx = 0;
     }

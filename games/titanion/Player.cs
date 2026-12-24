@@ -1,14 +1,11 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class Player
+class Player
 {
-    public bool exists;
-    public PlayerState state;
-    public PlayerSpec spec;
+    public bool exists = false;
+    public required PlayerState state;
+    public required PlayerSpec spec;
     public void move_0()
     {
         if (!((spec.move_1(state))))
@@ -20,7 +17,7 @@ public class Player
         exists = false;
     }
 
-    public void draw_0(float[] model, float[] color, Blend? blend)
+    public void draw_0(List<float> model, List<float> color, Blend? blend)
     {
         spec.draw_1(model, color, blend, state);
     }
@@ -30,14 +27,13 @@ public class Player
         return state.pos;
     }
 
-    public Vector hitOffset;
-    public Player(PlayerSpec spec)
+    public required Vector hitOffset;
+    public static Player Make(PlayerSpec spec)
     {
-        state = new PlayerState();
-        this.spec = spec;
-        spec.setState(state);
-        state.setSpec(spec);
-        hitOffset = new Vector();
+        var itsState = PlayerState.Make();
+        spec.setState(itsState);
+        itsState.setSpec(spec);
+        return new Player { state = itsState, spec = spec, hitOffset = new Vector { } };
     }
 
     public bool replayMode(bool v)
@@ -80,7 +76,7 @@ public class Player
         {
             if ((!((state.hasCollision()))))
                 return false;
-            if (((fabs(state.pos.x - p.x) < size.x)) && ((fabs(state.pos.y - p.y) < size.y)))
+            if (((GameMath.fabs(state.pos.x - p.x) < size.x)) && ((GameMath.fabs(state.pos.y - p.y) < size.y)))
             {
                 switch (state.spec.gameState.mode_0())
                 {
@@ -107,7 +103,7 @@ public class Player
         spec.destroyed_1(state);
     }
 
-    public void drawState_0(float[] model, float[] color, Blend? blend)
+    public void drawState_0(List<float> model, List<float> color, Blend? blend)
     {
         if ((spec.gameState.mode_0() == GameStateMode.CLASSIC))
             spec.drawState_1(model, color, blend, state);
@@ -184,42 +180,48 @@ public class Player
     }
 }
 
-public class PlayerState
+class PlayerState
 {
-    public string meshKey;
+    public required string meshKey;
     public bool isInitialized = false;
-    public Vector pos;
-    public float deg;
-    public float speed;
-    public bool replayMode;
+    public required Vector pos;
+    public float deg = 0;
+    public float speed = 0;
+    public bool replayMode = false;
     public const int RESPAWN_INTERVAL = 72;
     public const int INVINCIBLE_INTERVAL_RESPAWN = 240;
     public const int MAX_CAPTURED_ENEMIES_NUM = 10;
+    // TODO(tcs): give spec a value
     public PlayerSpec spec;
-    public Enemy[] capturedEnemies;
-    public int capturedEnemyNum;
-    public int respawnCnt;
-    public bool isInRespawn;
-    public int invincibleCnt;
-    public bool isInvincible;
-    public int shotCnt;
-    public int capturedEnemyShotCnt;
-    public bool aPressed, bPressed;
-    public Vector vel;
-    public float capturedEnemyWidth;
-    public int colorCnt;
-    public bool isFirstShot;
-    public float captureBeamEnergy;
-    public bool captureBeamReleased;
-    public int ghostCnt;
-    public int ghostShotCnt;
-    public bool midEnemyProvacated;
-    public PlayerState()
+    public required List<Enemy> capturedEnemies;
+    public int capturedEnemyNum = 0;
+    public int respawnCnt = 0;
+    public bool isInRespawn = false;
+    public int invincibleCnt = 0;
+    public bool isInvincible = false;
+    public int shotCnt = 0;
+    public int capturedEnemyShotCnt = 0;
+    public bool aPressed = false;
+    public bool bPressed = false;
+    public required Vector vel;
+    public float capturedEnemyWidth = 0;
+    public int colorCnt = 0;
+    public bool isFirstShot = false;
+    public float captureBeamEnergy = 0;
+    public bool captureBeamReleased = false;
+    public int ghostCnt = 0;
+    public int ghostShotCnt = 0;
+    public bool midEnemyProvacated = false;
+    public static PlayerState Make()
     {
-        meshKey = TokenState.nextMeshKey();
-        pos = new Vector();
-        capturedEnemies = new Enemy[MAX_CAPTURED_ENEMIES_NUM];
-        vel = new Vector();
+        // TODO(tcs): fill this list: every item needs a value
+        return new PlayerState
+        {
+            meshKey = TokenState.nextMeshKey(),
+            pos = new Vector { },
+            capturedEnemies = [],
+            vel = new Vector { },
+        };
     }
 
     public void setSpec(PlayerSpec spec)
@@ -370,11 +372,11 @@ public class PlayerState
     }
 }
 
-public class PlayerSpec
+class PlayerSpec
 {
-    public Field field;
-    public Shape shape;
-    public static TitanionRand rand = new TitanionRand();
+    public required Field field;
+    public required Shape shape;
+    public static TitanionRand rand = Titanionnew Rand { };
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
@@ -387,47 +389,56 @@ public class PlayerSpec
     public const float SHOT_INTERVAL = 3;
     public const float FIRST_SHOT_INTERVAL = 6;
     public const int TWIN_SHOT_MAX_NUM = 2;
-    public ShotPool shots, capturedEnemiesShots;
-    public ShotSpec shotSpec;
-    public EnemyPool enemies;
-    public BulletPool bullets;
-    public ParticlePool particles;
-    public RecordablePad pad;
-    public GameState gameState;
+    public required ShotPool shots;
+    public required ShotPool capturedEnemiesShots;
+    public required ShotSpec shotSpec;
+    public required EnemyPool enemies;
+    public required BulletPool bullets;
+    public required ParticlePool particles;
+    public required RecordablePad pad;
+    public required GameState gameState;
+    // TODO(tcs): give playerState a value
     public PlayerState playerState;
+    // TODO(tcs): give tractorBeam a value
     public TractorBeam tractorBeam;
-    public Shape lineShape;
-    public float bulletHitWidth;
-    public EnemySpec ghostEnemySpec;
-    public EnemyShape ghostEnemyShape;
-    public int shotMaxNum;
-    public PlayerSpec(RecordablePad pad, GameState gameState, Field field, EnemyPool enemies, BulletPool bullets, ParticlePool particles)
+    public required Shape lineShape;
+    public float bulletHitWidth = 0;
+    public required EnemySpec ghostEnemySpec;
+    public required EnemyShape ghostEnemyShape;
+    public int shotMaxNum = 0;
+    public static PlayerSpec Make(RecordablePad pad, GameState gameState, Field field, EnemyPool enemies, BulletPool bullets, ParticlePool particles)
     {
-        this.pad = pad;
-        this.gameState = gameState;
-        this.field = field;
-        this.enemies = enemies;
-        this.bullets = bullets;
-        this.particles = particles;
-        shots = new ShotPool(16);
-        capturedEnemiesShots = new ShotPool(64);
-        shotSpec = new ShotSpec(field, enemies, bullets, gameState);
-        shape = new MeshShape(new PlayerShape());
-        lineShape = new MeshShape(new PlayerLineShape());
-        ghostEnemyShape = new EnemyShape(new Enemy1TrailShape());
-        ghostEnemySpec = new GhostEnemySpec(field, ghostEnemyShape).spec;
+        var itsGhostEnemyShape = EnemyShape.Make(new Enemy1TrailShape { });
+        return new PlayerSpec
+        {
+            pad = pad,
+            gameState = gameState,
+            field = field,
+            enemies = enemies,
+            bullets = bullets,
+            particles = particles,
+            shots = ShotPool.Make(16),
+            capturedEnemiesShots = ShotPool.Make(64),
+            shotSpec = ShotSpec.Make(field, enemies, bullets, gameState),
+            shape = MeshShape.Make(new PlayerShape { }),
+            lineShape = MeshShape.Make(new PlayerLineShape { }),
+            ghostEnemyShape = itsGhostEnemyShape,
+            ghostEnemySpec = GhostEnemySpec.Make(field, itsGhostEnemyShape).spec,
+        };
     }
 
     public void setState(PlayerState ps)
     {
         playerState = ps;
         shotSpec.setPlayerState(ps);
-        tractorBeam = new TractorBeam(field, ps, gameState);
+        tractorBeam = TractorBeam.Make(field, ps, gameState);
     }
 
     public void close()
     {
         ghostEnemyShape.close();
+        // TODO(tcs): this may not be there: take it out with is { } or is not { }
+        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
         ((shape is MeshShape ? (MeshShape)shape : null)).close();
         shotSpec.close();
     }
@@ -462,7 +473,7 @@ public class PlayerSpec
                 if ((!(((e) != null))))
                     break;
                 e.set_5(ghostEnemySpec, ps.pos.x, ps.pos.y, 0, 0);
-                playerState.addCapturedEnemy(e);
+                _ = playerState.addCapturedEnemy(e);
             }
         }
     }
@@ -517,7 +528,8 @@ public class PlayerSpec
             ps.move_0();
             if (!((ps.isActive())))
                 return true;
-            float vx = 0, vy = 0;
+            float vx = 0;
+            float vy = 0;
             if ((input.dir & PadStateDir.RIGHT) != 0)
                 vx = 1;
             else if ((input.dir & PadStateDir.LEFT) != 0)
@@ -547,8 +559,8 @@ public class PlayerSpec
                 for (int i = 0; i < ps.capturedEnemyNum; i++)
                 {
                     Enemy e = ps.capturedEnemies[i];
-                    e.setGhostEnemyState(ps.pos.x + sin(d) * ps.capturedEnemyWidth * 2, ps.pos.y, ps.deg, GameMath.integer((d * 180 / PI / 3)));
-                    d = d + (PI / 2);
+                    e.setGhostEnemyState(ps.pos.x + GameMath.sin(d) * ps.capturedEnemyWidth * 2, ps.pos.y, ps.deg, GameMath.integer((d * 180 / Math.PI / 3)));
+                    d = d + (Math.PI / 2);
                 }
             }
 
@@ -647,13 +659,13 @@ public class PlayerSpec
                     if (((((input.button & PadStateButton.B) != 0)) && ((ps.capturedEnemyNum < PlayerState.MAX_CAPTURED_ENEMIES_NUM))))
                         tractorBeam.extendLength();
                     else
-                        tractorBeam.reduceLength();
+                        _ = tractorBeam.reduceLength();
                     break;
                 case GameStateMode.MODERN:
                     if ((((((input.button & PadStateButton.B)) != 0)) && (((!((((input.button & PadStateButton.A)) != 0)))))))
                         tractorBeam.extendLength();
                     else
-                        tractorBeam.reduceLength();
+                        _ = tractorBeam.reduceLength();
                     break;
             }
 
@@ -664,8 +676,7 @@ public class PlayerSpec
                 ps.capturedEnemyShotCnt--;
             switch (gameState.mode_0())
             {
-                case GameStateMode.CLASSIC:
-                case GameStateMode.BASIC:
+                case GameStateMode.CLASSIC or GameStateMode.BASIC:
                     if (ps.pos.y > 0)
                         ps.pos.y = 0;
                     break;
@@ -753,13 +764,15 @@ public class PlayerSpec
         Vector rv = v.getElement(o, 0.05f, 0.25f);
         rv.opMulAssign(5);
         ps.vel.opAddAssign(rv);
-        float d = atan2(rv.x, -rv.y);
+        float d = GameMath.atan2(rv.x, -rv.y);
         float sp = rv.vctSize();
         for (int i = 0; i < 36; i++)
         {
             Particle pt = null;
             pt = particles.getInstanceForced();
-            float r = 0, g = 0, b = 0;
+            float r = 0;
+            float g = 0;
+            float b = 0;
             r = 0.5f + rand.nextFloat(0.5f);
             g = 0.3f + rand.nextFloat(0.3f);
             b = 0.8f + rand.nextFloat(0.2f);
@@ -777,14 +790,16 @@ public class PlayerSpec
             ps.destroyed_0();
             tractorBeam.clear();
             gameState.destroyedPlayer();
-            float r = 0, g = 0, b = 0;
+            float r = 0;
+            float g = 0;
+            float b = 0;
             r = 0.5f + rand.nextFloat(0.5f);
             g = 0.3f + rand.nextFloat(0.3f);
             b = 0.8f + rand.nextFloat(0.2f);
             for (int i = 0; i < 100; i++)
             {
                 Particle p = particles.getInstanceForced();
-                p.set_13(ParticleShape.QUAD, ps.pos.x, ps.pos.y, rand.nextFloat(PI * 2), 0.01f + rand.nextFloat(1.0f), 1 + rand.nextFloat(4), r, g, b, 10 + rand.nextInt(200));
+                p.set_13(ParticleShape.QUAD, ps.pos.x, ps.pos.y, rand.nextFloat(Math.PI * 2), 0.01f + rand.nextFloat(1.0f), 1 + rand.nextFloat(4), r, g, b, 10 + rand.nextInt(200));
             }
 
             r = 0.5f + rand.nextFloat(0.5f);
@@ -793,7 +808,7 @@ public class PlayerSpec
             for (int i = 0; i < 30; i++)
             {
                 Particle p = particles.getInstanceForced();
-                p.set_13(ParticleShape.TRIANGLE, ps.pos.x, ps.pos.y, rand.nextFloat(PI * 2), 0.03f + rand.nextFloat(0.3f), 3, r, g, b, 50 + rand.nextInt(150));
+                p.set_13(ParticleShape.TRIANGLE, ps.pos.x, ps.pos.y, rand.nextFloat(Math.PI * 2), 0.03f + rand.nextFloat(0.3f), 3, r, g, b, 50 + rand.nextInt(150));
             }
 
             r = 0.5f + rand.nextFloat(0.5f);
@@ -802,7 +817,7 @@ public class PlayerSpec
             for (int i = 0; i < 300; i++)
             {
                 Particle p = particles.getInstanceForced();
-                p.set_13(ParticleShape.LINE, ps.pos.x, ps.pos.y, rand.nextFloat(PI * 2), 0.07f + rand.nextFloat(0.7f), 1, r, g, b, 100 + rand.nextInt(100));
+                p.set_13(ParticleShape.LINE, ps.pos.x, ps.pos.y, rand.nextFloat(Math.PI * 2), 0.07f + rand.nextFloat(0.7f), 1, r, g, b, 100 + rand.nextInt(100));
             }
 
             Sound.playSe("player_explosion.wav");
@@ -824,7 +839,7 @@ public class PlayerSpec
         return gameState.multiplier();
     }
 
-    public void draw_1(float[] model, float[] color, Blend? blend, PlayerState ps)
+    public void draw_1(List<float> model, List<float> color, Blend? blend, PlayerState ps)
     {
         {
             shots.draw_0(model, color, blend);
@@ -842,22 +857,23 @@ public class PlayerSpec
                 a = (float)c / 30;
             else
                 a = 1 - (float)(c - 30) / 30;
-            color = new float[] { a, a, a, 1 };
+            color = [a, a, a, 1];
             lineShape.draw_3(model, color, blend, p, cd, ps.deg);
         }
     }
 
-    public void drawState_1(float[] model, float[] color, Blend? blend, PlayerState ps)
+    public void drawState_1(List<float> model, List<float> color, Blend? blend, PlayerState ps)
     {
         {
-            color = new float[] { 1, 1, 1, 0.5f };
-            var part1 = new Mesh("Player-drawState_1-1");
+            color = [1, 1, 1, 0.5f];
+            var part1 = new Mesh { key = "Player-drawState_1-1" };
             part1.Vertex(15, 400, 0, color);
             part1.Vertex(15 + ps.captureBeamEnergy * 100, 400, 0, color);
             part1.Vertex(25 + ps.captureBeamEnergy * 100, 420, 0, color);
             part1.Vertex(25, 420, 0, color);
-            part1.Fan(0, part1.vertexCount);
-            Gfx.Draw(part1.count, part1.Bindings(model, null, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+            part1.Fan(0, part1.vertexCount());
+            Gfx.Draw(Game.shader, part1.count(), part1.Bindings(model, null, 1),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
             blend = GlBlend.SrcAlphaOneMinusSrcAlpha;
             float a = 0;
             if (ps.captureBeamEnergy < 1)
@@ -873,14 +889,15 @@ public class PlayerSpec
                     a = 1 - (float)(c - 30) / 30;
             }
 
-            color = new float[] { 1, 1, 1, a };
-            var part2 = new Mesh("Player-drawState_1-2");
+            color = [1, 1, 1, a];
+            var part2 = new Mesh { key = "Player-drawState_1-2" };
             part2.Vertex(15, 400, 0, color);
             part2.Vertex(115, 400, 0, color);
             part2.Vertex(125, 420, 0, color);
             part2.Vertex(25, 420, 0, color);
-            part2.LineStrip(0, part2.vertexCount, true);
-            Gfx.Draw(part2.count, part2.Bindings(model, null, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+            part2.LineStrip(0, part2.vertexCount(), true);
+            Gfx.Draw(Game.shader, part2.count(), part2.Bindings(model, null, 1),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
             blend = GlBlend.SrcAlphaOne;
             if (ps.captureBeamEnergy >= 1)
                 Letter.drawString(model, color, blend, "READY", 50, 390, 4);
@@ -888,14 +905,14 @@ public class PlayerSpec
     }
 }
 
-public class ShotPool
+class ShotPool
 {
-    public ActorPool<Shot> pool;
-    public Shot[] actors;
-    public ShotPool(int n)
+    public required ActorPool<Shot> pool;
+    public required List<Shot> actors;
+    public static ShotPool Make(int n)
     {
-        pool = new ActorPool<Shot>(n, null, () => new Shot());
-        actors = pool.actors;
+        var itsPool = ActorPool<Shot>.Make(n, null, () => new Shot { });
+        return new ShotPool { pool = itsPool, actors = itsPool.actors };
     }
 
     public Shot getInstance()
@@ -908,7 +925,7 @@ public class ShotPool
         pool.move_0();
     }
 
-    public void draw_0(float[] model, float[] color, Blend? blend)
+    public void draw_0(List<float> model, List<float> color, Blend? blend)
     {
         pool.draw_0(model, color, blend);
     }
@@ -920,7 +937,7 @@ public class ShotPool
 
     public void checkParent_0()
     {
-        foreach (Shot a in actors)
+        foreach (var a in actors)
             if (a.exists)
                 if (!((a.spec.checkParent_1(a.state))))
                     a.remove();
@@ -929,17 +946,19 @@ public class ShotPool
     public int num()
     {
         int n = 0;
-        foreach (Shot a in actors)
+        foreach (var a in actors)
             if (a.exists)
                 n++;
         return n;
     }
 }
 
-public class Shot : Actor
+class Shot
 {
-    public bool exists;
+    public bool exists = false;
+    // TODO(tcs): give state a value
     public ShotState state;
+    // TODO(tcs): give spec a value
     public ShotSpec spec;
     public bool getExists()
     {
@@ -951,9 +970,10 @@ public class Shot : Actor
         exists = v;
     }
 
+    // TODO(tcs): this is no TinyC#: type object
     public void init_1(List<object> args)
     {
-        state = new ShotState();
+        state = ShotState.Make();
     }
 
     public void setAt(ShotSpec spec, Vector pos, float deg, float speed)
@@ -989,7 +1009,7 @@ public class Shot : Actor
         exists = false;
     }
 
-    public void draw_0(float[] model, float[] color, Blend? blend)
+    public void draw_0(List<float> model, List<float> color, Blend? blend)
     {
         spec.draw_1(model, color, blend, state);
     }
@@ -1005,20 +1025,18 @@ public class Shot : Actor
     }
 }
 
-public class ShotState
+class ShotState
 {
-    public string meshKey;
+    public required string meshKey;
     public bool isInitialized = false;
-    public Vector pos;
-    public float deg;
-    public float speed;
+    public required Vector pos;
+    public float deg = 0;
+    public float speed = 0;
+    // TODO(tcs): give parent a value
     public Shot parent;
-    public int cnt;
-    public ShotState()
-    {
-        meshKey = TokenState.nextMeshKey();
-        pos = new Vector();
-    }
+    public int cnt = 0;
+    public static ShotState Make() =>
+        new ShotState { meshKey = TokenState.nextMeshKey(), pos = new Vector { } };
 
     public void stepForward()
     {
@@ -1040,21 +1058,25 @@ public class ShotState
     }
 }
 
-public class ShotSpec
+class ShotSpec
 {
-    public Field field;
-    public Shape shape;
-    public EnemyPool enemies;
-    public BulletPool bullets;
+    public required Field field;
+    public required Shape shape;
+    public required EnemyPool enemies;
+    public required BulletPool bullets;
+    // TODO(tcs): give playerState a value
     public PlayerState playerState;
-    public GameState gameState;
-    public ShotSpec(Field field, EnemyPool enemies, BulletPool bullets, GameState gameState)
+    public required GameState gameState;
+    public static ShotSpec Make(Field field, EnemyPool enemies, BulletPool bullets, GameState gameState)
     {
-        this.field = field;
-        this.enemies = enemies;
-        this.bullets = bullets;
-        this.gameState = gameState;
-        shape = new MeshShape(new ShotShape());
+        return new ShotSpec
+        {
+            field = field,
+            enemies = enemies,
+            bullets = bullets,
+            gameState = gameState,
+            shape = MeshShape.Make(new ShotShape { }),
+        };
     }
 
     public void setPlayerState(PlayerState ps)
@@ -1064,6 +1086,8 @@ public class ShotSpec
 
     public void close()
     {
+        // TODO(tcs): this may not be there: take it out with is { } or is not { }
+        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
         ((shape is MeshShape ? (MeshShape)shape : null)).close();
     }
 
@@ -1113,7 +1137,7 @@ public class ShotSpec
         return true;
     }
 
-    public void draw_1(float[] model, float[] color, Blend? blend, ShotState state)
+    public void draw_1(List<float> model, List<float> color, Blend? blend, ShotState state)
     {
         {
             Vector3 p = field.calcCircularPos_1(state.pos);
@@ -1123,32 +1147,30 @@ public class ShotSpec
     }
 }
 
-
-public class TractorBeam
+class TractorBeam
 {
     public const float MAX_LENGTH = 10;
     public const float WIDTH = 3.0f;
     public const float SHAPE_INTERVAL_TIME = 10;
     public const float SHAPE_INTERVAL_LENGTH = 0.5f;
-    public Field field;
-    public PlayerState playerState;
-    public GameState gameState;
-    public List<MeshShape> shapes = new List<MeshShape>();
+    public required Field field;
+    public required PlayerState playerState;
+    public required GameState gameState;
+    public List<MeshShape> shapes = [];
     public float length = 0;
-    public int cnt;
-    public bool isExtending;
-    public TractorBeam(Field field, PlayerState playerState, GameState gameState)
+    public int cnt = 0;
+    public bool isExtending = false;
+    public static TractorBeam Make(Field field, PlayerState playerState, GameState gameState)
     {
-        this.field = field;
-        this.playerState = playerState;
-        this.gameState = gameState;
-        shapes.Add(new MeshShape(new TractorBeamShapeRed()));
-        shapes.Add(new MeshShape(new TractorBeamShapeBlue()));
-        shapes.Add(new MeshShape(new TractorBeamShapePurple()));
-        shapes.Add(new MeshShape(new TractorBeamShapeDarkRed()));
-        shapes.Add(new MeshShape(new TractorBeamShapeDarkBlue()));
-        shapes.Add(new MeshShape(new TractorBeamShapeDarkPurple()));
-        clear();
+        var made = new TractorBeam { field = field, playerState = playerState, gameState = gameState };
+        made.shapes.Add(MeshShape.Make(new TractorBeamShapeRed { }));
+        made.shapes.Add(MeshShape.Make(new TractorBeamShapeBlue { }));
+        made.shapes.Add(MeshShape.Make(new TractorBeamShapePurple { }));
+        made.shapes.Add(MeshShape.Make(new TractorBeamShapeDarkRed { }));
+        made.shapes.Add(MeshShape.Make(new TractorBeamShapeDarkBlue { }));
+        made.shapes.Add(MeshShape.Make(new TractorBeamShapeDarkPurple { }));
+        made.clear();
+        return made;
     }
 
     public void clear()
@@ -1193,17 +1215,17 @@ public class TractorBeam
         return (((((((p.x > playerState.pos.x - WIDTH / 2)) && ((p.x < playerState.pos.x + WIDTH / 2)))) && ((p.y > playerState.pos.y)))) && ((p.y < playerState.pos.y + length + WIDTH)));
     }
 
-    public void draw_0(float[] model, float[] color, Blend? blend)
+    public void draw_0(List<float> model, List<float> color, Blend? blend)
     {
         if (length <= 0)
             return;
         float y = SHAPE_INTERVAL_LENGTH - (cnt % SHAPE_INTERVAL_TIME) * SHAPE_INTERVAL_LENGTH / SHAPE_INTERVAL_TIME;
         int c = GameMath.integer((cnt / SHAPE_INTERVAL_TIME));
-        for (;;)
+        while (true)
         {
             if (y > length)
                 break;
-            float[] parent1 = model;
+            List<float> parent1 = model;
             Vector3 p = field.calcCircularPos_2(playerState.pos.x, playerState.pos.y + y);
             model = Transform.Translate(model, p.x, p.y, p.z);
             float s = y;
@@ -1212,8 +1234,7 @@ public class TractorBeam
             model = Transform.Scale(model, s, s, s);
             switch (gameState.mode_0())
             {
-                case GameStateMode.CLASSIC:
-                case GameStateMode.BASIC:
+                case GameStateMode.CLASSIC or GameStateMode.BASIC:
                     shapes[c % 3].draw_0(model, color, blend);
                     break;
                 case GameStateMode.MODERN:

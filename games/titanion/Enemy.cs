@@ -1,17 +1,14 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class EnemyPool
+class EnemyPool
 {
-    public ActorPool<Enemy> pool;
-    public Enemy[] actors;
-    public EnemyPool(int n)
+    public required ActorPool<Enemy> pool;
+    public required List<Enemy> actors;
+    public static EnemyPool Make(int n)
     {
-        pool = new ActorPool<Enemy>(n, null, () => new Enemy());
-        actors = pool.actors;
+        var itsPool = ActorPool<Enemy>.Make(n, null, () => new Enemy { });
+        return new EnemyPool { pool = itsPool, actors = itsPool.actors };
     }
 
     public Enemy getInstance()
@@ -30,12 +27,13 @@ public class EnemyPool
     }
 
     public static bool trailEffect = false;
+    // TODO(tcs): give _field a value
     public Field _field;
     public Enemy getNearestEnemy(Vector p)
     {
         float dst = 99999;
         Enemy ne = null;
-        foreach (Enemy e in actors)
+        foreach (var e in actors)
         {
             if ((((e.exists)) && (((!((e.isBeingCaptured_0())))))))
                 if (_field.calcCircularDist_2(e.pos(), p) < dst)
@@ -52,8 +50,9 @@ public class EnemyPool
     {
         float dst = 99999;
         Enemy ne = null;
-        foreach (Enemy e in actors)
+        foreach (var e in actors)
         {
+            // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
             if ((((e.exists)) && (((!((e.isBeingCaptured_0())))))))
                 if (((e.spec.kind is MiddleEnemySpec ? (MiddleEnemySpec)e.spec.kind : null)) != null)
                     if (_field.calcCircularDist_2(e.pos(), p) < dst)
@@ -73,7 +72,7 @@ public class EnemyPool
         {
             float ox = _field.normalizeX(e.pos().x - p.x);
             float oy = e.pos().y - p.y;
-            if (((fabs(ox) < 1.0f * e.state.size.x)) && ((fabs(oy) < 1.0f * e.state.size.y * widthRatio)))
+            if (((GameMath.fabs(ox) < 1.0f * e.state.size.x)) && ((GameMath.fabs(oy) < 1.0f * e.state.size.y * widthRatio)))
             {
                 e.hitShot_1(deg);
                 return true;
@@ -86,7 +85,7 @@ public class EnemyPool
     public bool checkBulletHit(Vector p, Vector pp)
     {
         bool hitf = false;
-        foreach (Enemy e in actors)
+        foreach (var e in actors)
         {
             if ((((e.exists)) && ((e.isCaptured_0()))))
                 if (_field.checkHitDist_4(e.pos(), p, pp, EnemySpec.BULLET_HIT_WIDTH))
@@ -102,13 +101,13 @@ public class EnemyPool
     public bool checkEnemyHit_2(Vector p, Vector size)
     {
         bool hitf = false;
-        foreach (Enemy e in actors)
+        foreach (var e in actors)
         {
             if ((((e.exists)) && ((e.isCaptured_0()))))
             {
                 float ox = _field.normalizeX(e.pos().x - p.x);
                 float oy = e.pos().y - p.y;
-                if (((fabs(ox) < 0.5f * (e.state.size.x + size.x))) && ((fabs(oy) < 0.5f * (e.state.size.y + size.y))))
+                if (((GameMath.fabs(ox) < 0.5f * (e.state.size.x + size.x))) && ((GameMath.fabs(oy) < 0.5f * (e.state.size.y + size.y))))
                 {
                     e.hitCaptured_0();
                     hitf = true;
@@ -121,8 +120,9 @@ public class EnemyPool
 
     public bool checkMiddleEnemyExists(float x, float px)
     {
-        foreach (Enemy e in actors)
+        foreach (var e in actors)
         {
+            // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
             if ((((e.exists)) && (((!((e.isBeingCaptured_0())))))))
                 if (((e.spec.kind is MiddleEnemySpec ? (MiddleEnemySpec)e.spec.kind : null)) != null)
                     if ((e.pos().x - x) * (e.pos().x - px) < 0)
@@ -135,7 +135,7 @@ public class EnemyPool
     public int num()
     {
         int n = 0;
-        foreach (Enemy e in actors)
+        foreach (var e in actors)
             if ((((e.exists)) && (((!((e.isCaptured_0())))))))
                 n++;
         return n;
@@ -144,7 +144,7 @@ public class EnemyPool
     public int numInAttack()
     {
         int n = 0;
-        foreach (Enemy e in actors)
+        foreach (var e in actors)
             if ((((e.exists)) && ((e.isInAttack_0()))))
                 n++;
         return n;
@@ -153,7 +153,7 @@ public class EnemyPool
     public int numInScreen()
     {
         int n = 0;
-        foreach (Enemy e in actors)
+        foreach (var e in actors)
             if ((((e.exists)) && ((e.isInScreen_0()))))
                 n++;
         return n;
@@ -162,41 +162,41 @@ public class EnemyPool
     public int numBeforeAlign()
     {
         int n = 0;
-        foreach (Enemy e in actors)
+        foreach (var e in actors)
             if ((((e.exists)) && ((e.beforeAlign_0()))))
                 n++;
         return n;
     }
 
-    public void drawFront(float[] model, float[] color, Blend? blend)
+    public void drawFront(List<float> model, List<float> color, Blend? blend)
     {
         if (trailEffect)
-            foreach (Enemy a in actors)
+            foreach (var a in actors)
                 if (((a.exists)) && ((a.state.pos.y <= _field.size().y * 1.5f)))
                     a.drawTrails_0(model, color, blend);
-        foreach (Enemy a in actors)
+        foreach (var a in actors)
             if (((a.exists)) && ((a.state.pos.y <= _field.size().y * 1.5f)))
                 a.draw_0(model, color, blend);
     }
 
-    public void drawBack(float[] model, float[] color, Blend? blend)
+    public void drawBack(List<float> model, List<float> color, Blend? blend)
     {
         if (trailEffect)
-            foreach (Enemy a in actors)
+            foreach (var a in actors)
                 if (((((a.exists)) && ((a.state.pos.y > _field.size().y * 1.5f)))) && (((((a.state.pos.x <= _field.circularDistance() / 4)) && ((a.state.pos.x >= -_field.circularDistance() / 4))))))
                     a.drawTrails_0(model, color, blend);
-        foreach (Enemy a in actors)
+        foreach (var a in actors)
             if (((((a.exists)) && ((a.state.pos.y > _field.size().y * 1.5f)))) && (((((a.state.pos.x <= _field.circularDistance() / 4)) && ((a.state.pos.x >= -_field.circularDistance() / 4))))))
                 a.draw_0(model, color, blend);
     }
 
-    public void drawPillarBack(float[] model, float[] color, Blend? blend)
+    public void drawPillarBack(List<float> model, List<float> color, Blend? blend)
     {
         if (trailEffect)
-            foreach (Enemy a in actors)
+            foreach (var a in actors)
                 if (((((a.exists)) && ((a.state.pos.y > _field.size().y * 1.5f)))) && (((((a.state.pos.x > _field.circularDistance() / 4)) || ((a.state.pos.x < -_field.circularDistance() / 4))))))
                     a.drawTrails_0(model, color, blend);
-        foreach (Enemy a in actors)
+        foreach (var a in actors)
             if (((((a.exists)) && ((a.state.pos.y > _field.size().y * 1.5f)))) && (((((a.state.pos.x > _field.circularDistance() / 4)) || ((a.state.pos.x < -_field.circularDistance() / 4))))))
                 a.draw_0(model, color, blend);
     }
@@ -208,10 +208,12 @@ public class EnemyPool
     }
 }
 
-public class Enemy : Actor
+class Enemy
 {
-    public bool exists;
+    public bool exists = false;
+    // TODO(tcs): give state a value
     public EnemyState state;
+    // TODO(tcs): give spec a value
     public EnemySpec spec;
     public bool getExists()
     {
@@ -223,9 +225,10 @@ public class Enemy : Actor
         exists = v;
     }
 
+    // TODO(tcs): this is no TinyC#: type object
     public void init_1(List<object> args)
     {
-        state = new EnemyState();
+        state = EnemyState.Make();
         state.enemy = this;
     }
 
@@ -257,7 +260,7 @@ public class Enemy : Actor
         exists = false;
     }
 
-    public void draw_0(float[] model, float[] color, Blend? blend)
+    public void draw_0(List<float> model, List<float> color, Blend? blend)
     {
         spec.draw_1(model, color, blend, state);
     }
@@ -290,6 +293,8 @@ public class Enemy : Actor
 
         if ((firstEnemy) != null)
         {
+            // TODO(tcs): this may not be there: take it out with is { } or is not { }
+            // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
             ((spec.kind is SmallEnemySpec ? (SmallEnemySpec)spec.kind : null)).init_2(state, firstEnemy.state);
             state.isFirstEnemy = false;
         }
@@ -333,6 +338,7 @@ public class Enemy : Actor
 
     public void hitCaptured_0()
     {
+        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
         SmallEnemySpec ses = (spec.kind is SmallEnemySpec ? (SmallEnemySpec)spec.kind : null);
         if ((ses) != null)
             spec.hitCaptured_1(state);
@@ -365,9 +371,11 @@ public class Enemy : Actor
 
     public bool isCaptured_0()
     {
+        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
         GhostEnemySpec ges = (spec.kind is GhostEnemySpec ? (GhostEnemySpec)spec.kind : null);
         if ((ges) != null)
             return true;
+        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
         SmallEnemySpec ses = (spec.kind is SmallEnemySpec ? (SmallEnemySpec)spec.kind : null);
         if ((!(((ses) != null))))
             return false;
@@ -381,7 +389,7 @@ public class Enemy : Actor
         return spec.beforeAlign_1(state);
     }
 
-    public void drawTrails_0(float[] model, float[] color, Blend? blend)
+    public void drawTrails_0(List<float> model, List<float> color, Blend? blend)
     {
         spec.drawTrails_1(model, color, blend, state);
     }
@@ -392,57 +400,70 @@ public class Enemy : Actor
     }
 }
 
-public class EnemyState
+class EnemyState
 {
-    public string meshKey;
+    public required string meshKey;
     public bool isInitialized = false;
-    public Vector pos;
-    public float deg;
-    public float speed;
+    public required Vector pos;
+    public float deg = 0;
+    public float speed = 0;
     public const int TRAIL_NUM = 64;
     public const int TRAIL_INTERVAL = 8;
     public const int TURRET_MAX_NUM = 3;
-    public TurretState[] turretStates = new TurretState[TURRET_MAX_NUM];
+    // TODO(tcs): fill this list: every item needs a value
+    public List<TurretState> turretStates = [];
+    // TODO(tcs): give enemy a value
     public Enemy enemy;
-    public Vector vel;
-    public Vector centerPos, centerVel, standByPos;
-    public float baseBaseSpeed, baseSpeed;
-    public float baseAngVel, angVel;
-    public int waitCnt;
-    public int cnt;
-    public float ellipseRatio, ellipseDeg;
-    public float shield;
-    public int phase;
-    public int phaseCnt, nextPhaseCnt;
-    public int captureState, captureIdx;
-    public bool isGoingDownBeforeStandBy;
-    public Vector size, targetSize, sizeVel;
-    public Trail[] trails;
-    public int trailIdx;
-    public bool trailLooped;
-    public bool isFirstEnemy;
-    public float anger;
-    public EnemyState()
+    public Vector vel = new Vector { };
+    public Vector centerPos = new Vector { };
+    public Vector centerVel = new Vector { };
+    public Vector standByPos = new Vector { };
+    public float baseBaseSpeed = 0;
+    public float baseSpeed = 0;
+    public float baseAngVel = 0;
+    public float angVel = 0;
+    public int waitCnt = 0;
+    public int cnt = 0;
+    public float ellipseRatio = 0;
+    public float ellipseDeg = 0;
+    public float shield = 0;
+    public int phase = 0;
+    public int phaseCnt = 0;
+    public int nextPhaseCnt = 0;
+    public int captureState = 0;
+    public int captureIdx = 0;
+    public bool isGoingDownBeforeStandBy = false;
+    public Vector size = new Vector { };
+    public Vector targetSize = new Vector { };
+    public Vector sizeVel = new Vector { };
+    // TODO(tcs): give trails a value
+    public List<Trail> trails;
+    public int trailIdx = 0;
+    public bool trailLooped = false;
+    public bool isFirstEnemy = false;
+    public float anger = 0;
+    public static EnemyState Make()
     {
-        meshKey = TokenState.nextMeshKey();
-        pos = new Vector();
+        var enemyState = new EnemyState { meshKey = TokenState.nextMeshKey(), pos = new Vector { } };
         for (int i = 0; i < TURRET_MAX_NUM; i++)
-            turretStates[i] = new TurretState();
-        vel = new Vector();
-        centerPos = new Vector();
-        centerVel = new Vector();
-        standByPos = new Vector();
-        size = new Vector();
-        targetSize = new Vector();
-        sizeVel = new Vector();
-        trails = new Trail[TRAIL_NUM];
+            enemyState.turretStates[i] = TurretState.Make();
+        enemyState.vel = new Vector { };
+        enemyState.centerPos = new Vector { };
+        enemyState.centerVel = new Vector { };
+        enemyState.standByPos = new Vector { };
+        enemyState.size = new Vector { };
+        enemyState.targetSize = new Vector { };
+        enemyState.sizeVel = new Vector { };
+        // TODO(tcs): fill this list: every item needs a value
+        enemyState.trails = [];
         for (int i = 0; i < TRAIL_NUM; i++)
-            trails[i] = new Trail();
+            enemyState.trails[i] = Trail.Make();
+        return enemyState;
     }
 
     public void clear()
     {
-        foreach (TurretState ts in turretStates)
+        foreach (var ts in turretStates)
             ts.clear();
         {
             vel.y = 0;
@@ -534,7 +555,7 @@ public class EnemyState
         }
     }
 
-    public void drawTrails_6(float[] model, float[] color, Blend? blend, EnemyShape s, float r, float g, float b, Vector size, Field field)
+    public void drawTrails_6(List<float> model, List<float> color, Blend? blend, EnemyShape s, float r, float g, float b, Vector size, Field field)
     {
         int ti = trailIdx;
         float a = 1.0f;
@@ -550,7 +571,7 @@ public class EnemyState
             }
 
             Trail t = trails[ti];
-            color = new float[] { r * a, g * a, b * a, a * 0.66f };
+            color = [r * a, g * a, b * a, a * 0.66f];
             Vector3 p = field.calcCircularPos_1(t.pos);
             float cd = field.calcCircularDeg(t.pos.x);
             s.draw_5(model, color, blend, p, cd, t.deg, t.cnt, size);
@@ -559,12 +580,13 @@ public class EnemyState
     }
 }
 
-public class EnemySpec
+class EnemySpec
 {
+    // TODO(tcs): give kind a value
     public EnemyKind kind;
-    public Field field;
-    public Shape shape;
-    public static TitanionRand rand = new TitanionRand();
+    public Field field = null;
+    public Shape shape = null;
+    public static TitanionRand rand = Titanionnew Rand { };
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
@@ -573,38 +595,26 @@ public class EnemySpec
     public const float BULLET_HIT_WIDTH = 0.8f;
     public const float NEXT_PHASE_DIST = 5;
     public const int TURRET_MAX_NUM = 3;
-    public BulletPool bullets;
-    public Player player;
-    public ParticlePool particles, bonusParticles;
-    public EnemyPool enemies;
-    public Stage stage;
-    public EnemyShape trailShape;
-    public BulletSpec bulletSpec, counterBulletSpec;
-    public TurretSpec[] turretSpecs = new TurretSpec[TURRET_MAX_NUM];
-    public int turretNum;
+    public BulletPool bullets = null;
+    public Player player = null;
+    public ParticlePool particles = null;
+    public ParticlePool bonusParticles = null;
+    public EnemyPool enemies = null;
+    public Stage stage = null;
+    public EnemyShape trailShape = null;
+    public BulletSpec bulletSpec = null;
+    public BulletSpec counterBulletSpec = null;
+    // TODO(tcs): fill this list: every item needs a value
+    public List<TurretSpec> turretSpecs = [];
+    public int turretNum = 0;
     public float turretWidth = 0;
-    public GameState gameState;
+    public GameState gameState = null;
     public float shield = 1;
     public float rank = 0;
-    public bool capturable;
-    public int score;
-    public string explosionSeName;
-    public bool removeBullets;
-    public EnemySpec(Field field = null, BulletPool bullets = null, Player player = null, ParticlePool particles = null, ParticlePool bonusParticles = null, EnemyPool enemies = null, Stage stage = null, Shape shape = null, EnemyShape trailShape = null, BulletSpec bulletSpec = null, BulletSpec counterBulletSpec = null, GameState gameState = null)
-    {
-        this.field = field;
-        this.bullets = bullets;
-        this.player = player;
-        this.particles = particles;
-        this.bonusParticles = bonusParticles;
-        this.enemies = enemies;
-        this.stage = stage;
-        this.shape = shape;
-        this.trailShape = trailShape;
-        this.bulletSpec = bulletSpec;
-        this.counterBulletSpec = counterBulletSpec;
-        this.gameState = gameState;
-    }
+    public bool capturable = false;
+    public int score = 0;
+    public string explosionSeName = "";
+    public bool removeBullets = false;
 
     public void defaultSet_1(EnemyState es)
     {
@@ -646,10 +656,10 @@ public class EnemySpec
 
             if (capturable)
                 checkCaptured(es);
-            float er = (1 - es.ellipseRatio) + fabs(sin(es.deg + es.ellipseDeg)) * es.ellipseRatio * 2;
+            float er = (1 - es.ellipseRatio) + GameMath.fabs(GameMath.sin(es.deg + es.ellipseDeg)) * es.ellipseRatio * 2;
             float rk = rank;
-            es.vel.x = es.vel.x - (sin(es.deg) * es.speed * er * 0.1f * rk);
-            es.vel.y = es.vel.y + (cos(es.deg) * es.speed * er * 0.1f * rk);
+            es.vel.x = es.vel.x - (GameMath.sin(es.deg) * es.speed * er * 0.1f * rk);
+            es.vel.y = es.vel.y + (GameMath.cos(es.deg) * es.speed * er * 0.1f * rk);
             es.vel.opMulAssign(0.9f);
             es.pos.opAddAssign(es.vel);
             if (isInScreen_1(es))
@@ -682,10 +692,10 @@ public class EnemySpec
                 float dst = field.calcCircularDist_2(cp, es.pos);
                 es.speed = es.speed + (((es.baseSpeed * (1 + dst * 0.1f)) - es.speed) * 0.05f);
                 float av = es.angVel * rk;
-                float td = atan2(field.normalizeX(-(cp.x - es.pos.x)), cp.y - es.pos.y);
+                float td = GameMath.atan2(field.normalizeX(-(cp.x - es.pos.x)), cp.y - es.pos.y);
                 float ad = GameMath.normalizeDeg(td - es.deg);
                 av = av * ((2.5f - er));
-                if (((ad > av)) || ((ad < -PI * 0.8f)))
+                if (((ad > av)) || ((ad < -Math.PI * 0.8f)))
                     es.deg = es.deg + (av);
                 else if (ad < -av)
                     es.deg = es.deg - (av);
@@ -708,21 +718,21 @@ public class EnemySpec
                             break;
                     }
 
-                    float turretDeg = atan2(field.normalizeX(-(player.pos().x - tx)), player.pos().y - ty);
+                    float turretDeg = GameMath.atan2(field.normalizeX(-(player.pos().x - tx)), player.pos().y - ty);
                     switch (gameState.mode_0())
                     {
                         case GameStateMode.CLASSIC:
-                            if (((turretDeg >= 0)) && ((turretDeg < PI - PI / 6)))
-                                turretDeg = PI - PI / 6;
-                            else if (((turretDeg < 0)) && ((turretDeg > -PI + PI / 6)))
-                                turretDeg = -PI + PI / 6;
-                            turretDeg = GameMath.integer(((turretDeg + PI / 64) / (PI / 32))) * (PI / 32);
+                            if (((turretDeg >= 0)) && ((turretDeg < Math.PI - Math.PI / 6)))
+                                turretDeg = Math.PI - Math.PI / 6;
+                            else if (((turretDeg < 0)) && ((turretDeg > -Math.PI + Math.PI / 6)))
+                                turretDeg = -Math.PI + Math.PI / 6;
+                            turretDeg = GameMath.integer(((turretDeg + Math.PI / 64) / (Math.PI / 32))) * (Math.PI / 32);
                             break;
                         case GameStateMode.BASIC:
-                            if (((turretDeg >= 0)) && ((turretDeg < PI - PI / 4)))
-                                turretDeg = PI - PI / 4;
-                            else if (((turretDeg < 0)) && ((turretDeg > -PI + PI / 4)))
-                                turretDeg = -PI + PI / 4;
+                            if (((turretDeg >= 0)) && ((turretDeg < Math.PI - Math.PI / 4)))
+                                turretDeg = Math.PI - Math.PI / 4;
+                            else if (((turretDeg < 0)) && ((turretDeg > -Math.PI + Math.PI / 4)))
+                                turretDeg = -Math.PI + Math.PI / 4;
                             break;
                         case GameStateMode.MODERN:
                             break;
@@ -763,7 +773,7 @@ public class EnemySpec
                     es.pos.y = es.pos.y + ((player.pos().y - es.pos.y) * 0.33f);
                     es.vel.y = es.vel.y * (0.6f);
                     es.deg = es.deg * (0.95f);
-                    if (fabs(player.pos().x + cx - es.pos.x) < 0.2f)
+                    if (GameMath.fabs(player.pos().x + cx - es.pos.x) < 0.2f)
                         es.captureState = 3;
                     break;
                 case 3:
@@ -841,10 +851,10 @@ public class EnemySpec
                 Particle p = null;
                 float d = 0;
                 p = particles.getInstanceForced();
-                d = dd + rand.nextSignedFloat(PI / 4);
+                d = dd + rand.nextSignedFloat(Math.PI / 4);
                 p.set_13(ParticleShape.LINE, es.pos.x, es.pos.y, d, 0.1f + rand.nextFloat(0.5f), 1, r, g, b, 30 + rand.nextInt(30));
                 p = particles.getInstanceForced();
-                d = dd + PI + rand.nextSignedFloat(PI / 4);
+                d = dd + Math.PI + rand.nextSignedFloat(Math.PI / 4);
                 p.set_13(ParticleShape.LINE, es.pos.x, es.pos.y, d, 0.1f + rand.nextFloat(0.5f), 1, r, g, b, 30 + rand.nextInt(30));
             }
 
@@ -889,14 +899,14 @@ public class EnemySpec
             for (int i = 0; i < n; i++)
             {
                 Particle p = particles.getInstanceForced();
-                float d = dd + rand.nextSignedFloat(PI / 5);
+                float d = dd + rand.nextSignedFloat(Math.PI / 5);
                 p.set_13(ParticleShape.TRIANGLE, es.pos.x, es.pos.y, d, 0.5f, (2 + rand.nextFloat(0.5f)) * sz, r, g, b, 50 + rand.nextInt(100));
             }
 
             for (int i = 0; i < n; i++)
             {
                 Particle p = particles.getInstanceForced();
-                float d = rand.nextFloat(PI * 2);
+                float d = rand.nextFloat(Math.PI * 2);
                 p.set_13(ParticleShape.QUAD, es.pos.x, es.pos.y, d, 0.1f + rand.nextFloat(0.1f), (1 + rand.nextFloat(0.5f)) * sz, r, g, b, 50 + rand.nextInt(100));
             }
 
@@ -911,7 +921,7 @@ public class EnemySpec
                     if (bonusCount <= 50)
                         wc = bonusCount;
                     else
-                        wc = 50 + GameMath.integer(sqrt((float)(bonusCount - 50)));
+                        wc = 50 + GameMath.integer(GameMath.sqrt((float)(bonusCount - 50)));
                     p.set_13(ParticleShape.BONUS, es.pos.x, es.pos.y, 0, 0.1f, 1.0f + (float)wc / 75, 1, 1, 1, 120, false, bonusCount, wc);
                     player.addScore_1(score * bonusCount);
                 }
@@ -961,9 +971,9 @@ public class EnemySpec
 
             Particle p = null;
             p = particles.getInstanceForced();
-            p.set_13(ParticleShape.LINE, es.pos.x, es.pos.y, PI / 2 + rand.nextSignedFloat(PI / 4), 0.1f + rand.nextFloat(0.2f), 1, 1, 0.5f, 0.5f, 30 + rand.nextInt(30));
+            p.set_13(ParticleShape.LINE, es.pos.x, es.pos.y, Math.PI / 2 + rand.nextSignedFloat(Math.PI / 4), 0.1f + rand.nextFloat(0.2f), 1, 1, 0.5f, 0.5f, 30 + rand.nextInt(30));
             p = particles.getInstanceForced();
-            p.set_13(ParticleShape.LINE, es.pos.x, es.pos.y, -PI / 2 + rand.nextSignedFloat(PI / 4), 0.1f + rand.nextFloat(0.2f), 1, 1, 0.5f, 0.5f, 30 + rand.nextInt(30));
+            p.set_13(ParticleShape.LINE, es.pos.x, es.pos.y, -Math.PI / 2 + rand.nextSignedFloat(Math.PI / 4), 0.1f + rand.nextFloat(0.2f), 1, 1, 0.5f, 0.5f, 30 + rand.nextInt(30));
             if (removeBullets)
                 player.midEnemyProvacated();
         }
@@ -978,8 +988,7 @@ public class EnemySpec
                     float cpw = 0;
                     switch (gameState.mode_0())
                     {
-                        case GameStateMode.CLASSIC:
-                        case GameStateMode.BASIC:
+                        case GameStateMode.CLASSIC or GameStateMode.BASIC:
                             cpw = 0.2f;
                             break;
                         case GameStateMode.MODERN:
@@ -1102,8 +1111,7 @@ public class EnemySpec
         {
             switch (es.phase)
             {
-                case -200:
-                case -100:
+                case -200 or -100:
                     if (es.pos.y < field.size().y * 1.5f)
                         es.pos.y = field.size().y * 1.5f;
                     break;
@@ -1113,9 +1121,7 @@ public class EnemySpec
                     else if (((es.centerPos.x > 0)) && ((es.pos.x < field.size().x)))
                         es.pos.x = es.pos.x + ((field.size().x - es.pos.x) * 0.2f);
                     break;
-                case -50:
-                case -49:
-                case -10:
+                case -50 or -49 or -10:
                     if (es.pos.y < -field.size().y * 0.5f)
                         es.pos.y = es.pos.y + ((-field.size().y * 0.5f - es.pos.y) * 0.2f);
                     break;
@@ -1126,7 +1132,7 @@ public class EnemySpec
             if (isInAttack_1(es))
                 if ((((((((gameState.mode_0() == GameStateMode.MODERN))) || ((es.phase >= 0))))) || ((rand.nextInt(5) == 0))))
                     for (int i = 0; i < turretNum; i++)
-                        turretSpecs[i].move_3(es.turretStates[i], rank, es.anger);
+                        _ = turretSpecs[i].move_3(es.turretStates[i], rank, es.anger);
         }
     }
 
@@ -1150,7 +1156,7 @@ public class EnemySpec
         kind.destroyed_2(es, dd);
     }
 
-    public void draw_1(float[] model, float[] color, Blend? blend, EnemyState es)
+    public void draw_1(List<float> model, List<float> color, Blend? blend, EnemyState es)
     {
         kind.draw_1(model, color, blend, es);
     }
@@ -1195,10 +1201,12 @@ public class EnemySpec
         return kind.calcStandByTime(es);
     }
 
-    public void defaultDraw_1(float[] model, float[] color, Blend? blend, EnemyState es)
+    public void defaultDraw_1(List<float> model, List<float> color, Blend? blend, EnemyState es)
     {
         Vector3 p = field.calcCircularPos_1(es.pos);
         float cd = field.calcCircularDeg(es.pos.x);
+        // TODO(tcs): this may not be there: take it out with is { } or is not { }
+        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
         ((shape is EnemyShape ? (EnemyShape)shape : null)).draw_5(model, color, blend, p, cd, es.deg, es.cnt, es.size);
         for (int i = 1; i < turretNum; i++)
         {
@@ -1215,12 +1223,12 @@ public class EnemySpec
 
             p = field.calcCircularPos_2(x, es.pos.y);
             cd = field.calcCircularDeg(x);
-            color = new float[] { 0.5f, 0.5f, 1, 1 };
-            ((EnemyShape)trailShape).draw_6(model, color, blend, p, cd, es.deg, es.cnt, es.size.x * 0.5f, es.size.y * 0.5f);
+            color = [0.5f, 0.5f, 1, 1];
+            trailShape.draw_6(model, color, blend, p, cd, es.deg, es.cnt, es.size.x * 0.5f, es.size.y * 0.5f);
         }
     }
 
-    public void drawTrails_1(float[] model, float[] color, Blend? blend, EnemyState es)
+    public void drawTrails_1(List<float> model, List<float> color, Blend? blend, EnemyState es)
     {
         if (es.captureState > 0)
             return;
@@ -1228,16 +1236,13 @@ public class EnemySpec
     }
 }
 
-public class Trail
+class Trail
 {
-    public Vector pos;
-    public float deg;
-    public int cnt;
-    public Trail()
-    {
-        pos = new Vector();
-        deg = 0;
-    }
+    public required Vector pos;
+    public required float deg;
+    public int cnt = 0;
+    public static Trail Make() =>
+        new Trail { pos = new Vector { }, deg = 0 };
 
     public void set_4(float x, float y, float d, int c)
     {
@@ -1248,12 +1253,12 @@ public class Trail
     }
 }
 
-public interface EnemyKind
+interface EnemyKind
 {
     public void set_1(EnemyState es);
     public bool move_1(EnemyState es);
     public void destroyed_2(EnemyState es, float dd);
-    public void draw_1(float[] model, float[] color, Blend? blend, EnemyState es);
+    public void draw_1(List<float> model, List<float> color, Blend? blend, EnemyState es);
     public bool isBeingCaptured_1(EnemyState es);
     public bool isCaptured_1(EnemyState es);
     public void movePhase(EnemyState es);
@@ -1264,30 +1269,33 @@ public interface EnemyKind
     public int calcStandByTime(EnemyState es);
 }
 
-public interface SmallEnemyKind
+interface SmallEnemyKind
 {
     public void movePhase(EnemyState es);
     public bool gotoNextPhase(EnemyState es);
     public bool isInAttack_1(EnemyState es);
 }
 
-public class GhostEnemySpec : EnemyKind
+class GhostEnemySpec : EnemyKind
 {
-    public EnemySpec spec;
-    public GhostEnemySpec(Field field, Shape shape)
+    public required EnemySpec spec;
+    public static GhostEnemySpec Make(Field field, Shape shape)
     {
-        spec = new EnemySpec();
-        spec.kind = this;
-        spec.field = field;
-        spec.shape = shape;
+        var ghostEnemySpec = new GhostEnemySpec { spec = new EnemySpec { } };
+        ghostEnemySpec.spec.kind = ghostEnemySpec;
+        ghostEnemySpec.spec.field = field;
+        ghostEnemySpec.spec.shape = shape;
+        return ghostEnemySpec;
     }
 
-    public void draw_1(float[] model, float[] color, Blend? blend, EnemyState es)
+    public void draw_1(List<float> model, List<float> color, Blend? blend, EnemyState es)
     {
         {
             Vector3 p = spec.field.calcCircularPos_1(es.pos);
             float cd = spec.field.calcCircularDeg(es.pos.x);
-            color = new float[] { 0.5f, 0.5f, 1, 0.8f };
+            color = [0.5f, 0.5f, 1, 0.8f];
+            // TODO(tcs): this may not be there: take it out with is { } or is not { }
+            // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
             ((spec.shape is EnemyShape ? (EnemyShape)spec.shape : null)).draw_5(model, color, blend, p, cd, es.deg, es.cnt, es.size);
         }
     }
@@ -1344,36 +1352,53 @@ public class GhostEnemySpec : EnemyKind
     }
 }
 
-public class MiddleEnemySpec : EnemyKind
+class MiddleEnemySpec : EnemyKind
 {
-    public EnemySpec spec;
-    public MiddleEnemySpec(Field field, BulletPool bullets, Player player, ParticlePool particles, ParticlePool bonusParticles, EnemyPool enemies, Stage stage, Shape shape, EnemyShape trailShape, BulletSpec bulletSpec, BulletSpec counterBulletSpec, GameState gameState)
+    public required EnemySpec spec;
+    public static MiddleEnemySpec Make(Field field, BulletPool bullets, Player player, ParticlePool particles, ParticlePool bonusParticles, EnemyPool enemies, Stage stage, Shape shape, EnemyShape trailShape, BulletSpec bulletSpec, BulletSpec counterBulletSpec, GameState gameState)
     {
-        spec = new EnemySpec(field, bullets, player, particles, bonusParticles, enemies, stage, shape, trailShape, bulletSpec, counterBulletSpec, gameState);
-        spec.kind = this;
+        var middleEnemySpec = new MiddleEnemySpec
+        {
+            spec = new EnemySpec
+        {
+            field = field,
+            bullets = bullets,
+            player = player,
+            particles = particles,
+            bonusParticles = bonusParticles,
+            enemies = enemies,
+            stage = stage,
+            shape = shape,
+            trailShape = trailShape,
+            bulletSpec = bulletSpec,
+            counterBulletSpec = counterBulletSpec,
+            gameState = gameState,
+        },
+        };
+        middleEnemySpec.spec.kind = middleEnemySpec;
         for (int i = 0; i < EnemySpec.TURRET_MAX_NUM; i++)
-            spec.turretSpecs[i] = new TurretSpec(field, bullets, player, enemies, particles, stage, bulletSpec, gameState);
+            middleEnemySpec.spec.turretSpecs[i] = TurretSpec.Make(field, bullets, player, enemies, particles, stage, bulletSpec, gameState);
         switch (gameState.mode_0())
         {
             case GameStateMode.CLASSIC:
-                spec.shield = 2;
-                spec.capturable = false;
-                spec.removeBullets = false;
+                middleEnemySpec.spec.shield = 2;
+                middleEnemySpec.spec.capturable = false;
+                middleEnemySpec.spec.removeBullets = false;
                 break;
             case GameStateMode.BASIC:
-                spec.shield = 3;
-                spec.capturable = false;
-                spec.removeBullets = false;
+                middleEnemySpec.spec.shield = 3;
+                middleEnemySpec.spec.capturable = false;
+                middleEnemySpec.spec.removeBullets = false;
                 break;
             case GameStateMode.MODERN:
-                spec.shield = 32;
-                spec.capturable = true;
-                spec.removeBullets = true;
+                middleEnemySpec.spec.shield = 32;
+                middleEnemySpec.spec.capturable = true;
+                middleEnemySpec.spec.removeBullets = true;
                 break;
         }
-
-        spec.score = 100;
-        spec.explosionSeName = "explosion3.wav";
+        middleEnemySpec.spec.score = 100;
+        middleEnemySpec.spec.explosionSeName = "explosion3.wav";
+        return middleEnemySpec;
     }
 
     public void init_1(EnemyState es)
@@ -1385,18 +1410,18 @@ public class MiddleEnemySpec : EnemyKind
             }
 
             es.phase = -300;
-            spec.gotoNextPhaseInAppearing(es);
+            _ = spec.gotoNextPhaseInAppearing(es);
         }
     }
 
     public void setRank(float r)
     {
-        spec.rank = sqrt(r);
+        spec.rank = GameMath.sqrt(r);
         float tr = 0;
         switch (spec.gameState.mode_0())
         {
             case GameStateMode.CLASSIC:
-                spec.rank = sqrt(spec.rank);
+                spec.rank = GameMath.sqrt(spec.rank);
                 tr = r * 2;
                 break;
             case GameStateMode.BASIC:
@@ -1420,9 +1445,7 @@ public class MiddleEnemySpec : EnemyKind
             {
                 case 0:
                     break;
-                case 1:
-                case 2:
-                case 4:
+                case 1 or 2 or 4:
                     spec.turretSpecs[1].copy(spec.turretSpecs[0]);
                     spec.turretSpecs[2].copy(spec.turretSpecs[0]);
                     if (((ts.nway > 1)) && ((EnemySpec.rand.nextInt(2) == 0)))
@@ -1447,7 +1470,7 @@ public class MiddleEnemySpec : EnemyKind
                     }
                     else
                     {
-                        spec.turretSpecs[0].disabled(true);
+                        _ = spec.turretSpecs[0].disabled(true);
                         spec.turretSpecs[1].interval = spec.turretSpecs[1].interval * (2);
                         spec.turretSpecs[2].interval = spec.turretSpecs[2].interval * (2);
                         if (EnemySpec.rand.nextInt(2) == 0)
@@ -1455,8 +1478,7 @@ public class MiddleEnemySpec : EnemyKind
                     }
 
                     break;
-                case 3:
-                case 5:
+                case 3 or 5:
                     spec.turretSpecs[0].interval = spec.turretSpecs[0].interval * (2);
                     if (EnemySpec.rand.nextInt(3) == 0)
                         spec.turretSpecs[0].nwayAngle = spec.turretSpecs[0].nwayAngle * (0.1f);
@@ -1472,7 +1494,7 @@ public class MiddleEnemySpec : EnemyKind
                         spec.turretSpecs[2].nwaySpeedAccel = -nsa;
                     }
 
-                    spec.turretSpecs[1].nwayBaseDeg = -PI / 8 - EnemySpec.rand.nextFloat(PI / 12);
+                    spec.turretSpecs[1].nwayBaseDeg = -Math.PI / 8 - EnemySpec.rand.nextFloat(Math.PI / 12);
                     if (spec.turretSpecs[1].nway > 1)
                         spec.turretSpecs[1].nwayBaseDeg = spec.turretSpecs[1].nwayBaseDeg - (spec.turretSpecs[1].nwayAngle * (spec.turretSpecs[1].nway - 1) / 2);
                     spec.turretSpecs[2].nwayBaseDeg = -spec.turretSpecs[1].nwayBaseDeg;
@@ -1588,7 +1610,7 @@ public class MiddleEnemySpec : EnemyKind
         spec.defaultDestroyed_2(es, dd);
     }
 
-    public void draw_1(float[] model, float[] color, Blend? blend, EnemyState es)
+    public void draw_1(List<float> model, List<float> color, Blend? blend, EnemyState es)
     {
         spec.defaultDraw_1(model, color, blend, es);
     }
@@ -1609,34 +1631,51 @@ public class MiddleEnemySpec : EnemyKind
     }
 }
 
-public class SmallEnemySpec : EnemyKind
+class SmallEnemySpec : EnemyKind
 {
-    public EnemySpec spec;
+    public required EnemySpec spec;
+    // TODO(tcs): give kind a value
     public SmallEnemyKind kind;
-    public SmallEnemySpec(Field field, BulletPool bullets, Player player, ParticlePool particles, ParticlePool bonusParticles, EnemyPool enemies, Stage stage, Shape shape, EnemyShape trailShape, BulletSpec bulletSpec, BulletSpec counterBulletSpec, GameState gameState)
+    public static SmallEnemySpec Make(Field field, BulletPool bullets, Player player, ParticlePool particles, ParticlePool bonusParticles, EnemyPool enemies, Stage stage, Shape shape, EnemyShape trailShape, BulletSpec bulletSpec, BulletSpec counterBulletSpec, GameState gameState)
     {
-        spec = new EnemySpec(field, bullets, player, particles, bonusParticles, enemies, stage, shape, trailShape, bulletSpec, counterBulletSpec, gameState);
-        spec.kind = this;
-        spec.turretSpecs[0] = new TurretSpec(field, bullets, player, enemies, particles, stage, bulletSpec, gameState);
+        var smallEnemySpec = new SmallEnemySpec
+        {
+            spec = new EnemySpec
+        {
+            field = field,
+            bullets = bullets,
+            player = player,
+            particles = particles,
+            bonusParticles = bonusParticles,
+            enemies = enemies,
+            stage = stage,
+            shape = shape,
+            trailShape = trailShape,
+            bulletSpec = bulletSpec,
+            counterBulletSpec = counterBulletSpec,
+            gameState = gameState,
+        },
+        };
+        smallEnemySpec.spec.kind = smallEnemySpec;
+        smallEnemySpec.spec.turretSpecs[0] = TurretSpec.Make(field, bullets, player, enemies, particles, stage, bulletSpec, gameState);
         switch (gameState.mode_0())
         {
-            case GameStateMode.CLASSIC:
-            case GameStateMode.BASIC:
-                spec.shield = 1;
+            case GameStateMode.CLASSIC or GameStateMode.BASIC:
+                smallEnemySpec.spec.shield = 1;
                 break;
             case GameStateMode.MODERN:
-                spec.shield = 2;
+                smallEnemySpec.spec.shield = 2;
                 break;
         }
-
-        spec.capturable = true;
-        spec.score = 10;
-        spec.removeBullets = false;
+        smallEnemySpec.spec.capturable = true;
+        smallEnemySpec.spec.score = 10;
+        smallEnemySpec.spec.removeBullets = false;
+        return smallEnemySpec;
     }
 
     public void init_1(EnemyState es)
     {
-        spec.gotoNextPhaseInAppearing(es);
+        _ = spec.gotoNextPhaseInAppearing(es);
     }
 
     public void init_2(EnemyState es, EnemyState fes)
@@ -1659,12 +1698,12 @@ public class SmallEnemySpec : EnemyKind
 
     public void setRank(float r)
     {
-        spec.rank = sqrt(r * 0.5f);
+        spec.rank = GameMath.sqrt(r * 0.5f);
         float tr = 0;
         switch (spec.gameState.mode_0())
         {
             case GameStateMode.CLASSIC:
-                spec.rank = sqrt(spec.rank);
+                spec.rank = GameMath.sqrt(spec.rank);
                 tr = r;
                 break;
             case GameStateMode.BASIC:
@@ -1702,7 +1741,7 @@ public class SmallEnemySpec : EnemyKind
         spec.defaultDestroyed_2(es, dd);
     }
 
-    public void draw_1(float[] model, float[] color, Blend? blend, EnemyState es)
+    public void draw_1(List<float> model, List<float> color, Blend? blend, EnemyState es)
     {
         spec.defaultDraw_1(model, color, blend, es);
     }
@@ -1733,15 +1772,18 @@ public class SmallEnemySpec : EnemyKind
     }
 }
 
-public class SE1Spec : SmallEnemyKind
+class SE1Spec : SmallEnemyKind
 {
+    // TODO(tcs): give spec a value
     public EnemySpec spec;
-    public SE1Spec(Field field, BulletPool bullets, Player player, ParticlePool particles, ParticlePool bonusParticles, EnemyPool enemies, Stage stage, Shape shape, EnemyShape trailShape, BulletSpec bulletSpec, BulletSpec counterBulletSpec, GameState gameState)
+    public static SE1Spec Make(Field field, BulletPool bullets, Player player, ParticlePool particles, ParticlePool bonusParticles, EnemyPool enemies, Stage stage, Shape shape, EnemyShape trailShape, BulletSpec bulletSpec, BulletSpec counterBulletSpec, GameState gameState)
     {
-        SmallEnemySpec small = new SmallEnemySpec(field, bullets, player, particles, bonusParticles, enemies, stage, shape, trailShape, bulletSpec, counterBulletSpec, gameState);
-        small.kind = this;
-        spec = small.spec;
-        spec.explosionSeName = "explosion1.wav";
+        SmallEnemySpec small = SmallEnemySpec.Make(field, bullets, player, particles, bonusParticles, enemies, stage, shape, trailShape, bulletSpec, counterBulletSpec, gameState);
+        var sE1Spec = new SE1Spec { };
+        small.kind = sE1Spec;
+        sE1Spec.spec = small.spec;
+        sE1Spec.spec.explosionSeName = "explosion1.wav";
+        return sE1Spec;
     }
 
     public bool gotoNextPhase(EnemyState es)
@@ -1795,15 +1837,18 @@ public class SE1Spec : SmallEnemyKind
     }
 }
 
-public class SE2Spec : SmallEnemyKind
+class SE2Spec : SmallEnemyKind
 {
+    // TODO(tcs): give spec a value
     public EnemySpec spec;
-    public SE2Spec(Field field, BulletPool bullets, Player player, ParticlePool particles, ParticlePool bonusParticles, EnemyPool enemies, Stage stage, Shape shape, EnemyShape trailShape, BulletSpec bulletSpec, BulletSpec counterBulletSpec, GameState gameState)
+    public static SE2Spec Make(Field field, BulletPool bullets, Player player, ParticlePool particles, ParticlePool bonusParticles, EnemyPool enemies, Stage stage, Shape shape, EnemyShape trailShape, BulletSpec bulletSpec, BulletSpec counterBulletSpec, GameState gameState)
     {
-        SmallEnemySpec small = new SmallEnemySpec(field, bullets, player, particles, bonusParticles, enemies, stage, shape, trailShape, bulletSpec, counterBulletSpec, gameState);
-        small.kind = this;
-        spec = small.spec;
-        spec.explosionSeName = "explosion2.wav";
+        SmallEnemySpec small = SmallEnemySpec.Make(field, bullets, player, particles, bonusParticles, enemies, stage, shape, trailShape, bulletSpec, counterBulletSpec, gameState);
+        var sE2Spec = new SE2Spec { };
+        small.kind = sE2Spec;
+        sE2Spec.spec = small.spec;
+        sE2Spec.spec.explosionSeName = "explosion2.wav";
+        return sE2Spec;
     }
 
     public bool gotoNextPhase(EnemyState es)
@@ -1884,21 +1929,19 @@ public class SE2Spec : SmallEnemyKind
     }
 }
 
-public class TurretState
+class TurretState
 {
-    public string meshKey;
+    public required string meshKey;
     public bool isInitialized = false;
-    public Vector pos;
-    public float deg;
-    public float speed;
-    public float fireCnt, burstCnt;
-    public int burstNum;
-    public int nwaySpeedAccelDir;
-    public TurretState()
-    {
-        meshKey = TokenState.nextMeshKey();
-        pos = new Vector();
-    }
+    public required Vector pos;
+    public float deg = 0;
+    public float speed = 0;
+    public float fireCnt = 0;
+    public float burstCnt = 0;
+    public int burstNum = 0;
+    public int nwaySpeedAccelDir = 0;
+    public static TurretState Make() =>
+        new TurretState { meshKey = TokenState.nextMeshKey(), pos = new Vector { } };
 
     public void clear()
     {
@@ -1928,10 +1971,10 @@ public class TurretState
     }
 }
 
-public class TurretSpec
+class TurretSpec
 {
-    public Field field;
-    public static TitanionRand rand = new TitanionRand();
+    public required Field field;
+    public static TitanionRand rand = Titanionnew Rand { };
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
@@ -1939,32 +1982,37 @@ public class TurretSpec
 
     public const float SPEED_RATIO = 5.0f;
     public const float INTERVAL_MAX = 90.0f;
-    public BulletSpec bulletSpec;
-    public BulletPool bullets;
-    public Player player;
-    public Stage stage;
-    public GameState gameState;
-    public int interval;
-    public float speed;
-    public float speedAccel;
-    public int burstNum, burstInterval;
-    public int nway;
-    public float nwayAngle;
-    public float nwayBaseDeg;
-    public float nwaySpeedAccel;
-    public bool fireingAtATime;
-    public float fireIntervalRatio;
-    public bool _disabled;
-    public float minimumFireDist;
-    public TurretSpec(Field field, BulletPool bullets, Player player, EnemyPool enemies, ParticlePool particles, Stage stage, BulletSpec bulletSpec, GameState gameState)
+    public required BulletSpec bulletSpec;
+    public required BulletPool bullets;
+    public required Player player;
+    public required Stage stage;
+    public required GameState gameState;
+    public int interval = 0;
+    public float speed = 0;
+    public float speedAccel = 0;
+    public int burstNum = 0;
+    public int burstInterval = 0;
+    public int nway = 0;
+    public float nwayAngle = 0;
+    public float nwayBaseDeg = 0;
+    public float nwaySpeedAccel = 0;
+    public bool fireingAtATime = false;
+    public float fireIntervalRatio = 0;
+    public bool _disabled = false;
+    public float minimumFireDist = 0;
+    public static TurretSpec Make(Field field, BulletPool bullets, Player player, EnemyPool enemies, ParticlePool particles, Stage stage, BulletSpec bulletSpec, GameState gameState)
     {
-        this.bulletSpec = bulletSpec;
-        this.field = field;
-        this.bullets = bullets;
-        this.player = player;
-        this.stage = stage;
-        this.gameState = gameState;
-        initParam();
+        var turretSpec = new TurretSpec
+        {
+            bulletSpec = bulletSpec,
+            field = field,
+            bullets = bullets,
+            player = player,
+            stage = stage,
+            gameState = gameState,
+        };
+        turretSpec.initParam();
+        return turretSpec;
     }
 
     public void initParam()
@@ -2013,7 +2061,9 @@ public class TurretSpec
         initParam();
         float rr = rand.nextFloat(0.5f);
         float nsr = 0.5f + rand.nextSignedFloat(0.3f);
-        float nr = 0, br = 0, ir = 0;
+        float nr = 0;
+        float br = 0;
+        float ir = 0;
         float intervalMax = INTERVAL_MAX;
         switch (gameState.mode_0())
         {
@@ -2023,7 +2073,7 @@ public class TurretSpec
                 nr = br;
             }
 
-                ir = sqrt(rank * nsr) * 2;
+                ir = GameMath.sqrt(rank * nsr) * 2;
                 burstInterval = 3 + rand.nextInt(2);
                 break;
             case GameStateMode.BASIC:
@@ -2061,18 +2111,18 @@ public class TurretSpec
                 break;
         }
 
-        burstNum = GameMath.integer(sqrt(br)) + 1;
-        nway = GameMath.integer(sqrt(nr)) + 1;
+        burstNum = GameMath.integer(GameMath.sqrt(br)) + 1;
+        nway = GameMath.integer(GameMath.sqrt(nr)) + 1;
         interval = GameMath.integer((intervalMax / (ir + 1))) + 1;
         float sr = rank - nway + 1 - burstNum + 1 - ir;
         if (sr < 0.01f)
             sr = 0.01f;
-        speed = sqrt(sr * 0.66f);
+        speed = GameMath.sqrt(sr * 0.66f);
         speed = speed * (0.2f);
         if (speed < 0.1f)
             speed = 0.1f;
         else
-            speed = sqrt(speed * 10) / 10;
+            speed = GameMath.sqrt(speed * 10) / 10;
         switch (gameState.mode_0())
         {
             case GameStateMode.CLASSIC:
@@ -2080,7 +2130,7 @@ public class TurretSpec
                 if (speed < 0.05f)
                     speed = 0.05f;
                 else
-                    speed = sqrt(speed * 20) / 20;
+                    speed = GameMath.sqrt(speed * 20) / 20;
                 break;
             case GameStateMode.BASIC:
                 speed = speed * (0.33f);
@@ -2090,7 +2140,7 @@ public class TurretSpec
                 if (speed < 0.04f)
                     speed = 0.04f;
                 if (speed > 0.04f)
-                    speed = sqrt(speed * 25) / 25;
+                    speed = GameMath.sqrt(speed * 25) / 25;
                 break;
         }
 
@@ -2102,7 +2152,9 @@ public class TurretSpec
     public void setRankMiddle(float rank)
     {
         initParam();
-        float nr = 0, br = 0, ir = 0;
+        float nr = 0;
+        float br = 0;
+        float ir = 0;
         float nwayDegRatio = 0;
         float intervalMax = INTERVAL_MAX;
         switch (gameState.mode_0())
@@ -2113,7 +2165,7 @@ public class TurretSpec
                 nr = br;
             }
 
-                ir = sqrt(rank * (0.5f + rand.nextSignedFloat(0.3f))) * 2;
+                ir = GameMath.sqrt(rank * (0.5f + rand.nextSignedFloat(0.3f))) * 2;
                 nwayDegRatio = 0;
                 burstInterval = 3 + rand.nextInt(2);
                 break;
@@ -2145,14 +2197,12 @@ public class TurretSpec
                         br = (rank * 0.7f) * (1.0f + rand.nextSignedFloat(0.2f));
                         ir = (rank * 0.2f) * (1.0f + rand.nextSignedFloat(0.2f));
                         break;
-                    case 1:
-                    case 2:
+                    case 1 or 2:
                         nr = (rank * 0.7f) * (1.0f + rand.nextSignedFloat(0.2f));
                         br = 0;
                         ir = (rank * 0.2f) * (1.0f + rand.nextSignedFloat(0.2f));
                         break;
-                    case 3:
-                    case 4:
+                    case 3 or 4:
                         rank = rank * (0.75f);
                         nr = (rank * 0.3f) * (1.0f + rand.nextSignedFloat(0.2f));
                         br = (rank * 0.3f) * (1.0f + rand.nextSignedFloat(0.2f));
@@ -2167,7 +2217,7 @@ public class TurretSpec
         }
 
         bool acf = false;
-        burstNum = GameMath.integer(sqrt(br)) + 1;
+        burstNum = GameMath.integer(GameMath.sqrt(br)) + 1;
         if (((burstNum > 1)) && ((rand.nextInt(3) > 0)))
         {
             acf = true;
@@ -2176,17 +2226,17 @@ public class TurretSpec
             rank = rank * (0.9f);
         }
 
-        nway = GameMath.integer(sqrt(nr)) + 1;
-        interval = GameMath.integer((intervalMax / (sqrt(ir + 1)))) + 1;
+        nway = GameMath.integer(GameMath.sqrt(nr)) + 1;
+        interval = GameMath.integer((intervalMax / (GameMath.sqrt(ir + 1)))) + 1;
         float sr = rank - burstNum + 1 - nway + 1 - ir;
         if (sr < 0.01f)
             sr = 0.01f;
-        speed = sqrt(sr * 0.66f);
+        speed = GameMath.sqrt(sr * 0.66f);
         speed = speed * (0.2f);
         if (speed < 0.1f)
             speed = 0.1f;
         else
-            speed = sqrt(speed * 10) / 10;
+            speed = GameMath.sqrt(speed * 10) / 10;
         switch (gameState.mode_0())
         {
             case GameStateMode.CLASSIC:
@@ -2194,7 +2244,7 @@ public class TurretSpec
                 if (speed < 0.05f)
                     speed = 0.05f;
                 else
-                    speed = sqrt(speed * 20) / 20;
+                    speed = GameMath.sqrt(speed * 20) / 20;
                 break;
             case GameStateMode.BASIC:
                 speed = speed * (0.4f);
@@ -2204,7 +2254,7 @@ public class TurretSpec
                 if (speed < 0.04f)
                     speed = 0.04f;
                 if (speed > 0.04f)
-                    speed = sqrt(speed * 25) / 25;
+                    speed = GameMath.sqrt(speed * 25) / 25;
                 break;
         }
 

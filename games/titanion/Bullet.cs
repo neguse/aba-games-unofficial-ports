@@ -1,17 +1,14 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class BulletPool
+class BulletPool
 {
-    public ActorPool<Bullet> pool;
-    public Bullet[] actors;
-    public BulletPool(int n)
+    public required ActorPool<Bullet> pool;
+    public required List<Bullet> actors;
+    public static BulletPool Make(int n)
     {
-        pool = new ActorPool<Bullet>(n, null, () => new Bullet());
-        actors = pool.actors;
+        var itsPool = ActorPool<Bullet>.Make(n, null, () => new Bullet { });
+        return new BulletPool { pool = itsPool, actors = itsPool.actors };
     }
 
     public Bullet getInstance()
@@ -19,7 +16,7 @@ public class BulletPool
         return pool.getInstance();
     }
 
-    public void draw_0(float[] model, float[] color, Blend? blend)
+    public void draw_0(List<float> model, List<float> color, Blend? blend)
     {
         pool.draw_0(model, color, blend);
     }
@@ -38,7 +35,7 @@ public class BulletPool
 
     public int removeAround(int cnt, Vector pos, ParticlePool particles, ParticlePool bonusParticles, Player player)
     {
-        foreach (Bullet b in actors)
+        foreach (var b in actors)
         {
             if (b.exists)
             {
@@ -51,12 +48,12 @@ public class BulletPool
                     if (cnt <= 50)
                         wc = cnt;
                     else
-                        wc = 50 + GameMath.integer(sqrt((float)(cnt - 50)));
+                        wc = 50 + GameMath.integer(GameMath.sqrt((float)(cnt - 50)));
                     Particle bp = bonusParticles.getInstanceForced();
                     bp.set_13(ParticleShape.BONUS, b.state.pos.x, b.state.pos.y, 0, 0.2f, 0.5f, 1, 1, 1, 60, false, cnt, wc);
                     Particle p = particles.getInstanceForced();
                     p.set_13(ParticleShape.QUAD, b.state.pos.x, b.state.pos.y, b.state.deg, b.state.speed, 1.5f, 0.5f, 0.75f, 1.0f, 60, false);
-                    cnt = this.removeAround(cnt, b.pos(), particles, bonusParticles, player);
+                    cnt = removeAround(cnt, b.pos(), particles, bonusParticles, player);
                 }
             }
         }
@@ -65,10 +62,12 @@ public class BulletPool
     }
 }
 
-public class Bullet : Actor
+class Bullet
 {
-    public bool exists;
+    public bool exists = false;
+    // TODO(tcs): give state a value
     public BulletState state;
+    // TODO(tcs): give spec a value
     public BulletSpec spec;
     public bool getExists()
     {
@@ -80,9 +79,10 @@ public class Bullet : Actor
         exists = v;
     }
 
+    // TODO(tcs): this is no TinyC#: type object
     public void init_1(List<object> args)
     {
-        state = new BulletState();
+        state = BulletState.Make();
     }
 
     public void setAt(BulletSpec spec, Vector pos, float deg, float speed)
@@ -118,7 +118,7 @@ public class Bullet : Actor
         exists = false;
     }
 
-    public void draw_0(float[] model, float[] color, Blend? blend)
+    public void draw_0(List<float> model, List<float> color, Blend? blend)
     {
         spec.draw_1(model, color, blend, state);
     }
@@ -134,26 +134,29 @@ public class Bullet : Actor
     }
 }
 
-public class BulletState
+class BulletState
 {
-    public string meshKey;
+    public required string meshKey;
     public bool isInitialized = false;
-    public Vector pos;
-    public float deg;
-    public float speed;
+    public required Vector pos;
+    public float deg = 0;
+    public float speed = 0;
     public static int colorCnt = 0;
     public static float colorAlpha = 0;
-    public Vector ppos;
-    public Vector tailPos;
-    public int cnt;
-    public int waitCnt;
-    public float speedRatio;
-    public BulletState()
+    public required Vector ppos;
+    public required Vector tailPos;
+    public int cnt = 0;
+    public int waitCnt = 0;
+    public float speedRatio = 0;
+    public static BulletState Make()
     {
-        meshKey = TokenState.nextMeshKey();
-        pos = new Vector();
-        ppos = new Vector();
-        tailPos = new Vector();
+        return new BulletState
+        {
+            meshKey = TokenState.nextMeshKey(),
+            pos = new Vector { },
+            ppos = new Vector { },
+            tailPos = new Vector { },
+        };
     }
 
     public static void move_0()
@@ -192,26 +195,16 @@ public class BulletState
     }
 }
 
-public class BulletSpec
+class BulletSpec
 {
-    public Field field;
-    public Shape shape;
+    public required Field field;
+    public required Shape shape;
     public const float DISAPPEAR_CNT = 300;
-    public Player player;
-    public EnemyPool enemies;
-    public ParticlePool particles;
-    public Shape lineShape;
-    public GameState gameState;
-    public BulletSpec(Field field, Player player, EnemyPool enemies, ParticlePool particles, Shape shape, Shape lineShape, GameState gameState)
-    {
-        this.field = field;
-        this.player = player;
-        this.enemies = enemies;
-        this.particles = particles;
-        this.shape = shape;
-        this.lineShape = lineShape;
-        this.gameState = gameState;
-    }
+    public required Player player;
+    public required EnemyPool enemies;
+    public required ParticlePool particles;
+    public required Shape lineShape;
+    public required GameState gameState;
 
     public void set_1(BulletState bs)
     {
@@ -237,10 +230,10 @@ public class BulletSpec
             float sp = bs.speed;
             if (((((gameState.mode_0() != GameStateMode.CLASSIC))) && ((bs.cnt < 40))))
                 sp = sp * (((float)(bs.cnt + 10) / 50));
-            bs.tailPos.x = bs.tailPos.x - (sin(bs.deg) * sp * 0.7f);
-            bs.tailPos.y = bs.tailPos.y + (cos(bs.deg) * sp * 0.7f);
-            bs.pos.x = bs.pos.x - (sin(bs.deg) * sp);
-            bs.pos.y = bs.pos.y + (cos(bs.deg) * sp);
+            bs.tailPos.x = bs.tailPos.x - (GameMath.sin(bs.deg) * sp * 0.7f);
+            bs.tailPos.y = bs.tailPos.y + (GameMath.cos(bs.deg) * sp * 0.7f);
+            bs.pos.x = bs.pos.x - (GameMath.sin(bs.deg) * sp);
+            bs.pos.y = bs.pos.y + (GameMath.cos(bs.deg) * sp);
             field.addSlowdownRatio(bs.speed * 0.04f);
             bs.pos.x = field.normalizeX(bs.pos.x);
             if (!((field.containsOuter_1(bs.pos))))
@@ -264,37 +257,41 @@ public class BulletSpec
         }
     }
 
-    public void draw_1(float[] model, float[] color, Blend? blend, BulletState bs)
+    public void draw_1(List<float> model, List<float> color, Blend? blend, BulletState bs)
     {
         {
             if (bs.waitCnt > 0)
                 return;
             Vector3 p = null;
-            var part1 = new Mesh("Bullet-draw_1-1" + "-" + bs.meshKey);
-            color = new float[] { 0.1f, 0.4f, 0.4f, 0.5f };
+            var part1 = new Mesh { key = $"Bullet-draw_1-1-{bs.meshKey}" };
+            color = [0.1f, 0.4f, 0.4f, 0.5f];
             p = field.calcCircularPos_1(bs.tailPos);
             part1.Vertex(p.x, p.y, p.z, color);
-            color = new float[] { 0.2f * BulletState.colorAlpha, 0.8f * BulletState.colorAlpha, 0.8f * BulletState.colorAlpha, 1 };
+            color = [0.2f * BulletState.colorAlpha, 0.8f * BulletState.colorAlpha, 0.8f * BulletState.colorAlpha, 1];
             p = field.calcCircularPos_1(bs.pos);
             part1.Vertex(p.x, p.y, p.z, color);
-            for (int vi = 0; vi + 1 < part1.vertexCount; vi += 2) part1.Line(vi, vi + 1);
-            Gfx.Draw(part1.count, part1.Bindings(model, null, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+            for (int vi = 0; vi + 1 < part1.vertexCount(); vi += 2) part1.Line(vi, vi + 1);
+            Gfx.Draw(Game.shader, part1.count(), part1.Bindings(model, null, 1),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
             p = field.calcCircularPos_1(bs.pos);
             float d = 0;
             switch (gameState.mode_0())
             {
                 case GameStateMode.CLASSIC:
-                    d = PI;
+                    d = Math.PI;
                     break;
-                case GameStateMode.BASIC:
-                case GameStateMode.MODERN:
+                case GameStateMode.BASIC or GameStateMode.MODERN:
                     d = bs.deg;
                     break;
             }
 
             float cd = field.calcCircularDeg(bs.pos.x);
+            // TODO(tcs): this may not be there: take it out with is { } or is not { }
+            // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
             ((shape is BulletShapeBase ? (BulletShapeBase)shape : null)).draw_4(model, color, blend, p, cd, d, bs.cnt * 3.0f);
-            color = new float[] { 0.6f * BulletState.colorAlpha, 0.9f * BulletState.colorAlpha, 0.9f * BulletState.colorAlpha, 1 };
+            color = [0.6f * BulletState.colorAlpha, 0.9f * BulletState.colorAlpha, 0.9f * BulletState.colorAlpha, 1];
+            // TODO(tcs): this may not be there: take it out with is { } or is not { }
+            // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
             ((lineShape is BulletShapeBase ? (BulletShapeBase)lineShape : null)).draw_4(model, color, blend, p, cd, d, bs.cnt * 3.0f);
         }
     }

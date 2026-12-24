@@ -1,17 +1,15 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class ParticlePool
+class ParticlePool
 {
-    public ActorPool<Particle> pool;
-    public Particle[] actors;
-    public ParticlePool(int n, List<object> args)
+    public required ActorPool<Particle> pool;
+    public required List<Particle> actors;
+    // TODO(tcs): this is no TinyC#: type object
+    public static ParticlePool Make(int n, List<object> args)
     {
-        pool = new ActorPool<Particle>(n, args, () => new Particle());
-        actors = pool.actors;
+        var itsPool = ActorPool<Particle>.Make(n, args, () => new Particle { });
+        return new ParticlePool { pool = itsPool, actors = itsPool.actors };
     }
 
     public Particle getInstanceForced()
@@ -24,7 +22,7 @@ public class ParticlePool
         pool.move_0();
     }
 
-    public void draw_0(float[] model, float[] color, Blend? blend)
+    public void draw_0(List<float> model, List<float> color, Blend? blend)
     {
         pool.draw_0(model, color, blend);
     }
@@ -35,10 +33,12 @@ public class ParticlePool
     }
 }
 
-public class Particle : Actor
+class Particle
 {
-    public bool exists;
+    public bool exists = false;
+    // TODO(tcs): give state a value
     public ParticleState state;
+    // TODO(tcs): give spec a value
     public ParticleSpec spec;
     public bool getExists()
     {
@@ -50,16 +50,25 @@ public class Particle : Actor
         exists = v;
     }
 
+    // TODO(tcs): give triangleParticleSpec a value
     public TriangleParticleSpec triangleParticleSpec;
+    // TODO(tcs): give lineParticleSpec a value
     public LineParticleSpec lineParticleSpec;
+    // TODO(tcs): give quadParticleSpec a value
     public QuadParticleSpec quadParticleSpec;
+    // TODO(tcs): give bonusParticleSpec a value
     public BonusParticleSpec bonusParticleSpec;
+    // TODO(tcs): this is no TinyC#: type object
     public void init_1(List<object> args)
     {
-        state = new ParticleState();
+        state = ParticleState.Make();
+        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
         triangleParticleSpec = (args[0] is TriangleParticleSpec ? (TriangleParticleSpec)args[0] : null);
+        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
         lineParticleSpec = (args[1] is LineParticleSpec ? (LineParticleSpec)args[1] : null);
+        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
         quadParticleSpec = (args[2] is QuadParticleSpec ? (QuadParticleSpec)args[2] : null);
+        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
         bonusParticleSpec = (args[3] is BonusParticleSpec ? (BonusParticleSpec)args[3] : null);
     }
 
@@ -85,7 +94,7 @@ public class Particle : Actor
         exists = false;
     }
 
-    public void draw_0(float[] model, float[] color, Blend? blend)
+    public void draw_0(List<float> model, List<float> color, Blend? blend)
     {
         spec.draw_1(model, color, blend, state);
     }
@@ -113,11 +122,11 @@ public class Particle : Actor
                 break;
         }
 
-        this.spec = spec;
+        spec = spec;
         set_4(x, y, deg, speed);
         state.size = sz;
-        state.vel.x = -sin(deg) * speed;
-        state.vel.y = cos(deg) * speed;
+        state.vel.x = -GameMath.sin(deg) * speed;
+        state.vel.y = GameMath.cos(deg) * speed;
         state.r = r;
         state.g = g;
         state.b = b;
@@ -129,6 +138,8 @@ public class Particle : Actor
         state.effectedByGravity = ebg;
         state.trgNum = num;
         state.waitCnt = waitCnt;
+        // TODO(tcs): this may not be there: take it out with is { } or is not { }
+        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
         if (type == ParticleShape.BONUS)
             ((spec is BonusParticleSpec ? (BonusParticleSpec)spec : null)).setSize(state, sz);
     }
@@ -153,30 +164,40 @@ public class Particle : Actor
     }
 }
 
-public class ParticleState
+class ParticleState
 {
-    public string meshKey;
+    public required string meshKey;
     public bool isInitialized = false;
-    public Vector pos;
-    public float deg;
-    public float speed;
-    public Vector vel;
-    public Vector tailPos;
-    public float size;
-    public int cnt, startCnt;
-    public float r, g, b, a;
-    public float d1, d2;
-    public float vd1, vd2;
-    public bool effectedByGravity;
-    public float num, trgNum;
-    public float trgSize;
-    public int waitCnt;
-    public ParticleState()
+    public required Vector pos;
+    public float deg = 0;
+    public float speed = 0;
+    public required Vector vel;
+    public required Vector tailPos;
+    public float size = 0;
+    public int cnt = 0;
+    public int startCnt = 0;
+    public float r = 0;
+    public float g = 0;
+    public float b = 0;
+    public float a = 0;
+    public float d1 = 0;
+    public float d2 = 0;
+    public float vd1 = 0;
+    public float vd2 = 0;
+    public bool effectedByGravity = false;
+    public float num = 0;
+    public float trgNum = 0;
+    public float trgSize = 0;
+    public int waitCnt = 0;
+    public static ParticleState Make()
     {
-        meshKey = TokenState.nextMeshKey();
-        pos = new Vector();
-        vel = new Vector();
-        tailPos = new Vector();
+        return new ParticleState
+        {
+            meshKey = TokenState.nextMeshKey(),
+            pos = new Vector { },
+            vel = new Vector { },
+            tailPos = new Vector { },
+        };
     }
 
     public void stepForward()
@@ -232,16 +253,16 @@ public class ParticleState
     }
 }
 
-public interface ParticleSpec
+interface ParticleSpec
 {
     public void set_1(ParticleState ps);
     public bool move_1(ParticleState ps);
-    public void draw_1(float[] model, float[] color, Blend? blend, ParticleState ps);
+    public void draw_1(List<float> model, List<float> color, Blend? blend, ParticleState ps);
 }
 
-public static class ParticleSpecs
+static class ParticleSpecs
 {
-    public static TitanionRand rand = new TitanionRand();
+    public static TitanionRand rand = Titanionnew Rand { };
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
@@ -259,19 +280,18 @@ public static class ParticleSpecs
     }
 }
 
-public class TriangleParticleSpec : ParticleSpec
+class TriangleParticleSpec : ParticleSpec
 {
-    public Field field;
+    public required Field field;
+    // TODO(tcs): give player a value
     public Player player;
     public const float SLOW_DOWN_RATIO = 0.05f;
     public const float GRAVITY = 0.003f;
-    public Shape particleShape;
+    public required Shape particleShape;
+    // TODO(tcs): give particles a value
     public ParticlePool particles;
-    public TriangleParticleSpec(Field field)
-    {
-        this.field = field;
-        particleShape = new MeshShape(new TriangleParticleShape());
-    }
+    public static TriangleParticleSpec Make(Field field) =>
+        new TriangleParticleSpec { field = field, particleShape = MeshShape.Make(new TriangleParticleShape { }) };
 
     public void setPlayer(Player player)
     {
@@ -286,8 +306,8 @@ public class TriangleParticleSpec : ParticleSpec
     public void set_1(ParticleState ps)
     {
         {
-            ps.d1 = ParticleSpecs.rand.nextFloat(PI * 2);
-            ps.d2 = ParticleSpecs.rand.nextFloat(PI * 2);
+            ps.d1 = ParticleSpecs.rand.nextFloat(Math.PI * 2);
+            ps.d2 = ParticleSpecs.rand.nextFloat(Math.PI * 2);
             ps.vd1 = ParticleSpecs.rand.nextSignedFloat(0.1f);
             ps.vd2 = ParticleSpecs.rand.nextSignedFloat(0.1f);
         }
@@ -340,26 +360,23 @@ public class TriangleParticleSpec : ParticleSpec
         }
     }
 
-    public void draw_1(float[] model, float[] color, Blend? blend, ParticleState ps)
+    public void draw_1(List<float> model, List<float> color, Blend? blend, ParticleState ps)
     {
         {
             Vector3 p = field.calcCircularPos_1(ps.pos);
             float aa = ps.a * ParticleSpecs.calcNearPlayerAlpha(player, ps.pos);
-            color = new float[] { ps.r, ps.g, ps.b, aa };
+            color = [ps.r, ps.g, ps.b, aa];
             particleShape.draw_3(model, color, blend, p, ps.d1, ps.d2);
         }
     }
 }
 
-public class LineParticleSpec : ParticleSpec
+class LineParticleSpec : ParticleSpec
 {
-    public Field field;
+    public required Field field;
+    // TODO(tcs): give player a value
     public Player player;
     public const float SLOW_DOWN_RATIO = 0.03f;
-    public LineParticleSpec(Field field)
-    {
-        this.field = field;
-    }
 
     public void setPlayer(Player player)
     {
@@ -396,33 +413,31 @@ public class LineParticleSpec : ParticleSpec
         }
     }
 
-    public void draw_1(float[] model, float[] color, Blend? blend, ParticleState ps)
+    public void draw_1(List<float> model, List<float> color, Blend? blend, ParticleState ps)
     {
         {
             Vector3 p = null;
-            var part1 = new Mesh("Particle-draw_1-1" + "-" + ps.meshKey);
+            var part1 = new Mesh { key = $"Particle-draw_1-1-{ps.meshKey}" };
             float aa = ps.a;
-            color = new float[] { ps.r, ps.g, ps.b, aa };
+            color = [ps.r, ps.g, ps.b, aa];
             p = field.calcCircularPos_1(ps.pos);
             part1.Vertex(p.x, p.y, p.z, color);
             p = field.calcCircularPos_1(ps.tailPos);
             part1.Vertex(p.x, p.y, p.z, color);
-            for (int vi = 0; vi + 1 < part1.vertexCount; vi += 2) part1.Line(vi, vi + 1);
-            Gfx.Draw(part1.count, part1.Bindings(model, null, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+            for (int vi = 0; vi + 1 < part1.vertexCount(); vi += 2) part1.Line(vi, vi + 1);
+            Gfx.Draw(Game.shader, part1.count(), part1.Bindings(model, null, 1),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
         }
     }
 }
 
-public class QuadParticleSpec : ParticleSpec
+class QuadParticleSpec : ParticleSpec
 {
-    public Field field;
+    public required Field field;
+    // TODO(tcs): give player a value
     public Player player;
     public const float SLOW_DOWN_RATIO = 0.07f;
     public const float GRAVITY = 0.002f;
-    public QuadParticleSpec(Field field)
-    {
-        this.field = field;
-    }
 
     public void setPlayer(Player player)
     {
@@ -456,14 +471,14 @@ public class QuadParticleSpec : ParticleSpec
         }
     }
 
-    public void draw_1(float[] model, float[] color, Blend? blend, ParticleState ps)
+    public void draw_1(List<float> model, List<float> color, Blend? blend, ParticleState ps)
     {
         {
             Vector3 p = null;
             float sz = ps.size * 0.5f;
             float aa = ps.a * ParticleSpecs.calcNearPlayerAlpha(player, ps.pos);
-            color = new float[] { ps.r, ps.g, ps.b, aa };
-            var part1 = new Mesh("Particle-draw_1-1" + "-" + ps.meshKey);
+            color = [ps.r, ps.g, ps.b, aa];
+            var part1 = new Mesh { key = $"Particle-draw_1-1-{ps.meshKey}" };
             p = field.calcCircularPos_2(ps.pos.x - sz, ps.pos.y - sz);
             part1.Vertex(p.x, p.y, p.z, color);
             p = field.calcCircularPos_2(ps.pos.x + sz, ps.pos.y - sz);
@@ -472,11 +487,12 @@ public class QuadParticleSpec : ParticleSpec
             part1.Vertex(p.x, p.y, p.z, color);
             p = field.calcCircularPos_2(ps.pos.x - sz, ps.pos.y + sz);
             part1.Vertex(p.x, p.y, p.z, color);
-            part1.Quads(0, part1.vertexCount);
-            Gfx.Draw(part1.count, part1.Bindings(model, null, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+            part1.Quads(0, part1.vertexCount());
+            Gfx.Draw(Game.shader, part1.count(), part1.Bindings(model, null, 1),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
             blend = GlBlend.SrcAlphaOneMinusSrcAlpha;
-            color = new float[] { 0, 0, 0, aa * 0.66f };
-            var part2 = new Mesh("Particle-draw_1-2" + "-" + ps.meshKey);
+            color = [0, 0, 0, aa * 0.66f];
+            var part2 = new Mesh { key = $"Particle-draw_1-2-{ps.meshKey}" };
             p = field.calcCircularPos_2(ps.pos.x - sz, ps.pos.y - sz);
             part2.Vertex(p.x, p.y, p.z, color);
             p = field.calcCircularPos_2(ps.pos.x + sz, ps.pos.y - sz);
@@ -485,22 +501,20 @@ public class QuadParticleSpec : ParticleSpec
             part2.Vertex(p.x, p.y, p.z, color);
             p = field.calcCircularPos_2(ps.pos.x - sz, ps.pos.y + sz);
             part2.Vertex(p.x, p.y, p.z, color);
-            part2.LineStrip(0, part2.vertexCount, true);
-            Gfx.Draw(part2.count, part2.Bindings(model, null, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+            part2.LineStrip(0, part2.vertexCount(), true);
+            Gfx.Draw(Game.shader, part2.count(), part2.Bindings(model, null, 1),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
             blend = GlBlend.SrcAlphaOne;
         }
     }
 }
 
-public class BonusParticleSpec : ParticleSpec
+class BonusParticleSpec : ParticleSpec
 {
-    public Field field;
+    public required Field field;
+    // TODO(tcs): give player a value
     public Player player;
     public const float SLOW_DOWN_RATIO = 0.04f;
-    public BonusParticleSpec(Field field)
-    {
-        this.field = field;
-    }
 
     public void setPlayer(Player player)
     {
@@ -537,7 +551,7 @@ public class BonusParticleSpec : ParticleSpec
                 cfr = 0;
             ps.a = ps.a * (cfr);
             ps.num = ps.num + ((ps.trgNum - ps.num) * 0.2f);
-            if (fabs(ps.trgNum - ps.num) < 0.5f)
+            if (GameMath.fabs(ps.trgNum - ps.num) < 0.5f)
                 ps.num = ps.trgNum;
             ps.size = ps.size + ((ps.trgSize - ps.size) * 0.1f);
             ps.cnt--;
@@ -547,19 +561,19 @@ public class BonusParticleSpec : ParticleSpec
         }
     }
 
-    public void draw_1(float[] model, float[] color, Blend? blend, ParticleState ps)
+    public void draw_1(List<float> model, List<float> color, Blend? blend, ParticleState ps)
     {
         {
             if (ps.waitCnt > 0)
                 return;
-            float[] parent1 = model;
+            List<float> parent1 = model;
             Vector3 p = field.calcCircularPos_1(ps.pos);
             float aa = ps.a * ParticleSpecs.calcNearPlayerAlpha(player, ps.pos);
             blend = GlBlend.SrcAlphaOneMinusSrcAlpha;
-            color = new float[] { 1, 1, 1, aa * 0.5f };
+            color = [1, 1, 1, aa * 0.5f];
             model = Transform.Translate(model, p.x, p.y, p.z);
             Letter.drawNumSign(model, color, blend, GameMath.integer(ps.num), 0, 0, ps.size, 33, 0, 1);
-            color = new float[] { 1, 1, 1, aa };
+            color = [1, 1, 1, aa];
             Letter.drawNumSign(model, color, blend, GameMath.integer(ps.num), 0, 0, ps.size, 33, 0, 2);
             blend = GlBlend.SrcAlphaOne;
             model = parent1;
@@ -567,7 +581,7 @@ public class BonusParticleSpec : ParticleSpec
     }
 }
 
-public static class ParticleShape
+static class ParticleShape
 {
     public const int TRIANGLE = 0;
     public const int LINE = 1;

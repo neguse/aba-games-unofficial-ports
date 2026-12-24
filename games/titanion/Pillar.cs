@@ -1,17 +1,14 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class PillarPool
+class PillarPool
 {
-    public ActorPool<Pillar> pool;
-    public Pillar[] actors;
-    public PillarPool(int n)
+    public required ActorPool<Pillar> pool;
+    public required List<Pillar> actors;
+    public static PillarPool Make(int n)
     {
-        pool = new ActorPool<Pillar>(n, null, () => new Pillar());
-        actors = pool.actors;
+        var itsPool = ActorPool<Pillar>.Make(n, null, () => new Pillar { });
+        return new PillarPool { pool = itsPool, actors = itsPool.actors };
     }
 
     public Pillar getInstance()
@@ -31,14 +28,14 @@ public class PillarPool
 
     public void setEnd()
     {
-        foreach (Pillar a in actors)
+        foreach (var a in actors)
             if (a.exists)
                 a.setEnd();
     }
 
-    public void drawCenter(float[] model, float[] color, Blend? blend)
+    public void drawCenter(List<float> model, List<float> color, Blend? blend)
     {
-        for (int i = 1; i < actors.Length; i++)
+        for (int i = 1; i < actors.Count; i++)
         {
             Pillar value = actors[i];
             int j = i - 1;
@@ -51,24 +48,26 @@ public class PillarPool
             actors[j + 1] = value;
         }
 
-        Pillar[] sas = actors;
-        foreach (Pillar a in sas)
+        List<Pillar> sas = actors;
+        foreach (var a in sas)
             if (((a.exists)) && ((!((a.state.isOutside)))))
                 a.draw_0(model, color, blend);
     }
 
-    public void drawOutside(float[] model, float[] color, Blend? blend)
+    public void drawOutside(List<float> model, List<float> color, Blend? blend)
     {
-        foreach (Pillar a in actors)
+        foreach (var a in actors)
             if (((a.exists)) && ((a.state.isOutside)))
                 a.draw_0(model, color, blend);
     }
 }
 
-public class Pillar : Actor
+class Pillar
 {
-    public bool exists;
+    public bool exists = false;
+    // TODO(tcs): give state a value
     public PillarState state;
+    // TODO(tcs): give spec a value
     public PillarSpec spec;
     public bool getExists()
     {
@@ -80,9 +79,10 @@ public class Pillar : Actor
         exists = v;
     }
 
+    // TODO(tcs): this is no TinyC#: type object
     public void init_1(List<object> args)
     {
-        state = new PillarState();
+        state = PillarState.Make();
     }
 
     public void set_5(PillarSpec spec, float x, float y, float deg, float speed)
@@ -112,7 +112,7 @@ public class Pillar : Actor
         exists = false;
     }
 
-    public void draw_0(float[] model, float[] color, Blend? blend)
+    public void draw_0(List<float> model, List<float> color, Blend? blend)
     {
         spec.draw_1(model, color, blend, state);
     }
@@ -137,33 +137,35 @@ public class Pillar : Actor
         state.isEnded = true;
     }
 
+    // TODO(tcs): this is no TinyC#: type object
     public int opCmp(object o)
     {
+        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
         Pillar p = (o is Pillar ? (Pillar)o : null);
         if ((!(((p) != null))))
             return 0;
-        return GameMath.integer((fabs(p.pos().y) - fabs(pos().y)));
+        return GameMath.integer((GameMath.fabs(p.pos().y) - GameMath.fabs(pos().y)));
     }
 }
 
-public class PillarState
+class PillarState
 {
-    public string meshKey;
+    public required string meshKey;
     public bool isInitialized = false;
-    public Vector pos;
-    public float deg;
-    public float speed;
+    public required Vector pos;
+    public float deg = 0;
+    public float speed = 0;
+    // TODO(tcs): give previousPillar a value
     public Pillar previousPillar;
-    public float vy, vdeg;
-    public float maxY;
+    public float vy = 0;
+    public float vdeg = 0;
+    public float maxY = 0;
+    // TODO(tcs): give pshape a value
     public PillarShape pshape;
-    public bool isEnded;
-    public bool isOutside;
-    public PillarState()
-    {
-        meshKey = TokenState.nextMeshKey();
-        pos = new Vector();
-    }
+    public bool isEnded = false;
+    public bool isOutside = false;
+    public static PillarState Make() =>
+        new PillarState { meshKey = TokenState.nextMeshKey(), pos = new Vector { } };
 
     public void clear()
     {
@@ -184,14 +186,10 @@ public class PillarState
     }
 }
 
-public class PillarSpec
+class PillarSpec
 {
-    public Field field;
+    public required Field field;
     public const float VELOCITY_Y = 0.025f;
-    public PillarSpec(Field field)
-    {
-        this.field = field;
-    }
 
     public bool move_1(PillarState ps)
     {
@@ -233,7 +231,7 @@ public class PillarSpec
         }
     }
 
-    public void draw_1(float[] model, float[] color, Blend? blend, PillarState ps)
+    public void draw_1(List<float> model, List<float> color, Blend? blend, PillarState ps)
     {
         ps.pshape.draw_2(model, color, blend, ps.pos.y, ps.deg);
     }

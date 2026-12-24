@@ -1,24 +1,26 @@
-using System;
-using System.Collections.Generic;
 using Lub;
 
-public static class Game
+class Game : IGame
 {
+    // TODO(tcs): give manager a value
     public static Frame manager;
-    static float elapsed, interval = 16;
-    static bool scoresLoaded, replayLoaded;
-    static int inputMask;
+    float elapsed = 0;
+    float interval = 16;
+    bool scoresLoaded = false;
+    bool replayLoaded = false;
+    int inputMask = 0;
+    // TODO(tcs): give shader a value
     public static ShaderRef shader;
-    static string shaderSource;
-    public static void OnInit()
+    string shaderSource = "";
+    public void Init()
     {
-        manager = new Frame();
+        manager = new Frame { };
         manager.init_0();
         manager.start_0();
-        manager.rand.setSeed(TinySystem.Random.Shared.Next());
+        manager.rand.setSeed(Random.Shared.Next());
     }
 
-    public static void applyInput()
+    public void applyInput()
     {
         manager.pad.state.dir = (inputMask & 15) | ((inputMask >> 8) & 15) | ((inputMask >> 12) & 15);
         manager.pad.state.button = inputMask & 48;
@@ -26,14 +28,14 @@ public static class Game
         manager.pad.escape = (inputMask & 128) != 0;
     }
 
-    public static void OnFrame(float dt)
+    public void Frame(float dt)
     {
+        if (App.Quitting()) OnQuit();
         inputMask = GameInput.Mask();
         if (!scoresLoaded && GameSave.Ready("scores"))
         {
             scoresLoaded = true;
-            string? scores = GameSave.Load("scores");
-            if (scores != null)
+            if (GameSave.Load("scores") is { } scores)
             {
                 manager.preference.load_1(scores);
                 if (manager.gameState.isTitle())
@@ -44,8 +46,7 @@ public static class Game
         if (!replayLoaded && GameSave.Ready("replay"))
         {
             replayLoaded = true;
-            string? replay = GameSave.Load("replay");
-            if (replay != null && replay != "" && manager.gameState.isTitle())
+            if (GameSave.Load("replay") is { } replay && replay != "" && manager.gameState.isTitle())
             {
                 manager.savedReplay = replay;
                 manager.loadLastReplay();
@@ -66,19 +67,19 @@ public static class Game
                 interval = interval + ((16 - interval) * 0.08f);
         }
 
-        string source = GameShaders.vertex + GameShaders.fragment;
-        shader = Gfx.UseShader("titanion", GameShaders.vertex, GameShaders.fragment,
-            shader != null && shaderSource == source ? (int?)shader.Version : null);
+        string source = $"{GameShaders.vertex}{GameShaders.fragment}";
+        // TODO(tcs): Version of ShaderRef is gone
+        shader = Gfx.UseShader("titanion", GameShaders.vertex, GameShaders.fragment);
         shaderSource = source;
         GameAudio.Update(dt);
         if (shader == null) return;
-        Gfx.BeginPass(new PassOpts { Target = Scene.Target, ClearColor = new float[] { 0, 0, 0, 1 } });
+        Gfx.BeginPass(new PassOptions { Target = Scene.Target, ClearColor = new Color(0, 0, 0) });
         manager.draw_0();
         Gfx.EndPass();
     }
 
-    public static void OnEvent(EventData e) { }
-    public static void OnQuit()
+    // TODO(tcs): this runs in the last frame now, before anything is drawn
+    public void OnQuit()
     {
         manager.preference.save();
         manager.quit();

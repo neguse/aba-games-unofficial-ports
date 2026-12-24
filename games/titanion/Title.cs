@@ -1,44 +1,45 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class Title
+class Title
 {
-    public Mesh logo = new Mesh("title-logo");
-    Mesh marker = new Mesh("title-marker");
-    public Preference preference;
-    public RecordablePad pad;
-    public Frame frame;
-    public int cnt;
-    public bool aPressed, udPressed;
-    public Vector titlePos;
-    public float titleSize;
-    public int cursorIdx;
-    public Title(Preference preference, RecordablePad pad, Frame frame)
+    public Mesh logo = new Mesh { key = "title-logo" };
+    Mesh marker = new Mesh { key = "title-marker" };
+    public required Preference preference;
+    public required RecordablePad pad;
+    public required Frame frame;
+    public int cnt = 0;
+    public bool aPressed = false;
+    public bool udPressed = false;
+    public required Vector titlePos;
+    public float titleSize = 0;
+    public required int cursorIdx;
+    public static Title Make(Preference preference, RecordablePad pad, Frame frame)
     {
-        this.preference = preference;
-        this.pad = pad;
-        this.frame = frame;
-        titlePos = new Vector();
-        cursorIdx = 0;
+        return new Title
+        {
+            preference = preference,
+            pad = pad,
+            frame = frame,
+            titlePos = new Vector { },
+            cursorIdx = 0,
+        };
     }
 
     public void init_0()
     {
-        logo.Vertex(0, 0, 0, new float[] { 0, 0, 0, 1 });
-        logo.Vertex(280, 0, 0, new float[] { 1, 0, 0, 1 });
-        logo.Vertex(280, 64, 0, new float[] { 1, 1, 0, 1 });
-        logo.Vertex(0, 64, 0, new float[] { 0, 1, 0, 1 });
+        logo.Vertex(0, 0, 0, [0, 0, 0, 1]);
+        logo.Vertex(280, 0, 0, [1, 0, 0, 1]);
+        logo.Vertex(280, 64, 0, [1, 1, 0, 1]);
+        logo.Vertex(0, 64, 0, [0, 1, 0, 1]);
         logo.Quads(0, 4);
-        marker.Vertex(0, 1.7f, 0, new float[] { 1, 1, 1, 0.5f });
-        marker.Vertex(1, 0, 0, new float[] { 1, 1, 1, 0.5f });
-        marker.Vertex(-1, 0, 0, new float[] { 1, 1, 1, 0.5f });
+        marker.Vertex(0, 1.7f, 0, [1, 1, 1, 0.5f]);
+        marker.Vertex(1, 0, 0, [1, 1, 1, 0.5f]);
+        marker.Vertex(-1, 0, 0, [1, 1, 1, 0.5f]);
         marker.Fan(0, 3);
-        marker.Vertex(0, 1.7f, 0, new float[] { 1, 1, 1, 1 });
-        marker.Vertex(1, 0, 0, new float[] { 1, 1, 1, 1 });
-        marker.Vertex(-1, 0, 0, new float[] { 1, 1, 1, 1 });
+        marker.Vertex(0, 1.7f, 0, [1, 1, 1, 1]);
+        marker.Vertex(1, 0, 0, [1, 1, 1, 1]);
+        marker.Vertex(-1, 0, 0, [1, 1, 1, 1]);
         marker.LineStrip(3, 3, true);
     }
 
@@ -110,13 +111,14 @@ public class Title
         cnt++;
     }
 
-    public void draw_0(float[] model, float[] color, Blend? blend)
+    public void draw_0(List<float> model, List<float> color, Blend? blend)
     {
-        color = new float[] { 1, 1, 1, 1 };
+        color = [1, 1, 1, 1];
         drawBoard(model, color, blend, titlePos.x, titlePos.y, 280 * titleSize, 64 * titleSize);
         if ((cnt % 120) < 60)
         {
-            float x = 175, sz = 6;
+            float x = 175;
+            float sz = 6;
             if (cnt >= 600)
             {
                 int c = cnt - 600;
@@ -143,26 +145,26 @@ public class Title
         Letter.drawString(model, color, blend, GameState.MODE_NAME[cursorIdx], 540, 400, 5);
     }
 
-    public void drawBoard(float[] model, float[] color, Blend? blend, float x, float y, float w, float h)
+    public void drawBoard(List<float> model, List<float> color, Blend? blend, float x, float y, float w, float h)
     {
-        float[] parent1 = model;
+        List<float> parent1 = model;
         model = Transform.Translate(model, x, y, 0);
         model = Transform.Scale(model, w / 280, h / 64, 1);
-        Gfx.Draw(logo.count, logo.Bindings(model, new float[] { 1, 1, 1, 1 }, 1, 0, TitanionTitleImage.title),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+        Gfx.Draw(Game.shader, logo.count(), logo.Bindings(model, [1, 1, 1, 1], 1, 0, TitanionTitleImage.title),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
         model = parent1;
     }
 
-    public void drawTriangle(float[] model, float[] color, Blend? blend, float x, float y, float d)
+    public void drawTriangle(List<float> model, List<float> color, Blend? blend, float x, float y, float d)
     {
         model = Transform.Translate(model, x, y, 0);
         model = Transform.Rotate(model, d, 0, 0, 1);
         model = Transform.Scale(model, 5, 5, 1);
-        Gfx.Draw(marker.count, marker.Bindings(model, null, 1),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+        Gfx.Draw(Game.shader, marker.count(), marker.Bindings(model, null, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
 
-    public void drawRanking(float[] model, float[] color, Blend? blend)
+    public void drawRanking(List<float> model, List<float> color, Blend? blend)
     {
         int rn = GameMath.integer((cnt - 240) / 30);
         if (rn > Preference.RANKING_NUM)
@@ -185,7 +187,7 @@ public class Title
                         rstr = "3RD";
                         break;
                     default:
-                        rstr = (i + 1).ToString() + "TH";
+                        rstr = $"{i + 1}TH";
                         break;
                 }
 
@@ -195,7 +197,9 @@ public class Title
                     Letter.drawString(model, color, blend, rstr, 166, y, 7);
             }
 
-            float sx = 450, sy = y, sz = 6;
+            float sx = 450;
+            float sy = y;
+            float sz = 6;
             if (cnt >= 600)
             {
                 int c = cnt - 600;

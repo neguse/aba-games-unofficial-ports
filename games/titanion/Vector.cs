@@ -1,22 +1,13 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 
-public class Vector
+class Vector
 {
-    public float x, y;
-    public Vector(float x = 0, float y = 0)
-    {
-        this.x = x;
-        this.y = y;
-    }
-
-
+    public float x = 0;
+    public float y = 0;
 
     public Vector getElement(Vector v, float min = 0, float max = 1000000)
     {
-        Vector result = new Vector();
+        Vector result = new Vector { };
         float lengthSquared = v.x * v.x + v.y * v.y;
         if (lengthSquared > 0.1f)
         {
@@ -39,8 +30,6 @@ public class Vector
         y = y + (v.y);
     }
 
-
-
     public void opMulAssign(float a)
     {
         x = x * (a);
@@ -53,17 +42,9 @@ public class Vector
         y = y / (a);
     }
 
-
-
-
-
-
-
-
-
     public float vctSize()
     {
-        return sqrt(x * x + y * y);
+        return GameMath.sqrt(x * x + y * y);
     }
 
     public float dist_1(Vector v)
@@ -73,8 +54,8 @@ public class Vector
 
     public float dist_2(float px = 0, float py = 0)
     {
-        float ax = fabs(x - px);
-        float ay = fabs(y - py);
+        float ax = GameMath.fabs(x - px);
+        float ay = GameMath.fabs(y - py);
         if (ax > ay)
             return ax + ay / 2;
         else
@@ -95,33 +76,25 @@ public class Vector
     }
 }
 
-public class Vector3
+class Vector3
 {
-    public float x, y, z;
-    public Vector3(float x = 0, float y = 0, float z = 0)
-    {
-        this.x = x;
-        this.y = y;
-        this.z = z;
-    }
+    public float x = 0;
+    public float y = 0;
+    public float z = 0;
 
     public void rollX(float d)
     {
-        float ty = y * cos(d) - z * sin(d);
-        z = y * sin(d) + z * cos(d);
+        float ty = y * GameMath.cos(d) - z * GameMath.sin(d);
+        z = y * GameMath.sin(d) + z * GameMath.cos(d);
         y = ty;
     }
 
     public void rollY(float d)
     {
-        float tx = x * cos(d) - z * sin(d);
-        z = x * sin(d) + z * cos(d);
+        float tx = x * GameMath.cos(d) - z * GameMath.sin(d);
+        z = x * GameMath.sin(d) + z * GameMath.cos(d);
         x = tx;
     }
-
-
-
-
 
     public void opAddAssign(Vector3 v)
     {
@@ -129,8 +102,6 @@ public class Vector3
         y = y + (v.y);
         z = z + (v.z);
     }
-
-
 
     public void opMulAssign(float a)
     {

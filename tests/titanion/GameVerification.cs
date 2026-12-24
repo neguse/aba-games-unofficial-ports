@@ -1,12 +1,12 @@
-using System;
-public static class TtnVerification
+static class TtnVerification
 {
-    static int failures;
-    static void Check(bool condition, string message) { if (!condition) { failures++; Console.WriteLine("FAIL " + message); } }
+    static int failures = 0;
+    static void Check(bool condition, string message) { if (!condition) { failures++; Console.WriteLine($"FAIL {message}"); } }
+    // TODO(tcs): this is no TinyC#: where
     static int Count<T>(ActorPool<T> pool) where T : class, Actor
     {
         int count = 0;
-        foreach (T item in pool.actors) if (item.getExists()) count++;
+        foreach (var item in pool.actors) if (item.getExists()) count++;
         return count;
     }
     static void Input(Frame game, int frame)
@@ -16,8 +16,8 @@ public static class TtnVerification
     }
     static string Snapshot(Frame game)
     {
-        string value = game.player.pos().x.ToString() + "," + game.player.pos().y.ToString() + "," + game.stage.rank.ToString() + "," + game.gameState.score.ToString();
-        foreach (Bullet bullet in game.bullets.actors) if (bullet.exists) value += ";" + bullet.pos().x.ToString() + "," + bullet.pos().y.ToString();
+        string value = $"{game.player.pos().x},{game.player.pos().y},{game.stage.rank},{game.gameState.score}";
+        foreach (var bullet in game.bullets.actors) if (bullet.exists) value = $"{value};{bullet.pos().x},{bullet.pos().y}";
         return value;
     }
     static void Draw(Frame game) { game.draw_0(); }
@@ -35,8 +35,8 @@ public static class TtnVerification
         Check(mode == 2 ? enemy.state.anger > 0 && game.player.state.capturedEnemyNum == captured : enemy.state.captureState == 1 && game.player.state.capturedEnemyNum == captured + 1, "capture or provocation");
         game.startInGame(mode);
         game.player.state.invincibleCnt = 0; game.player.state.isInvincible = false;
-        var position = new Vector(game.player.pos().x + 0.5f, game.player.pos().y + 0.2f);
-        bool hit = game.player.checkEnemyHit_3(position, new Vector(0.2f, 0.1f), new Vector(1, 1));
+        var position = new Vector { x = game.player.pos().x + 0.5f, y = game.player.pos().y + 0.2f };
+        bool hit = game.player.checkEnemyHit_3(position, new Vector { x = 0.2f, y = 0.1f }, new Vector { x = 1, y = 1 });
         Check(mode == 0 ? hit && game.gameState.left == 1 : mode == 1 ? hit && game.gameState.left == 2 && game.player.state.vel.vctSize() > 0 : !hit && game.gameState.left == 2, "mode enemy collision");
     }
     static void Phases(Frame game, int mode)
@@ -57,7 +57,7 @@ public static class TtnVerification
             Bullet bullet = game.bullets.getInstance();
             bullet.set_5(game.stage.bulletSpec, i * 1.5f, 0, 0, 0.1f);
         }
-        int count = game.bullets.removeAround(1, new Vector(0, 0), game.particles, game.bonusParticles, game.player);
+        int count = game.bullets.removeAround(1, new Vector { x = 0, y = 0 }, game.particles, game.bonusParticles, game.player);
         Check(count == 4 && Count(game.bullets.pool) == 0 && game.gameState.score == 6, "recursive bullet chain scoring");
         game.startInGame(2);
         for (int i = 0; i < 3; i++) {
@@ -72,16 +72,16 @@ public static class TtnVerification
     }
     public static void Main()
     {
-        var random = new TitanionRand(); random.setSeed(5489);
+        var random = Titanionnew Rand { }; random.setSeed(5489);
         Check(random.nextBits() == -795755684 && random.nextBits() == 581869302 && random.nextBits() == -404620562, "MT19937 reference words");
         random.setSeed(5489);
         Check(Math.Abs(random.nextFloat(1) - 0.8147237f) < 0.000001f, "unsigned MT real conversion");
-        random.setSeed(5489); random.nextSignedInt(0);
+        random.setSeed(5489); _ = random.nextSignedInt(0);
         Check(random.nextBits() == -795755684, "zero signed bound preserves RNG state");
-        var game = new Frame(); game.init_0(); game.start_0();
+        var game = new Frame { }; game.init_0(); game.start_0();
         Draw(game);
-        Check(game.title.logo.count == 6, "title uses one textured quad");
-        var playerShape = new MeshShape(new PlayerShape());
+        Check(game.title.logo.count() == 6, "title uses one textured quad");
+        var playerShape = MeshShape.Make(new PlayerShape { });
         Check(playerShape.mesh.ranges.Count > 0 && playerShape.mesh.ranges[0].hasBlend && GlBlend.Same(playerShape.mesh.ranges[0].blend, GlBlend.SrcAlphaOneMinusSrcAlpha), "player shape preserves alpha blend");
         Vector3 circular = game.field.calcCircularPos_2(0, 36);
         Check(Math.Abs(circular.z - 51.2f) < 0.0001f && Math.Abs(circular.y - 24.8f) < 0.0001f, "circular field curve");
@@ -121,13 +121,13 @@ public static class TtnVerification
                 if (frame % 500 == 0) Draw(game);
             }
             Check(maxBullets > 0, "mode enemy attack");
-            Console.WriteLine("MODE " + mode.ToString() + " BULLETS " + maxBullets.ToString() + " PHASE " + game.stage.phaseNum.ToString());
+            Console.WriteLine($"MODE {mode} BULLETS {maxBullets} PHASE {game.stage.phaseNum}");
             game.gameState.score = 1234567 + mode;
             game.gameState.left = 0; game.gameState.destroyedPlayer();
             Check(game.gameState.isGameOver() && game.preference.highScore[mode][0] == 1234567 + mode, "game over saves mode score");
         }
         for (int mode = 0; mode < 3; mode++) { Rules(game, mode); Phases(game, mode); }
         Chain(game);
-        Console.WriteLine("RESULT " + failures.ToString());
+        Console.WriteLine($"RESULT {failures}");
     }
 }

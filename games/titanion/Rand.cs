@@ -1,12 +1,14 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
 // Copyright 1997-2002 Makoto Matsumoto and Takuji Nishimura; 2003 Andrew C. Edwards.
-public class TitanionRand
+class TitanionRand
 {
-    public int[] state = new int[624];
+    public List<int> state = Lists.Repeat(0, 624);
     public int index = 624;
-    public TitanionRand()
+    public static TitanionRand Make()
     {
-        setSeed(5489);
+        var titanionRand = new TitanionRand { };
+        titanionRand.setSeed(5489);
+        return titanionRand;
     }
 
     public void setSeed(int seed)
