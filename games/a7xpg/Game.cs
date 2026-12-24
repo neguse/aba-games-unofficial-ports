@@ -1,27 +1,24 @@
 using Lub;
 
-class Game : IGame
+static class Game
 {
-    // TODO(tcs): give manager a value
-    public static A7xGameManager manager;
-    // TODO(tcs): give glow a value
-    public static TextureRef glow;
-    // TODO(tcs): give shader a value
-    public static ShaderRef shader;
-    string shaderSource = "";
-    float elapsed = 0;
-    bool scoresLoaded = false;
-    public void Init()
+    public static A7xGameManager manager = new A7xGameManager { };
+    // この frame の、光の絵と shader。
+    public static TextureRef glow = new TextureRef(0, 0);
+    public static ShaderRef shader = new ShaderRef(0);
+    static float elapsed = 0;
+    static bool scoresLoaded = false;
+
+    public static void Init()
     {
-        manager = new A7xGameManager { };
         manager.init();
         manager.start();
-        Rand.setSeed(Random.Shared.Next());
+        // 起動するたびに違う種にする。
+        Rand.setSeed(Bits.OfFloat(Sys.Seconds()));
     }
 
-    public void Frame(float dt)
+    public static void Frame(float dt)
     {
-        if (App.Quitting()) OnQuit();
         if (!scoresLoaded && GameSave.Ready("scores"))
         {
             scoresLoaded = true;
@@ -42,19 +39,13 @@ class Game : IGame
             elapsed = elapsed - (0.016f);
         }
 
-        string source = $"{GameShaders.vertex}{GameShaders.fragment}";
-        // TODO(tcs): Version of ShaderRef is gone
         shader = Gfx.UseShader("a7xpg", GameShaders.vertex, GameShaders.fragment);
-        shaderSource = source;
-        // TODO(tcs): the version glow == null ? (int?)null : glow.Version is gone: UseTextureEmpty keeps what is in it until the size changes
         glow = Gfx.UseTextureEmpty("glow", 128, 128, GfxPixelFormat.Rgba8, new TextureOptions { Target = true });
         GameAudio.Update(dt);
-        if (shader == null || glow == null) return;
         manager.draw();
     }
 
-    // TODO(tcs): this runs in the last frame now, before anything is drawn
-    public void OnQuit()
+    public static void Quit()
     {
         manager.prefManager.save();
         manager.close();

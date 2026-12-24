@@ -3,30 +3,17 @@ using Lub;
 
 class Bonus
 {
-    public required string meshKey;
     public bool isExist = false;
-    public static Bonus Make() =>
-        new Bonus { meshKey = ActorMesh.nextKey() };
     public Vector pos = new Vector { };
     public int cnt = 0;
     public float size = 0;
     public float my = 0;
     public int num = 0;
-    public Actor newActor()
-    {
-        return Bonus.Make();
-    }
-
-    public void init(ActorInitializer ini)
-    {
-    }
-
     public void set(int n, Vector p, float s)
     {
         num = n;
         int tn = n;
         int dig = 0;
-        dig = 0;
         while (tn > 0)
         {
             tn = GameMath.integer(tn / (10));
@@ -53,9 +40,19 @@ class Bonus
         my = my * (0.95f);
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, Mesh target = null)
+    public void draw(List<float> model, List<float>? tint, Blend? blend)
     {
         LetterRender.drawNumReverse(model, tint, blend, num, pos.x, pos.y, size);
     }
 }
 
+class BonusPool
+{
+    public ActorPool<Bonus> pool = new ActorPool<Bonus> { };
+
+    public void init(int n) { pool.fill(n, () => new Bonus { }); }
+    public Bonus getInstanceForced() { return pool.getInstanceForced(); }
+    public void move() { foreach (var a in pool.actor) if (a.isExist) a.move(); }
+    public void draw(List<float> model, List<float>? tint, Blend? blend) { foreach (var a in pool.actor) if (a.isExist) a.draw(model, tint, blend); }
+    public void clear() { foreach (var a in pool.actor) a.isExist = false; }
+}

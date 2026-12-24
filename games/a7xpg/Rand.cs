@@ -49,16 +49,12 @@ class Rand
         int bits = nextBits();
         // 原作の % は float の剰余 (fmod) で、0 で割ると NaN になる。
         if (n == 0) return float.NaN;
-        var divisor = PatternNumber.Multiply(new PatternNumber { High = n, Low = 0 }, new PatternNumber { High = 10000, Low = 0 });
-        var value = new PatternNumber { High = (bits >> 16) & 65535, Low = 0 };
+        var divisor = PatternNumber.Multiply(new PatternNumber(n, 0), new PatternNumber(10000, 0));
+        var value = new PatternNumber((bits >> 16) & 65535, 0);
         for (int shift = 16; shift >= 0; shift -= 8) {
-            if (shift < 16) value = PatternNumber.Add(PatternNumber.Multiply(value, new PatternNumber { High = 256, Low = 0 }), new PatternNumber
-            {
-                High = (bits >> shift) & 255,
-                Low = 0,
-            });
+            if (shift < 16) value = PatternNumber.Add(PatternNumber.Multiply(value, new PatternNumber(256, 0)), new PatternNumber((bits >> shift) & 255, 0));
             int quotient = PatternNumber.Integer(PatternNumber.Divide(value, divisor));
-            value = PatternNumber.Subtract(value, PatternNumber.Multiply(divisor, new PatternNumber { High = quotient, Low = 0 }));
+            value = PatternNumber.Subtract(value, PatternNumber.Multiply(divisor, new PatternNumber(quotient, 0)));
         }
         return (value.High + value.Low) / 10000;
     }

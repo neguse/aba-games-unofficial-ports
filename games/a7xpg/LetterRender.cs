@@ -3,8 +3,7 @@ using Lub;
 
 class LetterRender
 {
-    // TODO(tcs): give meshes a value
-    public static List<Mesh> meshes;
+    public static List<Mesh> meshes = [];
     public static void appendBoxSolid(Mesh mesh, List<float> model, List<float> tint, float x, float y, float width, float height)
     {
         int part1 = mesh.vertexCount();
@@ -25,7 +24,7 @@ class LetterRender
         mesh.LineStrip(part1, mesh.vertexCount() - part1, true);
     }
 
-    public static void drawLetter(List<float> model, List<float> tint, Blend? blend, int n, float x, float y, float s)
+    public static void drawLetter(List<float> model, List<float>? tint, Blend? blend, int n, float x, float y, float s)
     {
         List<float> parent1 = model;
         model = Transform.Translate(model, x, y, 0);
@@ -35,7 +34,7 @@ class LetterRender
         model = parent1;
     }
 
-    public static void drawLetterReverse(List<float> model, List<float> tint, Blend? blend, int n, float x, float y, float s)
+    public static void drawLetterReverse(List<float> model, List<float>? tint, Blend? blend, int n, float x, float y, float s)
     {
         List<float> parent1 = model;
         model = Transform.Translate(model, x, y, 0);
@@ -45,13 +44,12 @@ class LetterRender
         model = parent1;
     }
 
-    public static void drawString(List<float> model, List<float> tint, Blend? blend, string str, float lx, float y, float s)
+    public static void drawString(List<float> model, List<float>? tint, Blend? blend, string str, float lx, float y, float s)
     {
         float x = lx;
-        var strBytes = str;
-        for (int i = 0; i < strBytes.ByteCount(); i++)
+        for (int i = 0; i < str.ByteCount(); i++)
         {
-            string c = AsciiText.At(strBytes, i);
+            string c = AsciiText.At(str, i);
             if (c != " ")
             {
                 int idx = AsciiText.IndexOf("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ._-+", c);
@@ -68,7 +66,7 @@ class LetterRender
         }
     }
 
-    public static void drawNum(List<float> model, List<float> tint, Blend? blend, int num, float lx, float y, float s)
+    public static void drawNum(List<float> model, List<float>? tint, Blend? blend, int num, float lx, float y, float s)
     {
         int n = num;
         float x = lx;
@@ -82,7 +80,7 @@ class LetterRender
         }
     }
 
-    public static void drawNumReverse(List<float> model, List<float> tint, Blend? blend, int num, float lx, float y, float s)
+    public static void drawNumReverse(List<float> model, List<float>? tint, Blend? blend, int num, float lx, float y, float s)
     {
         int n = num;
         float x = lx;
@@ -96,7 +94,7 @@ class LetterRender
         }
     }
 
-    public static void drawTime(List<float> model, List<float> tint, Blend? blend, int time, float lx, float y, float s)
+    public static void drawTime(List<float> model, List<float>? tint, Blend? blend, int time, float lx, float y, float s)
     {
         int n = time;
         float x = lx;
@@ -139,15 +137,15 @@ class LetterRender
         }
     }
 
-    public static void appendBox(Mesh mesh, List<float> model, List<float> tint, float x, float y, float width, float height)
+    public static void appendBox(Mesh mesh, List<float> model, float x, float y, float width, float height)
     {
-        tint = [1, 1, 1, 0.5f];
+        List<float> tint = [1, 1, 1, 0.5f];
         appendBoxSolid(mesh, model, tint, x - width, y - height, width * 2, height * 2);
         tint = [1, 1, 1, 1];
         appendBoxLine(mesh, model, tint, x - width, y - height, width * 2, height * 2);
     }
 
-    public static void appendLetter(Mesh mesh, List<float> model, List<float> tint, int idx)
+    public static void appendLetter(Mesh mesh, List<float> model, int idx)
     {
         int i = 0;
         float x = 0;
@@ -156,7 +154,6 @@ class LetterRender
         float size = 0;
         float t = 0;
         int deg = 0;
-        i = 0;
         while (true)
         {
             deg = GameMath.integer(spData[idx][i][4]);
@@ -169,29 +166,27 @@ class LetterRender
             size = size * (0.66f);
             length = length * (0.6f);
             x = -x;
-            y = y;
             deg = deg % (180);
             if (deg <= 45 || deg > 135)
-                appendBox(mesh, model, tint, x, y, size, length);
+                appendBox(mesh, model, x, y, size, length);
             else
-                appendBox(mesh, model, tint, x, y, length, size);
+                appendBox(mesh, model, x, y, length, size);
             i++;
         }
     }
 
     public static void createMeshes()
     {
-        // TODO(tcs): fill this list: every item needs a value
-        meshes = []; Mesh mesh = null; List<float> model = Transform.Identity(); List<float> tint = null;
+        var model = Transform.Identity();
         for (int i = 0; i < 42; i++)
         {
-            mesh = new Mesh { key = $"LetterRender-{i}" }; meshes[i] = mesh;
-            appendLetter(mesh, model, tint, i);
-
+            var mesh = new Mesh { key = $"LetterRender-{i}" };
+            meshes.Add(mesh);
+            appendLetter(mesh, model, i);
         }
     }
 
-    public static void deleteMeshes() { meshes = null; }
+    public static void deleteMeshes() { meshes.Clear(); }
 
     public static List<List<List<float>>> spData = [
         [

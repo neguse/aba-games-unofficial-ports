@@ -10,7 +10,7 @@ static class A7xVerification
         Rand.setSeed(1234);
         List<float> small = [0.008762520738f, 0.004202578682f, 0.0002763710218f, 0.00450108014f, 0.008169221692f, 0.001831445494f, 0.009473296814f, 0.004576541483f, 0.001127034193f, 0.0028995662f, 0.0002518402471f, 0.0006354987854f, 0.004562656395f, 0.007859470323f, 0.006024090573f, 0.001746507245f];
         for (int i = 0; i < small.Count; i++) check(Math.Abs(rand.nextFloat(0.01f) - small[i]) < 0.00000001f, $"D1 small float {i}");
-        var game = new A7xGameManager { }; game.init(); game.start(); game.startInGame();
+        var game = Game.manager; game.init(); game.start(); game.startInGame();
         List<List<float>> trace = [
             [0, -3.00000453f, 0.200000003f, 0],
             [4.000000477f, -1.000004053f, 0.200000003f, 0],
@@ -37,8 +37,8 @@ static class A7xVerification
         }
         game.startInGame(); game.input.buttons = 0;
         check(game.stage == 0 && game.left == 2 && game.leftGold == 10, "start state");
-        game.input.directions = Input.PAD_UP;
-        game.ship.move(); game.input.buttons = Input.PAD_BUTTON1;
+        game.input.directions = Pad.PAD_UP;
+        game.ship.move(); game.input.buttons = Pad.PAD_BUTTON1;
         float before = game.ship.pos.y;
         for (int i = 0; i < 30; i++) game.ship.move();
         check(game.ship.speed > 0.5f && game.ship.pos.y > before, "boost acceleration");
@@ -71,11 +71,15 @@ static class A7xVerification
         game.cnt = 301; game.stageClearMove(); check(game.left == 1 && game.stage == 1, "time over loses one ship");
         game.pPrsd = false; game.input.pause = true; game.inGameMove(); check(game.state == A7xGameManager.PAUSE, "pause");
         game.input.pause = false; game.pauseMove(); game.input.pause = true; game.pauseMove(); check(game.state == A7xGameManager.IN_GAME, "resume");
-        var enemy = (Enemy)game.enemies.getInstance(); enemy.set(0, 1, 0.2f);
-        game.ship.invincible = false; game.ship.restart = false; game.left = 2;
-        enemy.hitShip(); check(game.left == 1 && game.ship.cnt == -Ship.RESTART_CNT && !enemy.isExist, "collision death resets enemies");
-        enemy = (Enemy)game.enemies.getInstance(); enemy.set(0, 1, 0.2f); game.ship.invincible = true;
-        score = game.score; enemy.hitShip(); check(game.score > score && enemy.cnt == -Enemy.DESTROYED_CNT && enemy.isExist, "invincible collision respawns enemy");
+        if (game.enemies.getInstance() is { } first) {
+            first.set(0, 1, 0.2f);
+            game.ship.invincible = false; game.ship.restart = false; game.left = 2;
+            first.hitShip(); check(game.left == 1 && game.ship.cnt == -Ship.RESTART_CNT && !first.isExist, "collision death resets enemies");
+        } else check(false, "an enemy to hit the ship");
+        if (game.enemies.getInstance() is { } second) {
+            second.set(0, 1, 0.2f); game.ship.invincible = true;
+            score = game.score; second.hitShip(); check(game.score > score && second.cnt == -Enemy.DESTROYED_CNT && second.isExist, "invincible collision respawns enemy");
+        } else check(false, "an enemy to be hit");
         Console.WriteLine($"RESULT {failures}");
     }
 }

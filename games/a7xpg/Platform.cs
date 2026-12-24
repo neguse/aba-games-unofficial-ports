@@ -1,7 +1,7 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
 using Lub;
 
-class Input
+class Pad
 {
     public const int PAD_UP = 1;
     public const int PAD_DOWN = 2;

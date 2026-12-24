@@ -12,10 +12,10 @@ static class BrowserHooks
         }
         if (command == 1)
         {
-            Gold gold = (Gold)g.golds.actor[15];
+            var gold = g.golds.pool.actor[15];
             gold.isExist = true;
-            gold.pos.x = g.ship.pos.x + GameMath.sin(g.ship.deg) * 0.4f;
-            gold.pos.y = g.ship.pos.y + GameMath.cos(g.ship.deg) * 0.4f;
+            gold.pos.x = g.ship.pos.x + Math.Sin(g.ship.deg) * 0.4f;
+            gold.pos.y = g.ship.pos.y + Math.Cos(g.ship.deg) * 0.4f;
         }
         if (command == 2)
         {

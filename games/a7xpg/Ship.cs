@@ -4,8 +4,7 @@ using Lub;
 class Ship
 {
     public const float SIZE = 1;
-    // TODO(tcs): give meshes a value
-    public static List<Mesh> meshes;
+    public static List<Mesh> meshes = [];
     public Vector pos = new Vector { };
     public bool invincible = false;
     public bool restart = false;
@@ -14,12 +13,6 @@ class Ship
     public const int RESTART_CNT = 300;
     public const int INVINCIBLE_CNT = 180;
     public int cnt = 0;
-    // TODO(tcs): give input a value
-    public Input input;
-    // TODO(tcs): give field a value
-    public Field field;
-    // TODO(tcs): give manager a value
-    public A7xGameManager manager;
     public const float SPEED_UP = 0.005f;
     public const int BOOST_TIME = 72;
     public Vector ppos = new Vector { };
@@ -41,15 +34,9 @@ class Ship
     public const float GAUGE_MAX = 200;
     public float gauge = 0;
     public int enemyDstCnt = 0;
-    public void init(Input input, Field field, A7xGameManager manager)
-    {
-        this.input = input;
-        this.field = field;
-        this.manager = manager;
-    }
-
     public void start()
     {
+        var field = Game.manager.field;
         pos.x = 0;
         ppos.x = pos.x;
 
@@ -72,6 +59,7 @@ class Ship
 
     public void miss()
     {
+        var manager = Game.manager;
         manager.shipDestroyed();
         start();
         cnt = -RESTART_CNT;
@@ -80,6 +68,7 @@ class Ship
     public static List<int> ENEMY_SCORE_TABLE = [100, 200, 400, 800, 1600, 3200, 4850, 5730, 7650, 8560];
     public void destroyEnemy()
     {
+        var manager = Game.manager;
         manager.addBonus(ENEMY_SCORE_TABLE[enemyDstCnt], pos, 1 + enemyDstCnt * 0.2f);
         if (enemyDstCnt < ENEMY_SCORE_TABLE.Count - 1)
             enemyDstCnt++;
@@ -99,6 +88,9 @@ class Ship
 
     public void move()
     {
+        var input = Game.manager.input;
+        var field = Game.manager.field;
+        var manager = Game.manager;
         blow = false;
         cnt++;
         if (cnt < -INVINCIBLE_CNT)
@@ -119,39 +111,39 @@ class Ship
         }
         else
         {
-            ppos.x = pos.x - sin(deg) * DEFAULT_SPEED;
-            ppos.y = pos.y - cos(deg) * DEFAULT_SPEED;
+            ppos.x = pos.x - Math.Sin(deg) * DEFAULT_SPEED;
+            ppos.y = pos.y - Math.Cos(deg) * DEFAULT_SPEED;
         }
 
         int pad = input.getPadState();
-        if ((pad & Input.PAD_UP) != 0)
+        if ((pad & Pad.PAD_UP) != 0)
         {
-            if ((pad & Input.PAD_RIGHT) != 0)
-                deg = PI / 4;
-            else if ((pad & Input.PAD_LEFT) != 0)
-                deg = PI / 4 * 7;
+            if ((pad & Pad.PAD_RIGHT) != 0)
+                deg = Math.PI / 4;
+            else if ((pad & Pad.PAD_LEFT) != 0)
+                deg = Math.PI / 4 * 7;
             else
                 deg = 0;
         }
-        else if ((pad & Input.PAD_DOWN) != 0)
+        else if ((pad & Pad.PAD_DOWN) != 0)
         {
-            if ((pad & Input.PAD_RIGHT) != 0)
-                deg = PI / 4 * 3;
-            else if ((pad & Input.PAD_LEFT) != 0)
-                deg = PI / 4 * 5;
+            if ((pad & Pad.PAD_RIGHT) != 0)
+                deg = Math.PI / 4 * 3;
+            else if ((pad & Pad.PAD_LEFT) != 0)
+                deg = Math.PI / 4 * 5;
             else
-                deg = PI / 4 * 4;
+                deg = Math.PI / 4 * 4;
         }
         else
         {
-            if ((pad & Input.PAD_RIGHT) != 0)
-                deg = PI / 4 * 2;
-            else if ((pad & Input.PAD_LEFT) != 0)
-                deg = PI / 4 * 6;
+            if ((pad & Pad.PAD_RIGHT) != 0)
+                deg = Math.PI / 4 * 2;
+            else if ((pad & Pad.PAD_LEFT) != 0)
+                deg = Math.PI / 4 * 6;
         }
 
         int btn = input.getButtonState();
-        if ((btn & (Input.PAD_BUTTON1 | Input.PAD_BUTTON2)) != 0)
+        if ((btn & (Pad.PAD_BUTTON1 | Pad.PAD_BUTTON2)) != 0)
         {
             if (!hitWall && boost > 0)
             {
@@ -208,7 +200,7 @@ class Ship
                 enemyDstCnt = 0;
                 for (int i = 0; i < 50; i++)
                 {
-                    manager.addParticle(pos, rand.nextFloat(PI * 2), SIZE, rand.nextFloat(4), 0.9f, 0.5f, 0.5f);
+                    manager.addParticle(pos, rand.nextFloat(Math.PI * 2), SIZE, rand.nextFloat(4), 0.9f, 0.5f, 0.5f);
                 }
             }
         }
@@ -216,8 +208,8 @@ class Ship
         if (rand.nextInt(4) == 0)
             prtNum++;
         speed = speed + ((aimSpeed - speed) * 0.2f);
-        pos.x = pos.x + (sin(deg) * speed);
-        pos.y = pos.y + (cos(deg) * speed);
+        pos.x = pos.x + (Math.Sin(deg) * speed);
+        pos.y = pos.y + (Math.Cos(deg) * speed);
         if (pos.x < -field.size.x + SIZE)
         {
             pos.x = -field.size.x + SIZE;
@@ -298,7 +290,7 @@ class Ship
                 pb = 0.9f;
             }
 
-            manager.addParticle(pos, deg + PI + rand.nextFloat(0.5f) - 0.25f, SIZE, ps, pr, pg, pb);
+            manager.addParticle(pos, deg + Math.PI + rand.nextFloat(0.5f) - 0.25f, SIZE, ps, pr, pg, pb);
         }
 
         if (hitWall && pSpeed > DEFAULT_SPEED * 1.1f)
@@ -325,13 +317,13 @@ class Ship
         }
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend)
+    public void draw(List<float> model, List<float>? tint, Blend? blend)
     {
         if (cnt < -INVINCIBLE_CNT || (cnt < 0 && (-cnt % 32) < 16))
             return;
         List<float> parent1 = model;
         model = Transform.Translate(model, pos.x, pos.y, 0.5f);
-        model = Transform.Rotate(model, -deg * 180 / PI, 0, 0, 1);
+        model = Transform.Rotate(model, -deg * 180 / Math.PI, 0, 0, 1);
         { Mesh shape2 = meshes[0]; if (shape2.count() > 0) Gfx.Draw(Game.shader, shape2.count(), shape2.Bindings(model, tint, 1, 0, null, 640, 480),
             new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
         { Mesh shape3 = meshes[1]; if (shape3.count() > 0) Gfx.Draw(Game.shader, shape3.count(), shape3.Bindings(model, tint, 1, 0, null, 640, 480),
@@ -343,13 +335,13 @@ class Ship
         model = parent1;
     }
 
-    public void drawLuminous(List<float> model, List<float> tint, Blend? blend)
+    public void drawLuminous(List<float> model, List<float>? tint, Blend? blend)
     {
         if (cnt < -INVINCIBLE_CNT || (cnt < 0 && (-cnt % 32) < 16))
             return;
         List<float> parent1 = model;
         model = Transform.Translate(model, pos.x, pos.y, 0.5f);
-        model = Transform.Rotate(model, -deg * 180 / PI, 0, 0, 1);
+        model = Transform.Rotate(model, -deg * 180 / Math.PI, 0, 0, 1);
         if (invincible)
             { Mesh shape2 = meshes[2]; if (shape2.count() > 0) Gfx.Draw(Game.shader, shape2.count(), shape2.Bindings(model, tint, 1, 0, null, 128, 128),
                 new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
@@ -359,38 +351,35 @@ class Ship
         model = parent1;
     }
 
-    public void drawGauge(List<float> model, List<float> tint, Blend? blend)
+    public void drawGauge(List<float> model, List<float>? tint, Blend? blend)
     {
         var mesh = new Mesh { key = "Ship-drawGauge" };
+        List<float> color = [1, 1, 1, 1];
         if (invincible)
         {
             if ((cnt % 2) == 1)
-                tint = [1, 0.5f, 0.5f, 1];
+                color = [1, 0.5f, 0.5f, 1];
             else
-                tint = [1, 1, 0.5f, 1];
-        }
-        else
-        {
-            tint = [1, 1, 1, 1];
+                color = [1, 1, 0.5f, 1];
         }
 
-        LetterRender.appendBoxLine(mesh, Transform.Identity(), tint, 420, 455, GAUGE_MAX, 20);
-        LetterRender.appendBoxLine(mesh, Transform.Identity(), tint, 420, 455, gauge, 20);
+        LetterRender.appendBoxLine(mesh, Transform.Identity(), color, 420, 455, GAUGE_MAX, 20);
+        LetterRender.appendBoxLine(mesh, Transform.Identity(), color, 420, 455, gauge, 20);
         if (invincible)
         {
             if ((cnt % 2) == 1)
-                tint = [1, 0.5f, 0.5f, 0.5f];
+                color = [1, 0.5f, 0.5f, 0.5f];
             else
-                tint = [1, 1, 0.5f, 0.5f];
+                color = [1, 1, 0.5f, 0.5f];
         }
         else
         {
-            tint = [1, 1, 1, 0.5f];
+            color = [1, 1, 1, 0.5f];
         }
 
-        LetterRender.appendBoxSolid(mesh, Transform.Identity(), tint, 420, 455, gauge, 20);
+        LetterRender.appendBoxSolid(mesh, Transform.Identity(), color, 420, 455, gauge, 20);
 
-        if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, tint, 1, 0, null, 640, 480),
+        if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, color, 1, 0, null, 640, 480),
             new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
 
@@ -455,48 +444,49 @@ class Ship
     {
         if (!blow)
             return;
-        float d = atan2(pos.x - p.x, pos.y - p.y);
+        float d = Math.Atan2(pos.x - p.x, pos.y - p.y);
         float wd = d;
         if (d < 0)
-            d = d + (PI * 2);
+            d = d + (Math.PI * 2);
         d = d - (deg);
-        if (d < -PI)
-            d = d + (PI * 2);
-        else if (d > PI)
-            d = d - (PI * 2);
+        if (d < -Math.PI)
+            d = d + (Math.PI * 2);
+        else if (d > Math.PI)
+            d = d - (Math.PI * 2);
         if (d < 0)
             d = -d;
-        if (d > PI / 4)
+        if (d > Math.PI / 4)
             return;
         d = d * (2);
         d++;
         float ds = pos.dist(p);
         ds = ds + (2);
-        v.x = v.x - (sin(wd) * 10 / d / ds);
-        v.y = v.y - (cos(wd) * 10 / d / ds);
+        v.x = v.x - (Math.Sin(wd) * 10 / d / ds);
+        v.y = v.y - (Math.Cos(wd) * 10 / d / ds);
     }
 
     public static void createMeshes()
     {
-        // TODO(tcs): fill this list: every item needs a value
-        meshes = []; Mesh mesh = null; List<float> model = Transform.Identity(); List<float> tint = null;
-        mesh = new Mesh { key = $"Ship-{0}" }; meshes[0] = mesh;
-        appendShip(mesh, model, tint, 1);
+        var model = Transform.Identity();
+        var mesh = new Mesh { key = "Ship-0" };
+        meshes.Add(mesh);
+        appendShip(mesh, model, 1);
 
-        mesh = new Mesh { key = $"Ship-{1}" }; meshes[1] = mesh;
-        appendShipLine(mesh, model, tint, 1);
+        mesh = new Mesh { key = "Ship-1" };
+        meshes.Add(mesh);
+        appendShipLine(mesh, model, 1);
 
-        mesh = new Mesh { key = $"Ship-{2}" }; meshes[2] = mesh;
-        appendShipFireLine(mesh, model, tint, 1);
-
+        mesh = new Mesh { key = "Ship-2" };
+        meshes.Add(mesh);
+        appendShipFireLine(mesh, model, 1);
     }
 
-    public static void deleteMeshes() { meshes = null; }
+    public static void deleteMeshes() { meshes.Clear(); }
 
-    public static void appendShip(Mesh mesh, List<float> model, List<float> tint, float alpha)
+    public static void appendShip(Mesh mesh, List<float> model, float alpha)
     {
         int part1 = mesh.vertexCount();
-        tint = [0.3f, 1, 0.2f, 0.8f * alpha];
+        List<float> tint = [0.3f, 1, 0.2f, 0.8f * alpha];
         mesh.Vertex(0, 1, 0, tint, model);
         tint = [0.2f, 0.8f, 0.2f, 0.6f * alpha];
         mesh.Vertex(-0.8f, -1, 0, tint, model);
@@ -521,10 +511,10 @@ class Ship
         for (int vi = part2; vi + 2 < mesh.vertexCount(); vi += 3) mesh.Triangle(vi, vi + 1, vi + 2);
     }
 
-    public static void appendShipLine(Mesh mesh, List<float> model, List<float> tint, float alpha)
+    public static void appendShipLine(Mesh mesh, List<float> model, float alpha)
     {
         int part1 = mesh.vertexCount();
-        tint = [0.3f, 1, 0.2f, 1 * alpha];
+        List<float> tint = [0.3f, 1, 0.2f, 1 * alpha];
         mesh.Vertex(-0.8f, -1, 0, tint, model);
         mesh.Vertex(0, 1, 0, tint, model);
         mesh.Vertex(0.8f, -1, 0, tint, model);
@@ -542,10 +532,10 @@ class Ship
         mesh.LineStrip(part3, mesh.vertexCount() - part3);
     }
 
-    public static void appendShipFireLine(Mesh mesh, List<float> model, List<float> tint, float alpha)
+    public static void appendShipFireLine(Mesh mesh, List<float> model, float alpha)
     {
         int part1 = mesh.vertexCount();
-        tint = [1, 0, 0, 1 * alpha];
+        List<float> tint = [1, 0, 0, 1 * alpha];
         mesh.Vertex(-0.8f, -1, 0, tint, model);
         mesh.Vertex(0, 1, 0, tint, model);
         mesh.Vertex(0.8f, -1, 0, tint, model);

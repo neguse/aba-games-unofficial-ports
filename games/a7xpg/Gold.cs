@@ -1,41 +1,19 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
 using Lub;
 
-class Gold : LuminousActor
+class Gold
 {
-    public required string meshKey;
     public bool isExist = false;
-    public static Gold Make() =>
-        new Gold { meshKey = ActorMesh.nextKey() };
     public const float SIZE = 1;
-    // TODO(tcs): give meshes a value
-    public static List<Mesh> meshes;
-    // TODO(tcs): give ship a value
-    public Ship ship;
-    // TODO(tcs): give field a value
-    public Field field;
+    public static List<Mesh> meshes = [];
     public Rand rand = new Rand { };
-    // TODO(tcs): give manager a value
-    public A7xGameManager manager;
     public Vector pos = new Vector { };
     public int cnt = 0;
     public const float ROLL_DEG = 1.0f;
-    public Actor newActor()
-    {
-        return Gold.Make();
-    }
-
-    public void init(ActorInitializer ini)
-    {
-        GoldInitializer gi = (GoldInitializer)ini;
-        ship = gi.ship;
-        field = gi.field;
-        rand = gi.rand;
-        manager = gi.manager;
-    }
-
     public void set()
     {
+        var ship = Game.manager.ship;
+        var field = Game.manager.field;
         for (int i = 0; i < 8; i++)
         {
             pos.x = rand.nextFloat((field.size.x - SIZE) * 2) - field.size.x + SIZE;
@@ -55,20 +33,22 @@ class Gold : LuminousActor
 
     public void move()
     {
+        var ship = Game.manager.ship;
+        var manager = Game.manager;
         cnt++;
         if (ship.checkHit(pos.x, pos.y - SIZE, pos.x, pos.y + SIZE) || ship.checkHit(pos.x - SIZE, pos.y, pos.x + SIZE, pos.y))
         {
             isExist = false;
             for (int i = 0; i < 16; i++)
             {
-                manager.addParticle(pos, rand.nextFloat(PI * 2), 0.5f, 0, 5, 0.8f, 0);
+                manager.addParticle(pos, rand.nextFloat(Math.PI * 2), 0.5f, 0, 5, 0.8f, 0);
             }
 
             manager.getGold();
         }
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, Mesh target = null)
+    public void draw(List<float> model, List<float>? tint, Blend? blend)
     {
         List<float> parent1 = model;
         model = Transform.Translate(model, pos.x, pos.y, 0.5f);
@@ -84,7 +64,7 @@ class Gold : LuminousActor
         model = parent1;
     }
 
-    public void drawLuminous(List<float> model, List<float> tint, Blend? blend, Mesh target = null)
+    public void drawLuminous(List<float> model, List<float>? tint, Blend? blend)
     {
         List<float> parent1 = model;
         model = Transform.Translate(model, pos.x, pos.y, 0.5f);
@@ -96,22 +76,22 @@ class Gold : LuminousActor
 
     public static void createMeshes()
     {
-        // TODO(tcs): fill this list: every item needs a value
-        meshes = []; Mesh mesh = null; List<float> model = Transform.Identity(); List<float> tint = null;
-        mesh = new Mesh { key = $"Gold-{0}" }; meshes[0] = mesh;
-        appendGold(mesh, model, tint, 1);
+        var model = Transform.Identity();
+        var mesh = new Mesh { key = "Gold-0" };
+        meshes.Add(mesh);
+        appendGold(mesh, model, 1);
 
-        mesh = new Mesh { key = $"Gold-{1}" }; meshes[1] = mesh;
-        appendGoldLine(mesh, model, tint, 1);
-
+        mesh = new Mesh { key = "Gold-1" };
+        meshes.Add(mesh);
+        appendGoldLine(mesh, model, 1);
     }
 
-    public static void deleteMeshes() { meshes = null; }
+    public static void deleteMeshes() { meshes.Clear(); }
 
-    public static void appendGold(Mesh mesh, List<float> model, List<float> tint, float alpha)
+    public static void appendGold(Mesh mesh, List<float> model, float alpha)
     {
         int part1 = mesh.vertexCount();
-        tint = [1, 1, 0.3f, 0.9f * alpha];
+        List<float> tint = [1, 1, 0.3f, 0.9f * alpha];
         mesh.Vertex(0, 0, 1, tint, model);
         tint = [0.2f, 0.5f, 0.4f, 0.8f * alpha];
         mesh.Vertex(1, 0, 0, tint, model);
@@ -121,10 +101,10 @@ class Gold : LuminousActor
         mesh.Fan(part1, mesh.vertexCount() - part1);
     }
 
-    public static void appendGoldLine(Mesh mesh, List<float> model, List<float> tint, float alpha)
+    public static void appendGoldLine(Mesh mesh, List<float> model, float alpha)
     {
         int part1 = mesh.vertexCount();
-        tint = [1, 1, 0.3f, 0.9f * alpha];
+        List<float> tint = [1, 1, 0.3f, 0.9f * alpha];
         mesh.Vertex(1, 0, 0, tint, model);
         mesh.Vertex(0, 1, 0, tint, model);
         mesh.Vertex(-1, 0, 0, tint, model);
@@ -134,3 +114,14 @@ class Gold : LuminousActor
     }
 }
 
+class GoldPool
+{
+    public ActorPool<Gold> pool = new ActorPool<Gold> { };
+
+    public void init(int n) { pool.fill(n, () => new Gold { }); }
+    public Gold? getInstance() { return pool.getInstance(a => a.isExist) is { } i ? pool.actor[i] : null; }
+    public void move() { foreach (var a in pool.actor) if (a.isExist) a.move(); }
+    public void draw(List<float> model, List<float>? tint, Blend? blend) { foreach (var a in pool.actor) if (a.isExist) a.draw(model, tint, blend); }
+    public void drawLuminous(List<float> model, List<float>? tint, Blend? blend) { foreach (var a in pool.actor) if (a.isExist) a.drawLuminous(model, tint, blend); }
+    public void clear() { foreach (var a in pool.actor) a.isExist = false; }
+}

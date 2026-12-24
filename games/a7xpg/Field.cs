@@ -59,7 +59,7 @@ class Field
         eyeZ = eyeZ + ((eyeZa - eyeZ) * 0.06f);
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend)
+    public void draw(List<float> model, List<float>? tint, Blend? blend)
     {
         var mesh = new Mesh { key = "Field-draw" };
         int part1 = mesh.vertexCount();
@@ -89,7 +89,7 @@ class Field
             new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
 
-    public void drawLuminous(List<float> model, List<float> tint, Blend? blend)
+    public void drawLuminous(List<float> model, List<float>? tint, Blend? blend)
     {
         var mesh = new Mesh { key = "Field-drawLuminous" };
         tint = [lr, lg, lb, 0.9f * alpha];
