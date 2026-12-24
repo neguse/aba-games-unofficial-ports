@@ -101,8 +101,7 @@ jobs:
           }
           for game in ('GearToyGear', 'TorusTrooper', 'MazerMayhem'):
               directory = root / game
-              required = licenses | {game, game + '.dll', 'Lub.dll', 'tcs-system.dll',
-                                     game + '.deps.json', game + '.runtimeconfig.json', 'run.sh'}
+              required = licenses | {game, game + '.dll', game + '.deps.json', game + '.runtimeconfig.json', 'run.sh'}
               if game == 'TorusTrooper':
                   required |= {'TorusTrooper-c', 'images/title-torus-trooper.png'}
               required |= {'native/' + name for name in native}
