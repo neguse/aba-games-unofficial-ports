@@ -8,13 +8,7 @@ static class GameMath
         float sine = Math.Sin(angle);
         if (Math.Abs(sine) < 0.000001f) return rotation;
         float scale = Math.Sin(angle * SimulationTime.Step) / sine;
-        return new Quaternion
-        {
-            X = rotation.X * scale,
-            Y = rotation.Y * scale,
-            Z = rotation.Z * scale,
-            W = Math.Cos(angle * SimulationTime.Step),
-        };
+        return new Quaternion(rotation.X * scale, rotation.Y * scale, rotation.Z * scale, Math.Cos(angle * SimulationTime.Step));
     }
 
     public static int integer(float value)

@@ -1,77 +1,62 @@
-// TODO(tcs): this is no TinyC#: where
+// Copyright 2009 Kenta Cho. Some rights reserved.
+
+// 1 種類の actor の入れ物。加えた actor は、この入れ物のものになる。
 class ActorPool<T>
-    where T : class, ActorCopy<T>
 {
-    public required List<T> Actors;
-    int actorCount = 0;
-    // TODO(tcs): give shape a value
-    public Shape shape;
-    // TODO(tcs): a function cannot be kept: an enum with a switch, or an interface
-    public required Func<T, bool> OnUpdate;
-    public required Action<T> OnDraw;
-    public required Action<int> OnRemove;
-    public static ActorPool<T> Make(int n, Func<T> factory, Func<T, bool> updateT, Action<T> drawT, Action<int> remove)
-    {
-        return new ActorPool<T>
-        {
-            Actors = GtgArrays.Make(n, factory),
-            OnUpdate = updateT,
-            OnDraw = drawT,
-            OnRemove = remove,
-        };
-    }
+    public required int Capacity;
+    public List<T> Actors = [];
+    public Shape shape = new Shape { };
 
     public void Clear()
     {
-        actorCount = 0;
+        Actors.Clear();
     }
 
     public int AddT(T a)
     {
-        if (actorCount >= Actors.Count)
+        if (Actors.Count >= Capacity)
             return -1;
-        Actors[(actorCount)] = a.CopyActor();
-        actorCount++;
-        return actorCount - 1;
+        Actors.Add(a);
+        return Actors.Count - 1;
     }
 
+    // 最後の actor を、取り除いた所に移す。
     public void Remove(int index)
     {
-        actorCount--;
-        Actors[(index)] = Actors[(actorCount)].CopyActor();
+        int last = Actors.Count - 1;
+        Actors[index] = Actors[last];
+        Actors.RemoveAt(last);
     }
 
-    public void Update()
+    public void Update(IActorUpdater<T> owner)
     {
         int i = 0;
-        while (i < actorCount)
+        while (i < Actors.Count)
         {
-            if (OnUpdate(Actors[(i)]))
+            if (owner.UpdateT(Actors[i]))
                 i++;
             else
-                OnRemove(i);
+                owner.Remove(i);
         }
     }
 
-    public void Draw()
+    public void Draw(IActorDrawer<T> owner)
     {
-        DrawShape(shape);
+        DrawShape(owner, shape);
     }
 
-    public void DrawShape(Shape s)
+    public void DrawShape(IActorDrawer<T> owner, Shape s)
     {
-        if (actorCount <= 0)
+        if (Actors.Count <= 0)
             return;
         int i = 0;
-        while (i < actorCount)
+        while (i < Actors.Count)
         {
             Shape.BeginAddInstance();
-            int limit = i + Shape.MaxInstanceCount;
-            if (limit > actorCount)
-                limit = actorCount;
+            int limit = Math.Min(i + Shape.MaxInstanceCount, Actors.Count);
             while (i < limit)
             {
-                OnDraw(Actors[(i)]);
+                owner.DrawT(Actors[i]);
                 i++;
             }
             s.Draw();
@@ -80,32 +65,23 @@ class ActorPool<T>
 
     public T Get(int i)
     {
-        return Actors[(i)].CopyActor();
+        return Actors[i];
     }
 
     public int Count()
     {
-        return actorCount;
-    }
-
-    public bool IsAbleToAdd()
-    {
-        return actorCount < Actors.Count;
-    }
-
-    public int RemainingActorCount()
-    {
-        return Actors.Count - actorCount;
-    }
-
-    public void ForEach(Action<T> action)
-    {
-        for (int i = 0; i < actorCount; i++)
-            action(Actors[(i)]);
+        return Actors.Count;
     }
 }
 
-interface ActorCopy<T>
+interface IActorUpdater<T>
 {
-    T CopyActor();
+    // actor が残るなら true。false なら Remove が呼ばれる。
+    bool UpdateT(T a);
+    void Remove(int index);
+}
+
+interface IActorDrawer<T>
+{
+    void DrawT(T a);
 }

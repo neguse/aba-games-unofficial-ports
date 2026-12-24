@@ -1,53 +1,22 @@
 // Copyright 2009 Kenta Cho. Some rights reserved.
 
-class PillarPool
+class PillarPool : IActorUpdater<Pillar>, IActorDrawer<Pillar>
 {
-    // TODO(tcs): give pool a value
-    ActorPool<Pillar> pool;
-    // TODO(tcs): give Actors a value
-    public List<Pillar> Actors;
+    public ActorPool<Pillar> pool = new ActorPool<Pillar> { Capacity = 128 };
+    Shape edgeShape = new Shape { };
     const float BASE_THICKNESS = 1.0f;
-    // TODO(tcs): give frame a value
-    GtgFrame frame;
-    // TODO(tcs): give field a value
-    Field field;
-    // TODO(tcs): give player a value
-    Player player;
-    // TODO(tcs): give stage a value
-    Stage stage;
-    // TODO(tcs): give edgeShape a value
-    Shape edgeShape;
-    public static PillarPool Make(int n, GtgFrame frame, Field field, Player player)
+    public void Init()
     {
-        var pillarPool = new PillarPool { };
-        pillarPool.pool = ActorPool<Pillar>.Make(n, () => new Pillar { }, a => pillarPool.UpdateT(a), a => pillarPool.DrawT(a), i => pillarPool.pool.Remove(i));
-        pillarPool.Actors = pillarPool.pool.Actors;
-        pillarPool.frame = frame;
-        pillarPool.field = field;
-        pillarPool.player = player;
-        pillarPool.pool.shape = GearShape.Create(frame, 1, 0.7f, BASE_THICKNESS, new Color { R = 240, G = 240, B = 240, A = 255 }, new Color
-        {
-            R = 100,
-            G = 100,
-            B = 100,
-            A = 255,
-        }, true);
-        pillarPool.edgeShape = GearEdgeShape.Create(frame, 1, 0.7f, BASE_THICKNESS, 0.3f);
-        return pillarPool;
-    }
-
-    public void SetParams(Stage stage)
-    {
-        this.stage = stage;
+        pool.shape = GearShape.Create(1, 0.7f, BASE_THICKNESS, new Color32(240, 240, 240, 255), new Color32(100, 100, 100, 255), true);
+        edgeShape = GearEdgeShape.Create(1, 0.7f, BASE_THICKNESS, 0.3f);
     }
 
     public void Addfloatfloatfloatfloatfloat(float radius, float angle, float size, float angleRate, float rollRatio)
     {
-        Pillar a = (CreateBasePillar()).Copy();
-        a.Pos.X = Math.Sin(angle) * radius;
-        a.Pos.Y = Math.Cos(angle) * radius;
+        Pillar a = CreateBasePillar();
+        a.Pos = a.Pos with { X = Math.Sin(angle) * radius, Y = Math.Cos(angle) * radius };
         a.Scale = size;
-        a.Roll = (Quaternion.CreateFromYawPitchRoll(0, 0, angleRate * rollRatio)).Copy();
+        a.Roll = Quaternion.CreateFromYawPitchRoll(0, 0, angleRate * rollRatio);
         a.Radius = radius;
         a.Angle = angle;
         a.AngleRate = angleRate;
@@ -57,9 +26,8 @@ class PillarPool
 
     public void Addfloatfloatfloatint(float x, float y, float size, int appearanceTicks)
     {
-        Pillar a = (CreateBasePillar()).Copy();
-        a.Pos.X = x;
-        a.Pos.Y = y;
+        Pillar a = CreateBasePillar();
+        a.Pos = a.Pos with { X = x, Y = y };
         a.Scale = size;
         a.AppearanceTicks = appearanceTicks;
         if (appearanceTicks >= 0)
@@ -74,31 +42,28 @@ class PillarPool
     Pillar CreateBasePillar()
     {
         Pillar a = new Pillar { };
-        a.Pos.Z = Field.BackDepth * 3;
-        a.Orientation = (Quaternion.Identity()).Copy();
-        a.Color.X = 0.5f;
-        a.Color.Y = 1.0f;
-        a.Color.Z = 1.0f;
-        a.Color.W = 1.0f;
-        return (a).Copy();
+        a.Pos = a.Pos with { Z = Field.BackDepth * 3 };
+        a.Orientation = Quaternion.Identity;
+        a.Color = new Vector4(0.5f, 1.0f, 1.0f, 1.0f);
+        return a;
     }
 
     public bool UpdateT(Pillar a)
     {
+        var player = Game.frame.actors.player;
         if (a.AngleRate != 0)
         {
             a.Angle += (a.AngleRate * Stage.GameSpeedSqrt) * SimulationTime.Step;
-            a.Pos.X = Math.Sin(a.Angle) * a.Radius;
-            a.Pos.Y = Math.Cos(a.Angle) * a.Radius;
+            a.Pos = a.Pos with { X = Math.Sin(a.Angle) * a.Radius, Y = Math.Cos(a.Angle) * a.Radius };
             a.Orientation *= GameMath.Rotation(a.Roll);
         }
 
-        a.Pos.Z += (Stage.PlayerDepthSpeed) * SimulationTime.Step;
+        a.Pos = a.Pos with { Z = a.Pos.Z + (Stage.PlayerDepthSpeed) * SimulationTime.Step };
         if (a.Pos.Z > -BASE_THICKNESS * a.Scale && a.Pos.Z < BASE_THICKNESS * a.Scale + Stage.PlayerDepthSpeed)
         {
-            Vector3 pp = (player.Pos).Copy();
-            Vector3 po = (-player.Vel).Copy();
-            po.Z = Stage.PlayerDepthSpeed;
+            Vector3 pp = player.Pos;
+            Vector3 po = -player.Vel;
+            po = po with { Z = Stage.PlayerDepthSpeed };
             po *= SimulationTime.Step / 5;
             for (int i = 0; i < 4; i++)
             {
@@ -131,12 +96,12 @@ class PillarPool
     {
         for (int i = 0; i < pool.Count(); i++)
         {
-            float oz = Actors[(i)].Pos.Z - pos.Z;
-            if (oz > -BASE_THICKNESS * Actors[(i)].Scale && oz < BASE_THICKNESS * Actors[(i)].Scale)
+            float oz = pool.Actors[i].Pos.Z - pos.Z;
+            if (oz > -BASE_THICKNESS * pool.Actors[i].Scale && oz < BASE_THICKNESS * pool.Actors[i].Scale)
             {
-                float ox = Actors[(i)].Pos.X - pos.X;
-                float oy = Actors[(i)].Pos.Y - pos.Y;
-                float s = Actors[(i)].Scale;
+                float ox = pool.Actors[i].Pos.X - pos.X;
+                float oy = pool.Actors[i].Pos.Y - pos.Y;
+                float s = pool.Actors[i].Scale;
                 if (ox * ox + oy * oy < s * s)
                     return true;
             }
@@ -147,12 +112,12 @@ class PillarPool
 
     public void DrawT(Pillar a)
     {
-        Shape.AddInstance((a.Pos).Copy(), a.Scale, (a.Orientation).Copy(), (a.Color).Copy());
+        Shape.AddInstance(a.Pos, a.Scale, a.Orientation, a.Color);
     }
 
     public void DrawEdge()
     {
-        pool.DrawShape(edgeShape);
+        pool.DrawShape(this, edgeShape);
     }
 
     public void Clear()
@@ -160,48 +125,32 @@ class PillarPool
         pool.Clear();
     }
 
+    public void Remove(int index)
+    {
+        pool.Remove(index);
+    }
+
     public void Update()
     {
-        pool.Update();
+        pool.Update(this);
     }
 
     public void Draw()
     {
-        pool.Draw();
+        pool.Draw(this);
     }
 }
 
-class Pillar : ActorCopy<Pillar>
+class Pillar
 {
-    public Vector3 Pos = new Vector3 { };
+    public Vector3 Pos = Vector3.Zero;
     public float Scale = 0;
-    public Quaternion Orientation = new Quaternion { };
-    public Vector4 Color = new Vector4 { };
-    public Quaternion Roll = new Quaternion { };
+    public Quaternion Orientation = new Quaternion(0, 0, 0, 0);
+    public Vector4 Color = Vector4.Zero;
+    public Quaternion Roll = new Quaternion(0, 0, 0, 0);
     public float Radius = 0;
     public float Angle = 0;
     public float AngleRate = 0;
     public float TargetScale = 0;
     public float AppearanceTicks = 0;
-    public Pillar Copy()
-    {
-        return new Pillar
-        {
-            Pos = Pos.Copy(),
-            Scale = Scale,
-            Orientation = Orientation.Copy(),
-            Color = Color.Copy(),
-            Roll = Roll.Copy(),
-            Radius = Radius,
-            Angle = Angle,
-            AngleRate = AngleRate,
-            TargetScale = TargetScale,
-            AppearanceTicks = AppearanceTicks
-        };
-    }
-
-    public Pillar CopyActor()
-    {
-        return Copy();
-    }
 }

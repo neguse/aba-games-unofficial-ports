@@ -27,23 +27,19 @@ class MathUtil
 
     public static Vector2 GetVectorElement(Vector2 v1, Vector2 v2)
     {
-        Vector2 rsl = new Vector2 { };
-        float ll = Vector2.Dot((v2).Copy(), (v2).Copy());
+        Vector2 rsl = Vector2.Zero;
+        float ll = Vector2.Dot(v2, v2);
         if (ll != 0)
         {
-            float mag = Vector2.Dot((v1).Copy(), (v2).Copy());
-            rsl.X = mag * v2.X / ll;
-            rsl.Y = mag * v2.Y / ll;
+            float mag = Vector2.Dot(v1, v2);
+            rsl = new Vector2(mag * v2.X / ll, mag * v2.Y / ll);
         }
         else
         {
-            {
-                rsl.Y = 0;
-                rsl.X = rsl.Y;
-            }
+            rsl = new Vector2(0, 0);
         }
 
-        return (rsl).Copy();
+        return rsl;
     }
 
     public static float CheckVectorSide(Vector2 p, Vector2 pos1, Vector2 pos2)

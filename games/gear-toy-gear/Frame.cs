@@ -4,59 +4,39 @@ class GtgFrame
 {
     const string titleName = "GearToyGear";
     const int versionNum = 10;
-    // TODO(tcs): a field cannot start with a call: set it in Init(), or let Random be made with new
-    Random random = Random.Make();
-    // TODO(tcs): give pad a value
-    Pad pad;
-    // TODO(tcs): give title a value
-    Title title;
-    // TODO(tcs): give actors a value
-    public ActorPools actors;
+    Random random = new Random { };
+    public Pad pad = new Pad { };
+    Title title = new Title { };
+    public ActorPools actors = new ActorPools { };
     public float storedPauseTicks = 0;
     SimulationClock clock = new SimulationClock { };
-    // TODO(tcs): give advanceUpdate a value
-    Action advanceUpdate;
-    // TODO(tcs): give replayStep a value
-    Func<float> replayStep;
     public void Advance(float seconds)
     {
         if (state == FrameGameState.Title && replay.IsAvailable())
-            clock.AdvanceReplay(seconds, 1f / 60, replayStep, advanceUpdate);
-        else clock.Advance(seconds, 1f / 60, advanceUpdate);
+        {
+            clock.BeginReplay(seconds, 1f / 60);
+            while (clock.NextReplay(replay.NextStep())) Update();
+        }
+        else
+        {
+            clock.Begin(seconds, 1f / 60);
+            while (clock.Next()) Update();
+        }
     }
     public FrameGameState state = FrameGameState.Title;
     bool backPressed = false;
     bool startPressed = false;
-    // TODO(tcs): give entry a value
-    public Record entry;
-    // TODO(tcs): give replay a value
-    Replay replay;
-    // TODO(tcs): give sound a value
-    public Sound sound;
-    int screenWidth = 0;
-    int screenHeight = 0;
-    public void Initialize()
-    {
-    }
-
+    public Record entry = new Record { };
+    public Replay replay = new Replay { };
+    public Sound sound = new Sound { };
     public void LoadContent()
     {
-        // TODO(tcs): a function cannot be kept: an enum with a switch, or an interface
-        advanceUpdate = () => Update();
-        // TODO(tcs): a function cannot be kept: an enum with a switch, or an interface
-        replayStep = () => replay.NextStep();
-        screenWidth = 640;
-        screenHeight = 480;
-        ProjMatrix = (Matrix.CreatePerspectiveFieldOfView(Math.PI / 2, 640f / 480f, 0.1f, 100000)).Copy();
-        Letter.Initialize(this);
-        pad = new Pad { };
-        replay = new Replay { };
-        entry = new Record { };
+        random.SetSeed(1);
+        ProjMatrix = Matrix.CreatePerspectiveFieldOfView(Math.PI / 2, 640f / 480f, 0.1f, 100000);
+        Letter.Initialize();
         entry.Load();
-        sound = new Sound { };
-        sound.Initialize();
-        title = Title.Make(this, pad, entry);
-        actors = ActorPools.Make(this, pad, replay, entry, sound);
+        title.Init();
+        actors.Init();
         StartTitle();
     }
 
@@ -164,10 +144,10 @@ class GtgFrame
             actors.Update();
     }
 
-    public Matrix ViewMatrix = (Matrix.Identity()).Copy();
-    public Matrix ProjMatrix = (Matrix.Identity()).Copy();
+    public Matrix ViewMatrix = new Matrix { };
+    public Matrix ProjMatrix = new Matrix { };
     public float ShadowDepthOffset = 0;
-    public List<Vector3> LightColors = GtgArrays.Make(24, () => new Vector3 { });
+    public List<Vector3> LightColors = Lists.Repeat(Vector3.Zero, 24);
     public string Technique = "EdgeTech";
     public bool DepthEnabled = true;
     public void ChangeTechnique(string name)
@@ -219,7 +199,7 @@ class GtgFrame
         else
             actors.DrawGameState();
         if (storedPauseTicks >= 0 && storedPauseTicks % 60 < 30)
-            _ = Letter.AddstringVector3floatQuaternionfloat("PAUSE", new Vector3 { X = -3, Y = -4, Z = 0 }, 0.7f, Quaternion.Identity(), 1);
+            _ = Letter.AddstringVector3floatQuaternionfloat("PAUSE", new Vector3(-3, -4, 0), 0.7f, Quaternion.Identity, 1);
         Letter.Draw();
         GtgRender.Composite(this);
         DepthEnabled = true;
@@ -228,7 +208,7 @@ class GtgFrame
 
     public void LookAt(Vector3 from, Vector3 to, Vector3 up)
     {
-        ViewMatrix = (Matrix.CreateLookAt((from).Copy(), (to).Copy(), (up).Copy())).Copy();
+        ViewMatrix = Matrix.CreateLookAt(from, to, up);
     }
 
     public void Exit()
@@ -238,7 +218,7 @@ class GtgFrame
 
     public void Seed(int seed)
     {
-        random = Random.Make(seed);
+        random.SetSeed(seed);
     }
 
     public void LoadScores(string text)
@@ -266,7 +246,7 @@ enum FrameGameState
 {
     Title,
     InGame,
-};
+}
 
 static class FrameGameStateNumbers
 {

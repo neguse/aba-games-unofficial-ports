@@ -14,7 +14,7 @@ static class GtgVerification
     static List<float> Snapshot(GtgFrame f, int i)
     {
         ActorPools a = f.actors; Player p = a.player;
-        return [i, p.Pos.X, p.Pos.Y, Stage.GameSpeed, Stage.Rank, a.gameState.score, a.gameState.left, a.stage.stageCount, a.enemies.Count, a.middleEnemies.Count(), a.bullets.Count];
+        return [i, p.Pos.X, p.Pos.Y, Stage.GameSpeed, Stage.Rank, a.gameState.score, a.gameState.left, a.stage.stageCount, a.enemies.Count(), a.middleEnemies.Count(), a.bullets.Count()];
     }
     // Original C# 0.1, seed 1, alternating movement, acceleration and braking.
     static readonly List<List<float>> reference = [
@@ -49,11 +49,11 @@ static class GtgVerification
         [2900, 17.12627f, 88.35548f, 1.0005853f, 0.704755f, 82166, -1, 5, 7, 0, 1],
         [3000, 17.12627f, 88.35548f, 1.0000005f, 0.704755f, 82166, -1, 5, 9, 0, 0],
     ];
-    public static void Main()
+    static void Main()
     {
         // Saving waits until the record has loaded (FrameHost.Begin reads it).
         FrameHost.loaded = true;
-        var f = new GtgFrame { }; f.LoadContent(); f.Seed(1); f.StartGame();
+        var f = Game.frame; f.LoadContent(); f.Seed(1); f.StartGame();
         for (int i = 1; i <= 3000; i++)
         {
             Tick(f, Input(i));
@@ -70,7 +70,7 @@ static class GtgVerification
         List<List<float>> recording = [];
         for (int i = 1; i <= 600; i++) { Tick(f, Input(i)); recording.Add(Snapshot(f, i)); }
         Check(f.replay.data.Count > 0 && f.replay.data.Count <= 600, "replay length");
-        f.StartTitle(); Check(f.replay.IsAvailable, "replay available");
+        f.StartTitle(); Check(f.replay.IsAvailable(), "replay available");
         for (int i = 1; i <= 600; i++)
         {
             Tick(f, 0);
@@ -95,14 +95,12 @@ static class GtgVerification
         Check(stage.stageCount >= 15 && bosses == 2, "two boss stages by stage 15");
         for (int kind = 0; kind <= 8; kind++)
         {
-            a.pillars.Clear(); stage.pillarType = StagePillarTypeNumbers.Of(kind); stage.AddPillars(); Check(a.pillars.pool.Count > 0, $"pillar {kind}");
+            a.pillars.Clear(); stage.pillarType = StagePillarTypeNumbers.Of(kind); stage.AddPillars(); Check(a.pillars.pool.Count() > 0, $"pillar {kind}");
         }
         f.StartGame(); Tick(f, 0, 2); g = a.gameState;
         Check(g.left == 2 && g.extendScore == 1000000, "initial lives and extend");
-        int score = g.score; // TODO(tcs): Multiplier is a method now: set it with a method of its own
-        g.Multiplier() = 10; g.AddScoreint(100); Check(g.score == score + 1000, "multiplier");
-        // TODO(tcs): Multiplier is a method now: set it with a method of its own
-        g.Multiplier() = 1; g.score = 999999; g.AddScoreint(1); Check(g.left == 3 && g.extendScore == 3000000, "first extend");
+        int score = g.score; g.SetMultiplier(10); g.AddScoreint(100); Check(g.score == score + 1000, "multiplier");
+        g.SetMultiplier(1); g.score = 999999; g.AddScoreint(1); Check(g.left == 3 && g.extendScore == 3000000, "first extend");
         g.AddScoreint(2000000); Check(g.left == 4 && g.extendScore == 6000000, "second extend");
         g.left = 9; g.AddScoreint(3000000); Check(g.left == 9 && g.extendScore == 10000000, "extend at nine lives");
         float ticks = stage.ticks;
@@ -122,27 +120,31 @@ static class GtgVerification
         GtgPreference.Load(entry, "1,2,3,4,5,6,7,8,9,10"); Check(entry.Scores()[0] == 7654321, "ascending scores are rejected");
         Section("two boss stages, nine pillar types, multipliers, extends, pause, game over and scores");
 
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        var pool = ActorPool<MiddleEnemy>.Make(3, () => new MiddleEnemy { }, e => true, e => { }, i => { });
-        var enemy = new MiddleEnemy { }; enemy.Pos.X = 10; enemy.TurretIndexes[0] = 7;
-        _ = pool.AddT(enemy); enemy.Pos.X = 20; enemy.TurretIndexes[0] = 8; _ = pool.AddT(enemy);
-        var copy = pool.Get(0); copy.Pos.X = 99; copy.TurretIndexes[0] = 99;
-        Check(pool.Get(0).Pos.X == 10 && pool.Get(0).TurretIndexes[0] == 7, "actor value copies");
+        // The stage goes on changing its enemy templates: an enemy keeps its own copy of them.
+        f.StartGame();
+        var type = new EnemyType { Scale = 10 }; var motionType = new EnemyMotionType { TargetZ = 7 }; motionType.AngleSpeed.Center = 7;
+        a.enemies.Add(type, motionType); type.Scale = 99; motionType.TargetZ = 99; motionType.AngleSpeed.Center = 99;
+        var first = a.enemies.Get(0);
+        Check(first.Type.Scale == 10 && first.Motion.Type.TargetZ == 7 && first.Motion.Type.AngleSpeed.Center == 7, "actor value copies");
+        var pool = new ActorPool<MiddleEnemy> { Capacity = 3 };
+        _ = pool.AddT(new MiddleEnemy { Pos = new Vector3(10, 0, 0), TurretIndexes = [7] });
+        _ = pool.AddT(new MiddleEnemy { Pos = new Vector3(20, 0, 0), TurretIndexes = [8] });
         pool.Remove(0); Check(pool.Count() == 1 && pool.Get(0).Pos.X == 20 && pool.Get(0).TurretIndexes[0] == 8, "compaction");
-        Letter.bars.Clear(); _ = Letter.AddstringVector3floatQuaternionfloat("GEAR TOY GEAR", new Vector3 { }, 1, Quaternion.Identity(), 1);
-        Check(Letter.bars.pool.Count > 20, "alphabet glyphs");
+        Check(pool.AddT(new MiddleEnemy { }) == 1 && pool.AddT(new MiddleEnemy { }) == 2 && pool.AddT(new MiddleEnemy { }) == -1, "full pool");
+        Letter.bars.Clear(); _ = Letter.AddstringVector3floatQuaternionfloat("GEAR TOY GEAR", Vector3.Zero, 1, Quaternion.Identity, 1);
+        Check(Letter.bars.pool.Count() > 20, "alphabet glyphs");
         var sound = new Sound { }; var cue = sound.GetCue("HomingLaser");
-        var listener = new AudioListener { }; listener.Position = new Vector3 { X = 1, Y = 2, Z = 3 };
-        var emitter = new AudioEmitter { }; emitter.Position = new Vector3 { X = 4, Y = 6, Z = 8 };
+        var listener = new AudioListener { }; listener.Position = new Vector3(1, 2, 3);
+        var emitter = new AudioEmitter { }; emitter.Position = new Vector3(4, 6, 8);
         cue.Apply3D(listener, emitter); cue.Play();
-        if (FrameHost.loops.GetOrNull(cue.id) is { } loop)
+        if (FrameHost.loops.GetOrNull(cue.Id) is { } loop)
         {
             Check(loop.Sound == 2, "homing laser loop");
             Near(loop.Pan, 3 / Math.Sqrt(34), 0.00001f, "loop pan");
-            emitter.Position.X = 9; cue.Apply3D(listener, emitter); Near(loop.Pan, 8 / Math.Sqrt(89), 0.00001f, "moved loop pan");
+            emitter.Position = emitter.Position with { X = 9 }; cue.Apply3D(listener, emitter); Near(loop.Pan, 8 / Math.Sqrt(89), 0.00001f, "moved loop pan");
         }
         else Check(false, "homing laser loop");
-        cue.Stop(AudioStopOptions.Immediate); Check(!FrameHost.loops.ContainsKey(cue.id), "stopped loop");
+        cue.Stop(AudioStopOptions.Immediate); Check(!FrameHost.loops.ContainsKey(cue.Id), "stopped loop");
         Section("actor value copies, fixed buffers, compaction, alphabet glyphs and spatial cue lifecycle");
         Console.WriteLine($"RESULT {failures}");
     }

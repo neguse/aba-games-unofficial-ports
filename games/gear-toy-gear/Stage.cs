@@ -2,7 +2,6 @@
 
 class Stage
 {
-    public required List<Action<EnemyType, EnemyMotionType>> InitializeEnemyFuncs;
     const float playerDepthSpeedBase = 5;
     static readonly List<float> basePillarInterval = [
         50,
@@ -16,8 +15,7 @@ class Stage
         7
     ];
     const int stageTicksBase = 300;
-    // TODO(tcs): give Random a value
-    public static Random Random;
+    public static Random Random = new Random { };
     public static float PlayerDepthSpeed = 0;
     public static float GameSpeed = 0;
     public static float GameSpeedSqrt = 0;
@@ -25,11 +23,6 @@ class Stage
     public static float BackgroundG = 0;
     public static float BackgroundB = 0;
     public static float Rank = 0;
-    public required EnemyPool Enemies;
-    public required MiddleEnemyPool MiddleEnemies;
-    public required PillarPool Pillars;
-    public required Player Player;
-    public required GameState GameState;
     public float ticks = 0;
     float enemyTicks = 0;
     float enemyTicksBase = 0;
@@ -45,65 +38,25 @@ class Stage
     EnemyMotionType enemyMotionType = new EnemyMotionType { };
     MiddleEnemyWeaponType middleEnemyWeaponType = MiddleEnemyWeaponType.Laser;
     int middleEnemyFireInterval = 0;
-    StagePillarType pillarType = StagePillarType.Bar;
+    public StagePillarType pillarType = StagePillarType.Bar;
     public float stageTicks = 0;
     float targetBackgroundR = 0;
     float targetBackgroundG = 0;
     float targetBackgroundB = 0;
-    float targetRank = 0;
+    public float targetRank = 0;
     public int stageCount = 0;
-    bool isBossStage = false;
-    public static Stage Make(EnemyPool enemies, MiddleEnemyPool middleEnemies, PillarPool pillars, Player player, GameState gameState)
-    {
-        var stage = new Stage
-        {
-            Enemies = enemies,
-            MiddleEnemies = middleEnemies,
-            Pillars = pillars,
-            Player = player,
-            GameState = gameState,
-            InitializeEnemyFuncs = GtgArrays.Make<Action<EnemyType, EnemyMotionType>>(4, () => null),
-        };
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        stage.InitializeEnemyFuncs[(0)] = (EnemyType et, EnemyMotionType mt) =>
-        {
-            stage.InitializeForEnemy1(et, mt);
-        };
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        stage.InitializeEnemyFuncs[(1)] = (EnemyType et, EnemyMotionType mt) =>
-        {
-            stage.InitializeForEnemy2(et, mt);
-        };
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        stage.InitializeEnemyFuncs[(2)] = (EnemyType et, EnemyMotionType mt) =>
-        {
-            stage.InitializeForEnemy3(et, mt);
-        };
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        stage.InitializeEnemyFuncs[(3)] = (EnemyType et, EnemyMotionType mt) =>
-        {
-            stage.InitializeForEnemy4(et, mt);
-        };
-        return stage;
-    }
-
+    public bool isBossStage = false;
     public void Start(int randomSeed)
     {
-        Random = Random.Make(randomSeed);
+        Random.SetSeed(randomSeed);
         PlayerDepthSpeed = playerDepthSpeedBase;
-        {
-            GameSpeedSqrt = 1;
-            GameSpeed = GameSpeedSqrt;
-        }
-
+        GameSpeedSqrt = 1;
+        GameSpeed = 1;
         ticks = 0;
         stageTicks = 0;
-        {
-            BackgroundB = 0;
-            BackgroundG = BackgroundB;
-            BackgroundR = BackgroundG;
-        }
-
+        BackgroundB = 0;
+        BackgroundG = 0;
+        BackgroundR = 0;
         {
             targetBackgroundB = 0;
             targetBackgroundG = targetBackgroundB;
@@ -114,21 +67,16 @@ class Stage
         targetRank = 1;
         stageCount = 0;
         isBossStage = false;
-        {
-            middleEnemyTicksBase = 0;
-            middleEnemyTicks = middleEnemyTicksBase;
-            enemyFormTicksBase = middleEnemyTicks;
-            enemyFormTicks = enemyFormTicksBase;
-            enemyFormCountBase = enemyFormTicks;
-            enemyFormCount = enemyFormCountBase;
-            enemyTicksBase = enemyFormCount;
-            enemyTicks = enemyTicksBase;
-        }
-
-        {
-            pillarTicksRate = 0;
-            pillarTicks = pillarTicksRate;
-        }
+        middleEnemyTicksBase = 0;
+        middleEnemyTicks = 0;
+        enemyFormTicksBase = 0;
+        enemyFormTicks = 0;
+        enemyFormCountBase = 0;
+        enemyFormCount = 0;
+        enemyTicksBase = 0;
+        enemyTicks = 0;
+        pillarTicksRate = 0;
+        pillarTicks = pillarTicksRate;
 
         enemyType = new EnemyType { };
         enemyMotionType = new EnemyMotionType { };
@@ -139,6 +87,9 @@ class Stage
 
     public void Update()
     {
+        var gameState = Game.frame.actors.gameState;
+        var enemies = Game.frame.actors.enemies;
+        var middleEnemies = Game.frame.actors.middleEnemies;
         stageTicks -= SimulationTime.Step;
         if (isBossStage)
         {
@@ -147,15 +98,15 @@ class Stage
                 if (SimulationTime.Crossed(stageTicks, 420))
                     AddBosses();
             }
-            else if (MiddleEnemies.Count() <= 0 || stageTicks <= 120)
+            else if (middleEnemies.Count() <= 0 || stageTicks <= 120)
             {
-                MiddleEnemies.FinishBossStage();
+                middleEnemies.FinishBossStage();
                 stageTicks = 120;
                 Rank /= 2;
                 targetRank += 0.7f;
                 isBossStage = false;
                 if ((stageCount / 7) % 2 == 0)
-                    GameState.FadeoutBgm();
+                    gameState.FadeoutBgm();
             }
         }
 
@@ -172,7 +123,7 @@ class Stage
         BackgroundG += (targetBackgroundG - BackgroundG) * SimulationTime.Blend(0.1f);
         BackgroundB += (targetBackgroundB - BackgroundB) * SimulationTime.Blend(0.1f);
         enemyTicks -= GameSpeed * SimulationTime.Step;
-        if (enemyTicks <= 0 || (enemyTicks < 9999 && Enemies.Count() <= 0))
+        if (enemyTicks <= 0 || (enemyTicks < 9999 && enemies.Count() <= 0))
         {
             enemyMotionType.AppearingAngle = Stage.Random.NextDouble() * Math.PI * 2;
             enemyFormCount = enemyFormCountBase;
@@ -185,7 +136,7 @@ class Stage
             enemyFormTicks -= GameSpeed * SimulationTime.Step;
             if (enemyFormTicks <= 0)
             {
-                Enemies.Add((enemyType).Copy(), (enemyMotionType).Copy());
+                enemies.Add(enemyType, enemyMotionType);
                 enemyFormCount--;
                 enemyFormTicks = SimulationTime.Repeat(enemyFormTicks, enemyFormTicksBase);
             }
@@ -201,7 +152,7 @@ class Stage
                 ar = (0.005f + Random.NextDouble() * 0.005f) * (Random.Nextint(2) * 2 - 1);
             }
 
-            MiddleEnemies.Add(Tube.Radius * 0.8f, ea, ar, middleEnemyWeaponType, middleEnemyFireInterval);
+            middleEnemies.Add(Tube.Radius * 0.8f, ea, ar, middleEnemyWeaponType, middleEnemyFireInterval);
             middleEnemyTicks = SimulationTime.Repeat(middleEnemyTicks, middleEnemyTicksBase * (Random.NextDouble() + 1));
         }
 
@@ -209,41 +160,39 @@ class Stage
         if (pillarTicks <= 0)
         {
             AddPillars();
-            pillarTicks = SimulationTime.Repeat(pillarTicks, basePillarInterval[(pillarType.Number())] * (Random.NextDouble() * 3 + 1) * pillarTicksRate);
+            pillarTicks = SimulationTime.Repeat(pillarTicks, basePillarInterval[pillarType.Number()] * (Random.NextDouble() * 3 + 1) * pillarTicksRate);
         }
 
         ticks += SimulationTime.Step;
         PlayerDepthSpeed = playerDepthSpeedBase * GameSpeed;
-        // TODO(tcs): Multiplier is a method now: set it with a method of its own
-        GameState.Multiplier() = GameMath.integer((GameSpeed - 1) * 32) + 1;
-        if (SimulationTime.Emit) GameState.AddScoreint(1);
+        gameState.SetMultiplier(GameMath.integer((GameSpeed - 1) * 32) + 1);
+        if (SimulationTime.Emit) gameState.AddScoreint(1);
     }
 
     public void Draw()
     {
         if (stageCount % 7 == 1 && stageTicks > stageTicksBase - 60)
-            _ = Letter.AddstringVector3floatQuaternionfloat($"STAGE {stageCount / 7 + 1}", new Vector3 { X = -10, Y = 0, Z = 0 }, 1 + stageTicks * 0.002f, (Quaternion.Identity()).Copy(), 0.7f);
+            _ = Letter.AddstringVector3floatQuaternionfloat($"STAGE {stageCount / 7 + 1}", new Vector3(-10, 0, 0), 1 + stageTicks * 0.002f, Quaternion.Identity, 0.7f);
     }
 
     public void GoToNextStage()
     {
+        var gameState = Game.frame.actors.gameState;
+        var player = Game.frame.actors.player;
         stageCount++;
         if (stageCount % 7 == 1)
         {
-            Player.IncrementAccel();
+            player.IncrementAccel();
             if ((stageCount / 7) % 2 == 0)
-                GameState.StartBgm();
+                gameState.StartBgm();
         }
 
         if (stageCount % 7 == 0)
         {
             isBossStage = true;
-            {
-                pillarTicks = 999999;
-                middleEnemyTicks = pillarTicks;
-                enemyTicks = middleEnemyTicks;
-            }
-
+            pillarTicks = 999999;
+            middleEnemyTicks = 999999;
+            enemyTicks = 999999;
             stageTicks = 300 + 120 + GameMath.integer(320 / GameSpeed);
             return;
         }
@@ -269,7 +218,7 @@ class Stage
         {
             enemyType.FireInterval = (75 + Random.Nextint(50)) / Rank;
             enemyType.FireSpeed = (3 + Random.NextDouble() * 4) * Rank;
-            InitializeEnemyFuncs[(Random.Nextint(InitializeEnemyFuncs.Count))](enemyType, enemyMotionType);
+            InitializeForEnemy(Random.Nextint(4), enemyType, enemyMotionType);
             if (Random.Nextint(3) == 0)
                 enemyType.IsFiringStraight = false;
             if (Random.Nextint(4) == 0)
@@ -293,13 +242,14 @@ class Stage
         else
             pillarTicksRate = 1;
         pillarTicksRate /= Rank;
-        pillarTicks = basePillarInterval[(pillarType.Number())] * (Random.NextDouble() * 3 + 1) * pillarTicksRate;
+        pillarTicks = basePillarInterval[pillarType.Number()] * (Random.NextDouble() * 3 + 1) * pillarTicksRate;
         Rank += (targetRank - Rank) * 0.1f;
         stageTicks = stageTicksBase;
     }
 
     void AddBosses()
     {
+        var middleEnemies = Game.frame.actors.middleEnemies;
         int bc = 3 + Random.Nextint(3);
         float a = Random.NextDouble() * Math.PI * 2;
         float ar = (0.005f + Random.NextDouble() * 0.005f) * (Random.Nextint(2) * 2 - 1);
@@ -309,14 +259,15 @@ class Stage
         float ftr = 1;
         for (int i = 0; i < bc; i++)
         {
-            MiddleEnemies.AddBoss(Tube.Radius * 0.75f, a, ar, wt, fi, tz, ftr);
+            middleEnemies.AddBoss(Tube.Radius * 0.75f, a, ar, wt, fi, tz, ftr);
             a += Math.PI * 2 / bc;
             ftr += 1;
         }
     }
 
-    void AddPillars()
+    public void AddPillars()
     {
+        var pillars = Game.frame.actors.pillars;
         int pc = 0;
         float r = 0;
         float a = 0;
@@ -358,7 +309,7 @@ class Stage
 
                 for (int i = 0; i < pc; i++)
                 {
-                    Pillars.Addfloatfloatfloatfloatfloat(r, pa, rr / 2, ar, -((i % 2) * 2 - 1) * pc);
+                    pillars.Addfloatfloatfloatfloatfloat(r, pa, rr / 2, ar, -((i % 2) * 2 - 1) * pc);
                     r -= rr;
                 }
 
@@ -374,11 +325,11 @@ class Stage
                 t = 0;
                 td = 30 + Random.Nextint(20);
                 y = Tube.Radius * 0.9f;
-                // TODO(tcs): a for has one variable, one condition and one step
-                for (; y >= -Random.NextDouble() * Tube.Radius * 0.3f; y -= r * 2)
+                while (y >= -Random.NextDouble() * Tube.Radius * 0.3f)
                 {
                     SetLinePillars(y * yr, r, (pillarType == StagePillarType.HorizontalWall), t);
                     t += td;
+                    y -= r * 2;
                 }
 
                 break;
@@ -393,7 +344,7 @@ class Stage
                 a = Random.NextDouble() * Math.PI * 2;
                 for (int i = 0; i < pc; i++)
                 {
-                    Pillars.Addfloatfloatfloatint(x + Math.Sin(a) * cir, y + Math.Cos(a) * cir, r, -1);
+                    pillars.Addfloatfloatfloatint(x + Math.Sin(a) * cir, y + Math.Cos(a) * cir, r, -1);
                     a += Math.PI * 2 / pc;
                 }
 
@@ -401,22 +352,23 @@ class Stage
             case StagePillarType.SmallSingle:
                 r = 5 + Random.NextDouble() * 10;
                 a = Random.NextDouble() * Math.PI * 2;
-                Pillars.Addfloatfloatfloatfloatfloat(Random.NextDouble() * (Tube.Radius - r), a, r, 0, 0);
+                pillars.Addfloatfloatfloatfloatfloat(Random.NextDouble() * (Tube.Radius - r), a, r, 0, 0);
                 break;
         }
     }
 
     void SetLinePillars(float y, float r, bool isHorizonal, int apparanceTicks)
     {
+        var pillars = Game.frame.actors.pillars;
         float l = Math.Sqrt(Tube.Radius * Tube.Radius - y * y);
         int c = GameMath.integer(l / r) + 2;
         float x = -r * (c - 1);
         for (int i = 0; i < c; i++)
         {
             if (isHorizonal)
-                Pillars.Addfloatfloatfloatint(x, y, r, apparanceTicks);
+                pillars.Addfloatfloatfloatint(x, y, r, apparanceTicks);
             else
-                Pillars.Addfloatfloatfloatint(y, x, r, apparanceTicks);
+                pillars.Addfloatfloatfloatint(y, x, r, apparanceTicks);
             x += r * 2;
         }
     }
@@ -427,6 +379,17 @@ class Stage
             return 0.3f + Random.NextDouble() * 0.1f;
         else
             return Random.NextDouble() * 0.2f;
+    }
+
+    void InitializeForEnemy(int kind, EnemyType et, EnemyMotionType mt)
+    {
+        switch (kind)
+        {
+            case 0: InitializeForEnemy1(et, mt); break;
+            case 1: InitializeForEnemy2(et, mt); break;
+            case 2: InitializeForEnemy3(et, mt); break;
+            default: InitializeForEnemy4(et, mt); break;
+        }
     }
 
     void InitializeForEnemy1(EnemyType et, EnemyMotionType mt)
@@ -446,10 +409,7 @@ class Stage
         mt.VelZSpeedDecayRate = 0.9f;
         et.IsFiringStraight = false;
         et.Scale = 8;
-        et.Color.X = 1;
-        et.Color.Y = 0.7f;
-        et.Color.Z = 0.3f;
-        et.Color.W = 0;
+        et.Color = new Vector4(1, 0.7f, 0.3f, 0);
         enemyFormCountBase = 10;
         enemyFormTicksBase = 20;
         enemyTicksBase = 100;
@@ -457,18 +417,12 @@ class Stage
 
     void InitializeForEnemy2(EnemyType et, EnemyMotionType mt)
     {
-        {
-            mt.AngleSpeed.CycleSpeed = 0;
-            mt.AngleSpeed.Amplitude = mt.AngleSpeed.CycleSpeed;
-            mt.AngleSpeed.Center = mt.AngleSpeed.Amplitude;
-        }
-
+        mt.AngleSpeed.CycleSpeed = 0;
+        mt.AngleSpeed.Amplitude = 0;
+        mt.AngleSpeed.Center = 0;
         mt.Radius.Center = (Stage.Random.NextDouble() * 0.9f) * Tube.Radius;
-        {
-            mt.Radius.CycleSpeed = 0;
-            mt.Radius.Amplitude = mt.Radius.CycleSpeed;
-        }
-
+        mt.Radius.CycleSpeed = 0;
+        mt.Radius.Amplitude = 0;
         mt.AppearingAngle = Stage.Random.NextDouble() * Math.PI * 2;
         mt.TargetVelRatio = 1;
         mt.IsAppearingFromFront = false;
@@ -477,10 +431,7 @@ class Stage
         mt.VelZSpeedDecayRate = 0.9f;
         et.IsFiringStraight = true;
         et.Scale = 7;
-        et.Color.X = 0.7f;
-        et.Color.Y = 1;
-        et.Color.Z = 0.3f;
-        et.Color.W = 0;
+        et.Color = new Vector4(0.7f, 1, 0.3f, 0);
         et.FireInterval /= 2;
         enemyFormCountBase = 1;
         enemyTicksBase = 5;
@@ -490,17 +441,11 @@ class Stage
     {
         float asr = (Stage.Random.Nextint(2) * 2 - 1);
         mt.AngleSpeed.Center = 0.025f * asr;
-        {
-            mt.AngleSpeed.CycleSpeed = 0;
-            mt.AngleSpeed.Amplitude = mt.AngleSpeed.CycleSpeed;
-        }
-
+        mt.AngleSpeed.CycleSpeed = 0;
+        mt.AngleSpeed.Amplitude = 0;
         mt.Radius.Center = (Stage.Random.NextDouble() * 0.3f + 0.6f) * Tube.Radius;
-        {
-            mt.Radius.CycleSpeed = 0;
-            mt.Radius.Amplitude = mt.Radius.CycleSpeed;
-        }
-
+        mt.Radius.CycleSpeed = 0;
+        mt.Radius.Amplitude = 0;
         mt.AppearingAngle = Stage.Random.NextDouble() * Math.PI * 2;
         mt.TargetVelRatio = 0.1f;
         mt.IsAppearingFromFront = false;
@@ -509,10 +454,7 @@ class Stage
         mt.VelZSpeedDecayRate = 0.9f;
         et.IsFiringStraight = false;
         et.Scale = 6;
-        et.Color.X = 0.9f;
-        et.Color.Y = 0.3f;
-        et.Color.Z = 0.3f;
-        et.Color.W = 0;
+        et.Color = new Vector4(0.9f, 0.3f, 0.3f, 0);
         enemyFormCountBase = 10;
         enemyFormTicksBase = 6;
         enemyTicksBase = 100;
@@ -521,12 +463,9 @@ class Stage
     void InitializeForEnemy4(EnemyType et, EnemyMotionType mt)
     {
         float rr = (Stage.Random.Nextint(2) * 2 - 1);
-        {
-            mt.AngleSpeed.CycleSpeed = 0;
-            mt.AngleSpeed.Amplitude = mt.AngleSpeed.CycleSpeed;
-            mt.AngleSpeed.Center = mt.AngleSpeed.Amplitude;
-        }
-
+        mt.AngleSpeed.CycleSpeed = 0;
+        mt.AngleSpeed.Amplitude = 0;
+        mt.AngleSpeed.Center = 0;
         mt.Radius.Center = 0.5f * Tube.Radius;
         mt.Radius.Amplitude = 0.4f * rr * Tube.Radius;
         mt.Radius.CycleSpeed = Stage.Random.NextDouble() * 0.5f;
@@ -538,10 +477,7 @@ class Stage
         mt.VelZSpeedDecayRate = 0.9f;
         et.IsFiringStraight = true;
         et.Scale = 8;
-        et.Color.X = 0.7f;
-        et.Color.Y = 0.7f;
-        et.Color.Z = 0.5f;
-        et.Color.W = 0;
+        et.Color = new Vector4(0.7f, 0.7f, 0.5f, 0);
         enemyFormCountBase = 10;
         enemyFormTicksBase = 10;
         enemyTicksBase = 100;
@@ -559,7 +495,7 @@ enum StagePillarType
     VerticalWall,
     Circle,
     SmallSingle
-};
+}
 
 static class StagePillarTypeNumbers
 {

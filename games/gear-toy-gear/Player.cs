@@ -7,90 +7,34 @@ class Player
     const int restartDuration = 240;
     const int fireInterval = 2;
     const int homingLaserFireInterval = 10;
-    public Vector3 Pos = new Vector3 { };
-    public Vector3 Vel = new Vector3 { };
-    Vector3 ppos = new Vector3 { };
-    public required GtgFrame Frame;
-    public required GameState GameState;
-    public required Field Field;
-    public required Pad Pad;
-    public required Replay Replay;
-    public required ParticlePool Particles;
-    public required Sound Sound;
-    // TODO(tcs): give shots a value
-    ShotPool shots;
-    // TODO(tcs): give homingLasers a value
-    PlayerHomingLaserPool homingLasers;
-    // TODO(tcs): give enemies a value
-    EnemyPool enemies;
-    // TODO(tcs): give middleEnemies a value
-    MiddleEnemyPool middleEnemies;
-    Quaternion shotOrientation = new Quaternion { };
-    public required Shape Shape;
-    public required Shape EdgeShape;
+    public Vector3 Pos = Vector3.Zero;
+    public Vector3 Vel = Vector3.Zero;
+    Vector3 ppos = Vector3.Zero;
+    Quaternion shotOrientation = new Quaternion(0, 0, 0, 0);
+    Shape shape = new Shape { };
     float fireTicks = 0;
     float fireAngleTicks = 0;
     float homingLaserFireTicks = 0;
     public float invincibleTicks = 0;
-    public required List<PlayerData> Data;
+    List<PlayerData> data = [];
     float depthSpeed = 0;
     public bool isInReplay = false;
     float accel = 0;
-    public static Player Make(GtgFrame frame, GameState gameState, Field field, Pad pad, Replay replay, ParticlePool particles, Sound sound)
+    public void Init()
     {
-        var shape = GearShape.Create(frame, 1, 0.8f, 0.2f, new Color { R = 250, G = 100, B = 100, A = 240 }, new Color
-        {
-            R = 250,
-            G = 200,
-            B = 200,
-            A = 240,
-        }, true);
-        var edgeShape = GearEdgeShape.Create(frame, 1, 0.8f, 0.5f, 0.1f);
-        var data = GtgArrays.Make(4, () => new PlayerData { });
+        shape = GearShape.Create(1, 0.8f, 0.2f, new Color32(250, 100, 100, 240), new Color32(250, 200, 200, 240), true);
         for (int i = 0; i < 4; i++)
-        {
-            data[(i)].Pos.Z = 0;
-            data[(i)].Scale = 2;
-            data[(i)].Color.X = 1;
-            data[(i)].Color.Y = 0;
-            data[(i)].Color.Z = 0;
-            data[(i)].Color.W = 1;
-        }
-        return new Player
-        {
-            Frame = frame,
-            GameState = gameState,
-            Field = field,
-            Pad = pad,
-            Replay = replay,
-            Particles = particles,
-            Sound = sound,
-            Shape = shape,
-            EdgeShape = edgeShape,
-            Data = data,
-            shotOrientation = (Quaternion.CreateFromAxisAngle(new Vector3 { X = 0, Y = 0, Z = 1 }, 0)).Copy(),
-        };
-    }
-
-    public void SetParams(ShotPool shots, PlayerHomingLaserPool homingLasers, EnemyPool enemies, MiddleEnemyPool middleEnemies)
-    {
-        this.shots = shots;
-        this.homingLasers = homingLasers;
-        this.enemies = enemies;
-        this.middleEnemies = middleEnemies;
+            data.Add(new PlayerData { Scale = 2, Color = new Vector4(1, 0, 0, 1) });
+        shotOrientation = Quaternion.CreateFromAxisAngle(new Vector3(0, 0, 1), 0);
     }
 
     public void Initialize()
     {
-        Pos.X = 0;
-        Pos.Y = -Tube.Radius * 0.3f;
-        Pos.Z = 0;
-        ppos = (Pos).Copy();
-        Vel = (Vector3.Zero()).Copy();
-        {
-            fireAngleTicks = 0;
-            fireTicks = 1;
-        }
+        Pos = new Vector3(0, -Tube.Radius * 0.3f, 0);
+        ppos = Pos;
+        Vel = Vector3.Zero;
+        fireAngleTicks = 0;
+        fireTicks = 1;
 
         homingLaserFireTicks = 0;
         invincibleTicks = -1;
@@ -100,40 +44,46 @@ class Player
 
     public void StartRecord()
     {
+        var replay = Game.frame.replay;
         isInReplay = false;
-        Replay.StartRecord();
+        replay.StartRecord();
     }
 
     public void StartReplay()
     {
+        var replay = Game.frame.replay;
         isInReplay = true;
-        Replay.StartReplay();
+        replay.StartReplay();
     }
 
     public void SetLookAt()
     {
-        Frame.LookAt(new Vector3 { X = Pos.X * 0.8f, Y = Pos.Y * 0.8f, Z = 36 }, new Vector3 { X = Pos.X * 0.7f, Y = Pos.Y * 0.7f, Z = 0 }, new Vector3
-        {
-            X = 0,
-            Y = 1,
-            Z = 0,
-        });
+        var frame = Game.frame;
+        frame.LookAt(new Vector3(Pos.X * 0.8f, Pos.Y * 0.8f, 36), new Vector3(Pos.X * 0.7f, Pos.Y * 0.7f, 0), new Vector3(0, 1, 0));
     }
 
     public void Update()
     {
-        ReplayData rd = new ReplayData { Step = SimulationTime.Step };
-        if (isInReplay && Replay.HasNext())
-            rd = (Replay.Get()).Copy();
-        Vector2 stick = new Vector2 { };
+        var gameState = Game.frame.actors.gameState;
+        var sound = Game.frame.sound;
+        var pad = Game.frame.pad;
+        var replay = Game.frame.replay;
+        var enemies = Game.frame.actors.enemies;
+        var middleEnemies = Game.frame.actors.middleEnemies;
+        var shots = Game.frame.actors.shots;
+        var homingLasers = Game.frame.actors.playerHomingLasers;
+        ReplayData rd = new ReplayData(SimulationTime.Step, Vector2.Zero, 0, 0);
+        if (isInReplay && replay.HasNext())
+            rd = replay.Get();
+        Vector2 stick = Vector2.Zero;
         if (isInReplay)
         {
-            stick = (rd.Stick).Copy();
+            stick = rd.Stick;
         }
         else
         {
-            stick = (Pad.ThumbStickLeft() + Pad.ThumbStickRight()).Copy();
-            rd.Stick = (stick).Copy();
+            stick = pad.ThumbStickLeft() + pad.ThumbStickRight();
+            rd = rd with { Stick = stick };
         }
 
         float lt = 0;
@@ -143,10 +93,10 @@ class Player
         }
         else
         {
-            lt = Pad.LeftTrigger();
-            if (Pad.ButtonL() || Pad.ButtonA())
+            lt = pad.LeftTrigger();
+            if (pad.ButtonL() || pad.ButtonA())
                 lt = 1;
-            rd.LeftTrigger = lt;
+            rd = rd with { LeftTrigger = lt };
         }
 
         float rt = 0;
@@ -156,14 +106,14 @@ class Player
         }
         else
         {
-            rt = Pad.RightTrigger();
-            if (Pad.ButtonR() || Pad.ButtonB())
+            rt = pad.RightTrigger();
+            if (pad.ButtonR() || pad.ButtonB())
                 rt = 1;
-            rd.RightTrigger = rt;
+            rd = rd with { RightTrigger = rt };
         }
 
-        if (!isInReplay) Replay.Add(rd);
-        if (GameState.IsInGameOver())
+        if (!isInReplay) replay.Add(rd);
+        if (gameState.IsInGameOver())
         {
             Stage.GameSpeed += (1 - Stage.GameSpeed) * SimulationTime.Blend(0.1f);
             return;
@@ -184,22 +134,20 @@ class Player
         if (sl > 1)
             sl = 1;
         sl *= speed * Stage.GameSpeedSqrt * SimulationTime.Step;
-        Pos.X += Math.Sin(sa) * sl;
-        Pos.Y += Math.Cos(sa) * sl;
+        Pos = Pos with { X = Pos.X + Math.Sin(sa) * sl, Y = Pos.Y + Math.Cos(sa) * sl };
         float td = Pos.X * Pos.X + Pos.Y * Pos.Y;
         if (td > Tube.Radius * 0.9f * Tube.Radius * 0.9f)
         {
             td = Math.Sqrt(td);
             td = Tube.Radius * 0.9f / td;
-            Pos.X *= td;
-            Pos.Y *= td;
+            Pos = Pos with { X = Pos.X * td, Y = Pos.Y * td };
         }
 
-        Vel = ((Pos - ppos) / SimulationTime.Step).Copy();
-        ppos = (Pos).Copy();
+        Vel = (Pos - ppos) / SimulationTime.Step;
+        ppos = Pos;
         if (lt > 0)
         {
-            float brake = SimulationTime.Variable ? lt : Pad.LeftTrigger();
+            float brake = SimulationTime.Variable ? lt : pad.LeftTrigger();
             depthSpeed += (1 - brake - depthSpeed) * SimulationTime.Blend(0.2f);
             if (depthSpeed < 1)
                 depthSpeed = 1;
@@ -209,7 +157,7 @@ class Player
         {
             depthSpeed += rt * accel * SimulationTime.Step;
             if (depthSpeed > 1.25f)
-                GameState.OnAccelPressed();
+                gameState.OnAccelPressed();
         }
 
         depthSpeed += (1 - depthSpeed) * SimulationTime.Blend(0.005f);
@@ -219,18 +167,13 @@ class Player
         if (fireTicks <= 0)
         {
             fireTicks = SimulationTime.Repeat(fireTicks, fireInterval);
-            shots.Add((shotOrientation).Copy());
+            shots.Add(shotOrientation);
             float fa = fireAngleTicks * 0.02f;
             float foa = 0;
             for (int i = 0; i < 4; i++)
             {
-                Quaternion fo = (Quaternion.CreateFromAxisAngle(new Vector3
-                {
-                    X = Math.Sin(fa + foa),
-                    Y = Math.Cos(fa + foa),
-                    Z = 1,
-                }, Math.Sin(fa * 5) * 0.15f)).Copy();
-                shots.Add((shotOrientation * fo).Copy());
+                Quaternion fo = Quaternion.CreateFromAxisAngle(new Vector3(Math.Sin(fa + foa), Math.Cos(fa + foa), 1), Math.Sin(fa * 5) * 0.15f);
+                shots.Add(shotOrientation * fo);
                 foa += Math.PI / 2;
             }
         }
@@ -243,7 +186,7 @@ class Player
             if (ei >= 0)
             {
                 homingLasers.Add(false, ei, 12.0f, fireAngleTicks * 1.0f);
-                Sound.PlaySe("PlayerLaser");
+                sound.PlaySe("PlayerLaser");
                 homingLaserFireTicks = SimulationTime.Repeat(homingLaserFireTicks, homingLaserFireInterval);
             }
             else
@@ -252,26 +195,29 @@ class Player
                 if (ei >= 0)
                 {
                     homingLasers.Add(true, ei, 8.0f, fireAngleTicks * 1.0f);
-                    Sound.PlaySe("PlayerLaser");
+                    sound.PlaySe("PlayerLaser");
                     homingLaserFireTicks = SimulationTime.Repeat(homingLaserFireTicks, homingLaserFireInterval);
                 }
             }
         }
 
-        Sound.ListenerPos = (Pos).Copy();
+        sound.ListenerPos = Pos;
     }
 
     public void Destroy()
     {
+        var gameState = Game.frame.actors.gameState;
+        var particles = Game.frame.actors.particles;
+        var sound = Game.frame.sound;
         if (invincibleTicks >= 0)
             return;
-        Particles.Clear();
-        Particles.AddintVector3floatfloatfloatfloatfloatfloatfloat(128, (Pos).Copy(), 5, 0, 30, 0.5f, 0.5f, 1, 1);
-        Particles.AddintVector3floatfloatfloatfloatfloatfloatfloat(1024, (Pos).Copy(), 20, 1, 10, 1, 0.5f, 1, 1);
+        particles.Clear();
+        particles.AddintVector3floatfloatfloatfloatfloatfloatfloat(128, Pos, 5, 0, 30, 0.5f, 0.5f, 1, 1);
+        particles.AddintVector3floatfloatfloatfloatfloatfloatfloat(1024, Pos, 20, 1, 10, 1, 0.5f, 1, 1);
         invincibleTicks = restartDuration;
         depthSpeed = 1;
-        Sound.PlaySe("PlayerDestroyed");
-        GameState.Miss();
+        sound.PlaySe("PlayerDestroyed");
+        gameState.Miss();
     }
 
     public bool IsActive()
@@ -287,18 +233,17 @@ class Player
         float a = fireAngleTicks * 0.05f;
         for (int i = 0; i < 4; i++)
         {
-            Data[(i)].Pos.X = Pos.X + Math.Sin(a) * 2;
-            Data[(i)].Pos.Y = Pos.Y + Math.Cos(a) * 2;
-            Data[(i)].Orientation = (Quaternion.CreateFromYawPitchRoll(a, a, a)).Copy();
+            data[i].Pos = data[i].Pos with { X = Pos.X + Math.Sin(a) * 2, Y = Pos.Y + Math.Cos(a) * 2 };
+            data[i].Orientation = Quaternion.CreateFromYawPitchRoll(a, a, a);
             a += Math.PI / 2;
         }
 
         for (int i = 0; i < 4; i++)
         {
-            Shape.AddInstance((Data[(i)].Pos).Copy(), Data[(i)].Scale, (Data[(i)].Orientation).Copy(), (Data[(i)].Color).Copy());
+            Shape.AddInstance(data[i].Pos, data[i].Scale, data[i].Orientation, data[i].Color);
         }
 
-        Shape.Draw();
+        shape.Draw();
     }
 
     public void IncrementAccel()
@@ -307,25 +252,10 @@ class Player
     }
 }
 
-class PlayerData : ActorCopy<PlayerData>
+class PlayerData
 {
-    public Vector3 Pos = new Vector3 { };
+    public Vector3 Pos = Vector3.Zero;
     public float Scale = 0;
-    public Quaternion Orientation = new Quaternion { };
-    public Vector4 Color = new Vector4 { };
-    public PlayerData Copy()
-    {
-        return new PlayerData
-        {
-            Pos = Pos.Copy(),
-            Scale = Scale,
-            Orientation = Orientation.Copy(),
-            Color = Color.Copy()
-        };
-    }
-
-    public PlayerData CopyActor()
-    {
-        return Copy();
-    }
+    public Quaternion Orientation = new Quaternion(0, 0, 0, 0);
+    public Vector4 Color = Vector4.Zero;
 }

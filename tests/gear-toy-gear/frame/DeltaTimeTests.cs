@@ -1,95 +1,128 @@
-using System.Reflection;
 using Lub;
 
+// 刻みの長さが違っても、同じ速さで進むか。
 static class DeltaTimeTests
 {
-    static T Field<T>(object value, string name) => (T)value.GetType().GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).GetValue(value);
-    static void Set(object value, string name, object data) => value.GetType().GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).SetValue(value, data);
-    static void Near(float actual, float expected, float tolerance, string name)
-    {
-        if (!float.IsFinite(actual) || Math.Abs(actual - expected) > tolerance)
-            throw new Exception($"{name}: {actual} != {expected} ±{tolerance}");
-    }
-    static IEnumerable<float> Schedule(int hz, double duration)
-    {
-        double elapsed = 0;
-        int index = 0;
-        double[] jitter = [1d / 144, 1d / 90, .045, 1d / 120, .004];
-        while (elapsed < duration - 1e-8)
-        {
-            double dt = Math.Min(hz == 0 ? jitter[index++ % jitter.Length] : 1d / hz, duration - elapsed);
-            yield return (float)dt;
-            elapsed += dt;
-        }
-    }
     public static void Run()
     {
         float? acceleration = null;
-        foreach (int hz in new[] { 60, 90, 120, 144, 0 })
+        List<int> rates = [60, 90, 120, 144, 0];
+        foreach (var hz in rates)
         {
-            var frame = new GtgFrame(); frame.LoadContent(); frame.Seed(1); frame.StartGame();
-            var actors = Field<ActorPools>(frame, "actors");
-            var player = Field<Player>(actors, "player");
-            var shots = Field<ShotPool>(actors, "shots");
-            var clock = new SimulationClock();
-            Pad.Read(new XrInput { Active = true, StickX = .3f }, null);
+            var frame = FrameTests.NewFrame(1);
+            var a = frame.actors;
+            var player = a.player;
+            var clock = new SimulationClock { };
+            Pad.Read(FrameTests.Hand() with { Stick = new Vec2(0.3f, 0) }, null);
             float startX = player.Pos.X;
             int shotCount = 0;
-            foreach (float dt in Schedule(hz, 1))
-                clock.Advance(dt, 1f / 60, () => { player.Update(); shotCount += shots.Count; shots.Clear(); });
-            Near(player.Pos.X - startX, new Pad().ThumbStickLeft.X * 3 * 60, .001f, $"movement {hz}");
-            Near(shotCount, 150, 0, $"autofire {hz}");
+            foreach (var dt in Verify.Schedule(hz, 1))
+            {
+                clock.Begin(dt, 1f / 60);
+                while (clock.Next())
+                {
+                    player.Update();
+                    shotCount += a.shots.Count();
+                    a.shots.Clear();
+                }
+            }
+            Verify.Near(player.Pos.X - startX, frame.pad.ThumbStickLeft().X * 3 * 60, 0.001f, $"movement {hz}");
+            Verify.Near(shotCount, 150, 0, $"autofire {hz}");
             player.IncrementAccel();
-            Pad.Read(null, new XrInput { Active = true, Trigger = 1 });
-            foreach (float dt in Schedule(hz, 2)) clock.Advance(dt, 1f / 60, player.Update);
-            acceleration ??= Stage.GameSpeed;
-            Near(Stage.GameSpeed, acceleration.Value, .01f, $"acceleration {hz}");
-            Pad.Read(new XrInput { Active = true, Trigger = 1 }, null);
-            foreach (float dt in Schedule(hz, 2)) clock.Advance(dt, 1f / 60, player.Update);
-            Near(Stage.GameSpeed, 1, .02f, $"braking {hz}");
+            Pad.Read(null, FrameTests.Hand() with { Trigger = 1 });
+            UpdatePlayer(clock, hz, 2);
+            float reached = acceleration ?? Stage.GameSpeed;
+            acceleration = reached;
+            Verify.Near(Stage.GameSpeed, reached, 0.01f, $"acceleration {hz}");
+            Pad.Read(FrameTests.Hand() with { Trigger = 1 }, null);
+            UpdatePlayer(clock, hz, 2);
+            Verify.Near(Stage.GameSpeed, 1, 0.02f, $"braking {hz}");
 
             var bullet = new Bullet { Pos = new Vector3(0, 0, -100), Vel = new Vector3(0, 0, 2), Scale = 1, Orientation = Quaternion.Identity };
-            var pool = Field<BulletPool>(actors, "bullets");
             Stage.GameSpeed = 1;
-            foreach (float dt in Schedule(hz, .5)) clock.Advance(dt, 1f / 60, () => pool.UpdateT(bullet));
-            Near(bullet.Pos.Z, -40, .001f, $"bullet speed {hz}");
-            Near(bullet.Orientation.Z, MathF.Sin(1.5f), .0001f, $"bullet rotation {hz}");
+            foreach (var dt in Verify.Schedule(hz, 0.5f))
+            {
+                clock.Begin(dt, 1f / 60);
+                while (clock.Next())
+                    _ = a.bullets.UpdateT(bullet);
+            }
+            Verify.Near(bullet.Pos.Z, -40, 0.001f, $"bullet speed {hz}");
+            Verify.Near(bullet.Orientation.Z, Math.Sin(1.5f), 0.0001f, $"bullet rotation {hz}");
 
-            player.Pos = new Vector3();
-            var state = Field<GameState>(actors, "gameState");
-            int lives = Field<int>(state, "left");
+            player.Pos = Vector3.Zero;
+            int lives = a.gameState.left;
             var crossing = new Bullet { Pos = new Vector3(0, 0, -2), Vel = new Vector3(0, 0, 4), Scale = 8, Orientation = Quaternion.Identity };
             bool alive = true;
-            clock.Advance(.075f, 1f / 60, () => { if (alive) alive = pool.UpdateT(crossing); });
-            Near(Field<int>(state, "left"), lives - 1, 0, $"collision during stall {hz}");
-            var stage = Field<Stage>(actors, "stage");
-            Set(stage, "isBossStage", true); Set(stage, "stageTicks", 421.1f);
-            for (int i = 0; i < 3; i++) clock.Advance(1f / 120, 1f / 60, stage.Update);
-            if (Field<MiddleEnemyPool>(actors, "middleEnemies").Count == 0) throw new Exception("fractional boss threshold skipped");
+            clock.Begin(0.075f, 1f / 60);
+            while (clock.Next())
+                alive = alive && a.bullets.UpdateT(crossing);
+            Verify.Near(a.gameState.left, lives - 1, 0, $"collision during stall {hz}");
+            var stage = a.stage;
+            stage.isBossStage = true;
+            stage.stageTicks = 421.1f;
+            for (int i = 0; i < 3; i++)
+                UpdateStage(clock, 1f / 120);
+            Verify.Check(a.middleEnemies.Count() > 0, $"fractional boss threshold {hz}");
 
-            stage.Start(1); state.Initialize(); clock.Reset();
-            foreach (float dt in Schedule(hz, 2)) clock.Advance(dt, 1f / 60, stage.Update);
-            Near(Field<int>(state, "score"), 120, 0, $"time score {hz}");
+            stage.Start(1);
+            a.gameState.Initialize();
+            clock.Reset();
+            foreach (var dt in Verify.Schedule(hz, 2))
+                UpdateStage(clock, dt);
+            Verify.Near(a.gameState.score, 120, 0, $"time score {hz}");
 
-            frame.Seed(3); frame.StartGame();
-            Pad.Read(new XrInput { Active = true, StickX = .2f, StickY = .2f }, null);
-            var times = Schedule(hz, 4).ToArray();
-            foreach (float dt in times) frame.Advance(dt);
-            var replay = Field<Replay>(frame, "replay");
-            var saved = new[] { player.Pos.X, player.Pos.Y, Stage.GameSpeed, Stage.Rank,
-                Field<GameState>(actors, "gameState").IsInGameOver ? 1 : 0, Field<EnemyPool>(actors, "enemies").Count };
-            frame.StartTitle(); Pad.Read(null, null);
-            foreach (float dt in Schedule(120, 4)) frame.Advance(dt);
-            var actual = new[] { player.Pos.X, player.Pos.Y, Stage.GameSpeed, Stage.Rank,
-                Field<GameState>(actors, "gameState").IsInGameOver ? 1 : 0, Field<EnemyPool>(actors, "enemies").Count };
-            for (int i = 0; i < saved.Length; i++) Near(actual[i], saved[i], .00001f, $"replay {hz} field {i}");
-            if (replay.HasNext()) throw new Exception($"replay duration {hz}");
-            Console.WriteLine($"PASS GTG variable time {hz}: movement, fire, acceleration, brake, bullet, replay");
+            frame.Seed(3);
+            frame.StartGame();
+            Pad.Read(FrameTests.Hand() with { Stick = new Vec2(0.2f, 0.2f) }, null);
+            foreach (var dt in Verify.Schedule(hz, 4))
+                frame.Advance(dt);
+            var saved = State();
+            frame.StartTitle();
+            Pad.Read(null, null);
+            foreach (var dt in Verify.Schedule(120, 4))
+                frame.Advance(dt);
+            var actual = State();
+            for (int i = 0; i < saved.Count; i++)
+                Verify.Near(actual[i], saved[i], 0.00001f, $"replay {hz} field {i}");
+            Verify.Check(!frame.replay.HasNext(), $"replay duration {hz}");
+            Verify.Section($"GTG variable time {hz}: movement, fire, acceleration, brake, bullet, replay");
         }
-        var c = new SimulationClock();
-        float total = 0, largest = 0;
-        c.Advance(.075f, 1f / 60, () => { total += SimulationTime.Step; largest = Math.Max(largest, SimulationTime.Step); });
-        Near(total, 4.5f, .00001f, "stall catch-up"); Near(largest, 1, 0, "bounded collision step");
-        c.Advance(0, 1f / 60, () => throw new Exception("zero dt update"));
+        var stall = new SimulationClock { };
+        float total = 0;
+        float largest = 0;
+        stall.Begin(0.075f, 1f / 60);
+        while (stall.Next())
+        {
+            total += SimulationTime.Step;
+            largest = Math.Max(largest, SimulationTime.Step);
+        }
+        Verify.Near(total, 4.5f, 0.00001f, "stall catch-up");
+        Verify.Near(largest, 1, 0, "bounded collision step");
+        stall.Begin(0, 1f / 60);
+        Verify.Check(!stall.Next(), "zero dt update");
+        Verify.Section("GTG stalled frame and zero dt");
+    }
+
+    static void UpdatePlayer(SimulationClock clock, int hz, float seconds)
+    {
+        foreach (var dt in Verify.Schedule(hz, seconds))
+        {
+            clock.Begin(dt, 1f / 60);
+            while (clock.Next())
+                Game.frame.actors.player.Update();
+        }
+    }
+
+    static void UpdateStage(SimulationClock clock, float dt)
+    {
+        clock.Begin(dt, 1f / 60);
+        while (clock.Next())
+            Game.frame.actors.stage.Update();
+    }
+
+    static List<float> State()
+    {
+        var a = Game.frame.actors;
+        return [a.player.Pos.X, a.player.Pos.Y, Stage.GameSpeed, Stage.Rank, a.gameState.IsInGameOver() ? 1 : 0, a.enemies.Count()];
     }
 }

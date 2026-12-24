@@ -1,33 +1,35 @@
+// .NET の System.Random と同じ乱数の列。原作の動きはこの列で決まる。
 class Random
 {
-    List<int> seed = GtgArrays.Make(56, () => 0);
+    List<int> seed = Lists.Repeat(0, 56);
     int storedNext = 0;
     int nextp = 21;
-    public static Random Make(int value = 1)
+
+    public void SetSeed(int value)
     {
+        storedNext = 0;
+        nextp = 21;
         if (value < 0)
             value = -value;
         int mj = 161803398 - value;
-        var random = new Random { };
-        random.seed[(55)] = mj;
+        seed[55] = mj;
         int mk = 1;
         for (int i = 1; i < 55; i++)
         {
             int ii = (21 * i) % 55;
-            random.seed[(ii)] = mk;
+            seed[ii] = mk;
             mk = mj - mk;
             if (mk < 0)
                 mk += 2147483647;
-            mj = random.seed[(ii)];
+            mj = seed[ii];
         }
         for (int k = 1; k < 5; k++)
             for (int i = 1; i < 56; i++)
             {
-                random.seed[(i)] -= random.seed[(1 + (i + 30) % 55)];
-                if (random.seed[(i)] < 0)
-                    random.seed[(i)] += 2147483647;
+                seed[i] -= seed[1 + (i + 30) % 55];
+                if (seed[i] < 0)
+                    seed[i] += 2147483647;
             }
-        return random;
     }
 
     public int Next()
@@ -38,12 +40,12 @@ class Random
         nextp++;
         if (nextp >= 56)
             nextp = 1;
-        int value = seed[(storedNext)] - seed[(nextp)];
+        int value = seed[storedNext] - seed[nextp];
         if (value == 2147483647)
             value--;
         if (value < 0)
             value += 2147483647;
-        seed[(storedNext)] = value;
+        seed[storedNext] = value;
         return value;
     }
 
@@ -56,13 +58,9 @@ class Random
     {
         // Keep the integer boundary from System.Random's double-precision scaling.
         int sample = Next();
-        var value = PatternNumber.Add(new PatternNumber { High = ((sample >> 16) / 1f) * 65536f, Low = 0 }, new PatternNumber
-        {
-            High = sample & 65535,
-            Low = 0,
-        });
-        var ratio = PatternNumber.Divide(value, new PatternNumber { High = 2147483648f, Low = -1 });
-        return PatternNumber.Integer(PatternNumber.Multiply(ratio, new PatternNumber { High = max, Low = 0 }));
+        var value = PatternNumber.Add(new PatternNumber(((sample >> 16) / 1f) * 65536f, 0), new PatternNumber(sample & 65535, 0));
+        var ratio = PatternNumber.Divide(value, new PatternNumber(2147483648f, -1));
+        return PatternNumber.Integer(PatternNumber.Multiply(ratio, new PatternNumber(max, 0)));
     }
 
     public int Nextintint(int min, int max)

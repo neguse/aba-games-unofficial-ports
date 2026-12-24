@@ -37,9 +37,9 @@ static class GearShape
         9,
         12
     ];
-    public static Shape Create(GtgFrame frame, float radius, float innerRadius, float thickness, Color frontColor, Color backColor, bool hasCenter)
+    public static Shape Create(float radius, float innerRadius, float thickness, Color32 frontColor, Color32 backColor, bool hasCenter)
     {
-        var s = Shape.Make(frame, 56, 0);
+        var s = Shape.Make(0);
         float a = 0;
         for (int i = 0; i < 8; i++)
         {
@@ -53,19 +53,18 @@ static class GearShape
             a += Math.PI / 4;
         }
 
-        s.EndAdd();
         var indexCount = hasCenter ? 282 : 264;
-        s.indices = GtgArrays.Make(indexCount * Shape.MaxInstanceCount, () => 0);
+        s.indices = Lists.Repeat(0, indexCount * Shape.MaxInstanceCount);
         for (int i = 0; i < Shape.MaxInstanceCount; i++)
         {
             for (int j = 0; j < 8; j++)
             {
                 for (int k = 0; k < 33; k++)
                 {
-                    int idx = quadIndices[(k)] + j * 7;
+                    int idx = quadIndices[k] + j * 7;
                     if (idx >= 56)
                         idx -= 56;
-                    s.indices[(i * indexCount + j * 33 + k)] = (int)(i * 56 + idx);
+                    s.indices[i * indexCount + j * 33 + k] = i * 56 + idx;
                 }
             }
 
@@ -73,15 +72,14 @@ static class GearShape
             {
                 for (int j = 0; j < 6; j++)
                 {
-                    s.indices[(i * indexCount + 264 + j * 3)] = (int)(i * 56 + 6);
-                    s.indices[(i * indexCount + 264 + j * 3 + 1)] = (int)(i * 56 + 7 + j * 7);
-                    s.indices[(i * indexCount + 264 + j * 3 + 2)] = (int)(i * 56 + 14 + j * 7);
+                    s.indices[i * indexCount + 264 + j * 3] = i * 56 + 6;
+                    s.indices[i * indexCount + 264 + j * 3 + 1] = i * 56 + 7 + j * 7;
+                    s.indices[i * indexCount + 264 + j * 3 + 2] = i * 56 + 14 + j * 7;
                 }
             }
         }
 
         s.primitiveCount = indexCount / 3;
-        s.CreateIndexBuffer();
 
         return s;
     }
@@ -97,9 +95,9 @@ static class GearEdgeShape
         2,
         3
     ];
-    public static Shape Create(GtgFrame frame, float radius, float innerRadius, float thickness, float edgeThickness)
+    public static Shape Create(float radius, float innerRadius, float thickness, float edgeThickness)
     {
-        var s = Shape.Make(frame, 48, 48);
+        var s = Shape.Make(48);
         float a = 0;
         float ir = (radius + innerRadius) * 0.5f;
         for (int i = 0; i < 8; i++)
@@ -113,24 +111,21 @@ static class GearEdgeShape
             a += Math.PI / 4;
         }
 
-        s.EndAdd();
         int indexCount = 144;
-        s.indices = GtgArrays.Make(indexCount * Shape.MaxInstanceCount, () => 0);
+        s.indices = Lists.Repeat(0, indexCount * Shape.MaxInstanceCount);
         for (int i = 0; i < Shape.MaxInstanceCount; i++)
         {
             for (int j = 0; j < 24; j++)
             {
                 for (int k = 0; k < 6; k++)
                 {
-                    int idx = j * 2 + quadIndices[(k)];
+                    int idx = j * 2 + quadIndices[k];
                     if (idx >= 48)
                         idx -= 48;
-                    s.indices[(i * indexCount + j * 6 + k)] = (int)(i * 48 + idx);
+                    s.indices[i * indexCount + j * 6 + k] = i * 48 + idx;
                 }
             }
         }
-
-        s.CreateIndexBuffer();
 
         return s;
     }
@@ -138,9 +133,9 @@ static class GearEdgeShape
 
 static class EllipseShape
 {
-    public static Shape Create(GtgFrame frame, float radius, float ratio)
+    public static Shape Create(float radius, float ratio)
     {
-        var s = Shape.Make(frame, 16, 14);
+        var s = Shape.Make(14);
         float a = 0;
         for (int i = 0; i < 16; i++)
         {
@@ -148,20 +143,17 @@ static class EllipseShape
             a += Math.PI / 8;
         }
 
-        s.EndAdd();
         int indexCount = 42;
-        s.indices = GtgArrays.Make(indexCount * Shape.MaxInstanceCount, () => 0);
+        s.indices = Lists.Repeat(0, indexCount * Shape.MaxInstanceCount);
         for (int i = 0; i < Shape.MaxInstanceCount; i++)
         {
             for (int j = 0; j < 14; j++)
             {
-                s.indices[(i * indexCount + j * 3)] = (int)(i * 16);
-                s.indices[(i * indexCount + j * 3 + 1)] = (int)(i * 16 + 1 + j);
-                s.indices[(i * indexCount + j * 3 + 2)] = (int)(i * 16 + 2 + j);
+                s.indices[i * indexCount + j * 3] = i * 16;
+                s.indices[i * indexCount + j * 3 + 1] = i * 16 + 1 + j;
+                s.indices[i * indexCount + j * 3 + 2] = i * 16 + 2 + j;
             }
         }
-
-        s.CreateIndexBuffer();
 
         return s;
     }
@@ -177,9 +169,9 @@ static class EllipseEdgeShape
         2,
         3
     ];
-    public static Shape Create(GtgFrame frame, float radius, float ratio, float innerRadius, int vc)
+    public static Shape Create(float radius, float ratio, float innerRadius, int vc)
     {
-        var s = Shape.Make(frame, vc * 2, vc * 2);
+        var s = Shape.Make(vc * 2);
         float a = 0;
         for (int i = 0; i < vc; i++)
         {
@@ -188,24 +180,21 @@ static class EllipseEdgeShape
             a += Math.PI * 2 / vc;
         }
 
-        s.EndAdd();
         int indexCount = vc * 6;
-        s.indices = GtgArrays.Make(indexCount * Shape.MaxInstanceCount, () => 0);
+        s.indices = Lists.Repeat(0, indexCount * Shape.MaxInstanceCount);
         for (int i = 0; i < Shape.MaxInstanceCount; i++)
         {
             for (int j = 0; j < vc; j++)
             {
                 for (int k = 0; k < 6; k++)
                 {
-                    int idx = j * 2 + quadIndices[(k)];
+                    int idx = j * 2 + quadIndices[k];
                     if (idx >= vc * 2)
                         idx -= vc * 2;
-                    s.indices[(i * indexCount + j * 6 + k)] = (int)(i * vc * 2 + idx);
+                    s.indices[i * indexCount + j * 6 + k] = i * vc * 2 + idx;
                 }
             }
         }
-
-        s.CreateIndexBuffer();
 
         return s;
     }
@@ -275,19 +264,18 @@ static class CubeEdgeShape
             1
         ]
     ];
-    public static Shape Create(GtgFrame frame, float x, float y, float z)
+    public static Shape Create(float x, float y, float z)
     {
-        var s = Shape.Make(frame, 24, 24);
+        var s = Shape.Make(24);
         for (int i = 0; i < 8; i++)
         {
-            s.Add(cubeOffsets[(i)][(0)] * x * 1.1f, cubeOffsets[(i)][(1)] * y * 0.9f, cubeOffsets[(i)][(2)] * z * 0.9f, 250, 250, 250, 240);
-            s.Add(cubeOffsets[(i)][(0)] * x * 0.9f, cubeOffsets[(i)][(1)] * y * 1.1f, cubeOffsets[(i)][(2)] * z * 0.9f, 250, 250, 250, 240);
-            s.Add(cubeOffsets[(i)][(0)] * x * 0.9f, cubeOffsets[(i)][(1)] * y * 0.9f, cubeOffsets[(i)][(2)] * z * 1.1f, 250, 250, 250, 240);
+            s.Add(cubeOffsets[i][0] * x * 1.1f, cubeOffsets[i][1] * y * 0.9f, cubeOffsets[i][2] * z * 0.9f, 250, 250, 250, 240);
+            s.Add(cubeOffsets[i][0] * x * 0.9f, cubeOffsets[i][1] * y * 1.1f, cubeOffsets[i][2] * z * 0.9f, 250, 250, 250, 240);
+            s.Add(cubeOffsets[i][0] * x * 0.9f, cubeOffsets[i][1] * y * 0.9f, cubeOffsets[i][2] * z * 1.1f, 250, 250, 250, 240);
         }
 
-        s.EndAdd();
-        s.indices = GtgArrays.Make(24 * 3 * Shape.MaxInstanceCount, () => 0);
-        List<int> edgeIndices = GtgArrays.Make(4, () => 0);
+        s.indices = Lists.Repeat(0, 24 * 3 * Shape.MaxInstanceCount);
+        List<int> edgeIndices = Lists.Repeat(0, 4);
         for (int i = 0; i < Shape.MaxInstanceCount; i++)
         {
             for (int j = 0; j < 12; j++)
@@ -296,26 +284,24 @@ static class CubeEdgeShape
                 {
                     for (int k = 0; k < 4; k++)
                     {
-                        int idx = (int)(xyEdgeIndices[(k)] + (j % 4) * 3);
+                        int idx = (int)(xyEdgeIndices[k] + (j % 4) * 3);
                         if (idx >= 12)
                             idx -= 12;
                         if (j >= 4)
                             idx += 12;
-                        edgeIndices[(k)] = idx;
+                        edgeIndices[k] = idx;
                     }
                 }
                 else
                 {
                     for (int k = 0; k < 4; k++)
-                        edgeIndices[(k)] = (int)(zEdgeIndices[(k)] + (j - 8) * 3);
+                        edgeIndices[k] = (int)(zEdgeIndices[k] + (j - 8) * 3);
                 }
 
                 for (int k = 0; k < 6; k++)
-                    s.indices[(i * 24 * 3 + j * 6 + k)] = (int)(i * 24 + edgeIndices[(quadIndices[(k)])]);
+                    s.indices[i * 24 * 3 + j * 6 + k] = i * 24 + edgeIndices[(quadIndices[k])];
             }
         }
-
-        s.CreateIndexBuffer();
 
         return s;
     }

@@ -2,8 +2,7 @@ using Lub;
 
 static class BrowserHooks
 {
-    // TODO(tcs): give cue a value
-    static Cue cue;
+    static Cue? cue = null;
 
     public static void Command(int command, float value)
     {
@@ -26,12 +25,13 @@ static class BrowserHooks
         }
         if (command == 2)
         {
-            cue = f.sound.GetCue("HomingLaser");
-            cue.Apply3D(new AudioListener { }, new AudioEmitter { });
-            cue.Play();
+            var started = f.sound.GetCue("HomingLaser");
+            started.Apply3D(new AudioListener { }, new AudioEmitter { });
+            started.Play();
+            cue = started;
         }
-        if (command == 3)
-            cue.Stop(AudioStopOptions.Immediate);
+        if (command == 3 && cue is { } playing)
+            playing.Stop(AudioStopOptions.Immediate);
     }
 
     public static void Report()

@@ -7,7 +7,7 @@ class Sound
         return Cue.Make(name);
     }
 
-    public static List<string> names = [
+    public static readonly List<string> names = [
         "EnemyDestroyed",
         "Extend",
         "HomingLaser",
@@ -17,19 +17,15 @@ class Sound
         "PlayerLaser",
         "Shot"
     ];
-    public Vector3 ListenerPos = new Vector3 { };
-    public void PlaySe3D(string name, Vector3 pos, Vector3 vel = null)
+    public Vector3 ListenerPos = Vector3.Zero;
+    public void PlaySe3D(string name, Vector3 pos)
     {
         var cue = Cue.Make(name);
-        cue.Apply3D(new AudioListener { Position = ListenerPos.Copy() }, new AudioEmitter { Position = pos.Copy(), Velocity = vel == null ? new Vector3 { } : vel.Copy() });
+        cue.Apply3D(new AudioListener { Position = ListenerPos }, new AudioEmitter { Position = pos, Velocity = Vector3.Zero });
         cue.Play();
     }
 
     float fadeoutCnt = -1;
-    public void Initialize()
-    {
-    }
-
     public void Update()
     {
         if (fadeoutCnt > 0)
@@ -65,20 +61,20 @@ class Sound
     public void PlaySe(string name)
     {
         for (int i = 0; i < names.Count; i++)
-            if (names[(i)] == name && FrameHost.Available())
+            if (names[i] == name && FrameHost.Available())
                 FrameHost.Send("sound.play", $"{i}");
     }
 }
 
 class AudioListener
 {
-    public Vector3 Position = new Vector3 { };
+    public Vector3 Position = Vector3.Zero;
 }
 
 class AudioEmitter
 {
-    public Vector3 Position = new Vector3 { };
-    public Vector3 Velocity = new Vector3 { };
+    public Vector3 Position = Vector3.Zero;
+    public Vector3 Velocity = Vector3.Zero;
 }
 
 enum AudioStopOptions
@@ -92,14 +88,14 @@ class Cue
     public required int Id;
     public required int Index;
     bool playing = false;
-    Vector3 position = new Vector3 { };
+    Vector3 position = Vector3.Zero;
     public static Cue Make(string name)
     {
         nextId++;
         var index = -1;
         for (int i = 0; i < Sound.names.Count; i++)
             if (Sound.names[i] == name)
-                .Index = i;
+                index = i;
         return new Cue { Id = nextId, Index = index };
     }
 
