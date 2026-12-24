@@ -25,7 +25,6 @@ static class RrBoss
     public static void setBatteryGroupPos(BatteryGroup right, BatteryGroup left, int cx, int cy)
     {
         int r = 0;
-        int i = 0;
         int x = 0;
         int y = 0;
         int bn = 0;
@@ -37,20 +36,16 @@ static class RrBoss
         {
             r = RrRandom.randN(5000) + 5000;
             d = RrRandom.randN(1024);
+            for (int i = 0; i < bn; i++)
             {
-                i = 0;
-                while (i < bn)
-                {
-                    d = d & (1023);
-                    x = cx + (GameMath.signedShift((RrAngles.sctbl[(d)] * r), 8));
-                    y = cy + (GameMath.signedShift((RrAngles.sctbl[(d + 256)] * r), 8));
-                    right.battery[(i)].x = x;
-                    right.battery[(i)].y = y;
-                    left.battery[(i)].x = -x;
-                    left.battery[(i)].y = y;
-                    i++;
-                    d = d + (GameMath.integer(1024 / bn));
-                }
+                d = d & (1023);
+                x = cx + (GameMath.signedShift((RrAngles.sctbl[(d)] * r), 8));
+                y = cy + (GameMath.signedShift((RrAngles.sctbl[(d + 256)] * r), 8));
+                right.battery[(i)].x = x;
+                right.battery[(i)].y = y;
+                left.battery[(i)].x = -x;
+                left.battery[(i)].y = y;
+                d = d + (GameMath.integer(1024 / bn));
             }
         }
         else
@@ -61,18 +56,14 @@ static class RrBoss
             oy = (GameMath.signedShift((RrAngles.sctbl[(d + 256)] * r), 8));
             x = cx - GameMath.integer((bn - 1) * ox / 2);
             y = cy - GameMath.integer((bn - 1) * oy / 2);
+            for (int i = 0; i < bn; i++)
             {
-                i = 0;
-                while (i < bn)
-                {
-                    x = x + (ox);
-                    y = y + (oy);
-                    right.battery[(i)].x = x;
-                    right.battery[(i)].y = y;
-                    left.battery[(i)].x = -x;
-                    left.battery[(i)].y = y;
-                    i++;
-                }
+                x = x + (ox);
+                y = y + (oy);
+                right.battery[(i)].x = x;
+                right.battery[(i)].y = y;
+                left.battery[(i)].x = -x;
+                left.battery[(i)].y = y;
             }
         }
     }
@@ -107,7 +98,6 @@ static class RrBoss
     ];
     public static void setBatteryShape(BatteryShape shape)
     {
-        int i = 0;
         if (RrAttract.mode == RrConstants.IKA_MODE)
         {
             shape.color = RrRandom.randN(2);
@@ -117,28 +107,23 @@ static class RrBoss
             shape.color = RrRandom.randN(RrConstants.BULLET_COLOR_NUM);
         }
 
+        for (int i = 0; i < RrConstants.BULLET_TYPE_NUM; i++)
         {
-            i = 0;
-            while (i < RrConstants.BULLET_TYPE_NUM)
+            if (RrAttract.mode == RrConstants.IKA_MODE)
             {
-                if (RrAttract.mode == RrConstants.IKA_MODE)
-                {
-                    shape.bulletShape[(i)] = RrRandom.randN(2);
-                    shape.bulletSize[(i)] = baseSize[(i)] * ((float)(256 + RrRandom.randN(72)) / 256.0f);
-                }
-                else
-                {
-                    shape.bulletShape[(i)] = shapePtn[(i)][(RrRandom.randN(shapePtn[(i)][(0)] + 1))];
-                    shape.bulletSize[(i)] = baseSize[(i)] * ((float)(224 + RrRandom.randN(96)) / 256.0f);
-                }
-                i++;
+                shape.bulletShape[(i)] = RrRandom.randN(2);
+                shape.bulletSize[(i)] = baseSize[(i)] * ((float)(256 + RrRandom.randN(72)) / 256.0f);
+            }
+            else
+            {
+                shape.bulletShape[(i)] = shapePtn[(i)][(RrRandom.randN(shapePtn[(i)][(0)] + 1))];
+                shape.bulletSize[(i)] = baseSize[(i)] * ((float)(224 + RrRandom.randN(96)) / 256.0f);
             }
         }
     }
 
     public static void setAttackIndex(Attack at, int center)
     {
-        int i = 0;
         if (((center) != 0))
         {
             switch (RrRandom.randN(3))
@@ -148,6 +133,8 @@ static class RrBoss
                     break;
                 case 2:
                     at.barrageType = RrConstants.SIMPLE_BARRAGE;
+                    break;
+                default:
                     break;
             }
         }
@@ -160,6 +147,8 @@ static class RrBoss
                     break;
                 case 1:
                     at.barrageType = RrConstants.REVERSIBLE_BARRAGE;
+                    break;
+                default:
                     break;
             }
         }
@@ -175,13 +164,9 @@ static class RrBoss
         }
 
         at.barrageIdx = RrRandom.randN(RrBarrage.barragePatternNum[(at.barrageType)]);
+        for (int i = 0; i < RrConstants.MORPH_PATTERN_MAX; i++)
         {
-            i = 0;
-            while (i < RrConstants.MORPH_PATTERN_MAX)
-            {
-                at.morphIdx[(i)] = RrRandom.randN(RrBarrage.barragePatternNum[(RrConstants.MORPH_BARRAGE)]);
-                i++;
-            }
+            at.morphIdx[(i)] = RrRandom.randN(RrBarrage.barragePatternNum[(RrConstants.MORPH_BARRAGE)]);
         }
 
         if ((at.barrageType != RrConstants.SIMPLE_BARRAGE) && (RrRandom.randN(4) == 0))
@@ -274,6 +259,8 @@ static class RrBoss
                     at.morphType = RrConstants.PSY_MORPH_BARRAGE;
                     at.morphIdx[(0)] = RrRandom.randN(RrBarrage.barragePatternNum[(RrConstants.PSY_MORPH_BARRAGE)]);
                     break;
+                default:
+                    break;
             }
 
             at.morphRank = 0.5f + RrRandom.randN(6) * 0.1f;
@@ -295,6 +282,8 @@ static class RrBoss
             case RrConstants.GW_MODE:
                 at.speedRank = at.speedRank * (0.8f);
                 break;
+            default:
+                break;
         }
     }
 
@@ -306,8 +295,7 @@ static class RrBoss
 
     public static void setFoeBattery(Boss bs, Battery bt, Attack at, BatteryShape sp, Limiter lt, int idx)
     {
-        List<int> mrp = Make(RrConstants.MORPH_PATTERN_MAX, () => 0);
-        int i = 0;
+        List<int> mrp = Lists.Repeat(0, RrConstants.MORPH_PATTERN_MAX);
         int mi = 0;
         int xr = 0;
         if (at.barrageType == RrConstants.NOT_EXIST)
@@ -316,13 +304,9 @@ static class RrBoss
             return;
         }
 
+        for (int i = 0; i < RrConstants.MORPH_PATTERN_MAX; i++)
         {
-            i = 0;
-            while (i < RrConstants.MORPH_PATTERN_MAX)
-            {
-                mrp[(i)] = RrBarrage.barragePattern[(RrConstants.MORPH_BARRAGE)][(at.morphIdx[(i)])].bulletml;
-                i++;
-            }
+            mrp[(i)] = RrBarrage.barragePattern[(RrConstants.MORPH_BARRAGE)][(at.morphIdx[(i)])].bulletml;
         }
 
         if (at.morphType >= 0)
@@ -347,36 +331,22 @@ static class RrBoss
 
     public static void setBossWing(BossWing lw, BossWing rw, int size, int num)
     {
-        int i = 0;
-        int j = 0;
-        {
-            rw.wingNum = num;
-            lw.wingNum = rw.wingNum;
-        }
+        rw.wingNum = num;
+        lw.wingNum = rw.wingNum;
 
-        {
-            rw.size = 0;
-            lw.size = rw.size;
-        }
+        rw.size = 0;
+        lw.size = rw.size;
 
+        for (int i = 0; i < num; i++)
         {
-            i = 0;
-            while (i < num)
+            for (int j = 0; j < 2; j++)
             {
-                {
-                    j = 0;
-                    while (j < 2)
-                    {
-                        lw.x[(i)][(j)] = ((float)(RrRandom.randN(GameMath.integer(size / 2)) + GameMath.integer(size / 2)) / RrConstants.FIELD_SCREEN_RATIO) * (RrRandom.randN(2) * 2 - 1);
-                        lw.y[(i)][(j)] = ((float)(RrRandom.randN(GameMath.integer(size / 2)) + GameMath.integer(size / 2)) / RrConstants.FIELD_SCREEN_RATIO) * (RrRandom.randN(2) * 2 - 1);
-                        lw.z[(i)][(j)] = ((float)(RrRandom.randN(GameMath.integer(size / 2)) + GameMath.integer(size / 2)) / RrConstants.FIELD_SCREEN_RATIO) * (RrRandom.randN(2) * 2 - 1);
-                        rw.x[(i)][(j)] = -lw.x[(i)][(j)];
-                        rw.y[(i)][(j)] = lw.y[(i)][(j)];
-                        rw.z[(i)][(j)] = lw.z[(i)][(j)];
-                        j++;
-                    }
-                }
-                i++;
+                lw.x[(i)][(j)] = ((float)(RrRandom.randN(GameMath.integer(size / 2)) + GameMath.integer(size / 2)) / RrConstants.FIELD_SCREEN_RATIO) * (RrRandom.randN(2) * 2 - 1);
+                lw.y[(i)][(j)] = ((float)(RrRandom.randN(GameMath.integer(size / 2)) + GameMath.integer(size / 2)) / RrConstants.FIELD_SCREEN_RATIO) * (RrRandom.randN(2) * 2 - 1);
+                lw.z[(i)][(j)] = ((float)(RrRandom.randN(GameMath.integer(size / 2)) + GameMath.integer(size / 2)) / RrConstants.FIELD_SCREEN_RATIO) * (RrRandom.randN(2) * 2 - 1);
+                rw.x[(i)][(j)] = -lw.x[(i)][(j)];
+                rw.y[(i)][(j)] = lw.y[(i)][(j)];
+                rw.z[(i)][(j)] = lw.z[(i)][(j)];
             }
         }
     }
@@ -389,38 +359,27 @@ static class RrBoss
         int bn = 0;
         int x = 0;
         int y = 0;
-        int i = 0;
-        {
-            right.diffuse = 0;
-            left.diffuse = right.diffuse;
-        }
+        right.diffuse = 0;
+        left.diffuse = right.diffuse;
 
         bn = bg.batteryNum;
-        {
-            right.epNum = bn;
-            left.epNum = right.epNum;
-        }
+        right.epNum = bn;
+        left.epNum = right.epNum;
 
-        {
-            cy = 0;
-            cx = cy;
-        }
+        cy = 0;
+        cx = cy;
 
+        for (int i = 0; i < bn; i++)
         {
-            i = 0;
-            while (i < bn)
-            {
-                cx = cx + (bg.battery[(i)].x);
-                cy = cy + (bg.battery[(i)].y);
-                left.ex[(i)] = (float)bg.battery[(i)].x / RrConstants.FIELD_SCREEN_RATIO;
-                left.ey[(i)] = (float)bg.battery[(i)].y / RrConstants.FIELD_SCREEN_RATIO;
-                left.ez[(i)] = 0;
-                right.ex[(i)] = -(float)bg.battery[(i)].x / RrConstants.FIELD_SCREEN_RATIO;
-                right.ey[(i)] = (float)bg.battery[(i)].y / RrConstants.FIELD_SCREEN_RATIO;
-                right.ez[(i)] = 0;
-                setBossWing((left.eWing[(i)]), (right.eWing[(i)]), 5000, 1);
-                i++;
-            }
+            cx = cx + (bg.battery[(i)].x);
+            cy = cy + (bg.battery[(i)].y);
+            left.ex[(i)] = (float)bg.battery[(i)].x / RrConstants.FIELD_SCREEN_RATIO;
+            left.ey[(i)] = (float)bg.battery[(i)].y / RrConstants.FIELD_SCREEN_RATIO;
+            left.ez[(i)] = 0;
+            right.ex[(i)] = -(float)bg.battery[(i)].x / RrConstants.FIELD_SCREEN_RATIO;
+            right.ey[(i)] = (float)bg.battery[(i)].y / RrConstants.FIELD_SCREEN_RATIO;
+            right.ez[(i)] = 0;
+            setBossWing((left.eWing[(i)]), (right.eWing[(i)]), 5000, 1);
         }
 
         cx = GameMath.integer(cx / (bn));
@@ -428,45 +387,35 @@ static class RrBoss
         cx = GameMath.integer(cx / (2));
         cy = GameMath.integer(cy / (2));
         tn = 2 + RrRandom.randN(RrConstants.TREE_MAX_LENGTH - 2);
-        {
-            right.posNum = tn + 1;
-            left.posNum = right.posNum;
-        }
+        right.posNum = tn + 1;
+        left.posNum = right.posNum;
 
-        {
-            y = 0;
-            x = y;
-        }
+        y = 0;
+        x = y;
 
         cx = GameMath.integer(cx / (tn));
         cy = GameMath.integer(cy / (tn));
+        for (int i = 0; i <= tn; i++)
         {
-            i = 0;
-            while (i <= tn)
+            if (i == 0)
             {
-                if (i == 0)
-                {
-                    {
-                        left.z[(i)] = 0;
-                        left.y[(i)] = left.z[(i)];
-                        left.x[(i)] = left.y[(i)];
-                    }
-                }
-                else
-                {
-                    left.x[(i)] = (float)(x + RrRandom.randNS(2000)) / RrConstants.FIELD_SCREEN_RATIO;
-                    left.y[(i)] = (float)(y + RrRandom.randNS(2000)) / RrConstants.FIELD_SCREEN_RATIO;
-                    left.z[(i)] = (float)RrRandom.randNS(3000) / RrConstants.FIELD_SCREEN_RATIO;
-                }
-
-                right.x[(i)] = -left.x[(i)];
-                right.y[(i)] = left.y[(i)];
-                right.z[(i)] = left.z[(i)];
-                x = x + (cx);
-                y = y + (cy);
-                setBossWing((left.wing[(i)]), (right.wing[(i)]), 10000, 2);
-                i++;
+                left.z[(i)] = 0;
+                left.y[(i)] = left.z[(i)];
+                left.x[(i)] = left.y[(i)];
             }
+            else
+            {
+                left.x[(i)] = (float)(x + RrRandom.randNS(2000)) / RrConstants.FIELD_SCREEN_RATIO;
+                left.y[(i)] = (float)(y + RrRandom.randNS(2000)) / RrConstants.FIELD_SCREEN_RATIO;
+                left.z[(i)] = (float)RrRandom.randNS(3000) / RrConstants.FIELD_SCREEN_RATIO;
+            }
+
+            right.x[(i)] = -left.x[(i)];
+            right.y[(i)] = left.y[(i)];
+            right.z[(i)] = left.z[(i)];
+            x = x + (cx);
+            y = y + (cy);
+            setBossWing((left.wing[(i)]), (right.wing[(i)]), 10000, 2);
         }
     }
 
@@ -477,8 +426,6 @@ static class RrBoss
         int bgn = 0;
         int lbn = 0;
         int bgni = 0;
-        int i = 0;
-        int j = 0;
         int wx = 0;
         int wy = 0;
         int cx = 0;
@@ -494,12 +441,10 @@ static class RrBoss
         int maxXY = 0;
         int vbgn = 0;
         int vn = 0;
-        List<int> vbg = Make(GameMath.integer(RrConstants.BATTERY_GROUP_MAX / 2), () => 0);
-        {
-            vbgn = 0;
-            maxXY = vbgn;
-            cx = maxXY;
-        }
+        List<int> vbg = Lists.Repeat(0, GameMath.integer(RrConstants.BATTERY_GROUP_MAX / 2));
+        vbgn = 0;
+        maxXY = vbgn;
+        cx = maxXY;
 
         RrRandom.setSeed(seed);
         wx = 18000 + RrRandom.randN(round * 2000 + 5000);
@@ -524,24 +469,20 @@ static class RrBoss
 
         boss.batteryGroupNum = bgn * 2;
         cy = -wy;
+        for (int i = 0; i < bgn; i++)
         {
-            i = 0;
-            while (i < bgn)
+            cx = RrRandom.randN(GameMath.integer(wx * 2 / 3)) + GameMath.integer(wx / 3);
+            cy = cy + (GameMath.integer(wy * 3 / (bgn + 1)));
+            setBatteryGroupPos((boss.batteryGroup[(i * 2)]), (boss.batteryGroup[(i * 2 + 1)]), cx, cy);
+            if (cx > maxX)
             {
-                cx = RrRandom.randN(GameMath.integer(wx * 2 / 3)) + GameMath.integer(wx / 3);
-                cy = cy + (GameMath.integer(wy * 3 / (bgn + 1)));
-                setBatteryGroupPos((boss.batteryGroup[(i * 2)]), (boss.batteryGroup[(i * 2 + 1)]), cx, cy);
-                if (cx > maxX)
-                {
-                    maxX = cx;
-                    maxXY = cy;
-                }
+                maxX = cx;
+                maxXY = cy;
+            }
 
-                if (i == 0)
-                {
-                    boss.collisionYUp = cy;
-                }
-                i++;
+            if (i == 0)
+            {
+                boss.collisionYUp = cy;
             }
         }
 
@@ -562,138 +503,110 @@ static class RrBoss
 
         boss.shield = RrConstants.BOSS_SHIELD + GameMath.integer(round * (RrConstants.BOSS_SHIELD_MAX - RrConstants.BOSS_SHIELD) / 4);
         boss.patternChangeShield = GameMath.integer(boss.shield * (70 + RrRandom.randN(8)) / 256);
-        {
-            boss.damageCnt = 0;
-            boss.damaged = boss.damageCnt;
-        }
+        boss.damageCnt = 0;
+        boss.damaged = boss.damageCnt;
 
         bossDstBaseTime = (GameMath.integer(boss.shield / 40)) * RrConstants.BOSS_TIMER_COUNT_UP;
         setBatteryShape((boss.shape));
+        for (int i = 0; i < bgn; i++)
         {
-            i = 0;
-            while (i < bgn)
+            setBatteryShape((boss.batteryGroup[(i * 2)].shape));
+            boss.batteryGroup[(i * 2 + 1)].shape.copyFrom(boss.batteryGroup[(i * 2)].shape);
+            if (RrAttract.mode == RrConstants.IKA_MODE)
             {
-                setBatteryShape((boss.batteryGroup[(i * 2)].shape));
-                boss.batteryGroup[(i * 2 + 1)].shape.copyFrom(boss.batteryGroup[(i * 2)].shape);
-                if (RrAttract.mode == RrConstants.IKA_MODE)
-                {
-                    boss.batteryGroup[(i * 2 + 1)].shape.color = boss.batteryGroup[(i * 2 + 1)].shape.color ^ (1);
-                }
-                i++;
+                boss.batteryGroup[(i * 2 + 1)].shape.color = boss.batteryGroup[(i * 2 + 1)].shape.color ^ (1);
             }
         }
 
         boss.patternNum = 4 + RrRandom.randN(3);
+        for (int j = 0; j < boss.patternNum; j++)
         {
-            j = 0;
-            while (j < boss.patternNum)
+            for (int i = 0; i < bgn; i++)
             {
-                {
-                    i = 0;
-                    while (i < bgn)
-                    {
-                        setAttackIndex((boss.batteryGroup[(i * 2)].attack[(j)]), 0);
-                        i++;
-                    }
-                }
-                j++;
+                setAttackIndex((boss.batteryGroup[(i * 2)].attack[(j)]), 0);
             }
         }
 
+        for (int j = 0; j < boss.patternNum; j++)
         {
-            j = 0;
-            while (j < boss.patternNum)
+            tr = rank;
+            if (j == 0)
             {
-                tr = rank;
-                if (j == 0)
+                tr = tr * (1.2f);
+                vbgn = 1 + GameMath.integer(bgn / 2);
+            }
+            else
+            {
+                switch (RrRandom.randN(6))
                 {
-                    tr = tr * (1.2f);
-                    vbgn = 1 + GameMath.integer(bgn / 2);
+                    case 0:
+                        vbgn = 0;
+                        break;
+                    case 1 or 2 or 3 or 4:
+                        vbgn = 1;
+                        break;
+                    case 5:
+                        vbgn = 2;
+                        break;
+                    default:
+                        break;
+                }
+            }
+
+            if (vbgn > bgn)
+                vbgn = bgn;
+            for (int i = 0; i < bgn; i++)
+            {
+                vbg[(i)] = 0;
+            }
+
+            for (int i = 0; i < vbgn; i++)
+            {
+                vn = RrRandom.randN(bgn);
+                while (((vbg[(vn)]) != 0))
+                {
+                    vn--;
+                    if (vn < 0)
+                        vn = vn + (bgn);
+                }
+
+                vbg[(vn)] = 1;
+            }
+
+            sra = tr / vbgn;
+            for (int i = 0; i < bgn; i++)
+            {
+                if ((tr > 0) && (((vbg[(i)]) != 0)))
+                {
+                    sr = ((float)RrRandom.randN((GameMath.integer((sra * 256 + 1))))) / 256 + sra / 2;
+                    if (sr > tr)
+                        sr = tr;
+                    bn = boss.batteryGroup[(i * 2)].batteryNum;
+                    tr = tr - (sr);
+                    sr = sr / ((bn * bn));
+                    setAttackRank((boss.batteryGroup[(i * 2)].attack[(j)]), sr / bn);
+                    boss.batteryGroup[(i * 2 + 1)].attack[(j)].copyFrom(boss.batteryGroup[(i * 2)].attack[(j)]);
+                    boss.batteryGroup[(i * 2 + 1)].attack[(j)].xReverse = boss.batteryGroup[(i * 2 + 1)].attack[(j)].xReverse * (-1);
+                    {
+                        boss.batteryGroup[(i * 2 + 1)].limiter.max = GameMath.integer((rank * 5)) + 1;
+                        boss.batteryGroup[(i * 2)].limiter.max = boss.batteryGroup[(i * 2 + 1)].limiter.max;
+                    }
                 }
                 else
                 {
-                    switch (RrRandom.randN(6))
-                    {
-                        case 0:
-                            vbgn = 0;
-                            break;
-                        case 1 or 2 or 3 or 4:
-                            vbgn = 1;
-                            break;
-                        case 5:
-                            vbgn = 2;
-                            break;
-                    }
+                    boss.batteryGroup[(i * 2)].attack[(j)].barrageType = RrConstants.NOT_EXIST;
+                    boss.batteryGroup[(i * 2 + 1)].attack[(j)].barrageType = RrConstants.NOT_EXIST;
                 }
+            }
 
-                if (vbgn > bgn)
-                    vbgn = bgn;
-                {
-                    i = 0;
-                    while (i < bgn)
-                    {
-                        vbg[(i)] = 0;
-                        i++;
-                    }
-                }
-
-                {
-                    i = 0;
-                    while (i < vbgn)
-                    {
-                        vn = RrRandom.randN(bgn);
-                        while (((vbg[(vn)]) != 0))
-                        {
-                            vn--;
-                            if (vn < 0)
-                                vn = vn + (bgn);
-                        }
-
-                        vbg[(vn)] = 1;
-                        i++;
-                    }
-                }
-
-                sra = tr / vbgn;
-                {
-                    i = 0;
-                    while (i < bgn)
-                    {
-                        if ((tr > 0) && (((vbg[(i)]) != 0)))
-                        {
-                            sr = ((float)RrRandom.randN((GameMath.integer((sra * 256 + 1))))) / 256 + sra / 2;
-                            if (sr > tr)
-                                sr = tr;
-                            bn = boss.batteryGroup[(i * 2)].batteryNum;
-                            tr = tr - (sr);
-                            sr = sr / ((bn * bn));
-                            setAttackRank((boss.batteryGroup[(i * 2)].attack[(j)]), sr / bn);
-                            boss.batteryGroup[(i * 2 + 1)].attack[(j)].copyFrom(boss.batteryGroup[(i * 2)].attack[(j)]);
-                            boss.batteryGroup[(i * 2 + 1)].attack[(j)].xReverse = boss.batteryGroup[(i * 2 + 1)].attack[(j)].xReverse * (-1);
-                            {
-                                boss.batteryGroup[(i * 2 + 1)].limiter.max = GameMath.integer((rank * 5)) + 1;
-                                boss.batteryGroup[(i * 2)].limiter.max = boss.batteryGroup[(i * 2 + 1)].limiter.max;
-                            }
-                        }
-                        else
-                        {
-                            boss.batteryGroup[(i * 2)].attack[(j)].barrageType = RrConstants.NOT_EXIST;
-                            boss.batteryGroup[(i * 2 + 1)].attack[(j)].barrageType = RrConstants.NOT_EXIST;
-                        }
-                        i++;
-                    }
-                }
-
-                if (tr > 0)
-                {
-                    setAttack((boss.topAttack[(j)]), tr, 1);
-                    boss.topLimiter.max = GameMath.integer((rank * 12)) + 2;
-                }
-                else
-                {
-                    boss.topAttack[(j)].barrageType = RrConstants.NOT_EXIST;
-                }
-                j++;
+            if (tr > 0)
+            {
+                setAttack((boss.topAttack[(j)]), tr, 1);
+                boss.topLimiter.max = GameMath.integer((rank * 12)) + 2;
+            }
+            else
+            {
+                boss.topAttack[(j)].barrageType = RrConstants.NOT_EXIST;
             }
         }
 
@@ -705,18 +618,12 @@ static class RrBoss
         wx = 10000 - round * 2000 + RrRandom.randN(4001 - round * 1000);
         wy = 4500 - round * 800 + RrRandom.randN(2001 - round * 500);
         boss.mpNum = RrRandom.randN(3) + 2;
+        for (int i = 0; i < GameMath.integer(boss.mpNum / 2); i++)
         {
-            i = 0;
-            while (i < GameMath.integer(boss.mpNum / 2))
-            {
-                boss.mpx[(i * 2)] = RrRandom.randN(GameMath.integer(wx / 2)) + GameMath.integer(wx / 2);
-                boss.mpx[(i * 2 + 1)] = -boss.mpx[(i * 2)];
-                {
-                    boss.mpy[(i * 2 + 1)] = RrRandom.randN(wy * 2) - wy + boss.y;
-                    boss.mpy[(i * 2)] = boss.mpy[(i * 2 + 1)];
-                }
-                i++;
-            }
+            boss.mpx[(i * 2)] = RrRandom.randN(GameMath.integer(wx / 2)) + GameMath.integer(wx / 2);
+            boss.mpx[(i * 2 + 1)] = -boss.mpx[(i * 2)];
+            boss.mpy[(i * 2 + 1)] = RrRandom.randN(wy * 2) - wy + boss.y;
+            boss.mpy[(i * 2)] = boss.mpy[(i * 2 + 1)];
         }
 
         if (boss.mpNum == 3)
@@ -725,27 +632,23 @@ static class RrBoss
             boss.mpy[(2)] = RrRandom.randN(wy * 2) - wy + boss.y;
         }
 
+        for (int i = 0; i < 8; i++)
         {
-            i = 0;
-            while (i < 8)
+            idx1 = RrRandom.randN(boss.mpNum);
+            idx2 = RrRandom.randN(boss.mpNum);
+            if (idx1 == idx2)
             {
-                idx1 = RrRandom.randN(boss.mpNum);
-                idx2 = RrRandom.randN(boss.mpNum);
-                if (idx1 == idx2)
-                {
-                    idx2++;
-                    if (idx2 >= boss.mpNum)
-                        idx2 = 0;
-                }
-
-                bx = boss.mpx[(idx1)];
-                by = boss.mpy[(idx2)];
-                boss.mpx[(idx1)] = boss.mpx[(idx2)];
-                boss.mpy[(idx1)] = boss.mpy[(idx2)];
-                boss.mpx[(idx2)] = bx;
-                boss.mpy[(idx2)] = by;
-                i++;
+                idx2++;
+                if (idx2 >= boss.mpNum)
+                    idx2 = 0;
             }
+
+            bx = boss.mpx[(idx1)];
+            by = boss.mpy[(idx2)];
+            boss.mpx[(idx1)] = boss.mpx[(idx2)];
+            boss.mpy[(idx1)] = boss.mpy[(idx2)];
+            boss.mpx[(idx2)] = bx;
+            boss.mpy[(idx2)] = by;
         }
 
         boss.speed = RrRandom.randN(48) + 64 - 8 * round;
@@ -755,15 +658,10 @@ static class RrBoss
         bossShape.r = 240;
         bossShape.g = 240;
         bossShape.b = 120;
+        for (int i = 0; i < boss.batteryGroupNum; i += 2)
         {
-            i = 0;
-            while (i < boss.batteryGroupNum)
-            {
-                BatteryGroup bg = null;
-                bg = (boss.batteryGroup[(i)]);
-                setBossTree(bg, (bossShape.tree[(i)]), (bossShape.tree[(i + 1)]));
-                i = i + (2);
-            }
+            var bg = boss.batteryGroup[(i)];
+            setBossTree(bg, (bossShape.tree[(i)]), (bossShape.tree[(i + 1)]));
         }
 
         bossTimer = 0;
@@ -771,7 +669,6 @@ static class RrBoss
 
     public static void addBossTreeFrag(BossTree bt)
     {
-        int i = 0;
         int dst = 0;
         int deg = 0;
         int ox = 0;
@@ -782,30 +679,22 @@ static class RrBoss
         x = (float)boss.x / RrConstants.FIELD_SCREEN_RATIO;
         y = -(float)boss.y / RrConstants.FIELD_SCREEN_RATIO;
         bpn = bt.posNum - 1;
+        for (int i = 0; i < bpn; i++)
         {
-            i = 0;
-            while (i < bpn)
-            {
-                ox = GameMath.integer(((bt.x[(i + 1)] - bt.x[(i)]) * 256));
-                oy = -GameMath.integer(((bt.y[(i + 1)] - bt.y[(i)]) * 256));
-                dst = RrAngles.getDistance(ox, oy);
-                deg = RrAngles.getDeg(ox, oy);
-                RrFrag.addBossFrag((bt.x[(i + 1)] + bt.x[(i)]) / 2 + x, -(bt.y[(i + 1)] + bt.y[(i)]) / 2 + y, (bt.z[(i + 1)] + bt.z[(i)]) / 2, (float)dst / 512, deg);
-                i++;
-            }
+            ox = GameMath.integer(((bt.x[(i + 1)] - bt.x[(i)]) * 256));
+            oy = -GameMath.integer(((bt.y[(i + 1)] - bt.y[(i)]) * 256));
+            dst = RrAngles.getDistance(ox, oy);
+            deg = RrAngles.getDeg(ox, oy);
+            RrFrag.addBossFrag((bt.x[(i + 1)] + bt.x[(i)]) / 2 + x, -(bt.y[(i + 1)] + bt.y[(i)]) / 2 + y, (bt.z[(i + 1)] + bt.z[(i)]) / 2, (float)dst / 512, deg);
         }
 
+        for (int i = 0; i < bt.epNum; i++)
         {
-            i = 0;
-            while (i < bt.epNum)
-            {
-                ox = GameMath.integer(((bt.ex[(i)] - bt.x[(bpn)]) * 256));
-                oy = -GameMath.integer(((bt.ey[(i)] - bt.y[(bpn)]) * 256));
-                dst = RrAngles.getDistance(ox, oy);
-                deg = RrAngles.getDeg(ox, oy);
-                RrFrag.addBossFrag((bt.ex[(i)] + bt.x[(bpn)]) / 2 + x, -(bt.ey[(i)] + bt.y[(bpn)]) / 2 + y, (bt.ez[(i)] + bt.z[(bpn)]) / 2, (float)dst / 512, deg);
-                i++;
-            }
+            ox = GameMath.integer(((bt.ex[(i)] - bt.x[(bpn)]) * 256));
+            oy = -GameMath.integer(((bt.ey[(i)] - bt.y[(bpn)]) * 256));
+            dst = RrAngles.getDistance(ox, oy);
+            deg = RrAngles.getDeg(ox, oy);
+            RrFrag.addBossFrag((bt.ex[(i)] + bt.x[(bpn)]) / 2 + x, -(bt.ey[(i)] + bt.y[(bpn)]) / 2 + y, (bt.ez[(i)] + bt.z[(bpn)]) / 2, (float)dst / 512, deg);
         }
     }
 
@@ -856,8 +745,6 @@ static class RrBoss
     public static void moveBoss()
     {
         int bpi = 0;
-        int i = 0;
-        int j = 0;
         int ax = 0;
         int ay = 0;
         int d = 0;
@@ -882,44 +769,28 @@ static class RrBoss
             boss.topLimiter.cnt = 0;
             boss.topLimiter.on = 0;
             setFoeBattery(boss, (boss.topBattery), (boss.topAttack[(bpi)]), (boss.shape), (boss.topLimiter), 0);
+            for (int i = 0; i < boss.batteryGroupNum; i++)
             {
-                i = 0;
-                while (i < boss.batteryGroupNum)
+                BatteryGroup bg = (boss.batteryGroup[(i)]);
+                bg.limiter.cnt = 0;
+                bg.limiter.on = 0;
+                for (int j = 0; j < bg.batteryNum; j++)
                 {
-                    BatteryGroup bg = (boss.batteryGroup[(i)]);
-                    bg.limiter.cnt = 0;
-                    bg.limiter.on = 0;
-                    {
-                        j = 0;
-                        while (j < bg.batteryNum)
-                        {
-                            setFoeBattery(boss, (bg.battery[(j)]), (bg.attack[(bpi)]), (bg.shape), (bg.limiter), j);
-                            j++;
-                        }
-                    }
-                    i++;
+                    setFoeBattery(boss, (bg.battery[(j)]), (bg.attack[(bpi)]), (bg.shape), (bg.limiter), j);
                 }
             }
         }
         else if (boss.patternCnt == RrConstants.BOSS_PATTERN_CHANGE_CNT)
         {
-            if (((boss.topBattery.foe) != null))
-                RrFoe.removeFoeForced(boss.topBattery.foe);
+            if (boss.topBattery.foe is { } gone)
+                RrFoe.removeFoeForced(gone);
+            for (int i = 0; i < boss.batteryGroupNum; i++)
             {
-                i = 0;
-                while (i < boss.batteryGroupNum)
+                BatteryGroup bg = (boss.batteryGroup[(i)]);
+                for (int j = 0; j < bg.batteryNum; j++)
                 {
-                    BatteryGroup bg = (boss.batteryGroup[(i)]);
-                    {
-                        j = 0;
-                        while (j < bg.batteryNum)
-                        {
-                            if (((bg.battery[(j)].foe) != null))
-                                RrFoe.removeFoeForced(bg.battery[(j)].foe);
-                            j++;
-                        }
-                    }
-                    i++;
+                    if (bg.battery[(j)].foe is { } fe)
+                        RrFoe.removeFoeForced(fe);
                 }
             }
         }
@@ -950,20 +821,16 @@ static class RrBoss
                     bossShape.diffuse = 255;
             }
 
+            for (int i = 0; i < boss.batteryGroupNum; i++)
             {
-                i = 0;
-                while (i < boss.batteryGroupNum)
+                BatteryGroup bg = (boss.batteryGroup[(i)]);
+                if (bg.attack[(boss.patternIdx)].barrageType != RrConstants.NOT_EXIST)
                 {
-                    BatteryGroup bg = (boss.batteryGroup[(i)]);
-                    if (bg.attack[(boss.patternIdx)].barrageType != RrConstants.NOT_EXIST)
-                    {
-                        bossShape.tree[(i)].diffuse = bossShape.tree[(i)].diffuse + (dfsChg);
-                        if (bossShape.tree[(i)].diffuse < 0)
-                            bossShape.tree[(i)].diffuse = 0;
-                        else if (bossShape.tree[(i)].diffuse > 255)
-                            bossShape.tree[(i)].diffuse = 255;
-                    }
-                    i++;
+                    bossShape.tree[(i)].diffuse = bossShape.tree[(i)].diffuse + (dfsChg);
+                    if (bossShape.tree[(i)].diffuse < 0)
+                        bossShape.tree[(i)].diffuse = 0;
+                    else if (bossShape.tree[(i)].diffuse > 255)
+                        bossShape.tree[(i)].diffuse = 255;
                 }
             }
         }
@@ -1028,10 +895,10 @@ static class RrBoss
         }
 
         lmtOn = 1;
-        if (((boss.topBattery.foe) != null))
+        if (boss.topBattery.foe is { } topFoe)
         {
-            boss.topBattery.foe.pos.x = boss.x;
-            boss.topBattery.foe.pos.y = boss.y;
+            topFoe.pos.x = boss.x;
+            topFoe.pos.y = boss.y;
         }
 
         if (boss.topAttack[(boss.patternIdx)].barrageType != RrConstants.NOT_EXIST)
@@ -1039,30 +906,22 @@ static class RrBoss
             lmtOn = lmtOn & (handleLimiter((boss.topLimiter), allLmtOn));
         }
 
+        for (int i = 0; i < boss.batteryGroupNum; i++)
         {
-            i = 0;
-            while (i < boss.batteryGroupNum)
+            BatteryGroup bg = (boss.batteryGroup[(i)]);
+            if (bg.attack[(boss.patternIdx)].barrageType != RrConstants.NOT_EXIST)
             {
-                BatteryGroup bg = (boss.batteryGroup[(i)]);
-                if (bg.attack[(boss.patternIdx)].barrageType != RrConstants.NOT_EXIST)
-                {
-                    lmtOn = lmtOn & (handleLimiter((bg.limiter), allLmtOn));
-                }
+                lmtOn = lmtOn & (handleLimiter((bg.limiter), allLmtOn));
+            }
 
+            for (int j = 0; j < bg.batteryNum; j++)
+            {
+                Battery bt = (bg.battery[(j)]);
+                if (bt.foe is { } fe)
                 {
-                    j = 0;
-                    while (j < bg.batteryNum)
-                    {
-                        Battery bt = (bg.battery[(j)]);
-                        if (((bt.foe) != null))
-                        {
-                            bt.foe.pos.x = boss.x + bt.x;
-                            bt.foe.pos.y = boss.y + bt.y;
-                        }
-                        j++;
-                    }
+                    fe.pos.x = boss.x + bt.x;
+                    fe.pos.y = boss.y + bt.y;
                 }
-                i++;
             }
         }
 
@@ -1108,6 +967,8 @@ static class RrBoss
                     }
 
                     break;
+                default:
+                    break;
             }
         }
         else
@@ -1147,49 +1008,29 @@ static class RrBoss
                     addBossTreeFragPart();
                 if (RrRandom.randN(15) == 0)
                     RrSound.playChunk(6);
+            for (int i = 0; i < boss.batteryGroupNum; i++)
             {
-                i = 0;
-                while (i < boss.batteryGroupNum)
+                BossTree bt = (bossShape.tree[(i)]);
+                for (int j = 0; j < bt.posNum; j++)
                 {
-                    BossTree bt = (bossShape.tree[(i)]);
-                    {
-                        j = 0;
-                        while (j < bt.posNum)
-                        {
-                            bt.wing[(j)].size = bt.wing[(j)].size * (0.99f);
-                            j++;
-                        }
-                    }
+                    bt.wing[(j)].size = bt.wing[(j)].size * (0.99f);
+                }
 
-                    {
-                        j = 0;
-                        while (j < boss.batteryGroup[(i)].batteryNum)
-                        {
-                            bt.eWing[(j)].size = bt.eWing[(j)].size * (0.985f);
-                            j++;
-                        }
-                    }
-                    i++;
+                for (int j = 0; j < boss.batteryGroup[(i)].batteryNum; j++)
+                {
+                    bt.eWing[(j)].size = bt.eWing[(j)].size * (0.985f);
                 }
             }
 
                 if (boss.stateCnt <= 0)
                 {
                     int bs = 0;
+                    for (int i = 0; i < boss.batteryGroupNum; i++)
                     {
-                        i = 0;
-                        while (i < boss.batteryGroupNum)
+                        BossTree bt = (bossShape.tree[(i)]);
+                        for (int j = 0; j < 16; j++)
                         {
-                            BossTree bt = (bossShape.tree[(i)]);
-                            {
-                                j = 0;
-                                while (j < 16)
-                                {
-                                    addBossTreeFrag(bt);
-                                    j++;
-                                }
-                            }
-                            i++;
+                            addBossTreeFrag(bt);
                         }
                     }
 
@@ -1205,6 +1046,8 @@ static class RrBoss
                         case RrConstants.PSY_MODE or RrConstants.IKA_MODE or RrConstants.GW_MODE:
                             bs = 5000;
                             break;
+                        default:
+                            break;
                     }
 
                     bs = GameMath.integer((bossDstBaseTime * 3 - bossTimer) * 5000 / (bossDstBaseTime * 2));
@@ -1217,6 +1060,8 @@ static class RrBoss
                 break;
             case RrConstants.DESTROIED_END:
                 RrAttract.moveBossScoreAtr();
+                break;
+            default:
                 break;
         }
 
@@ -1236,13 +1081,10 @@ static class RrBoss
         int tn = 0;
         int pn = 0;
         int bn = 0;
-        int i = 0;
-        int j = 0;
-        BossTree bt = null;
         tn = RrRandom.randN(RrConstants.TREE_MAX_LENGTH);
         if (tn < boss.batteryGroupNum)
         {
-            bt = (bossShape.tree[(tn)]);
+            var bt = bossShape.tree[(tn)];
             pn = RrRandom.randN(bt.posNum);
             bt.wing[(pn)].size = bt.wing[(pn)].size * (0.996f);
             bn = RrRandom.randN(boss.batteryGroup[(tn)].batteryNum);
@@ -1257,38 +1099,22 @@ static class RrBoss
                 if (boss.shield <= boss.patternChangeShield)
                 {
                     boss.shield = boss.patternChangeShield;
+                    for (int i = 0; i < boss.batteryGroupNum; i++)
                     {
-                        i = 0;
-                        while (i < boss.batteryGroupNum)
+                        BossTree brokenTree = (bossShape.tree[(i)]);
+                        for (int j = 0; j < 4; j++)
                         {
-                            BossTree brokenTree = (bossShape.tree[(i)]);
-                            {
-                                j = 0;
-                                while (j < 4)
-                                {
-                                    addBossTreeFrag(brokenTree);
-                                    j++;
-                                }
-                            }
+                            addBossTreeFrag(brokenTree);
+                        }
 
-                            {
-                                j = 0;
-                                while (j < brokenTree.posNum)
-                                {
-                                    brokenTree.wing[(j)].size = 0;
-                                    j++;
-                                }
-                            }
+                        for (int j = 0; j < brokenTree.posNum; j++)
+                        {
+                            brokenTree.wing[(j)].size = 0;
+                        }
 
-                            {
-                                j = 0;
-                                while (j < boss.batteryGroup[(i)].batteryNum)
-                                {
-                                    brokenTree.eWing[(j)].size = 0;
-                                    j++;
-                                }
-                            }
-                            i++;
+                        for (int j = 0; j < boss.batteryGroup[(i)].batteryNum; j++)
+                        {
+                            brokenTree.eWing[(j)].size = 0;
                         }
                     }
 
@@ -1304,26 +1130,20 @@ static class RrBoss
             case RrConstants.LAST_ATTACK:
                 if (boss.shield <= 0)
                 {
+                    for (int i = 0; i < boss.batteryGroupNum; i++)
                     {
-                        i = 0;
-                        while (i < boss.batteryGroupNum)
+                        BossTree brokenTree = (bossShape.tree[(i)]);
+                        for (int j = 0; j < 2; j++)
                         {
-                            BossTree brokenTree = (bossShape.tree[(i)]);
-                            {
-                                j = 0;
-                                while (j < 2)
-                                {
-                                    addBossTreeFrag(brokenTree);
-                                    j++;
-                                }
-                            }
-                            i++;
+                            addBossTreeFrag(brokenTree);
                         }
                     }
 
                     destroyBoss();
                 }
 
+                break;
+            default:
                 break;
         }
     }
@@ -1347,26 +1167,21 @@ static class RrBoss
 
     public static int checkHitDownside(int x)
     {
-        int i = 0;
         int x1 = 0;
         int x2 = 0;
         int y1 = 0;
         int y2 = 0;
         if ((boss.state != RrConstants.ATTACKING) && (boss.state != RrConstants.LAST_ATTACK))
             return -999999;
+        for (int i = 0; i < 4; i++)
         {
-            i = 0;
-            while (i < 4)
+            x1 = boss.collisionX[(i)] + boss.x;
+            x2 = boss.collisionX[(i + 1)] + boss.x;
+            if ((x1 <= x) && (x < x2))
             {
-                x1 = boss.collisionX[(i)] + boss.x;
-                x2 = boss.collisionX[(i + 1)] + boss.x;
-                if ((x1 <= x) && (x < x2))
-                {
-                    y1 = boss.collisionY[(i)] + boss.y;
-                    y2 = boss.collisionY[(i + 1)] + boss.y;
-                    return GameMath.integer((y2 - y1) * (x - x1) / (x2 - x1)) + y1;
-                }
-                i++;
+                y1 = boss.collisionY[(i)] + boss.y;
+                y2 = boss.collisionY[(i + 1)] + boss.y;
+                return GameMath.integer((y2 - y1) * (x - x1) / (x2 - x1)) + y1;
             }
         }
 
@@ -1380,15 +1195,10 @@ static class RrBoss
 
     public static void drawBossWing(List<float> model, Blend? blend, string key, float x1, float y1, float z1, float x2, float y2, float z2, BossWing wg)
     {
-        int i = 0;
         float sz = wg.size;
+        for (int i = 0; i < wg.wingNum; i++)
         {
-            i = 0;
-            while (i < wg.wingNum)
-            {
-                RrScreen.drawSquare(model, blend, $"{key}-147-{i}", x2, y2, z2, x1, y1, z1, x1 + wg.x[(i)][(0)] * sz, y1 + wg.y[(i)][(0)] * sz, z1 + wg.z[(i)][(0)] * sz, x2 + wg.x[(i)][(1)] * sz, y2 + wg.y[(i)][(1)] * sz, z2 + wg.z[(i)][(1)] * sz, boss.r, boss.g, boss.b);
-                i++;
-            }
+            RrScreen.drawSquare(model, blend, $"{key}-147-{i}", x2, y2, z2, x1, y1, z1, x1 + wg.x[(i)][(0)] * sz, y1 + wg.y[(i)][(0)] * sz, z1 + wg.z[(i)][(0)] * sz, x2 + wg.x[(i)][(1)] * sz, y2 + wg.y[(i)][(1)] * sz, z2 + wg.z[(i)][(1)] * sz, boss.r, boss.g, boss.b);
         }
     }
 
@@ -1408,10 +1218,8 @@ static class RrBoss
         int crBpn = 0;
         int crBpl = 0;
         int bpn = 0;
-        {
-            crBpl = 0;
-            crBpn = crBpl;
-        }
+        crBpl = 0;
+        crBpn = crBpl;
 
         x = (float)boss.x / RrConstants.FIELD_SCREEN_RATIO;
         y = -(float)boss.y / RrConstants.FIELD_SCREEN_RATIO;
@@ -1422,125 +1230,125 @@ static class RrBoss
             RrScreen.drawStar(model, blend, $"{key}-557-{i}-{j}", 1, x, y, 0, df, df, df, (float)(df + RrRandom.randN(256)) / 500.0f);
         }
 
+        i = 0;
+        while (i < boss.batteryGroupNum)
         {
-            i = 0;
-            while (i < boss.batteryGroupNum)
+            BossTree bt = (bossShape.tree[(i)]);
+            bpn = bt.posNum - 1;
+            x1 = x;
+            y1 = y;
+            z1 = 0;
+            switch (boss.state)
             {
-                BossTree bt = (bossShape.tree[(i)]);
-                bpn = bt.posNum - 1;
-                x1 = x;
-                y1 = y;
-                z1 = 0;
+                case RrConstants.CREATING or RrConstants.CHANGE:
+                    crBpn = GameMath.integer((bpn + 1) * (RrConstants.BOSS_PATTERN_CHANGE_CNT - boss.stateCnt - 1) / RrConstants.BOSS_PATTERN_CHANGE_CNT);
+                    crBpl = 255 - GameMath.integer((boss.stateCnt % (GameMath.integer(RrConstants.BOSS_PATTERN_CHANGE_CNT / (bpn + 1))) * 256) / (GameMath.integer(RrConstants.BOSS_PATTERN_CHANGE_CNT / (bpn + 1))));
+                    break;
+                default:
+                    break;
+            }
+
+            j = 0;
+            while (j < bpn)
+            {
+                x2 = x + bt.x[(j + 1)];
+                y2 = y - bt.y[(j + 1)];
+                z2 = bt.z[(j + 1)];
                 switch (boss.state)
                 {
-                    case RrConstants.CREATING or RrConstants.CHANGE:
-                        crBpn = GameMath.integer((bpn + 1) * (RrConstants.BOSS_PATTERN_CHANGE_CNT - boss.stateCnt - 1) / RrConstants.BOSS_PATTERN_CHANGE_CNT);
-                        crBpl = 255 - GameMath.integer((boss.stateCnt % (GameMath.integer(RrConstants.BOSS_PATTERN_CHANGE_CNT / (bpn + 1))) * 256) / (GameMath.integer(RrConstants.BOSS_PATTERN_CHANGE_CNT / (bpn + 1))));
+                    case RrConstants.ATTACKING or RrConstants.LAST_ATTACK or RrConstants.DESTROIED:
+                        RrScreen.drawLine(model, blend, $"{key}-2018-{i}-{j}", x1, y1, z1, x2, y2, z2, bossShape.r, bossShape.g, bossShape.b, 240);
+                        drawBossWing(model, blend, $"{key}-1988-{i}-{j}", x1, y1, z1, x2, y2, z2, (bt.wing[(j)]));
+                        break;
+                    case RrConstants.CREATING:
+                        if (j == crBpn)
+                        {
+                            RrScreen.drawLinePart(model, blend, $"{key}-2313-{i}-{j}", x1, y1, z1, x2, y2, z2, bossShape.r, bossShape.g, bossShape.b, 240, crBpl);
+                        }
+                        else if (j < crBpn)
+                        {
+                            RrScreen.drawLine(model, blend, $"{key}-2769-{i}-{j}", x1, y1, z1, x2, y2, z2, bossShape.r, bossShape.g, bossShape.b, 240);
+                        }
+
+                        if (crBpn == bpn)
+                        {
+                            bt.wing[(j)].size = (float)crBpl / 255;
+                            drawBossWing(model, blend, $"{key}-2796-{i}-{j}", x1, y1, z1, x2, y2, z2, (bt.wing[(j)]));
+                        }
+
+                        break;
+                    case RrConstants.CHANGE:
+                        RrScreen.drawLine(model, blend, $"{key}-3350-{i}-{j}", x1, y1, z1, x2, y2, z2, bossShape.r, bossShape.g, bossShape.b, 240);
+                        if (crBpn == bpn)
+                        {
+                            bt.wing[(j)].size = (float)crBpl / 128;
+                            drawBossWing(model, blend, $"{key}-3271-{i}-{j}", x1, y1, z1, x2, y2, z2, (bt.wing[(j)]));
+                        }
+
+                        break;
+                    default:
                         break;
                 }
 
+                if (((bt.diffuse > 0) && (boss.state != RrConstants.CHANGE)) && (boss.state < RrConstants.DESTROIED))
                 {
-                    j = 0;
-                    while (j < bpn)
-                    {
-                        x2 = x + bt.x[(j + 1)];
-                        y2 = y - bt.y[(j + 1)];
-                        z2 = bt.z[(j + 1)];
-                        switch (boss.state)
-                        {
-                            case RrConstants.ATTACKING or RrConstants.LAST_ATTACK or RrConstants.DESTROIED:
-                                RrScreen.drawLine(model, blend, $"{key}-2018-{i}-{j}", x1, y1, z1, x2, y2, z2, bossShape.r, bossShape.g, bossShape.b, 240);
-                                drawBossWing(model, blend, $"{key}-1988-{i}-{j}", x1, y1, z1, x2, y2, z2, (bt.wing[(j)]));
-                                break;
-                            case RrConstants.CREATING:
-                                if (j == crBpn)
-                                {
-                                    RrScreen.drawLinePart(model, blend, $"{key}-2313-{i}-{j}", x1, y1, z1, x2, y2, z2, bossShape.r, bossShape.g, bossShape.b, 240, crBpl);
-                                }
-                                else if (j < crBpn)
-                                {
-                                    RrScreen.drawLine(model, blend, $"{key}-2769-{i}-{j}", x1, y1, z1, x2, y2, z2, bossShape.r, bossShape.g, bossShape.b, 240);
-                                }
-
-                                if (crBpn == bpn)
-                                {
-                                    bt.wing[(j)].size = (float)crBpl / 255;
-                                    drawBossWing(model, blend, $"{key}-2796-{i}-{j}", x1, y1, z1, x2, y2, z2, (bt.wing[(j)]));
-                                }
-
-                                break;
-                            case RrConstants.CHANGE:
-                                RrScreen.drawLine(model, blend, $"{key}-3350-{i}-{j}", x1, y1, z1, x2, y2, z2, bossShape.r, bossShape.g, bossShape.b, 240);
-                                if (crBpn == bpn)
-                                {
-                                    bt.wing[(j)].size = (float)crBpl / 128;
-                                    drawBossWing(model, blend, $"{key}-3271-{i}-{j}", x1, y1, z1, x2, y2, z2, (bt.wing[(j)]));
-                                }
-
-                                break;
-                        }
-
-                        if (((bt.diffuse > 0) && (boss.state != RrConstants.CHANGE)) && (boss.state < RrConstants.DESTROIED))
-                        {
-                            df = bt.diffuse;
-                            RrScreen.drawStar(model, blend, $"{key}-3911-{i}-{j}", 0, x2, y2, z2, df, df, df, (float)(df + 256) / 900.0f);
-                            RrScreen.drawStar(model, blend, $"{key}-4004-{i}-{j}", 0, x2, y2, z2, df, df, df, (float)(df + RrRandom.randN(256)) / 900.0f);
-                        }
-
-                        x1 = x2;
-                        y1 = y2;
-                        z1 = z2;
-                        j++;
-                    }
+                    df = bt.diffuse;
+                    RrScreen.drawStar(model, blend, $"{key}-3911-{i}-{j}", 0, x2, y2, z2, df, df, df, (float)(df + 256) / 900.0f);
+                    RrScreen.drawStar(model, blend, $"{key}-4004-{i}-{j}", 0, x2, y2, z2, df, df, df, (float)(df + RrRandom.randN(256)) / 900.0f);
                 }
 
-                x1 = x + bt.x[(bpn)];
-                y1 = y - bt.y[(bpn)];
-                z1 = bt.z[(bpn)];
-                {
-                    j = 0;
-                    while (j < bt.epNum)
-                    {
-                        x2 = x + bt.ex[(j)];
-                        y2 = y - bt.ey[(j)];
-                        z2 = bt.ez[(j)];
-                        switch (boss.state)
-                        {
-                            case RrConstants.ATTACKING or RrConstants.LAST_ATTACK or RrConstants.DESTROIED:
-                                RrScreen.drawLine(model, blend, $"{key}-5115-{i}-{j}", x1, y1, z1, x2, y2, z2, bossShape.r, bossShape.g, bossShape.b, 220);
-                                drawBossWing(model, blend, $"{key}-4659-{i}-{j}", x1, y1, z1, x2, y2, z2, (bt.eWing[(j)]));
-                                break;
-                            case RrConstants.CREATING:
-                                if (crBpn == bpn)
-                                {
-                                    RrScreen.drawLinePart(model, blend, $"{key}-5200-{i}-{j}", x1, y1, z1, x2, y2, z2, bossShape.r, bossShape.g, bossShape.b, 220, crBpl);
-                                    bt.eWing[(j)].size = (float)crBpl / 255;
-                                    drawBossWing(model, blend, $"{key}-5118-{i}-{j}", x1, y1, z1, x2, y2, z2, (bt.eWing[(j)]));
-                                }
-
-                                break;
-                            case RrConstants.CHANGE:
-                                RrScreen.drawLine(model, blend, $"{key}-6099-{i}-{j}", x1, y1, z1, x2, y2, z2, bossShape.r, bossShape.g, bossShape.b, 220);
-                                if (crBpn == bpn)
-                                {
-                                    bt.eWing[(j)].size = (float)crBpl / 128;
-                                    drawBossWing(model, blend, $"{key}-5595-{i}-{j}", x1, y1, z1, x2, y2, z2, (bt.eWing[(j)]));
-                                }
-
-                                break;
-                        }
-
-                        if (((bt.diffuse > 0) && (boss.state != RrConstants.CHANGE)) && (boss.state < RrConstants.DESTROIED))
-                        {
-                            df = bt.diffuse;
-                            RrScreen.drawStar(model, blend, $"{key}-6520-{i}-{j}", 1, x2, y2, z2, df, df, df, (float)(df + 256) / 640.0f);
-                            RrScreen.drawStar(model, blend, $"{key}-6613-{i}-{j}", 1, x2, y2, z2, df, df, df, (float)(df + RrRandom.randN(256)) / 640.0f);
-                        }
-                        j++;
-                    }
-                }
-                i++;
+                x1 = x2;
+                y1 = y2;
+                z1 = z2;
+                j++;
             }
+
+            x1 = x + bt.x[(bpn)];
+            y1 = y - bt.y[(bpn)];
+            z1 = bt.z[(bpn)];
+            j = 0;
+            while (j < bt.epNum)
+            {
+                x2 = x + bt.ex[(j)];
+                y2 = y - bt.ey[(j)];
+                z2 = bt.ez[(j)];
+                switch (boss.state)
+                {
+                    case RrConstants.ATTACKING or RrConstants.LAST_ATTACK or RrConstants.DESTROIED:
+                        RrScreen.drawLine(model, blend, $"{key}-5115-{i}-{j}", x1, y1, z1, x2, y2, z2, bossShape.r, bossShape.g, bossShape.b, 220);
+                        drawBossWing(model, blend, $"{key}-4659-{i}-{j}", x1, y1, z1, x2, y2, z2, (bt.eWing[(j)]));
+                        break;
+                    case RrConstants.CREATING:
+                        if (crBpn == bpn)
+                        {
+                            RrScreen.drawLinePart(model, blend, $"{key}-5200-{i}-{j}", x1, y1, z1, x2, y2, z2, bossShape.r, bossShape.g, bossShape.b, 220, crBpl);
+                            bt.eWing[(j)].size = (float)crBpl / 255;
+                            drawBossWing(model, blend, $"{key}-5118-{i}-{j}", x1, y1, z1, x2, y2, z2, (bt.eWing[(j)]));
+                        }
+
+                        break;
+                    case RrConstants.CHANGE:
+                        RrScreen.drawLine(model, blend, $"{key}-6099-{i}-{j}", x1, y1, z1, x2, y2, z2, bossShape.r, bossShape.g, bossShape.b, 220);
+                        if (crBpn == bpn)
+                        {
+                            bt.eWing[(j)].size = (float)crBpl / 128;
+                            drawBossWing(model, blend, $"{key}-5595-{i}-{j}", x1, y1, z1, x2, y2, z2, (bt.eWing[(j)]));
+                        }
+
+                        break;
+                    default:
+                        break;
+                }
+
+                if (((bt.diffuse > 0) && (boss.state != RrConstants.CHANGE)) && (boss.state < RrConstants.DESTROIED))
+                {
+                    df = bt.diffuse;
+                    RrScreen.drawStar(model, blend, $"{key}-6520-{i}-{j}", 1, x2, y2, z2, df, df, df, (float)(df + 256) / 640.0f);
+                    RrScreen.drawStar(model, blend, $"{key}-6613-{i}-{j}", 1, x2, y2, z2, df, df, df, (float)(df + RrRandom.randN(256)) / 640.0f);
+                }
+                j++;
+            }
+            i++;
         }
 
         RrScreen.drawCore(model, blend, $"{key}-6784-{i}-{j}", x, y, boss.cnt, boss.r, boss.g, boss.b);

@@ -10,18 +10,14 @@ static class RrShip
     {
         bonusScore = 10;
         bomb = 3;
-        {
-            ship.grzf = 0;
-            ship.rollingCnt = ship.grzf;
-            ship.grzInvCnt = ship.rollingCnt;
-        }
+        ship.grzf = 0;
+        ship.rollingCnt = ship.grzf;
+        ship.grzInvCnt = ship.rollingCnt;
 
         ship.grzWdt = RrConstants.GRZ_WIDTH;
         ship.absEng = 0;
-        {
-            ship.rfMtrDec = 0;
-            ship.rfCnt = ship.rfMtrDec;
-        }
+        ship.rfMtrDec = 0;
+        ship.rfCnt = ship.rfMtrDec;
 
         ship.rfMtr = RrConstants.RF_METER_MAX;
         ship.reflects = 0;
@@ -38,10 +34,8 @@ static class RrShip
         ship.bombCnt = 0;
         ship.d = 0;
         ship.grzCnt = 0;
-        {
-            ship.colorChgCnt = 0;
-            ship.color = ship.colorChgCnt;
-        }
+        ship.colorChgCnt = 0;
+        ship.color = ship.colorChgCnt;
 
         ship.fldWdt = RrConstants.FLD_WIDTH;
         btn2f = 0;
@@ -55,6 +49,8 @@ static class RrShip
                 break;
             case RrConstants.IKA_MODE or RrConstants.GW_MODE:
                 ship.speed = RrConstants.SHIP_IKAGW_SPEED;
+                break;
+            default:
                 break;
         }
 
@@ -170,6 +166,8 @@ static class RrShip
                     }
 
                     break;
+                default:
+                    break;
             }
         }
         else
@@ -182,6 +180,8 @@ static class RrShip
                         ship.speed = ship.speed + (RrConstants.SHIP_SLOW_DOWN);
                     }
 
+                    break;
+                default:
                     break;
             }
 
@@ -236,10 +236,8 @@ static class RrShip
                         ship.rfMtrDec = ship.rfMtrDec + (RrConstants.RF_METER_DEC);
                         if (ship.rfMtrDec >= RrConstants.RF_METER_MAX)
                         {
-                            {
-                                ship.rfMtr = 0;
-                                ship.rfMtrDec = ship.rfMtr;
-                            }
+                            ship.rfMtr = 0;
+                            ship.rfMtrDec = ship.rfMtr;
 
                             ship.rfCnt = 120;
                             ship.invCnt = 150;
@@ -247,6 +245,8 @@ static class RrShip
                         }
                     }
 
+                    break;
+                default:
                     break;
             }
         }
@@ -281,6 +281,8 @@ static class RrShip
                     break;
                 case RrConstants.GW_MODE:
                     ship.rfMtrDec = 0;
+                    break;
+                default:
                     break;
             }
         }
@@ -320,16 +322,11 @@ static class RrShip
 
                 if (ship.grzCnt >= RrConstants.INVINCIBLE_GRZ_NUM)
                 {
-                    int i = 0;
                     ship.grzCnt = ship.grzCnt - (RrConstants.INVINCIBLE_GRZ_NUM);
                     ship.grzInvCnt = RrConstants.INVINCIBLE_GRZ_CNT;
+                    for (int i = 0; i < 32; i++)
                     {
-                        i = 0;
-                        while (i < 32)
-                        {
-                            RrFrag.addGrazeFrag(ship.pos.x, ship.pos.y, RrRandom.randNS(30000), RrRandom.randNS(30000));
-                            i++;
-                        }
+                        RrFrag.addGrazeFrag(ship.pos.x, ship.pos.y, RrRandom.randNS(30000), RrRandom.randNS(30000));
                     }
 
                     ship.invCnt = 0;
@@ -412,6 +409,8 @@ static class RrShip
 
                 ship.d = ship.d + (3.2f);
                 break;
+            default:
+                break;
         }
 
         if (sd >= 0)
@@ -487,6 +486,8 @@ static class RrShip
                     RrScreen.drawCircle(model, blend, $"{key}-1318", x, y, (float)ship.rfWdt / RrConstants.FIELD_SCREEN_RATIO, ship.cnt, 200, 250, 200, 100, 200, 100);
                 }
 
+                break;
+            default:
                 break;
         }
 

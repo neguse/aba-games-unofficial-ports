@@ -58,9 +58,9 @@ public int d1 = 0;
 public int d2 = 0;
 public int md1 = 0;
 public int md2 = 0;
-public List<int> r = Make(RrConstants.FRAG_COLOR_NUM, () => 0);
-public List<int> g = Make(RrConstants.FRAG_COLOR_NUM, () => 0);
-public List<int> b = Make(RrConstants.FRAG_COLOR_NUM, () => 0);
+public List<int> r = Lists.Repeat(0, RrConstants.FRAG_COLOR_NUM);
+public List<int> g = Lists.Repeat(0, RrConstants.FRAG_COLOR_NUM);
+public List<int> b = Lists.Repeat(0, RrConstants.FRAG_COLOR_NUM);
 public int cnt = 0;
 }
 class Plane {
@@ -82,10 +82,16 @@ public int b = 0;
 public int a = 0;
 }
 class HiScore {
-public List<List<int>> score = Make(RrConstants.MODE_NUM, () => Make(RrConstants.STAGE_NUM, () => 0));
-public List<List<int>> cleard = Make(RrConstants.MODE_NUM, () => Make(RrConstants.STAGE_NUM, () => 0));
+public List<List<int>> score = [];
+public List<List<int>> cleard = [];
 public int stage = 0;
 public int mode = 0;
+public static HiScore Make() {
+    return new HiScore {
+        score = RrArrays.Make(RrConstants.MODE_NUM, () => Lists.Repeat(0, RrConstants.STAGE_NUM)),
+        cleard = RrArrays.Make(RrConstants.MODE_NUM, () => Lists.Repeat(0, RrConstants.STAGE_NUM)),
+    };
+}
 }
 class Barrage {
 public int bulletml = 0;
@@ -106,7 +112,7 @@ public int barrageIdx = 0;
 public float rank = 0;
 public int xReverse = 0;
 public int xrAlter = 0;
-public List<int> morphIdx = Make(RrConstants.MORPH_PATTERN_MAX, () => 0);
+public List<int> morphIdx = Lists.Repeat(0, RrConstants.MORPH_PATTERN_MAX);
 public int morphCnt = 0;
 public int morphHalf = 0;
 public int morphType = 0;
@@ -115,8 +121,7 @@ public float speedRank = 0;
 public int ikaType = 0;
 }
 class Battery {
-// TODO(tcs): give foe a value
-public Foe foe;
+public Foe? foe = null;
 public int x = 0;
 public int y = 0;
 }
@@ -127,28 +132,34 @@ public void copyFrom(BatteryShape source) {
 }
 
 public int color = 0;
-public List<int> bulletShape = Make(RrConstants.BULLET_TYPE_NUM, () => 0);
-public List<float> bulletSize = Make(RrConstants.BULLET_TYPE_NUM, () => 0f);
+public List<int> bulletShape = Lists.Repeat(0, RrConstants.BULLET_TYPE_NUM);
+public List<float> bulletSize = Lists.Repeat(0f, RrConstants.BULLET_TYPE_NUM);
 }
 class BatteryGroup {
-public List<Attack> attack = Make(RrConstants.BATTERY_PATTERN_MAX, () => new Attack { });
-public List<Battery> battery = Make(RrConstants.BATTERY_MAX, () => new Battery { });
+public List<Attack> attack = [];
+public List<Battery> battery = [];
 public int batteryNum = 0;
 public BatteryShape shape = new BatteryShape { };
 public Limiter limiter = new Limiter { };
+public static BatteryGroup Make() {
+    return new BatteryGroup {
+        attack = RrArrays.Make(RrConstants.BATTERY_PATTERN_MAX, () => new Attack { }),
+        battery = RrArrays.Make(RrConstants.BATTERY_MAX, () => new Battery { }),
+    };
+}
 }
 class Boss {
-public List<Attack> topAttack = Make(RrConstants.BATTERY_PATTERN_MAX, () => new Attack { });
+public List<Attack> topAttack = [];
 public Battery topBattery = new Battery { };
 public Limiter topLimiter = new Limiter { };
 public BatteryShape shape = new BatteryShape { };
-public List<BatteryGroup> batteryGroup = Make(RrConstants.BATTERY_GROUP_MAX, () => new BatteryGroup { });
+public List<BatteryGroup> batteryGroup = [];
 public int batteryGroupNum = 0;
 public int x = 0;
 public int y = 0;
 public int d = 0;
-public List<int> mpx = Make(RrConstants.MOVE_POINT_MAX, () => 0);
-public List<int> mpy = Make(RrConstants.MOVE_POINT_MAX, () => 0);
+public List<int> mpx = Lists.Repeat(0, RrConstants.MOVE_POINT_MAX);
+public List<int> mpy = Lists.Repeat(0, RrConstants.MOVE_POINT_MAX);
 public int mpNum = 0;
 public int mpIdx = 0;
 public int speed = 0;
@@ -159,10 +170,10 @@ public int patternNum = 0;
 public int patternCnt = 0;
 public int patternLgt = 0;
 public int color = 0;
-public List<int> bulletShape = Make(3, () => 0);
-public List<float> bulletSize = Make(3, () => 0f);
-public List<int> collisionX = Make(RrConstants.COLLISION_NUM, () => 0);
-public List<int> collisionY = Make(RrConstants.COLLISION_NUM, () => 0);
+public List<int> bulletShape = Lists.Repeat(0, 3);
+public List<float> bulletSize = Lists.Repeat(0f, 3);
+public List<int> collisionX = Lists.Repeat(0, RrConstants.COLLISION_NUM);
+public List<int> collisionY = Lists.Repeat(0, RrConstants.COLLISION_NUM);
 public int collisionYUp = 0;
 public int shield = 0;
 public int patternChangeShield = 0;
@@ -174,33 +185,55 @@ public int stateCnt = 0;
 public int r = 0;
 public int g = 0;
 public int b = 0;
+public static Boss Make() {
+    return new Boss {
+        topAttack = RrArrays.Make(RrConstants.BATTERY_PATTERN_MAX, () => new Attack { }),
+        batteryGroup = RrArrays.Make(RrConstants.BATTERY_GROUP_MAX, () => BatteryGroup.Make()),
+    };
+}
 }
 class BossWing {
-public List<List<float>> x = Make(RrConstants.BOSS_WING_MAX, () => Make(2, () => 0f));
-public List<List<float>> y = Make(RrConstants.BOSS_WING_MAX, () => Make(2, () => 0f));
-public List<List<float>> z = Make(RrConstants.BOSS_WING_MAX, () => Make(2, () => 0f));
+public List<List<float>> x = [];
+public List<List<float>> y = [];
+public List<List<float>> z = [];
 public int wingNum = 0;
 public float size = 0;
+public static BossWing Make() {
+    return new BossWing {
+        x = RrArrays.Make(RrConstants.BOSS_WING_MAX, () => Lists.Repeat(0f, 2)),
+        y = RrArrays.Make(RrConstants.BOSS_WING_MAX, () => Lists.Repeat(0f, 2)),
+        z = RrArrays.Make(RrConstants.BOSS_WING_MAX, () => Lists.Repeat(0f, 2)),
+    };
+}
 }
 class BossTree {
-public List<float> x = Make(RrConstants.TREE_MAX_LENGTH, () => 0f);
-public List<float> y = Make(RrConstants.TREE_MAX_LENGTH, () => 0f);
-public List<float> z = Make(RrConstants.TREE_MAX_LENGTH, () => 0f);
-public List<float> ex = Make(RrConstants.BATTERY_MAX, () => 0f);
-public List<float> ey = Make(RrConstants.BATTERY_MAX, () => 0f);
-public List<float> ez = Make(RrConstants.BATTERY_MAX, () => 0f);
-public List<BossWing> wing = Make(RrConstants.TREE_MAX_LENGTH, () => new BossWing { });
-public List<BossWing> eWing = Make(RrConstants.BATTERY_MAX, () => new BossWing { });
+public List<float> x = Lists.Repeat(0f, RrConstants.TREE_MAX_LENGTH);
+public List<float> y = Lists.Repeat(0f, RrConstants.TREE_MAX_LENGTH);
+public List<float> z = Lists.Repeat(0f, RrConstants.TREE_MAX_LENGTH);
+public List<float> ex = Lists.Repeat(0f, RrConstants.BATTERY_MAX);
+public List<float> ey = Lists.Repeat(0f, RrConstants.BATTERY_MAX);
+public List<float> ez = Lists.Repeat(0f, RrConstants.BATTERY_MAX);
+public List<BossWing> wing = [];
+public List<BossWing> eWing = [];
 public int posNum = 0;
 public int epNum = 0;
 public int diffuse = 0;
+public static BossTree Make() {
+    return new BossTree {
+        wing = RrArrays.Make(RrConstants.TREE_MAX_LENGTH, () => BossWing.Make()),
+        eWing = RrArrays.Make(RrConstants.BATTERY_MAX, () => BossWing.Make()),
+    };
+}
 }
 class BossShape {
-public List<BossTree> tree = Make(RrConstants.BATTERY_GROUP_MAX, () => new BossTree { });
+public List<BossTree> tree = [];
 public int r = 0;
 public int g = 0;
 public int b = 0;
 public int diffuse = 0;
+public static BossShape Make() {
+    return new BossShape { tree = RrArrays.Make(RrConstants.BATTERY_GROUP_MAX, () => BossTree.Make()) };
+}
 }
 class Limiter {
 public int cnt = 0;
@@ -215,8 +248,7 @@ public Vector spos = new Vector { };
 public Vector mv = new Vector { };
 public int d = 0;
 public int spd = 0;
-// TODO(tcs): give cmd a value
-public FoeCommand cmd;
+public FoeCommand? cmd = null;
 public float rank = 0;
 public int spc = 0;
 public int cnt = 0;
@@ -225,17 +257,16 @@ public int xReverse = 0;
 public int fireCnt = 0;
 public int slowMvCnt = 0;
 public int parser = 0;
-public List<int> morphParser = Make(RrConstants.MORPH_PATTERN_MAX, () => 0);
+public List<int> morphParser = Lists.Repeat(0, RrConstants.MORPH_PATTERN_MAX);
 public int morphCnt = 0;
 public int morphHalf = 0;
 public float morphRank = 0;
 public float speedRank = 0;
 public int color = 0;
 public int shapeType = 0;
-public List<int> bulletShape = Make(3, () => 0);
-public List<float> bulletSize = Make(3, () => 0f);
-// TODO(tcs): give limiter a value
-public Limiter limiter;
+public List<int> bulletShape = Lists.Repeat(0, 3);
+public List<float> bulletSize = Lists.Repeat(0f, 3);
+public Limiter limiter = new Limiter { };
 public int ikaType = 0;
 public int grzRng = 0;
 public void copyFrom(Foe f) {

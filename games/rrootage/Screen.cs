@@ -4,16 +4,71 @@ using Lub;
 static class RrScreen
 {
     static Dictionary<string, Mesh> shapes = [];
-    // TODO(tcs): give bulletPoint a value
-    static Mesh bulletPoint;
-    // TODO(tcs): give boxFill a value
-    static Mesh boxFill;
-    // TODO(tcs): give boxLine a value
-    static Mesh boxLine;
-    // TODO(tcs): give fragmentLine a value
-    static Mesh fragmentLine;
-    // TODO(tcs): fill this list: every item needs a value
-    static List<Mesh> sprites = [];
+    static readonly Mesh bulletPoint = new Mesh { key = "bullet-point" };
+    static readonly Mesh boxFill = new Mesh { key = "box-fill" };
+    static readonly Mesh boxLine = new Mesh { key = "box-line" };
+    static readonly Mesh fragmentLine = new Mesh { key = "fragment-line" };
+    static readonly List<Mesh> sprites = [new Mesh { key = "atlas-0" }, new Mesh { key = "atlas-1" }, new Mesh { key = "atlas-2" }];
+
+    // 起動のときに 1 度だけ呼ぶ。
+    public static void Init()
+    {
+        float point = RrConstants.SHAPE_POINT_SIZE;
+        square(bulletPoint, point);
+        bulletPoint.Fan(0, 4);
+        square(boxFill, 1);
+        boxFill.Fan(0, 4);
+        square(boxLine, 1);
+        boxLine.LineStrip(0, 4, true);
+        fragmentLine.Vertex(0, -1, 0, null);
+        fragmentLine.Vertex(0, 1, 0, null);
+        fragmentLine.Line(0, 1);
+        for (int texture = 0; texture < 2; texture++)
+        {
+            sprites[texture].Vertex(-1, -1, 0, atlasPlace(texture, 0, 1));
+            sprites[texture].Vertex(1, -1, 0, atlasPlace(texture, 1, 1));
+            sprites[texture].Vertex(1, 1, 0, atlasPlace(texture, 1, 0));
+            sprites[texture].Vertex(-1, 1, 0, atlasPlace(texture, 0, 0));
+            sprites[texture].Fan(0, 4);
+        }
+
+        sprites[2].Vertex(350, 78, 0, atlasPlace(2, 0, 0));
+        sprites[2].Vertex(470, 78, 0, atlasPlace(2, 1, 0));
+        sprites[2].Vertex(470, 114, 0, atlasPlace(2, 1, 1));
+        sprites[2].Vertex(350, 114, 0, atlasPlace(2, 0, 1));
+        sprites[2].Fan(0, 4);
+    }
+
+    static void square(Mesh mesh, float size)
+    {
+        mesh.Vertex(-size, -size, 0, null);
+        mesh.Vertex(size, -size, 0, null);
+        mesh.Vertex(size, size, 0, null);
+        mesh.Vertex(-size, size, 0, null);
+    }
+
+    // atlas の中の、絵の角 (u と v は 0 か 1) の場所。頂点の色の所に入れる。
+    static List<float> atlasPlace(int texture, int u, int v)
+    {
+        return [(1 + u * RrData.textureWidth[texture]) / (float)RrData.atlasWidth, (RrData.textureY[texture] + 1 + v * RrData.textureHeight[texture]) / (float)RrData.atlasHeight, 0, 1];
+    }
+
+    // sprites の 1 枚を、atlas の絵で描く。
+    static void drawSprite(int texture, List<float> model, List<float> tint, Blend? blend)
+    {
+        var bindings = sprites[texture].Bindings(model, tint);
+        for (int i = 0; i < bindings.Count; i++)
+        {
+            if (bindings[i].Name == "image")
+                bindings[i] = new Binding("image", Game.atlas);
+            if (bindings[i].Name == "options")
+                bindings[i] = new Binding("options", new Vec4(1, 0, 0, 2));
+        }
+
+        Gfx.Draw(Game.shader, sprites[texture].count(), bindings,
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
+    }
+
     public static Color clearColor = new Color(0, 0, 0);
     public static float zoom = 15;
     public static int screenShakeCnt = 0;
@@ -61,13 +116,6 @@ static class RrScreen
 
     public static void drawBox(List<float> model, Blend? blend, string key, float x, float y, float width, float height, int r, int g, int b)
     {
-        if (boxFill == null) {
-            boxFill = new Mesh { key = "box-fill" }; boxLine = new Mesh { key = "box-line" };
-            boxFill.Vertex(-1, -1, 0, null); boxFill.Vertex(1, -1, 0, null);
-            boxFill.Vertex(1, 1, 0, null); boxFill.Vertex(-1, 1, 0, null); boxFill.Fan(0, 4);
-            boxLine.Vertex(-1, -1, 0, null); boxLine.Vertex(1, -1, 0, null);
-            boxLine.Vertex(1, 1, 0, null); boxLine.Vertex(-1, 1, 0, null); boxLine.LineStrip(0, 4, true);
-        }
         model = Transform.Scale(Transform.Translate(model, x, y, 0), width, height, 1);
         List<float> tint = [(r & 255) / 255f, (g & 255) / 255f, (b & 255) / 255f, blend == null ? 1 : 128f / 255];
         Gfx.Draw(Game.shader, boxFill.count(), boxFill.Bindings(model, tint, 1),
@@ -79,8 +127,7 @@ static class RrScreen
 
     public static void drawLine(List<float> model, Blend? blend, string key, float x1, float y1, float z1, float x2, float y2, float z2, int r, int g, int b, int a)
     {
-        List<float> tint = null;
-        tint = [(r & 255) / 255f, (g & 255) / 255f, (b & 255) / 255f, blend == null ? 1 : (a & 255) / 255f];
+        List<float> tint = [(r & 255) / 255f, (g & 255) / 255f, (b & 255) / 255f, blend == null ? 1 : (a & 255) / 255f];
         var part1 = new Mesh { key = $"{key}-1" };
         part1.Vertex(x1, y1, z1, tint);
         part1.Vertex(x2, y2, z2, tint);
@@ -91,8 +138,7 @@ static class RrScreen
 
     public static void drawLinePart(List<float> model, Blend? blend, string key, float x1, float y1, float z1, float x2, float y2, float z2, int r, int g, int b, int a, int len)
     {
-        List<float> tint = null;
-        tint = [(r & 255) / 255f, (g & 255) / 255f, (b & 255) / 255f, blend == null ? 1 : (a & 255) / 255f];
+        List<float> tint = [(r & 255) / 255f, (g & 255) / 255f, (b & 255) / 255f, blend == null ? 1 : (a & 255) / 255f];
         var part1 = new Mesh { key = $"{key}-1" };
         part1.Vertex(x1, y1, z1, tint);
         part1.Vertex(x1 + (x2 - x1) * len / 256, y1 + (y2 - y1) * len / 256, z1 + (z2 - z1) * len / 256, tint);
@@ -103,10 +149,9 @@ static class RrScreen
 
     public static void drawRollLineAbs(List<float> model, Blend? blend, string key, float x1, float y1, float z1, float x2, float y2, float z2, int r, int g, int b, int a, int d1)
     {
-        List<float> tint = null;
         List<float> parent1 = model;
         model = Transform.Rotate(model, (float)d1 * 360 / 1024, 0, 0, 1);
-        tint = [(r & 255) / 255f, (g & 255) / 255f, (b & 255) / 255f, blend == null ? 1 : (a & 255) / 255f];
+        List<float> tint = [(r & 255) / 255f, (g & 255) / 255f, (b & 255) / 255f, blend == null ? 1 : (a & 255) / 255f];
         var part2 = new Mesh { key = $"{key}-2" };
         part2.Vertex(x1, y1, z1, tint);
         part2.Vertex(x2, y2, z2, tint);
@@ -118,16 +163,11 @@ static class RrScreen
 
     public static void drawRollLine(List<float> model, Blend? blend, string key, float x, float y, float z, float width, int r, int g, int b, int a, int d1, int d2)
     {
-        List<float> tint = null;
         List<float> parent1 = model;
         model = Transform.Translate(model, x, y, z);
         model = Transform.Rotate(model, (float)d1 * 360 / 1024, 0, 0, 1);
         model = Transform.Rotate(model, (float)d2 * 360 / 1024, 1, 0, 0);
-        tint = [(r & 255) / 255f, (g & 255) / 255f, (b & 255) / 255f, blend == null ? 1 : (a & 255) / 255f];
-        if (fragmentLine == null) {
-            fragmentLine = new Mesh { key = "fragment-line" };
-            fragmentLine.Vertex(0, -1, 0, null); fragmentLine.Vertex(0, 1, 0, null); fragmentLine.Line(0, 1);
-        }
+        List<float> tint = [(r & 255) / 255f, (g & 255) / 255f, (b & 255) / 255f, blend == null ? 1 : (a & 255) / 255f];
         model = Transform.Scale(model, 1, width, 1);
         if (fragmentLine.count() > 0) Gfx.Draw(Game.shader, fragmentLine.count(), fragmentLine.Bindings(model, tint, 1),
             new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
@@ -136,8 +176,7 @@ static class RrScreen
 
     public static void drawSquare(List<float> model, Blend? blend, string key, float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3, float x4, float y4, float z4, int r, int g, int b)
     {
-        List<float> tint = null;
-        tint = [(r & 255) / 255f, (g & 255) / 255f, (b & 255) / 255f, blend == null ? 1 : (64 & 255) / 255f];
+        List<float> tint = [(r & 255) / 255f, (g & 255) / 255f, (b & 255) / 255f, blend == null ? 1 : (64 & 255) / 255f];
         var part1 = new Mesh { key = $"{key}-1" };
         part1.Vertex(x1, y1, z1, tint);
         part1.Vertex(x2, y2, z2, tint);
@@ -150,30 +189,17 @@ static class RrScreen
 
     public static void drawStar(List<float> model, Blend? blend, string key, int f, float x, float y, float z, int r, int g, int b, float size)
     {
-        List<float> tint = null;
         int texture = f != 0 ? 0 : 1;
-        if (sprites[texture] == null) {
-            Mesh sprite = new Mesh { key = $"atlas-{texture}" };
-            sprite.Vertex(-1, -1, 0, [(1 + 0 * RrData.textureWidth[texture]) / (float)RrData.atlasWidth, (RrData.textureY[texture] + 1 + 1 * RrData.textureHeight[texture]) / (float)RrData.atlasHeight, 0, 1]);
-            sprite.Vertex(1, -1, 0, [(1 + 1 * RrData.textureWidth[texture]) / (float)RrData.atlasWidth, (RrData.textureY[texture] + 1 + 1 * RrData.textureHeight[texture]) / (float)RrData.atlasHeight, 0, 1]);
-            sprite.Vertex(1, 1, 0, [(1 + 1 * RrData.textureWidth[texture]) / (float)RrData.atlasWidth, (RrData.textureY[texture] + 1 + 0 * RrData.textureHeight[texture]) / (float)RrData.atlasHeight, 0, 1]);
-            sprite.Vertex(-1, 1, 0, [(1 + 0 * RrData.textureWidth[texture]) / (float)RrData.atlasWidth, (RrData.textureY[texture] + 1 + 0 * RrData.textureHeight[texture]) / (float)RrData.atlasHeight, 0, 1]);
-            sprite.Fan(0, 4); sprites[texture] = sprite;
-        }
         model = Transform.Translate(model, x, y, z);
         model = Transform.Rotate(model, RrRandom.rand() % 360, 0, 0, 1);
         model = Transform.Scale(model, size, size, 1);
-        tint = [(r & 255) / 255f, (g & 255) / 255f, (b & 255) / 255f, 1];
-        var bindings = sprites[texture].Bindings(model, tint);
-        bindings.Add(new Binding("image", Game.atlas));
-        bindings.Add(new Binding("options", new Vec4(1, 0, 0, 2)));
-        Gfx.Draw(Game.shader, sprites[texture].count(), bindings,
-            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
+        List<float> tint = [(r & 255) / 255f, (g & 255) / 255f, (b & 255) / 255f, 1];
+        drawSprite(texture, model, tint, blend);
     }
 
     public static void drawLaser(List<float> model, Blend? blend, string key, float x, float y, float width, float height, int cc1, int cc2, int cc3, int cc4, int cnt, int type)
     {
-        List<float> tint = null;
+        List<float> tint = [];
         int i = 0;
         int d = 0;
         float gx = 0;
@@ -215,25 +241,23 @@ static class RrScreen
         tint = [(80 & 255) / 255f, (240 & 255) / 255f, (80 & 255) / 255f, blend == null ? 1 : (RrConstants.LASER_LINE_ALPHA & 255) / 255f];
         var part3 = new Mesh { key = $"{key}-3-{i}" };
         d = (cnt * RrConstants.LASER_LINE_ROLL_SPEED) & (GameMath.integer(512 / 4) - 1);
+        i = 0;
+        while (i < 4)
         {
-            i = 0;
-            while (i < 4)
+            d = d & (1023);
+            gx = x + width * RrAngles.sctbl[(d + 256)] / 256.0f;
+            if (type == 1)
             {
-                d = d & (1023);
-                gx = x + width * RrAngles.sctbl[(d + 256)] / 256.0f;
-                if (type == 1)
-                {
-                    part3.Vertex(gx, y, 0, tint);
-                }
-                else
-                {
-                    part3.Vertex(x, y, 0, tint);
-                }
-
-                part3.Vertex(gx, y + height, 0, tint);
-                i++;
-                d = d + ((GameMath.integer(512 / 4)));
+                part3.Vertex(gx, y, 0, tint);
             }
+            else
+            {
+                part3.Vertex(x, y, 0, tint);
+            }
+
+            part3.Vertex(gx, y + height, 0, tint);
+            i++;
+            d = d + ((GameMath.integer(512 / 4)));
         }
 
         if (type == 0)
@@ -245,15 +269,13 @@ static class RrScreen
         }
 
         gy = y + (height / 4 / RrConstants.LASER_LINE_UP_SPEED) * (cnt & (RrConstants.LASER_LINE_UP_SPEED - 1));
+        i = 0;
+        while (i < 4)
         {
-            i = 0;
-            while (i < 4)
-            {
-                part3.Vertex(x - width, gy, 0, tint);
-                part3.Vertex(x + width, gy, 0, tint);
-                i++;
-                gy = gy + (height / 4);
-            }
+            part3.Vertex(x - width, gy, 0, tint);
+            part3.Vertex(x + width, gy, 0, tint);
+            i++;
+            gy = gy + (height / 4);
         }
 
         for (int vi = 0; vi + 1 < part3.vertexCount(); vi += 2) part3.Line(vi, vi + 1);
@@ -263,8 +285,6 @@ static class RrScreen
 
     public static void drawRing(List<float> model, Blend? blend, string key, float x, float y, int d1, int d2, int r, int g, int b)
     {
-        List<float> tint = null;
-        int i = 0;
         int d = 0;
         float x1 = 0;
         float y1 = 0;
@@ -282,53 +302,37 @@ static class RrScreen
         model = Transform.Translate(model, x, y, 0);
         model = Transform.Rotate(model, (float)d1 * 360 / 1024, 0, 0, 1);
         model = Transform.Rotate(model, (float)d2 * 360 / 1024, 1, 0, 0);
-        tint = [(r & 255) / 255f, (g & 255) / 255f, (b & 255) / 255f, blend == null ? 1 : (255 & 255) / 255f];
+        List<float> tint = [(r & 255) / 255f, (g & 255) / 255f, (b & 255) / 255f, blend == null ? 1 : (255 & 255) / 255f];
+        x2 = 0;
+        x1 = x2;
+
+        y4 = RrConstants.CORE_HEIGHT / 2;
+        y1 = y4;
+
+        y3 = -RrConstants.CORE_HEIGHT / 2;
+        y2 = y3;
+
+        z2 = RrConstants.CORE_RING_SIZE;
+        z1 = z2;
+
+        d = 0;
+        for (int i = 0; i < 8; i++)
         {
-            x2 = 0;
-            x1 = x2;
-        }
+            d = d + ((GameMath.integer(1024 / 8)));
+            d = d & (1023);
+            x4 = RrAngles.sctbl[(d + 256)] * RrConstants.CORE_RING_SIZE / 256;
+            x3 = x4;
 
-        {
-            y4 = RrConstants.CORE_HEIGHT / 2;
-            y1 = y4;
-        }
+            z4 = RrAngles.sctbl[(d)] * RrConstants.CORE_RING_SIZE / 256;
+            z3 = z4;
 
-        {
-            y3 = -RrConstants.CORE_HEIGHT / 2;
-            y2 = y3;
-        }
-
-        {
-            z2 = RrConstants.CORE_RING_SIZE;
-            z1 = z2;
-        }
-
-        {
-            i = 0;
-            d = 0;
-            while (i < 8)
-            {
-                d = d + ((GameMath.integer(1024 / 8)));
-                d = d & (1023);
-                {
-                    x4 = RrAngles.sctbl[(d + 256)] * RrConstants.CORE_RING_SIZE / 256;
-                    x3 = x4;
-                }
-
-                {
-                    z4 = RrAngles.sctbl[(d)] * RrConstants.CORE_RING_SIZE / 256;
-                    z3 = z4;
-                }
-
-                drawSquare(model, blend, $"{key}-1280-{i}", x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, r, g, b);
-                x1 = x3;
-                y1 = y3;
-                z1 = z3;
-                x2 = x4;
-                y2 = y4;
-                z2 = z4;
-                i++;
-            }
+            drawSquare(model, blend, $"{key}-1280-{i}", x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, r, g, b);
+            x1 = x3;
+            y1 = y3;
+            z1 = z3;
+            x2 = x4;
+            y2 = y4;
+            z2 = z4;
         }
 
         model = parent1;
@@ -336,12 +340,11 @@ static class RrScreen
 
     public static void drawCore(List<float> model, Blend? blend, string key, float x, float y, int cnt, int r, int g, int b)
     {
-        List<float> tint = null;
         int i = 0;
         float cy = 0;
         List<float> parent1 = model;
         model = Transform.Translate(model, x, y, 0);
-        tint = [(r & 255) / 255f, (g & 255) / 255f, (b & 255) / 255f, blend == null ? 1 : (255 & 255) / 255f];
+        List<float> tint = [(r & 255) / 255f, (g & 255) / 255f, (b & 255) / 255f, blend == null ? 1 : (255 & 255) / 255f];
         var part2 = new Mesh { key = $"{key}-2-{i}" };
         part2.Vertex(-RrConstants.SHAPE_POINT_SIZE_L, -RrConstants.SHAPE_POINT_SIZE_L, 0, tint);
         part2.Vertex(RrConstants.SHAPE_POINT_SIZE_L, -RrConstants.SHAPE_POINT_SIZE_L, 0, tint);
@@ -352,24 +355,21 @@ static class RrScreen
             new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
         model = parent1;
         cy = y - RrConstants.CORE_HEIGHT * 2.5f;
+        i = 0;
+        while (i < 4)
         {
-            i = 0;
-            while (i < 4)
-            {
-                drawRing(model, blend, $"{key}-1081-{i}", x, cy, (cnt * (4 + i)) & 1023, (GameMath.integer(RrAngles.sctbl[((cnt * (5 + i)) & 1023)] / 4)) & 1023, r, g, b);
-                i++;
-                cy = cy + (RrConstants.CORE_HEIGHT);
-            }
+            drawRing(model, blend, $"{key}-1081-{i}", x, cy, (cnt * (4 + i)) & 1023, (GameMath.integer(RrAngles.sctbl[((cnt * (5 + i)) & 1023)] / 4)) & 1023, r, g, b);
+            i++;
+            cy = cy + (RrConstants.CORE_HEIGHT);
         }
     }
 
     public static void drawShipShape(List<float> model, Blend? blend, string key, float x, float y, float d, int inv)
     {
-        List<float> tint = null;
         int i = 0;
         List<float> parent1 = model;
         model = Transform.Translate(model, x, y, 0);
-        tint = [(255 & 255) / 255f, (100 & 255) / 255f, (100 & 255) / 255f, blend == null ? 1 : (255 & 255) / 255f];
+        List<float> tint = [(255 & 255) / 255f, (100 & 255) / 255f, (100 & 255) / 255f, blend == null ? 1 : (255 & 255) / 255f];
         var part2 = new Mesh { key = $"{key}-2-{i}" };
         part2.Vertex(-RrConstants.SHAPE_POINT_SIZE_L, -RrConstants.SHAPE_POINT_SIZE_L, 0, tint);
         part2.Vertex(RrConstants.SHAPE_POINT_SIZE_L, -RrConstants.SHAPE_POINT_SIZE_L, 0, tint);
@@ -386,21 +386,19 @@ static class RrScreen
 
         model = Transform.Rotate(model, d, 0, 1, 0);
         tint = [(120 & 255) / 255f, (220 & 255) / 255f, (100 & 255) / 255f, blend == null ? 1 : (150 & 255) / 255f];
+        i = 0;
+        while (i < 8)
         {
-            i = 0;
-            while (i < 8)
-            {
-                model = Transform.Rotate(model, 45, 0, 1, 0);
-                var part3 = new Mesh { key = $"{key}-3-{i}" };
-                part3.Vertex(-RrConstants.SHIP_DRUM_WIDTH, -RrConstants.SHIP_DRUM_HEIGHT, RrConstants.SHIP_DRUM_R, tint);
-                part3.Vertex(RrConstants.SHIP_DRUM_WIDTH, -RrConstants.SHIP_DRUM_HEIGHT, RrConstants.SHIP_DRUM_R, tint);
-                part3.Vertex(RrConstants.SHIP_DRUM_WIDTH, RrConstants.SHIP_DRUM_HEIGHT, RrConstants.SHIP_DRUM_R, tint);
-                part3.Vertex(-RrConstants.SHIP_DRUM_WIDTH, RrConstants.SHIP_DRUM_HEIGHT, RrConstants.SHIP_DRUM_R, tint);
-                part3.LineStrip(0, part3.vertexCount() - 0, true);
-        if (part3.count() > 0) Gfx.Draw(Game.shader, part3.count(), part3.Bindings(model, tint, 1),
-            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
-                i++;
-            }
+            model = Transform.Rotate(model, 45, 0, 1, 0);
+            var part3 = new Mesh { key = $"{key}-3-{i}" };
+            part3.Vertex(-RrConstants.SHIP_DRUM_WIDTH, -RrConstants.SHIP_DRUM_HEIGHT, RrConstants.SHIP_DRUM_R, tint);
+            part3.Vertex(RrConstants.SHIP_DRUM_WIDTH, -RrConstants.SHIP_DRUM_HEIGHT, RrConstants.SHIP_DRUM_R, tint);
+            part3.Vertex(RrConstants.SHIP_DRUM_WIDTH, RrConstants.SHIP_DRUM_HEIGHT, RrConstants.SHIP_DRUM_R, tint);
+            part3.Vertex(-RrConstants.SHIP_DRUM_WIDTH, RrConstants.SHIP_DRUM_HEIGHT, RrConstants.SHIP_DRUM_R, tint);
+            part3.LineStrip(0, part3.vertexCount() - 0, true);
+    if (part3.count() > 0) Gfx.Draw(Game.shader, part3.count(), part3.Bindings(model, tint, 1),
+        new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
+            i++;
         }
 
         model = parent1;
@@ -408,7 +406,6 @@ static class RrScreen
 
     public static void drawBomb(List<float> model, Blend? blend, string key, float x, float y, float width, int cnt)
     {
-        int i = 0;
         int d = 0;
         int od = 0;
         int c = 0;
@@ -424,25 +421,21 @@ static class RrScreen
         od = GameMath.integer(1024 / c);
         x1 = (RrAngles.sctbl[(d)] * width) / 256 + x;
         y1 = (RrAngles.sctbl[(d + 256)] * width) / 256 + y;
+        for (int i = 0; i < c; i++)
         {
-            i = 0;
-            while (i < c)
-            {
-                d = d + (od);
-                d = d & (1023);
-                x2 = (RrAngles.sctbl[(d)] * width) / 256 + x;
-                y2 = (RrAngles.sctbl[(d + 256)] * width) / 256 + y;
-                drawLine(model, blend, $"{key}-623-{i}", x1, y1, 0, x2, y2, 0, 255, 255, 255, 255);
-                x1 = x2;
-                y1 = y2;
-                i++;
-            }
+            d = d + (od);
+            d = d & (1023);
+            x2 = (RrAngles.sctbl[(d)] * width) / 256 + x;
+            y2 = (RrAngles.sctbl[(d + 256)] * width) / 256 + y;
+            drawLine(model, blend, $"{key}-623-{i}", x1, y1, 0, x2, y2, 0, 255, 255, 255, 255);
+            x1 = x2;
+            y1 = y2;
         }
     }
 
     public static void drawCircle(List<float> model, Blend? blend, string key, float x, float y, float width, int cnt, int r1, int g1, int b1, int r2, int b2, int g2)
     {
-        List<float> tint = null;
+        List<float> tint = [];
         int i = 0;
         int d = 0;
         float x1 = 0;
@@ -465,20 +458,18 @@ static class RrScreen
         x1 = (RrAngles.sctbl[(d)] * width) / 256 + x;
         y1 = (RrAngles.sctbl[(d + 256)] * width) / 256 + y;
         tint = [(r2 & 255) / 255f, (g2 & 255) / 255f, (b2 & 255) / 255f, blend == null ? 1 : (150 & 255) / 255f];
+        i = 0;
+        while (i < 16)
         {
-            i = 0;
-            while (i < 16)
-            {
-                d = d + (64);
-                d = d & (1023);
-                x2 = (RrAngles.sctbl[(d)] * width) / 256 + x;
-                y2 = (RrAngles.sctbl[(d + 256)] * width) / 256 + y;
-                part1.Vertex(x1, y1, 0, tint);
-                part1.Vertex(x2, y2, 0, tint);
-                x1 = x2;
-                y1 = y2;
-                i++;
-            }
+            d = d + (64);
+            d = d & (1023);
+            x2 = (RrAngles.sctbl[(d)] * width) / 256 + x;
+            y2 = (RrAngles.sctbl[(d + 256)] * width) / 256 + y;
+            part1.Vertex(x1, y1, 0, tint);
+            part1.Vertex(x2, y2, 0, tint);
+            x1 = x2;
+            y1 = y2;
+            i++;
         }
 
         part1.Fan(0, part1.vertexCount() - 0);
@@ -490,14 +481,6 @@ static class RrScreen
     {
         model = Transform.Translate(model, x, y, 0);
         List<float> tint = [(r & 255) / 255f, (g & 255) / 255f, (b & 255) / 255f, 1]; blend = GlBlend.SrcAlphaOne;
-        if (bulletPoint == null) {
-            bulletPoint = new Mesh { key = "bullet-point" };
-            bulletPoint.Vertex(-RrConstants.SHAPE_POINT_SIZE, -RrConstants.SHAPE_POINT_SIZE, 0, null);
-            bulletPoint.Vertex(RrConstants.SHAPE_POINT_SIZE, -RrConstants.SHAPE_POINT_SIZE, 0, null);
-            bulletPoint.Vertex(RrConstants.SHAPE_POINT_SIZE, RrConstants.SHAPE_POINT_SIZE, 0, null);
-            bulletPoint.Vertex(-RrConstants.SHAPE_POINT_SIZE, RrConstants.SHAPE_POINT_SIZE, 0, null);
-            bulletPoint.Fan(0, 4);
-        }
         if (bulletPoint.count() > 0) Gfx.Draw(Game.shader, bulletPoint.count(), bulletPoint.Bindings(model, tint, 1),
             new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
         string geometryKey = $"bullet-{type}-{r}-{g}-{b}";
@@ -551,14 +534,6 @@ static class RrScreen
     {
         model = Transform.Translate(model, x, y, 0);
         List<float> tint = [ikaClr[c][0][0] / 255f, ikaClr[c][0][1] / 255f, ikaClr[c][0][2] / 255f, 1]; blend = null;
-        if (bulletPoint == null) {
-            bulletPoint = new Mesh { key = "bullet-point" };
-            bulletPoint.Vertex(-RrConstants.SHAPE_POINT_SIZE, -RrConstants.SHAPE_POINT_SIZE, 0, null);
-            bulletPoint.Vertex(RrConstants.SHAPE_POINT_SIZE, -RrConstants.SHAPE_POINT_SIZE, 0, null);
-            bulletPoint.Vertex(RrConstants.SHAPE_POINT_SIZE, RrConstants.SHAPE_POINT_SIZE, 0, null);
-            bulletPoint.Vertex(-RrConstants.SHAPE_POINT_SIZE, RrConstants.SHAPE_POINT_SIZE, 0, null);
-            bulletPoint.Fan(0, 4);
-        }
         if (bulletPoint.count() > 0) Gfx.Draw(Game.shader, bulletPoint.count(), bulletPoint.Bindings(model, tint, 1),
             new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
         string geometryKey = $"ika-{type}-{c}";
@@ -627,7 +602,6 @@ static class RrScreen
     ];
     public static void drawShot(List<float> model, Blend? blend, string key, float x, float y, float d, int c, float width, float height)
     {
-        List<float> tint = null;
         string geometryKey = $"shot-{c}";
         if (!shapes.ContainsKey(geometryKey)) shapes[geometryKey] = createShot(geometryKey, c);
         Mesh mesh = shapes[geometryKey];
@@ -635,15 +609,14 @@ static class RrScreen
         model = Transform.Rotate(model, d, 0, 0, 1);
         model = Transform.Scale(model, width, height, 1);
         foreach (var range in mesh.ranges) {
-            Gfx.Draw(Game.shader, range.count, mesh.Bindings(model, tint, 1, range.first / 3),
+            Gfx.Draw(Game.shader, range.count, mesh.Bindings(model, null, 1, range.first / 3),
                 new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = range.hasBlend ? range.blend : blend });
         }
     }
 
     public static void drawBoard(List<float> model, Blend? blend, string key, int x, int y, int width, int height)
     {
-        List<float> tint = null;
-        tint = [(0 & 255) / 255f, (0 & 255) / 255f, (0 & 255) / 255f, blend == null ? 1 : (255 & 255) / 255f];
+        List<float> tint = [(0 & 255) / 255f, (0 & 255) / 255f, (0 & 255) / 255f, blend == null ? 1 : (255 & 255) / 255f];
         var part1 = new Mesh { key = $"{key}-1" };
         part1.Vertex(x, y, 0, tint);
         part1.Vertex(x + width, y, 0, tint);
@@ -666,22 +639,9 @@ static class RrScreen
 
     public static void drawTitleBoard(List<float> model, Blend? blend, string key)
     {
-        List<float> tint = null;
         int texture = 2;
-        if (sprites[texture] == null) {
-            Mesh sprite = new Mesh { key = $"atlas-{texture}" };
-            sprite.Vertex(350, 78, 0, [(1 + 0 * RrData.textureWidth[texture]) / (float)RrData.atlasWidth, (RrData.textureY[texture] + 1 + 0 * RrData.textureHeight[texture]) / (float)RrData.atlasHeight, 0, 1]);
-            sprite.Vertex(470, 78, 0, [(1 + 1 * RrData.textureWidth[texture]) / (float)RrData.atlasWidth, (RrData.textureY[texture] + 1 + 0 * RrData.textureHeight[texture]) / (float)RrData.atlasHeight, 0, 1]);
-            sprite.Vertex(470, 114, 0, [(1 + 1 * RrData.textureWidth[texture]) / (float)RrData.atlasWidth, (RrData.textureY[texture] + 1 + 1 * RrData.textureHeight[texture]) / (float)RrData.atlasHeight, 0, 1]);
-            sprite.Vertex(350, 114, 0, [(1 + 0 * RrData.textureWidth[texture]) / (float)RrData.atlasWidth, (RrData.textureY[texture] + 1 + 1 * RrData.textureHeight[texture]) / (float)RrData.atlasHeight, 0, 1]);
-            sprite.Fan(0, 4); sprites[texture] = sprite;
-        }
-        tint = [1, 1, 1, 1];
-        var bindings = sprites[texture].Bindings(model, tint);
-        bindings.Add(new Binding("image", Game.atlas));
-        bindings.Add(new Binding("options", new Vec4(1, 0, 0, 2)));
-        Gfx.Draw(Game.shader, sprites[texture].count(), bindings,
-            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
+        List<float> tint = [1, 1, 1, 1];
+        drawSprite(texture, model, tint, blend);
         tint = [(200 & 255) / 255f, (200 & 255) / 255f, (200 & 255) / 255f, blend == null ? 1 : (255 & 255) / 255f];
         var part1 = new Mesh { key = $"{key}-1" };
         part1.Vertex(350, 30, 0, tint);
@@ -741,20 +701,18 @@ static class RrScreen
         int d = 0;
         int nd = 0;
         int drawn = 0;
+        d = 100000000;
+        while (d > 0)
         {
-            d = 100000000;
-            while (d > 0)
+            nd = GameMath.integer((GameMath.integer(n / d)));
+            if ((nd > 0) || (((drawn) != 0)))
             {
-                nd = GameMath.integer((GameMath.integer(n / d)));
-                if ((nd > 0) || (((drawn) != 0)))
-                {
-                    n = n - (d * nd);
-                    RrLetter.drawLetter(model, blend, $"{key}-340-{x}", nd % 10, x, y, s, 1, r, g, b);
-                    y = GameMath.integer(y + (s * 1.7f));
-                    drawn = 1;
-                }
-                d = GameMath.integer(d / (10));
+                n = n - (d * nd);
+                RrLetter.drawLetter(model, blend, $"{key}-340-{x}", nd % 10, x, y, s, 1, r, g, b);
+                y = GameMath.integer(y + (s * 1.7f));
+                drawn = 1;
             }
+            d = GameMath.integer(d / (10));
         }
 
         if (!(((drawn) != 0)))
@@ -782,45 +740,42 @@ static class RrScreen
 
     public static int drawTimeCenter(List<float> model, Blend? blend, string key, int n, int x, int y, int s, int r, int g, int b)
     {
-        int i = 0;
+        for (int i = 0; i < 7; i++)
         {
-            i = 0;
-            while (i < 7)
+            if (i != 4)
             {
-                if (i != 4)
-                {
-                    RrLetter.drawLetter(model, blend, $"{key}-160-{i}", n % 10, x, y, s, 0, r, g, b);
-                    n = GameMath.integer(n / (10));
-                }
-                else
-                {
-                    RrLetter.drawLetter(model, blend, $"{key}-330-{i}", n % 6, x, y, s, 0, r, g, b);
-                    n = GameMath.integer(n / (6));
-                }
-
-                if (((i & 1) == 1) || (i == 0))
-                {
-                    switch (i)
-                    {
-                        case 3:
-                            RrLetter.drawLetter(model, blend, $"{key}-619-{i}", 41, GameMath.integer(x + s * 1.16f), y, s, 0, r, g, b);
-                            break;
-                        case 5:
-                            RrLetter.drawLetter(model, blend, $"{key}-781-{i}", 40, GameMath.integer(x + s * 1.16f), y, s, 0, r, g, b);
-                            break;
-                    }
-
-                    x = GameMath.integer(x - (s * 1.7f));
-                }
-                else
-                {
-                    x = GameMath.integer(x - (s * 2.2f));
-                }
-
-                if (n <= 0)
-                    break;
-                i++;
+                RrLetter.drawLetter(model, blend, $"{key}-160-{i}", n % 10, x, y, s, 0, r, g, b);
+                n = GameMath.integer(n / (10));
             }
+            else
+            {
+                RrLetter.drawLetter(model, blend, $"{key}-330-{i}", n % 6, x, y, s, 0, r, g, b);
+                n = GameMath.integer(n / (6));
+            }
+
+            if (((i & 1) == 1) || (i == 0))
+            {
+                switch (i)
+                {
+                    case 3:
+                        RrLetter.drawLetter(model, blend, $"{key}-619-{i}", 41, GameMath.integer(x + s * 1.16f), y, s, 0, r, g, b);
+                        break;
+                    case 5:
+                        RrLetter.drawLetter(model, blend, $"{key}-781-{i}", 40, GameMath.integer(x + s * 1.16f), y, s, 0, r, g, b);
+                        break;
+                    default:
+                        break;
+                }
+
+                x = GameMath.integer(x - (s * 1.7f));
+            }
+            else
+            {
+                x = GameMath.integer(x - (s * 2.2f));
+            }
+
+            if (n <= 0)
+                break;
         }
 
         return y;
@@ -976,6 +931,8 @@ static class RrScreen
                 mesh.Vertex(-sz, 0, 0, tint, model);
                 mesh.Fan(part14, mesh.vertexCount() - part14); mesh.AddBlendRange(face14, blend);
                 break;
+            default:
+                break;
         }
 
         return mesh;
@@ -1035,6 +992,8 @@ static class RrScreen
                 mesh.Vertex(-sz, -sz / 2, 0, tint, model);
                 mesh.Fan(part4, mesh.vertexCount() - part4); mesh.AddBlendRange(face4, blend);
                 break;
+            default:
+                break;
         }
 
         return mesh;
@@ -1042,9 +1001,9 @@ static class RrScreen
 
     static Mesh createShot(string key, int c)
     {
-        var mesh = new Mesh { key = key }; List<float> model = Transform.Identity(); List<float> tint = null; Blend? blend = GlBlend.SrcAlphaOne; float width = 1;
+        var mesh = new Mesh { key = key }; List<float> model = Transform.Identity(); Blend? blend = GlBlend.SrcAlphaOne; float width = 1;
         float height = 1;
-        tint = [(shtClr[(c)][(0)][(0)] & 255) / 255f, (shtClr[(c)][(0)][(1)] & 255) / 255f, (shtClr[(c)][(0)][(2)] & 255) / 255f, blend == null ? 1 : (240 & 255) / 255f];
+        List<float> tint = [(shtClr[(c)][(0)][(0)] & 255) / 255f, (shtClr[(c)][(0)][(1)] & 255) / 255f, (shtClr[(c)][(0)][(2)] & 255) / 255f, blend == null ? 1 : (240 & 255) / 255f];
         blend = null; tint[3] = 1;
         int part1 = mesh.vertexCount(); int face1 = mesh.count();
         mesh.Vertex(-width, -height, 0, tint, model);

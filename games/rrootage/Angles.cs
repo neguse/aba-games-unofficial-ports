@@ -2,8 +2,8 @@
 
 static class RrAngles
 {
-    public static List<int> tantbl = Make(RrConstants.TAN_TABLE_SIZE + 2, () => 0);
-    public static List<int> sctbl = Make(RrConstants.SC_TABLE_SIZE + GameMath.integer(RrConstants.SC_TABLE_SIZE / 4), () => 0);
+    public static List<int> tantbl = [];
+    public static List<int> sctbl = [];
     public static int getDeg(int x, int y)
     {
         int tx = 0;

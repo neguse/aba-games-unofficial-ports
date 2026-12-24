@@ -50,13 +50,12 @@ static class GameMath
 
     public static int parseNonnegative(string text)
     {
-        var bytes = text;
-        if (bytes.ByteCount() == 0 || bytes.ByteCount() > 10)
+        if (text.ByteCount() == 0 || text.ByteCount() > 10)
             return -1;
         int value = 0;
-        for (int i = 0; i < bytes.ByteCount(); i++)
+        for (int i = 0; i < text.ByteCount(); i++)
         {
-            int digit = bytes.ByteAt(i) >= 48 && bytes.ByteAt(i) <= 57 ? bytes.ByteAt(i) - 48 : -1;
+            int digit = text.ByteAt(i) >= 48 && text.ByteAt(i) <= 57 ? text.ByteAt(i) - 48 : -1;
             if (digit < 0 || value > 214748364 || (value == 214748364 && digit > 7))
                 return -1;
             value = value * 10 + digit;

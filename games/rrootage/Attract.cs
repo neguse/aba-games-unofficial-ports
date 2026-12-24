@@ -17,29 +17,17 @@ static class RrAttract
     public static HiScore hiScore = new HiScore { };
     public static void initHiScore()
     {
-        int i = 0;
-        int j = 0;
+        for (int j = 0; j < RrConstants.MODE_NUM; j++)
         {
-            j = 0;
-            while (j < RrConstants.MODE_NUM)
+            for (int i = 0; i < RrConstants.STAGE_NUM; i++)
             {
-                {
-                    i = 0;
-                    while (i < RrConstants.STAGE_NUM)
-                    {
-                        hiScore.score[(j)][(i)] = RrConstants.DEFAULT_HISCORE;
-                        hiScore.cleard[(j)][(i)] = 0;
-                        i++;
-                    }
-                }
-                j++;
+                hiScore.score[(j)][(i)] = RrConstants.DEFAULT_HISCORE;
+                hiScore.cleard[(j)][(i)] = 0;
             }
         }
 
-        {
-            hiScore.mode = 0;
-            hiScore.stage = hiScore.mode;
-        }
+        hiScore.mode = 0;
+        hiScore.stage = hiScore.mode;
     }
 
     public static List<List<float>> bgColor = [
@@ -75,10 +63,8 @@ static class RrAttract
         scene++;
         seed = seed * 8513 + 179;
         RrBoss.createBoss(seed, rank, scene);
-        {
-            shipUsed = 0;
-            bombUsed = shipUsed;
-        }
+        shipUsed = 0;
+        bombUsed = shipUsed;
     }
 
     public static void initStageState(int stg)
@@ -86,7 +72,6 @@ static class RrAttract
         float rb = 0;
         int rn = 0;
         int sn = 0;
-        int i = 0;
         scene = -1;
         rn = GameMath.integer(stg / RrConstants.SAME_RANK_STAGE_NUM);
         sn = stg % RrConstants.SAME_RANK_STAGE_NUM;
@@ -101,14 +86,10 @@ static class RrAttract
 
         rank = 0.1f;
         rb = 0;
+        for (int i = 0; i < rn; i++)
         {
-            i = 0;
-            while (i < rn)
-            {
-                rb = rb + (RrConstants.RANK_UP_BASE);
-                rank = rank + (rb);
-                i++;
-            }
+            rb = rb + (RrConstants.RANK_UP_BASE);
+            rank = rank + (rb);
         }
 
         if ((stg >= RrConstants.STAGE_NUM) || (stg < 0))
@@ -134,10 +115,8 @@ static class RrAttract
     public static void initGameState(int stg)
     {
         initGameStateFirst();
-        {
-            stage = stg;
-            hiScore.stage = stage;
-        }
+        stage = stg;
+        hiScore.stage = stage;
 
         hiScore.mode = mode;
         makeStageStr(stg);
@@ -233,6 +212,8 @@ static class RrAttract
                     }
 
                     break;
+                default:
+                    break;
             }
         }
 
@@ -244,44 +225,34 @@ static class RrAttract
         _ = RrScreen.drawNumRight(model, blend, $"{key}-1393", scene + 1, 124 + 480, y, 24, 200, 200, 222);
     }
 
-    public static List<int> stageX = Make(RrConstants.STG_BOX_NUM, () => 0);
-    public static List<int> stageY = Make(RrConstants.STG_BOX_NUM, () => 0);
+    public static List<int> stageX = Lists.Repeat(0, RrConstants.STG_BOX_NUM);
+    public static List<int> stageY = Lists.Repeat(0, RrConstants.STG_BOX_NUM);
     public static void initAttractManager()
     {
-        int i = 0;
-        int j = 0;
         int x = 0;
         int y = 0;
         int s = 0;
         y = 172;
         s = 0;
+        for (int i = 0; i < 12; i++)
         {
-            i = 0;
-            while (i < 12)
+            x = 180;
+            if (i < 11)
             {
-                x = 180;
-                if (i < 11)
-                {
-                    {
-                        j = 0;
-                        while (j < RrConstants.SAME_RANK_STAGE_NUM)
-                        {
-                            stageX[(s)] = x;
-                            stageY[(s)] = y;
-                            j++;
-                            s++;
-                            x = GameMath.integer(x + (RrConstants.STG_BOX_SIZE * 1.2f));
-                        }
-                    }
-                }
-                else
+                for (int j = 0; j < RrConstants.SAME_RANK_STAGE_NUM; j++)
                 {
                     stageX[(s)] = x;
                     stageY[(s)] = y;
+                    s++;
+                    x = GameMath.integer(x + (RrConstants.STG_BOX_SIZE * 1.2f));
                 }
-                i++;
-                y = GameMath.integer(y + (RrConstants.STG_BOX_SIZE * 1.2f));
             }
+            else
+            {
+                stageX[(s)] = x;
+                stageY[(s)] = y;
+            }
+            y = GameMath.integer(y + (RrConstants.STG_BOX_SIZE * 1.2f));
         }
     }
 
@@ -422,82 +393,73 @@ static class RrAttract
             330,
             350
         ];
-        // TODO(tcs): there is no char: a character is a string (s.Chars()), its number an int (s.CodeAt(at))
-        // TODO(tcs): 'x' is a number now: compare it with s.ByteAt(at) or s.CodeAt(at), or write "x"
-        List<char> mdIni = [
-            'N',
-            'P',
-            'I',
-            'G'
-        ];
+        List<string> mdIni = ["N", "P", "I", "G"];
         RrScreen.drawTitleBoard(model, blend, $"{key}-554-{i}");
+        i = -RrConstants.MODE_NUM;
+        while (i < RrConstants.STAGE_NUM + 1)
         {
-            i = -RrConstants.MODE_NUM;
-            while (i < RrConstants.STAGE_NUM + 1)
+            if (i < 0)
             {
-                if (i < 0)
+                if (4 + i == mode)
                 {
-                    if (4 + i == mode)
-                    {
-                        r = 100;
-                        g = 100;
-                        b = 240;
-                    }
-                    else
-                    {
-                        r = 150;
-                        g = 150;
-                        b = 200;
-                    }
-                }
-                else if ((i < RrConstants.QUIT_STAGE_NUM) && (((hiScore.cleard[(mode)][(i)]) != 0)))
-                {
-                    r = 240;
-                    g = 180;
-                    b = 180;
-                }
-                else
-                {
-                    r = 210;
-                    g = 210;
+                    r = 100;
+                    g = 100;
                     b = 240;
                 }
-
-                sx = stageX[(i + RrConstants.MODE_NUM)];
-                sy = stageY[(i + RrConstants.MODE_NUM)];
-                if (i == slcStg)
+                else
                 {
-                    int sz = GameMath.integer(RrConstants.STG_BOX_SIZE * 3 / 2);
-                    if (titleCnt < 16)
-                        sz = GameMath.integer(sz * titleCnt / 16);
-                    RrScreen.drawBox(model, blend, $"{key}-1821-{i}", sx, sy, sz, sz, r, g, b);
-                    sz = GameMath.integer(sz * 3 / 5);
-                    if (i < 0)
-                    {
-                        int md = RrConstants.MODE_NUM + i;
-                        RrLetter.drawString(model, blend, $"{key}-2034-{i}", mdChr[(md)], mdChrX[(md)], 133, 12, 0, 150, 150, 200);
-                        RrLetter.drawLetter(model, blend, $"{key}-2174-{i}", mdIni[(md)] - 'A' + 10, sx, sy, sz, 0, 150, 150, 240);
-                    }
-                    else if (i < RrConstants.QUIT_STAGE_NUM)
-                    {
-                        makeStageStr(i);
-                        RrLetter.drawString(model, blend, $"{key}-2348-{i}", stageStr, sx - sz, sy, sz, 0, 210, 210, 240);
-                        RrLetter.drawString(model, blend, $"{key}-2429-{i}", stgChr, 330, 133, 12, 0, 210, 210, 240);
-                        RrLetter.drawString(model, blend, $"{key}-2505-{i}", stageStr, 445, 133, 12, 0, 210, 210, 240);
-                        _ = RrScreen.drawNumCenter(model, blend, $"{key}-2583-{i}", hiScore.score[(mode)][(i)], 466, 168, 12, 210, 210, 240);
-                    }
-                    else
-                    {
-                        RrLetter.drawLetter(model, blend, $"{key}-2998-{i}", 'Q' - 'A' + 10, sx, sy, sz, 0, 210, 210, 240);
-                        RrLetter.drawString(model, blend, $"{key}-2880-{i}", quitChr, 410, 133, 12, 0, 210, 210, 240);
-                    }
+                    r = 150;
+                    g = 150;
+                    b = 200;
+                }
+            }
+            else if ((i < RrConstants.QUIT_STAGE_NUM) && (((hiScore.cleard[(mode)][(i)]) != 0)))
+            {
+                r = 240;
+                g = 180;
+                b = 180;
+            }
+            else
+            {
+                r = 210;
+                g = 210;
+                b = 240;
+            }
+
+            sx = stageX[(i + RrConstants.MODE_NUM)];
+            sy = stageY[(i + RrConstants.MODE_NUM)];
+            if (i == slcStg)
+            {
+                int sz = GameMath.integer(RrConstants.STG_BOX_SIZE * 3 / 2);
+                if (titleCnt < 16)
+                    sz = GameMath.integer(sz * titleCnt / 16);
+                RrScreen.drawBox(model, blend, $"{key}-1821-{i}", sx, sy, sz, sz, r, g, b);
+                sz = GameMath.integer(sz * 3 / 5);
+                if (i < 0)
+                {
+                    int md = RrConstants.MODE_NUM + i;
+                    RrLetter.drawString(model, blend, $"{key}-2034-{i}", mdChr[(md)], mdChrX[(md)], 133, 12, 0, 150, 150, 200);
+                    RrLetter.drawLetter(model, blend, $"{key}-2174-{i}", mdIni[(md)].CodeAt(0) - 'A' + 10, sx, sy, sz, 0, 150, 150, 240);
+                }
+                else if (i < RrConstants.QUIT_STAGE_NUM)
+                {
+                    makeStageStr(i);
+                    RrLetter.drawString(model, blend, $"{key}-2348-{i}", stageStr, sx - sz, sy, sz, 0, 210, 210, 240);
+                    RrLetter.drawString(model, blend, $"{key}-2429-{i}", stgChr, 330, 133, 12, 0, 210, 210, 240);
+                    RrLetter.drawString(model, blend, $"{key}-2505-{i}", stageStr, 445, 133, 12, 0, 210, 210, 240);
+                    _ = RrScreen.drawNumCenter(model, blend, $"{key}-2583-{i}", hiScore.score[(mode)][(i)], 466, 168, 12, 210, 210, 240);
                 }
                 else
                 {
-                    RrScreen.drawBox(model, blend, $"{key}-3382-{i}", sx, sy, GameMath.integer(RrConstants.STG_BOX_SIZE / 2), GameMath.integer(RrConstants.STG_BOX_SIZE / 2), GameMath.integer(r * 2 / 3), GameMath.integer(g * 2 / 3), GameMath.integer(b * 2 / 3));
+                    RrLetter.drawLetter(model, blend, $"{key}-2998-{i}", 'Q' - 'A' + 10, sx, sy, sz, 0, 210, 210, 240);
+                    RrLetter.drawString(model, blend, $"{key}-2880-{i}", quitChr, 410, 133, 12, 0, 210, 210, 240);
                 }
-                i++;
             }
+            else
+            {
+                RrScreen.drawBox(model, blend, $"{key}-3382-{i}", sx, sy, GameMath.integer(RrConstants.STG_BOX_SIZE / 2), GameMath.integer(RrConstants.STG_BOX_SIZE / 2), GameMath.integer(r * 2 / 3), GameMath.integer(g * 2 / 3), GameMath.integer(b * 2 / 3));
+            }
+            i++;
         }
 
         RrLetter.drawString(model, blend, $"{key}-3259-{i}", mdChr[(mode)], mdChrX[(mode)], 455, 12, 0, 150, 150, 200);

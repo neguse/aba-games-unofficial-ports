@@ -100,8 +100,8 @@ static class RrVerification {
         RrAttract.left=0;RrShip.ship.invCnt=0;RrShip.destroyShip();Check(RrCore.status==RrConstants.GAMEOVER,"last life game over");
     }
     public static void Main(){
-        RrAngles.tantbl=RrData.tangent;RrAngles.sctbl=RrData.sine;RrBarrage.initBarragemanager();RrAttract.initHiScore();RrAttract.initAttractManager();RrAttract.initGameStateFirst();RrCore.initTitle();Draw();
-        var command=FoeCommand.Make(-1,new Foe { },new PatternState { });command.SetDirection(-90);Check(command.foe.d==768,"wrapped bullet heading");
+        RrCore.Init();Draw();
+        var command=FoeCommand.Make(-1,new Foe { },new PatternState { Program=0,Args=[0,0] });command.SetDirection(-90);Check(command.foe.d==768,"wrapped bullet heading");
         RrRandom.setSeed(5489);Check(RrRandom.nextRand()==-795755684&&RrRandom.nextRand()==581869302,"MT reference");
         for(int mode=0;mode<4;mode++){
             ShipMotion(mode);RrAttract.setMode(mode);RrCore.initGame(0);

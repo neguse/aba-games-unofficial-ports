@@ -3,257 +3,237 @@ using Lub;
 
 static class RrBackground
 {
-    public static List<Plane> plane = Make(RrConstants.PLANE_MAX, () => new Plane { });
+    public static List<Plane> plane = [];
     public static int planeNum = 0;
     public static void initBackground(int s)
     {
-        int i = 0;
-        Plane pl = null;
         switch (s)
         {
             case 0:
                 planeNum = 3;
+            for (int i = 0; i < planeNum; i++)
             {
-                i = 0;
-                while (i < planeNum)
-                {
-                    pl = (plane[(i)]);
-                    pl.xn = 8;
-                    pl.yn = 16;
-                    pl.width = 3.0f;
-                    pl.height = 2.0f;
-                    pl.x = -pl.width * pl.xn / 2;
-                    pl.y = -pl.height * pl.yn / 2;
-                    pl.z = -10.0f;
-                    {
-                        pl.oy = 0;
-                        pl.ox = pl.oy;
-                    }
+                var pl = plane[(i)];
+                pl.xn = 8;
+                pl.yn = 16;
+                pl.width = 3.0f;
+                pl.height = 2.0f;
+                pl.x = -pl.width * pl.xn / 2;
+                pl.y = -pl.height * pl.yn / 2;
+                pl.z = -10.0f;
+                pl.oy = 0;
+                pl.ox = pl.oy;
 
-                    switch (i)
-                    {
-                        case 0:
-                            pl.r = 250;
-                            pl.g = 200;
-                            pl.b = 20;
-                            pl.a = 100;
-                            pl.d1 = 0;
-                            pl.mx = 0;
-                            pl.my = 0.05f;
-                            break;
-                        case 1:
-                            pl.r = 200;
-                            pl.g = 150;
-                            pl.b = 20;
-                            pl.a = 50;
-                            pl.d1 = 32;
-                            pl.mx = 0.04f;
-                            pl.my = 0.05f;
-                            break;
-                        case 2:
-                            pl.r = 200;
-                            pl.g = 150;
-                            pl.b = 20;
-                            pl.a = 50;
-                            pl.d1 = -32 & 1023;
-                            pl.mx = -0.04f;
-                            pl.my = 0.05f;
-                            break;
-                    }
-                    i++;
+                switch (i)
+                {
+                    case 0:
+                        pl.r = 250;
+                        pl.g = 200;
+                        pl.b = 20;
+                        pl.a = 100;
+                        pl.d1 = 0;
+                        pl.mx = 0;
+                        pl.my = 0.05f;
+                        break;
+                    case 1:
+                        pl.r = 200;
+                        pl.g = 150;
+                        pl.b = 20;
+                        pl.a = 50;
+                        pl.d1 = 32;
+                        pl.mx = 0.04f;
+                        pl.my = 0.05f;
+                        break;
+                    case 2:
+                        pl.r = 200;
+                        pl.g = 150;
+                        pl.b = 20;
+                        pl.a = 50;
+                        pl.d1 = -32 & 1023;
+                        pl.mx = -0.04f;
+                        pl.my = 0.05f;
+                        break;
+                    default:
+                        break;
                 }
             }
 
                 break;
             case 1:
                 planeNum = 2;
+            for (int i = 0; i < planeNum; i++)
             {
-                i = 0;
-                while (i < planeNum)
-                {
-                    pl = (plane[(i)]);
-                    pl.xn = 8;
-                    pl.yn = 8;
-                    pl.width = 3.0f;
-                    pl.height = 3.0f;
-                    pl.x = -pl.width * pl.xn / 2;
-                    pl.y = -pl.height * pl.yn / 2;
-                    pl.z = -10.0f;
-                    {
-                        pl.oy = 0;
-                        pl.ox = pl.oy;
-                    }
+                var pl = plane[(i)];
+                pl.xn = 8;
+                pl.yn = 8;
+                pl.width = 3.0f;
+                pl.height = 3.0f;
+                pl.x = -pl.width * pl.xn / 2;
+                pl.y = -pl.height * pl.yn / 2;
+                pl.z = -10.0f;
+                pl.oy = 0;
+                pl.ox = pl.oy;
 
-                    switch (i)
-                    {
-                        case 0:
-                            pl.r = 200;
-                            pl.g = 100;
-                            pl.b = 200;
-                            pl.a = 150;
-                            pl.d1 = 4;
-                            pl.mx = 0;
-                            pl.my = 0.12f;
-                            break;
-                        case 1:
-                            pl.r = 120;
-                            pl.g = 100;
-                            pl.b = 120;
-                            pl.a = 120;
-                            pl.d1 = 4;
-                            pl.mx = 0;
-                            pl.my = -0.05f;
-                            break;
-                    }
-                    i++;
+                switch (i)
+                {
+                    case 0:
+                        pl.r = 200;
+                        pl.g = 100;
+                        pl.b = 200;
+                        pl.a = 150;
+                        pl.d1 = 4;
+                        pl.mx = 0;
+                        pl.my = 0.12f;
+                        break;
+                    case 1:
+                        pl.r = 120;
+                        pl.g = 100;
+                        pl.b = 120;
+                        pl.a = 120;
+                        pl.d1 = 4;
+                        pl.mx = 0;
+                        pl.my = -0.05f;
+                        break;
+                    default:
+                        break;
                 }
             }
 
                 break;
             case 2:
                 planeNum = 3;
+            for (int i = 0; i < planeNum; i++)
             {
-                i = 0;
-                while (i < planeNum)
+                var pl = plane[(i)];
+                switch (i)
                 {
-                    pl = (plane[(i)]);
-                    switch (i)
-                    {
-                        case 0:
-                            pl.xn = 6;
-                            pl.yn = 6;
-                            pl.width = 5.0f;
-                            pl.height = 5.0f;
-                            break;
-                        case 1 or 2:
-                            pl.xn = 16;
-                            pl.yn = 16;
-                            pl.width = 1.5f;
-                            pl.height = 1.5f;
-                            break;
-                    }
+                    case 0:
+                        pl.xn = 6;
+                        pl.yn = 6;
+                        pl.width = 5.0f;
+                        pl.height = 5.0f;
+                        break;
+                    case 1 or 2:
+                        pl.xn = 16;
+                        pl.yn = 16;
+                        pl.width = 1.5f;
+                        pl.height = 1.5f;
+                        break;
+                    default:
+                        break;
+                }
 
-                    pl.x = -pl.width * pl.xn / 2;
-                    pl.y = -pl.height * pl.yn / 2;
-                    pl.z = -10.0f;
-                    {
-                        pl.oy = 0;
-                        pl.ox = pl.oy;
-                    }
+                pl.x = -pl.width * pl.xn / 2;
+                pl.y = -pl.height * pl.yn / 2;
+                pl.z = -10.0f;
+                pl.oy = 0;
+                pl.ox = pl.oy;
 
-                    switch (i)
-                    {
-                        case 0:
-                            pl.r = 150;
-                            pl.g = 200;
-                            pl.b = 150;
-                            pl.a = 125;
-                            pl.d1 = 0;
-                            pl.mx = 0;
-                            pl.my = 0.04f;
-                            break;
-                        case 1:
-                            pl.r = 170;
-                            pl.g = 200;
-                            pl.b = 170;
-                            pl.a = 60;
-                            pl.d1 = 0;
-                            pl.mx = 0.01f;
-                            pl.my = 0.01f;
-                            break;
-                        case 2:
-                            pl.r = 170;
-                            pl.g = 200;
-                            pl.b = 170;
-                            pl.a = 60;
-                            pl.d1 = 0;
-                            pl.mx = -0.01f;
-                            pl.my = 0.01f;
-                            break;
-                    }
-                    i++;
+                switch (i)
+                {
+                    case 0:
+                        pl.r = 150;
+                        pl.g = 200;
+                        pl.b = 150;
+                        pl.a = 125;
+                        pl.d1 = 0;
+                        pl.mx = 0;
+                        pl.my = 0.04f;
+                        break;
+                    case 1:
+                        pl.r = 170;
+                        pl.g = 200;
+                        pl.b = 170;
+                        pl.a = 60;
+                        pl.d1 = 0;
+                        pl.mx = 0.01f;
+                        pl.my = 0.01f;
+                        break;
+                    case 2:
+                        pl.r = 170;
+                        pl.g = 200;
+                        pl.b = 170;
+                        pl.a = 60;
+                        pl.d1 = 0;
+                        pl.mx = -0.01f;
+                        pl.my = 0.01f;
+                        break;
+                    default:
+                        break;
                 }
             }
 
                 break;
             case 3:
                 planeNum = 4;
+            for (int i = 0; i < planeNum; i++)
             {
-                i = 0;
-                while (i < planeNum)
-                {
-                    pl = (plane[(i)]);
-                    pl.xn = 8;
-                    pl.yn = 16;
-                    pl.width = 4.0f;
-                    pl.height = 2.5f;
-                    pl.x = -pl.width * pl.xn / 2;
-                    pl.y = -pl.height * pl.yn / 2;
-                    pl.z = -10.0f;
-                    {
-                        pl.oy = 0;
-                        pl.ox = pl.oy;
-                    }
+                var pl = plane[(i)];
+                pl.xn = 8;
+                pl.yn = 16;
+                pl.width = 4.0f;
+                pl.height = 2.5f;
+                pl.x = -pl.width * pl.xn / 2;
+                pl.y = -pl.height * pl.yn / 2;
+                pl.z = -10.0f;
+                pl.oy = 0;
+                pl.ox = pl.oy;
 
-                    pl.r = 200;
-                    pl.g = 200;
-                    pl.b = 100;
-                    switch (i)
-                    {
-                        case 0:
-                            pl.a = 72;
-                            pl.d1 = 0;
-                            pl.mx = -0.05f;
-                            pl.my = 0.1f;
-                            break;
-                        case 1:
-                            pl.a = 40;
-                            pl.d1 = 10;
-                            pl.mx = -0.025f;
-                            pl.my = 0;
-                            break;
-                        case 2:
-                            pl.a = 40;
-                            pl.d1 = -10;
-                            pl.mx = 0.025f;
-                            pl.my = 0;
-                            break;
-                        case 3:
-                            pl.a = 72;
-                            pl.d1 = 0;
-                            pl.mx = -0.025f;
-                            pl.my = 0.1f;
-                            break;
-                    }
-                    i++;
+                pl.r = 200;
+                pl.g = 200;
+                pl.b = 100;
+                switch (i)
+                {
+                    case 0:
+                        pl.a = 72;
+                        pl.d1 = 0;
+                        pl.mx = -0.05f;
+                        pl.my = 0.1f;
+                        break;
+                    case 1:
+                        pl.a = 40;
+                        pl.d1 = 10;
+                        pl.mx = -0.025f;
+                        pl.my = 0;
+                        break;
+                    case 2:
+                        pl.a = 40;
+                        pl.d1 = -10;
+                        pl.mx = 0.025f;
+                        pl.my = 0;
+                        break;
+                    case 3:
+                        pl.a = 72;
+                        pl.d1 = 0;
+                        pl.mx = -0.025f;
+                        pl.my = 0.1f;
+                        break;
+                    default:
+                        break;
                 }
             }
 
+                break;
+            default:
                 break;
         }
     }
 
     public static void moveBackground()
     {
-        int i = 0;
-        Plane pl = null;
+        for (int i = 0; i < planeNum; i++)
         {
-            i = 0;
-            while (i < planeNum)
-            {
-                pl = (plane[(i)]);
-                pl.ox = pl.ox - (pl.mx);
-                if (pl.ox < 0)
-                    pl.ox = pl.ox + (pl.width);
-                if (pl.ox >= pl.width)
-                    pl.ox = pl.ox - (pl.width);
-                pl.oy = pl.oy - (pl.my);
-                if (pl.oy < 0)
-                    pl.oy = pl.oy + (pl.height);
-                if (pl.oy >= pl.height)
-                    pl.oy = pl.oy - (pl.height);
-                i++;
-            }
+            var pl = plane[(i)];
+            pl.ox = pl.ox - (pl.mx);
+            if (pl.ox < 0)
+                pl.ox = pl.ox + (pl.width);
+            if (pl.ox >= pl.width)
+                pl.ox = pl.ox - (pl.width);
+            pl.oy = pl.oy - (pl.my);
+            if (pl.oy < 0)
+                pl.oy = pl.oy + (pl.height);
+            if (pl.oy >= pl.height)
+                pl.oy = pl.oy - (pl.height);
         }
     }
 
@@ -261,37 +241,27 @@ static class RrBackground
     {
         int lx = 0;
         int ly = 0;
-        int i = 0;
         float x = 0;
         float y = 0;
-        Plane pl = null;
+        for (int i = 0; i < planeNum; i++)
         {
-            i = 0;
-            while (i < planeNum)
+            var pl = plane[(i)];
+            x = pl.x + pl.ox;
+            lx = 0;
+            while (lx < pl.xn)
             {
-                pl = (plane[(i)]);
-                x = pl.x + pl.ox;
-                {
-                    lx = 0;
-                    while (lx < pl.xn)
-                    {
-                        RrScreen.drawRollLineAbs(model, blend, $"{key}-396-{i}-{lx}-{ly}", x, pl.y + pl.oy, pl.z, x, pl.y + pl.oy + pl.height * pl.yn, pl.z, pl.r, pl.g, pl.b, pl.a, pl.d1);
-                        lx++;
-                        x = x + (pl.width);
-                    }
-                }
+                RrScreen.drawRollLineAbs(model, blend, $"{key}-396-{i}-{lx}-{ly}", x, pl.y + pl.oy, pl.z, x, pl.y + pl.oy + pl.height * pl.yn, pl.z, pl.r, pl.g, pl.b, pl.a, pl.d1);
+                lx++;
+                x = x + (pl.width);
+            }
 
-                y = pl.y + pl.oy;
-                {
-                    ly = 0;
-                    while (ly < pl.yn)
-                    {
-                        RrScreen.drawRollLineAbs(model, blend, $"{key}-743-{i}-{lx}-{ly}", pl.x + pl.ox, y, pl.z, pl.x + pl.ox + pl.width * pl.xn, y, pl.z, pl.r, pl.g, pl.b, pl.a, pl.d1);
-                        ly++;
-                        y = y + (pl.height);
-                    }
-                }
-                i++;
+            y = pl.y + pl.oy;
+            ly = 0;
+            while (ly < pl.yn)
+            {
+                RrScreen.drawRollLineAbs(model, blend, $"{key}-743-{i}-{lx}-{ly}", pl.x + pl.ox, y, pl.z, pl.x + pl.ox + pl.width * pl.xn, y, pl.z, pl.r, pl.g, pl.b, pl.a, pl.d1);
+                ly++;
+                y = y + (pl.height);
             }
         }
     }

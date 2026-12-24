@@ -4,6 +4,27 @@ using Lub;
 static class RrCore
 {
     public static int status = 0;
+    // 起動のときに 1 度だけ呼ぶ。
+    public static void Init()
+    {
+        RrAngles.tantbl = RrData.tangent;
+        RrAngles.sctbl = RrData.sine;
+        RrFoe.foe = RrArrays.Make(RrConstants.FOE_MAX, () => new Foe { });
+        RrFrag.frag = RrArrays.Make(RrConstants.FRAG_MAX, () => new Frag { });
+        RrLaser.laser = RrArrays.Make(RrConstants.LASER_MAX, () => new Laser { });
+        RrShot.shot = RrArrays.Make(RrConstants.SHOT_MAX, () => new Shot { });
+        RrBackground.plane = RrArrays.Make(RrConstants.PLANE_MAX, () => new Plane { });
+        RrBoss.boss = Boss.Make();
+        RrBoss.bossShape = BossShape.Make();
+        RrAttract.hiScore = HiScore.Make();
+        RrScreen.Init();
+        RrBarrage.initBarragemanager();
+        RrAttract.initHiScore();
+        RrAttract.initAttractManager();
+        RrAttract.initGameStateFirst();
+        initTitle();
+    }
+
     public static void initTitleStage(int stg)
     {
         RrFoe.initFoes();
@@ -83,6 +104,8 @@ static class RrCore
             case RrConstants.PAUSE:
                 RrAttract.movePause();
                 break;
+            default:
+                break;
         }
 
         RrScreen.moveScreenShake();
@@ -141,6 +164,8 @@ static class RrCore
                 RrBoss.drawBossState(model, blend, $"{key}-1816");
                 RrAttract.drawPause(model, blend, $"{key}-2106");
 
+                break;
+            default:
                 break;
         }
     }

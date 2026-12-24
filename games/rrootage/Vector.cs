@@ -19,10 +19,8 @@ static class RrVector
         }
         else
         {
-            {
-                ans.y = 0;
-                ans.x = ans.y;
-            }
+            ans.y = 0;
+            ans.x = ans.y;
         }
 
         return ans;

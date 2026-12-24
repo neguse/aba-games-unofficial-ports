@@ -1778,6 +1778,8 @@ static class RrLetter
                     case 3:
                         y = GameMath.integer(y - (ltSize * 1.7f));
                         break;
+                    default:
+                        break;
                 }
                 i++;
             }
@@ -1794,55 +1796,55 @@ static class RrLetter
         float size = 0;
         float t = 0;
         int deg = 0;
+        i = 0;
+        while (true)
         {
-            i = 0;
-            while (true)
+            deg = GameMath.integer(spData[(idx)][(i)][(4)]);
+            if (deg > 99990)
+                break;
+            x = -spData[(idx)][(i)][(0)];
+            y = -spData[(idx)][(i)][(1)];
+            size = spData[(idx)][(i)][(2)];
+            length = spData[(idx)][(i)][(3)];
+            size = size * (0.66f);
+            length = length * (0.6f);
+            switch (d)
             {
-                deg = GameMath.integer(spData[(idx)][(i)][(4)]);
-                if (deg > 99990)
+                case 0:
+                    x = -x;
+                    y = y;
                     break;
-                x = -spData[(idx)][(i)][(0)];
-                y = -spData[(idx)][(i)][(1)];
-                size = spData[(idx)][(i)][(2)];
-                length = spData[(idx)][(i)][(3)];
-                size = size * (0.66f);
-                length = length * (0.6f);
-                switch (d)
-                {
-                    case 0:
-                        x = -x;
-                        y = y;
-                        break;
-                    case 1:
-                        t = x;
-                        x = -y;
-                        y = -t;
-                        deg = deg + (90);
-                        break;
-                    case 2:
-                        x = x;
-                        y = -y;
-                        deg = deg + (180);
-                        break;
-                    case 3:
-                        t = x;
-                        x = y;
-                        y = t;
-                        deg = deg + (270);
-                        break;
-                }
-
-                deg = deg % (180);
-                if ((deg <= 45) || (deg > 135))
-                {
-                    appendBox(mesh, GameMath.integer((x * ltSize)), GameMath.integer((y * ltSize)), GameMath.integer((size * ltSize)), GameMath.integer((length * ltSize)));
-                }
-                else
-                {
-                    appendBox(mesh, GameMath.integer((x * ltSize)), GameMath.integer((y * ltSize)), GameMath.integer((length * ltSize)), GameMath.integer((size * ltSize)));
-                }
-                i++;
+                case 1:
+                    t = x;
+                    x = -y;
+                    y = -t;
+                    deg = deg + (90);
+                    break;
+                case 2:
+                    x = x;
+                    y = -y;
+                    deg = deg + (180);
+                    break;
+                case 3:
+                    t = x;
+                    x = y;
+                    y = t;
+                    deg = deg + (270);
+                    break;
+                default:
+                    break;
             }
+
+            deg = deg % (180);
+            if ((deg <= 45) || (deg > 135))
+            {
+                appendBox(mesh, GameMath.integer((x * ltSize)), GameMath.integer((y * ltSize)), GameMath.integer((size * ltSize)), GameMath.integer((length * ltSize)));
+            }
+            else
+            {
+                appendBox(mesh, GameMath.integer((x * ltSize)), GameMath.integer((y * ltSize)), GameMath.integer((length * ltSize)), GameMath.integer((size * ltSize)));
+            }
+            i++;
         }
 
         return mesh;

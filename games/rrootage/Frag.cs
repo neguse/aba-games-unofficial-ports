@@ -3,18 +3,13 @@ using Lub;
 
 static class RrFrag
 {
-    public static List<Frag> frag = Make(RrConstants.FRAG_MAX, () => new Frag { });
+    public static List<Frag> frag = [];
     public static int fragIdx = 0;
     public static void initFrags()
     {
-        int i = 0;
+        for (int i = 0; i < RrConstants.FRAG_MAX; i++)
         {
-            i = 0;
-            while (i < RrConstants.FRAG_MAX)
-            {
-                frag[(i)].cnt = 0;
-                i++;
-            }
+            frag[(i)].cnt = 0;
         }
 
         fragIdx = RrConstants.FRAG_MAX;
@@ -65,23 +60,20 @@ static class RrFrag
     public static void addLineFrag(int x, int y, int z, int mx, int my, int mz, int width, int d1, int cp, int cnt)
     {
         int i = 0;
-        Frag fr = null;
+        i = 0;
+        while (i < RrConstants.FRAG_MAX)
         {
-            i = 0;
-            while (i < RrConstants.FRAG_MAX)
-            {
-                fragIdx--;
-                if (fragIdx < 0)
-                    fragIdx = RrConstants.FRAG_MAX - 1;
-                if (frag[(fragIdx)].cnt <= 0)
-                    break;
-                i++;
-            }
+            fragIdx--;
+            if (fragIdx < 0)
+                fragIdx = RrConstants.FRAG_MAX - 1;
+            if (frag[(fragIdx)].cnt <= 0)
+                break;
+            i++;
         }
 
         if (i >= RrConstants.FRAG_MAX)
             return;
-        fr = (frag[(fragIdx)]);
+        var fr = frag[(fragIdx)];
         fr.x = x / RrConstants.FIELD_SCREEN_RATIO;
         fr.y = y / RrConstants.FIELD_SCREEN_RATIO;
         fr.z = z / RrConstants.FIELD_SCREEN_RATIO;
@@ -93,15 +85,13 @@ static class RrFrag
         fr.d2 = 0;
         fr.md1 = RrRandom.randNS(32);
         fr.md2 = RrRandom.randNS(32);
+        i = 0;
+        while (i < RrConstants.FRAG_COLOR_NUM)
         {
-            i = 0;
-            while (i < RrConstants.FRAG_COLOR_NUM)
-            {
-                fr.r[(i)] = fragColors[(cp + i)][(0)];
-                fr.g[(i)] = fragColors[(cp + i)][(1)];
-                fr.b[(i)] = fragColors[(cp + i)][(2)];
-                i++;
-            }
+            fr.r[(i)] = fragColors[(cp + i)][(0)];
+            fr.g[(i)] = fragColors[(cp + i)][(1)];
+            fr.b[(i)] = fragColors[(cp + i)][(2)];
+            i++;
         }
 
         fr.cnt = cnt;
@@ -110,23 +100,20 @@ static class RrFrag
     public static void addLineFragFloat(float x, float y, float z, int mx, int my, int mz, float width, int d1, int cp, int cnt)
     {
         int i = 0;
-        Frag fr = null;
+        i = 0;
+        while (i < RrConstants.FRAG_MAX)
         {
-            i = 0;
-            while (i < RrConstants.FRAG_MAX)
-            {
-                fragIdx--;
-                if (fragIdx < 0)
-                    fragIdx = RrConstants.FRAG_MAX - 1;
-                if (frag[(fragIdx)].cnt <= 0)
-                    break;
-                i++;
-            }
+            fragIdx--;
+            if (fragIdx < 0)
+                fragIdx = RrConstants.FRAG_MAX - 1;
+            if (frag[(fragIdx)].cnt <= 0)
+                break;
+            i++;
         }
 
         if (i >= RrConstants.FRAG_MAX)
             return;
-        fr = (frag[(fragIdx)]);
+        var fr = frag[(fragIdx)];
         fr.x = x;
         fr.y = y;
         fr.z = z;
@@ -138,15 +125,13 @@ static class RrFrag
         fr.d2 = 0;
         fr.md1 = RrRandom.randNS(5);
         fr.md2 = RrRandom.randNS(5);
+        i = 0;
+        while (i < RrConstants.FRAG_COLOR_NUM)
         {
-            i = 0;
-            while (i < RrConstants.FRAG_COLOR_NUM)
-            {
-                fr.r[(i)] = fragColors[(cp + i)][(0)];
-                fr.g[(i)] = fragColors[(cp + i)][(1)];
-                fr.b[(i)] = fragColors[(cp + i)][(2)];
-                i++;
-            }
+            fr.r[(i)] = fragColors[(cp + i)][(0)];
+            fr.g[(i)] = fragColors[(cp + i)][(1)];
+            fr.b[(i)] = fragColors[(cp + i)][(2)];
+            i++;
         }
 
         fr.cnt = cnt;
@@ -155,17 +140,12 @@ static class RrFrag
     public static void addLaserFrag(int x, int y, int width)
     {
         int wd = GameMath.integer(width / 4);
-        int i = 0;
         int lx = x - GameMath.integer(width / 4) * 3;
+        for (int i = 0; i < 4; i++)
         {
-            i = 0;
-            while (i < 4)
-            {
-                addLineFrag(lx, y, 0, RrRandom.randNS(512), 512 + RrRandom.randN(512), RrRandom.randNS(256), wd, 256, 0, 10 + RrRandom.randN(10));
-                addLineFrag(lx, y, 0, RrRandom.randNS(512), 512 + RrRandom.randN(512), RrRandom.randNS(256), wd, 0, 0, 10 + RrRandom.randN(10));
-                i++;
-                lx = lx + (GameMath.integer(width / 2));
-            }
+            addLineFrag(lx, y, 0, RrRandom.randNS(512), 512 + RrRandom.randN(512), RrRandom.randNS(256), wd, 256, 0, 10 + RrRandom.randN(10));
+            addLineFrag(lx, y, 0, RrRandom.randNS(512), 512 + RrRandom.randN(512), RrRandom.randNS(256), wd, 0, 0, 10 + RrRandom.randN(10));
+            lx = lx + (GameMath.integer(width / 2));
         }
     }
 
@@ -176,18 +156,13 @@ static class RrFrag
 
     public static void addShipFrag(float x, float y)
     {
-        int i = 0;
         int d = 0;
         int s = 0;
+        for (int i = 0; i < 80; i++)
         {
-            i = 0;
-            while (i < 80)
-            {
-                d = RrRandom.randN(1024);
-                s = RrRandom.randN(128) + 128;
-                addLineFragFloat(x, y, 0, GameMath.signedShift((RrAngles.sctbl[(d)] * s), 6), GameMath.signedShift((RrAngles.sctbl[(d + 256)] * s), 6), RrRandom.randNS(1024), 0.5f, -d & 1023, 0, 24 + RrRandom.randN(12));
-                i++;
-            }
+            d = RrRandom.randN(1024);
+            s = RrRandom.randN(128) + 128;
+            addLineFragFloat(x, y, 0, GameMath.signedShift((RrAngles.sctbl[(d)] * s), 6), GameMath.signedShift((RrAngles.sctbl[(d + 256)] * s), 6), RrRandom.randNS(1024), 0.5f, -d & 1023, 0, 24 + RrRandom.randN(12));
         }
     }
 
@@ -285,49 +260,39 @@ static class RrFrag
                 addLineFragOfs(x, y, 0, sz, -sz, 0, sd, mx, my);
                 addLineFragOfs(x, y, -sz, 0, -sz, -sz, sd, mx, my);
                 break;
+            default:
+                break;
         }
     }
 
     public static void moveFrags()
     {
-        int i = 0;
-        Frag fr = null;
+        for (int i = 0; i < RrConstants.FRAG_MAX; i++)
         {
-            i = 0;
-            // TODO(tcs): a for has one variable, one condition and one step
-            for (; i < RrConstants.FRAG_MAX; i++)
-            {
-                if (frag[(i)].cnt <= 0)
-                    continue;
-                fr = (frag[(i)]);
-                fr.x = fr.x + (fr.mx);
-                fr.y = fr.y + (fr.my);
-                fr.z = fr.z + (fr.mz);
-                fr.d1 = fr.d1 + (fr.md1);
-                fr.d2 = fr.d2 + (fr.md2);
-                fr.d1 = fr.d1 & (1023);
-                fr.d2 = fr.d2 & (1023);
-                fr.cnt--;
-            }
+            if (frag[(i)].cnt <= 0)
+                continue;
+            var fr = frag[(i)];
+            fr.x = fr.x + (fr.mx);
+            fr.y = fr.y + (fr.my);
+            fr.z = fr.z + (fr.mz);
+            fr.d1 = fr.d1 + (fr.md1);
+            fr.d2 = fr.d2 + (fr.md2);
+            fr.d1 = fr.d1 & (1023);
+            fr.d2 = fr.d2 & (1023);
+            fr.cnt--;
         }
     }
 
     public static void drawFrags(List<float> model, Blend? blend, string key)
     {
         int c = 0;
-        int i = 0;
-        Frag fr = null;
+        for (int i = 0; i < RrConstants.FRAG_MAX; i++)
         {
-            i = 0;
-            // TODO(tcs): a for has one variable, one condition and one step
-            for (; i < RrConstants.FRAG_MAX; i++)
-            {
-                if (frag[(i)].cnt <= 0)
-                    continue;
-                fr = (frag[(i)]);
-                c = fr.cnt & (RrConstants.FRAG_COLOR_NUM - 1);
-                RrScreen.drawRollLine(model, blend, $"{key}-315-{i}", fr.x, fr.y, fr.z, fr.width, fr.r[(c)], fr.g[(c)], fr.b[(c)], 255, fr.d1, fr.d2);
-            }
+            if (frag[(i)].cnt <= 0)
+                continue;
+            var fr = frag[(i)];
+            c = fr.cnt & (RrConstants.FRAG_COLOR_NUM - 1);
+            RrScreen.drawRollLine(model, blend, $"{key}-315-{i}", fr.x, fr.y, fr.z, fr.width, fr.r[(c)], fr.g[(c)], fr.b[(c)], 255, fr.d1, fr.d2);
         }
     }
 }
