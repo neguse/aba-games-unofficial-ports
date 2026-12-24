@@ -37,14 +37,14 @@ public int width = 0;
 public int height = 0;
 }
 class HiScore {
-public List<int> stageScore = Make(NrConstants.STAGE_NUM+NrConstants.ENDLESS_STAGE_NUM, () => 0);
-public List<List<int>> sceneScore = Make(NrConstants.STAGE_NUM, () => Make(NrConstants.SCENE_NUM, () => 0));
+public List<int> stageScore = Lists.Repeat(0, NrConstants.STAGE_NUM+NrConstants.ENDLESS_STAGE_NUM);
+public List<List<int>> sceneScore = [];
 public int stage = 0;
 }
 class Barrage {
 public int bulletml = 0;
-public PatternNumber maxRank=new PatternNumber { High = 0, Low = 0 };
-public PatternNumber exactRank=new PatternNumber { High = 0, Low = 0 };
+public PatternNumber maxRank=new PatternNumber(0, 0);
+public PatternNumber exactRank=new PatternNumber(0, 0);
 public float rank = 0;
 public int type = 0;
 public int frq = 0;
@@ -57,8 +57,7 @@ public Vector spos = new Vector { };
 public Vector mv = new Vector { };
 public int d = 0;
 public int spd = 0;
-// TODO(tcs): give cmd a value
-public FoeCommand cmd;
+public FoeCommand? cmd = null;
 public float rank = 0;
 public int spc = 0;
 public int type = 0;

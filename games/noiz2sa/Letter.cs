@@ -11,7 +11,6 @@ static class NrLetter
         float size = 0;
         float t = 0;
         int deg = 0;
-        i = 0;
         while (true)
         {
             deg = GameMath.integer(NrData.letters[(idx)][(i)][(4)]);
@@ -45,6 +44,8 @@ static class NrLetter
                     x = y;
                     y = t;
                     deg = deg + (270);
+                    break;
+                default:
                     break;
             }
 
@@ -87,49 +88,47 @@ static class NrLetter
         int i = 0;
         int c = 0;
         int idx = 0;
+        while (true)
         {
-            i = 0;
-            var strBytes = str;
-            while (true)
+            if (i >= str.ByteCount())
+                break;
+            string letter = AsciiText.At(str, i);
+            if (letter != " ")
             {
-                if (i >= strBytes.ByteCount())
-                    break;
-                string letter = AsciiText.At(strBytes, i);
-                if (letter != " ")
+                idx = AsciiText.IndexOf("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ", letter.ToUpperAscii());
+                if (idx < 0)
                 {
-                    idx = AsciiText.IndexOf("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ", letter.ToUpperAscii());
-                    if (idx < 0)
-                    {
-                        if (letter == ".")
-                            idx = 36;
-                        else if (letter == "-")
-                            idx = 38;
-                        else if (letter == "+")
-                            idx = 39;
-                        else
-                            idx = 37;
-                    }
-
-                    drawLetterBuf(idx, x, y, ltSize, d, color1, color2, buf, panel);
+                    if (letter == ".")
+                        idx = 36;
+                    else if (letter == "-")
+                        idx = 38;
+                    else if (letter == "+")
+                        idx = 39;
+                    else
+                        idx = 37;
                 }
 
-                switch (d)
-                {
-                    case 0:
-                        x = GameMath.integer(x - (ltSize * 1.7f));
-                        break;
-                    case 1:
-                        y = GameMath.integer(y - (ltSize * 1.7f));
-                        break;
-                    case 2:
-                        x = GameMath.integer(x + (ltSize * 1.7f));
-                        break;
-                    case 3:
-                        y = GameMath.integer(y + (ltSize * 1.7f));
-                        break;
-                }
-                i++;
+                drawLetterBuf(idx, x, y, ltSize, d, color1, color2, buf, panel);
             }
+
+            switch (d)
+            {
+                case 0:
+                    x = GameMath.integer(x - (ltSize * 1.7f));
+                    break;
+                case 1:
+                    y = GameMath.integer(y - (ltSize * 1.7f));
+                    break;
+                case 2:
+                    x = GameMath.integer(x + (ltSize * 1.7f));
+                    break;
+                case 3:
+                    y = GameMath.integer(y + (ltSize * 1.7f));
+                    break;
+                default:
+                    break;
+            }
+            i++;
         }
     }
 

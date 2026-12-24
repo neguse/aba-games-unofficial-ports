@@ -175,8 +175,8 @@ static class NrAttract
         }
     }
 
-    public static List<int> stageX = Make(NrConstants.STG_BOX_NUM, () => 0);
-    public static List<int> stageY = Make(NrConstants.STG_BOX_NUM, () => 0);
+    public static List<int> stageX = Lists.Repeat(0, NrConstants.STG_BOX_NUM);
+    public static List<int> stageY = Lists.Repeat(0, NrConstants.STG_BOX_NUM);
     public static void initAttractManager()
     {
         int x = 0;
@@ -217,6 +217,8 @@ static class NrAttract
                     y = y + (NrConstants.STG_BOX_SIZE / 3);
                     stageX[(s)] = x;
                     stageY[(s)] = y;
+                    break;
+                default:
                     break;
             }
             y = GameMath.integer(y + (NrConstants.STG_BOX_SIZE * 1.2f));
@@ -431,6 +433,8 @@ static class NrAttract
                         case 14:
                             NrLetter.drawStringBuf(quitChr, 230, 80, 12, 2, 16 * 1 - 14, 16 * 1 - 2, NrScreen.buf, 0);
                             break;
+                        default:
+                            break;
                     }
                 }
 
@@ -469,6 +473,8 @@ static class NrAttract
                         break;
                     case 14:
                         NrLetter.drawLetterBuf(26, stageX[(i)], stageY[(i)], 12, 2, 16 * 1 - 16, 16 * 1 - 1, NrScreen.buf, 0);
+                        break;
+                    default:
                         break;
                 }
             }

@@ -2,9 +2,9 @@
 
 static class NrFoe
 {
-    public static List<Foe> foe = Make(NrConstants.FOE_MAX, () => new Foe { });
+    public static List<Foe> foe = [];
     public static int foeCnt = 0;
-    public static List<int> enNum = Make(NrConstants.FOE_TYPE_MAX, () => 0);
+    public static List<int> enNum = Lists.Repeat(0, NrConstants.FOE_TYPE_MAX);
     public static void removeFoeForcedNoDeleteCmd(Foe fe)
     {
         if (fe.spc == NrConstants.FOE)
@@ -19,10 +19,7 @@ static class NrFoe
     public static void removeFoeForced(Foe fe)
     {
         removeFoeForcedNoDeleteCmd(fe);
-        if (((fe.cmd) != null))
-        {
-            fe.cmd = null;
-        }
+        fe.cmd = null;
     }
 
     public static void removeFoe(Foe fe)
@@ -34,7 +31,6 @@ static class NrFoe
 
     public static void initFoes()
     {
-        int j = 0;
         for (int i = 0; i < NrConstants.FOE_MAX; i++)
         {
             removeFoeForced((foe[(i)]));
@@ -49,16 +45,14 @@ static class NrFoe
 
     public static void closeFoes()
     {
-        int j = 0;
         for (int i = 0; i < NrConstants.FOE_MAX; i++)
         {
-            if (((foe[(i)].cmd) != null))
-                foe[(i)].cmd = null;
+            foe[(i)].cmd = null;
         }
     }
 
     public static int foeIdx = NrConstants.FOE_MAX;
-    public static Foe getNextFoe()
+    public static Foe? getNextFoe()
     {
         int i = 0;
         while (i < NrConstants.FOE_MAX)
@@ -76,28 +70,25 @@ static class NrFoe
         return (foe[(i)]);
     }
 
-    public static Foe addFoe(int x, int y, float rank, int d, int spd, int type, int shield, int parser)
+    public static Foe? addFoe(int x, int y, float rank, int d, int spd, int type, int shield, int parser)
     {
         int i = 0;
-        Foe fe = getNextFoe();
-        if (((!(((fe) != null)))))
+        if (getNextFoe() is not { } fe)
             return null;
         fe.parser = parser;
         fe.cmd = FoeCommand.Make(parser, fe);
         fe.pos.x = x;
         fe.pos.y = y;
+        fe.ppos = new Vector
         {
-            fe.ppos = new Vector
-            {
-                x = (fe.pos).x,
-                y = (fe.pos).y
-            };
-            fe.spos = new Vector
-            {
-                x = (fe.ppos).x,
-                y = (fe.ppos).y
-            };
-        }
+            x = (fe.pos).x,
+            y = (fe.pos).y
+        };
+        fe.spos = new Vector
+        {
+            x = (fe.ppos).x,
+            y = (fe.ppos).y
+        };
 
         fe.vel.y = 0;
         fe.vel.x = fe.vel.y;
@@ -116,10 +107,9 @@ static class NrFoe
         return fe;
     }
 
-    public static Foe addFoeBossActiveBullet(int x, int y, float rank, int d, int spd, int parser)
+    public static Foe? addFoeBossActiveBullet(int x, int y, float rank, int d, int spd, int parser)
     {
-        Foe fe = addFoe(x, y, rank, d, spd, NrConstants.BOSS_TYPE, 0, parser);
-        if (((!(((fe) != null)))))
+        if (addFoe(x, y, rank, d, spd, NrConstants.BOSS_TYPE, 0, parser) is not { } fe)
             return null;
         foeCnt--;
         enNum[(NrConstants.BOSS_TYPE)]--;
@@ -129,27 +119,24 @@ static class NrFoe
 
     public static void addFoeActiveBullet(Vector pos, float rank, int d, int spd, int color, PatternState state)
     {
-        Foe fe = getNextFoe();
-        if (((!(((fe) != null)))))
+        if (getNextFoe() is not { } fe)
             return;
-        fe.cmd = FoeCommand.Make(-1, fe, state);
+        fe.cmd = new FoeCommand { foe = fe, Scripts = [state] };
+        fe.pos = new Vector
         {
-            fe.pos = new Vector
-            {
-                x = (pos).x,
-                y = (pos).y
-            };
-            fe.ppos = new Vector
-            {
-                x = (fe.pos).x,
-                y = (fe.pos).y
-            };
-            fe.spos = new Vector
-            {
-                x = (fe.ppos).x,
-                y = (fe.ppos).y
-            };
-        }
+            x = (pos).x,
+            y = (pos).y
+        };
+        fe.ppos = new Vector
+        {
+            x = (fe.pos).x,
+            y = (fe.pos).y
+        };
+        fe.spos = new Vector
+        {
+            x = (fe.ppos).x,
+            y = (fe.ppos).y
+        };
 
         fe.vel.y = 0;
         fe.vel.x = fe.vel.y;
@@ -165,27 +152,24 @@ static class NrFoe
 
     public static void addFoeNormalBullet(Vector pos, float rank, int d, int spd, int color)
     {
-        Foe fe = getNextFoe();
-        if (((!(((fe) != null)))))
+        if (getNextFoe() is not { } fe)
             return;
         fe.cmd = null;
+        fe.pos = new Vector
         {
-            fe.pos = new Vector
-            {
-                x = (pos).x,
-                y = (pos).y
-            };
-            fe.ppos = new Vector
-            {
-                x = (fe.pos).x,
-                y = (fe.pos).y
-            };
-            fe.spos = new Vector
-            {
-                x = (fe.ppos).x,
-                y = (fe.ppos).y
-            };
-        }
+            x = (pos).x,
+            y = (pos).y
+        };
+        fe.ppos = new Vector
+        {
+            x = (fe.pos).x,
+            y = (fe.pos).y
+        };
+        fe.spos = new Vector
+        {
+            x = (fe.ppos).x,
+            y = (fe.ppos).y
+        };
 
         fe.vel.y = 0;
         fe.vel.x = fe.vel.y;
@@ -220,12 +204,11 @@ static class NrFoe
         56,
         96
     ];
-    public static List<int> foeScanSize = [
-        foeSize[(0)] * 256 * NrConstants.SCAN_WIDTH / NrConstants.LAYER_WIDTH / 4 * 3,
-        foeSize[(1)] * 256 * NrConstants.SCAN_WIDTH / NrConstants.LAYER_WIDTH / 4 * 3,
-        foeSize[(2)] * 256 * NrConstants.SCAN_WIDTH / NrConstants.LAYER_WIDTH / 4 * 3,
-        foeSize[(3)] * 256 * NrConstants.SCAN_WIDTH / NrConstants.LAYER_WIDTH / 4 * 3,
-    ];
+    public static int foeScanSize(int type)
+    {
+        return foeSize[(type)] * 256 * NrConstants.SCAN_WIDTH / NrConstants.LAYER_WIDTH / 4 * 3;
+    }
+
     public static List<int> enemyScore = [
         500,
         1000,
@@ -251,26 +234,22 @@ static class NrFoe
             if (foe[(i)].spc == NrConstants.NOT_EXIST)
                 continue;
             var fe = foe[(i)];
-            if (((fe.cmd) != null))
+            if (fe.cmd is { } last)
             {
+                var cmd = last;
                 if (fe.type == NrConstants.BOSS_TYPE)
                 {
-                    if (fe.cmd.isEnd())
+                    if (cmd.isEnd())
                     {
-                        fe.cmd = null;
-                        fe.cmd = FoeCommand.Make(fe.parser, fe);
+                        cmd = FoeCommand.Make(fe.parser, fe);
+                        fe.cmd = cmd;
                     }
                 }
 
-                fe.cmd.run();
+                cmd.run();
                 if (fe.spc == NrConstants.NOT_EXIST)
                 {
-                    if (((fe.cmd) != null))
-                    {
-                        fe.cmd = null;
-                        fe.cmd = null;
-                    }
-
+                    fe.cmd = null;
                     continue;
                 }
             }
@@ -296,7 +275,7 @@ static class NrFoe
                 {
                     if (NrShot.shot[(j)].cnt != NrConstants.NOT_EXIST)
                     {
-                        if ((NrRandom.absN(fe.pos.x - NrShot.shot[(j)].pos.x) < foeScanSize[(fe.type)]) && (NrRandom.absN(fe.pos.y - NrShot.shot[(j)].pos.y) < foeScanSize[(fe.type)] + NrConstants.SHOT_SCAN_HEIGHT))
+                        if ((NrRandom.absN(fe.pos.x - NrShot.shot[(j)].pos.x) < foeScanSize(fe.type)) && (NrRandom.absN(fe.pos.y - NrShot.shot[(j)].pos.y) < foeScanSize(fe.type) + NrConstants.SHOT_SCAN_HEIGHT))
                         {
                             NrShot.shot[(j)].cnt = NrConstants.NOT_EXIST;
                             fe.shield--;

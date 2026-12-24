@@ -2,7 +2,7 @@
 
 static class NrShot
 {
-    public static List<Shot> shot = Make(NrConstants.SHOT_MAX, () => new Shot { });
+    public static List<Shot> shot = [];
     public static void initShots()
     {
         for (int i = 0; i < NrConstants.SHOT_MAX; i++)

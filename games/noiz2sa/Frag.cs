@@ -2,7 +2,7 @@
 
 static class NrFrag
 {
-    public static List<Frag> frag = Make(NrConstants.FRAG_MAX, () => new Frag { });
+    public static List<Frag> frag = [];
     public static void initFrags()
     {
         for (int i = 0; i < NrConstants.FRAG_MAX; i++)
@@ -53,6 +53,8 @@ static class NrFrag
                 frag[(i)].width = 4;
                 frag[(i)].height = 4;
                 frag[(i)].cnt = 10 + NrRandom.randN(4);
+                break;
+            default:
                 break;
         }
 

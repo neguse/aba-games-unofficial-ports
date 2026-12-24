@@ -1,24 +1,10 @@
-class NrWorld : PatternWorld {
-    public float Turn = 0;
-    public float GetTurn(){return Turn;}
-    public float RandomValue(){return NrRandom.rand()/32767f;}
-    public void Fire(PatternBody body,float direction,float speed,int program,List<float> args){
-        var f=body.foe;int d=GameMath.integer(direction*NrConstants.DIV/360)&1023;
-        int spd=GameMath.integer(speed*800);
-        if(program<0)NrFoe.addFoeNormalBullet(f.pos,f.rank,d,spd,f.color+1);
-        else NrFoe.addFoeActiveBullet(f.pos,f.rank,d,spd,f.color+1,BarrageCode.Create(program,args));
-    }
-    public void Vanish(PatternBody body){NrFoe.removeFoe(body.foe);}
-}
 class FoeCommand : PatternBody {
     public required Foe foe;
     public List<PatternState> Scripts=[];
-    public static NrWorld world=new NrWorld { };
-    public static FoeCommand Make(int parser,Foe foe,PatternState state=null)
+    public static FoeCommand Make(int parser,Foe foe)
     {
         var foeCommand = new FoeCommand { foe = foe };
-        if(state!=null)foeCommand.Scripts.Add(state);
-        else foreach(var root in BarrageCode.Roots(parser))foeCommand.Scripts.Add(BarrageCode.Create(root,Lists.Repeat(0.0f, 3)));
+        PatternRunner.Start(foeCommand.Scripts,parser);
         return foeCommand;
     }
     public float GetDirection(){return foe.d*360f/NrConstants.DIV;}
@@ -32,5 +18,14 @@ class FoeCommand : PatternBody {
     public float GetAccelY(){return foe.vel.y/800f;}
     public void SetAccelY(float value){foe.vel.y=GameMath.integer(value*800);}
     public bool isEnd(){return PatternRunner.Ended(Scripts);}
-    public void run(){world.Turn=NrCore.tick;PatternRunner.Run(Scripts,this,world);}
+    public float GetTurn(){return NrCore.tick;}
+    public float RandomValue(){return NrRandom.rand()/32767f;}
+    public void Fire(float direction,float speed,int program,List<float> args){
+        int d=GameMath.integer(direction*NrConstants.DIV/360)&1023;
+        int spd=GameMath.integer(speed*800);
+        if(program<0)NrFoe.addFoeNormalBullet(foe.pos,foe.rank,d,spd,foe.color+1);
+        else NrFoe.addFoeActiveBullet(foe.pos,foe.rank,d,spd,foe.color+1,BarrageCode.Create(program,args));
+    }
+    public void Vanish(){NrFoe.removeFoe(foe);}
+    public void run(){PatternRunner.Run(Scripts,this);}
 }

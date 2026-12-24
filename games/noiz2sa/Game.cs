@@ -1,16 +1,15 @@
 using Lub;
-class Game : IGame {
-    float elapsed = 0;
-    bool pausePressed = false;
-    bool escapePressed = false;
-    bool scoresLoaded = false;
-    public void Init(){
-        NrAngles.tantbl=NrData.tangent;NrAngles.sctbl=NrData.sine;
-        NrAttract.initHiScore();NrBarrage.initBarragemanager();NrAttract.initAttractManager();NrCore.initTitle();NrRender.Init();
-        NrRandom.visualSeed=Random.Shared.Next();
+static class Game {
+    static float elapsed = 0;
+    static bool pausePressed = false;
+    static bool escapePressed = false;
+    static bool scoresLoaded = false;
+    public static void Init(){
+        NrCore.Init();NrRender.Init();
+        // 弾幕の順番と飛び散る破片は起動のたびに違う。
+        NrRandom.visualSeed=Bits.OfFloat(Sys.Seconds());
     }
-    public void Frame(float dt){
-        if (App.Quitting()) OnQuit();
+    public static void Frame(float dt){
         NrScreen.input=GameInput.Mask();
         if(!scoresLoaded&&GameSave.Ready("scores")){scoresLoaded=true;if(GameSave.Load("scores") is { } scores){NrPreference.loadPreference(scores);if(NrCore.status==NrConstants.TITLE)NrCore.initTitle();}}
         NrScreen.l1buf.Clear();NrScreen.l2buf.Clear();NrScreen.buf.Clear();NrScreen.video.Clear();
@@ -27,6 +26,5 @@ class Game : IGame {
         GameAudio.Update(dt);
         NrCore.draw();if(NrCore.status==NrConstants.TITLE)NrAttract.drawTitle();NrRender.Frame();
     }
-    // TODO(tcs): this runs in the last frame now, before anything is drawn
-    public void OnQuit(){NrPreference.savePreference();}
+    public static void Quit(){NrPreference.savePreference();}
 }

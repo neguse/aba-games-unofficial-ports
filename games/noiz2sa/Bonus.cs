@@ -2,7 +2,7 @@
 
 static class NrBonus
 {
-    public static List<Bonus> bonus = Make(NrConstants.BONUS_MAX, () => new Bonus { });
+    public static List<Bonus> bonus = [];
     public static int bonusScore = 0;
     public static void resetBonusScore()
     {

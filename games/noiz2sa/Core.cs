@@ -80,6 +80,23 @@ static class NrCore
             0.0f
         ],
     ];
+    // 起動のときに 1 度だけ呼ぶ。
+    public static void Init()
+    {
+        NrAngles.tantbl = NrData.tangent;
+        NrAngles.sctbl = NrData.sine;
+        NrFoe.foe = NrArrays.Make(NrConstants.FOE_MAX, () => new Foe { });
+        NrShot.shot = NrArrays.Make(NrConstants.SHOT_MAX, () => new Shot { });
+        NrFrag.frag = NrArrays.Make(NrConstants.FRAG_MAX, () => new Frag { });
+        NrBonus.bonus = NrArrays.Make(NrConstants.BONUS_MAX, () => new Bonus { });
+        NrBackground.board = NrArrays.Make(NrConstants.BOARD_MAX, () => new Board { });
+        NrAttract.hiScore.sceneScore = NrArrays.Make(NrConstants.STAGE_NUM, () => Lists.Repeat(0, NrConstants.SCENE_NUM));
+        NrAttract.initHiScore();
+        NrBarrage.initBarragemanager();
+        NrAttract.initAttractManager();
+        initTitle();
+    }
+
     public static void initTitleStage(int stg)
     {
         NrFoe.initFoes();
@@ -181,6 +198,8 @@ static class NrCore
             case NrConstants.PAUSE:
                 NrAttract.movePause();
                 break;
+            default:
+                break;
         }
     }
 
@@ -242,6 +261,8 @@ static class NrCore
                 NrFoe.drawBullets();
                 NrAttract.drawScore();
                 NrAttract.drawPause();
+                break;
+            default:
                 break;
         }
     }

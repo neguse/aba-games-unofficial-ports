@@ -2,8 +2,8 @@
 
 static class NrAngles
 {
-    public static List<int> tantbl = Make(NrConstants.TAN_TABLE_SIZE + 2, () => 0);
-    public static List<int> sctbl = Make(NrConstants.SC_TABLE_SIZE + GameMath.integer(NrConstants.SC_TABLE_SIZE / 4), () => 0);
+    public static List<int> tantbl = [];
+    public static List<int> sctbl = [];
     public static int getDeg(int x, int y)
     {
         int tx = 0;

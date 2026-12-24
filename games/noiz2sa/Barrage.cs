@@ -2,10 +2,11 @@
 
 static class NrBarrage
 {
-    public static List<List<Barrage>> barragePattern = Make(NrConstants.BARRAGE_TYPE_NUM, () => Make(NrConstants.BARRAGE_PATTERN_MAX, () => new Barrage { }));
-    public static List<List<Barrage>> barrageQueue = Make(NrConstants.BARRAGE_TYPE_NUM, () => Make(NrConstants.BARRAGE_PATTERN_MAX, () => (Barrage)null));
-    public static List<int> barragePatternNum = Make(NrConstants.BARRAGE_TYPE_NUM, () => 0);
-    public static List<Barrage> barrage = Make(NrConstants.BARRAGE_MAX, () => (Barrage)null);
+    public static List<List<Barrage>> barragePattern = [];
+    public static List<List<Barrage>> barrageQueue = [];
+    public static List<int> barragePatternNum = Lists.Repeat(0, NrConstants.BARRAGE_TYPE_NUM);
+    // この場面で出す barrageNum 個。
+    public static List<Barrage> barrage = [];
     public static int rnd = 0;
     public static int scene = 0;
     public static int endless = 0;
@@ -18,13 +19,9 @@ static class NrBarrage
         int n1 = 0;
         int n2 = 0;
         int rn = 0;
-        for (int i = 0; i < NrConstants.BARRAGE_TYPE_NUM; i++)
-        {
-            for (int j = 0; j < barragePatternNum[(i)]; j++)
-            {
-                barrageQueue[(i)][(j)] = (barragePattern[(i)][(j)]);
-            }
-        }
+        barrageQueue.Clear();
+        foreach (var patterns in barragePattern)
+            barrageQueue.Add([.. patterns]);
 
         NrFoe.processSpeedDownBulletsNum = NrConstants.DEFAULT_SPEED_DOWN_BULLETS_NUM;
         if (seed >= 0)
@@ -62,7 +59,7 @@ static class NrBarrage
 
             for (int j = 0; j < bn; j++)
             {
-                barrageQueue[(i)][(j)].maxRank = new PatternNumber { High = (float)(NrBarrage.nextMod(70)) / 100 + 0.3f, Low = 0 };
+                barrageQueue[(i)][(j)].maxRank = new PatternNumber((float)(NrBarrage.nextMod(70)) / 100 + 0.3f, 0);
                 barrageQueue[(i)][(j)].frq = 1;
             }
         }
@@ -89,11 +86,11 @@ static class NrBarrage
         br[(n - 1)] = tbr;
         br[(0)].maxRank = PatternNumber.Add(br[(0)].maxRank,br[(0)].maxRank);
         while (below(1,br[(0)].maxRank))
-            br[(0)].maxRank = PatternNumber.Subtract(br[(0)].maxRank,new PatternNumber { High = 0.7f, Low = 0 });
+            br[(0)].maxRank = PatternNumber.Subtract(br[(0)].maxRank, new PatternNumber(0.7f, 0));
     }
 
     static bool below(float value,PatternNumber rank){
-        var difference=PatternNumber.Subtract(new PatternNumber { High = value, Low = 0 },rank);
+        var difference=PatternNumber.Subtract(new PatternNumber(value, 0), rank);
         return difference.High<0||(difference.High==0&&difference.Low<0);
     }
 
@@ -110,6 +107,7 @@ static class NrBarrage
         int barrageMax = 0;
         int addFrqLoop = 0;
         barrageNum = 0;
+        barrage.Clear();
         barrageMax = NrBarrage.nextMod(3) + 4;
         bossMode = bm;
         if (((!(((midMode) != 0)))))
@@ -148,11 +146,7 @@ static class NrBarrage
             if (((addFrqLoop) != 0))
             {
                 barrage[(bn)].frq++;
-                level = PatternNumber.Subtract(new PatternNumber { High = level, Low = 0 },PatternNumber.Add(new PatternNumber
-                {
-                    High = 1,
-                    Low = 0,
-                },barrage[(bn)].exactRank)).High;
+                level = PatternNumber.Subtract(new PatternNumber(level, 0), PatternNumber.Add(new PatternNumber(1, 0), barrage[(bn)].exactRank)).High;
                 if (level < 0)
                     break;
             }
@@ -160,14 +154,14 @@ static class NrBarrage
             {
                 barrageNum++;
                 rollBarragePattern(barrageQueue[(bpn)], barragePatternNum[(bpn)]);
-                barrage[(bn)] = barrageQueue[(bpn)][(0)];
+                barrage.Add(barrageQueue[(bpn)][(0)]);
                 barrage[(bn)].frq = 1;
-                if (below(level,barrageQueue[(bpn)][(0)].maxRank))
+                if (below(level, barrageQueue[(bpn)][(0)].maxRank))
                 {
                     if (level < 0)
                         level = 0;
                     barrage[(bn)].rank = level;
-                    barrage[(bn)].exactRank=new PatternNumber { High = level, Low = 0 };
+                    barrage[(bn)].exactRank=new PatternNumber(level, 0);
                     if ((((((!(((bossMode) != 0))))) || (bn > 0))))
                         break;
                 }
@@ -176,24 +170,12 @@ static class NrBarrage
                 barrage[(bn)].rank = barrage[(bn)].exactRank.High;
                 if (((!(((bossMode) != 0)))))
                 {
-                    level = PatternNumber.Subtract(new PatternNumber { High = level, Low = 0 },PatternNumber.Add(new PatternNumber
-                    {
-                        High = 1,
-                        Low = 0,
-                    },barrageQueue[(bpn)][(0)].maxRank)).High;
+                    level = PatternNumber.Subtract(new PatternNumber(level, 0), PatternNumber.Add(new PatternNumber(1, 0), barrageQueue[(bpn)][(0)].maxRank)).High;
                 }
                 else
                 {
                     if (bn > 0)
-                        level = PatternNumber.Subtract(new PatternNumber { High = level, Low = 0 },PatternNumber.Add(new PatternNumber
-                        {
-                            High = 4,
-                            Low = 0,
-                        },PatternNumber.Multiply(barrageQueue[(bpn)][(0)].maxRank,new PatternNumber
-                        {
-                            High = 6,
-                            Low = 0,
-                        }))).High;
+                        level = PatternNumber.Subtract(new PatternNumber(level, 0), PatternNumber.Add(new PatternNumber(4, 0), PatternNumber.Multiply(barrageQueue[(bpn)][(0)].maxRank, new PatternNumber(6, 0)))).High;
                 }
 
                 bpn++;
@@ -228,8 +210,7 @@ static class NrBarrage
         6,
         9
     ];
-    // TODO(tcs): give bossBullet a value
-    public static Foe bossBullet;
+    public static Foe? bossBullet = null;
     public static void addBullets()
     {
         int x = 0;
@@ -336,12 +317,11 @@ static class NrBarrage
                 continue;
             if (bossBullet == null)
             {
-                var bl = NrFoe.addFoe(NrConstants.SCAN_WIDTH_8 / 2, NrConstants.SCAN_HEIGHT_8 / 5, barrage[(i)].rank, 512, 0, NrConstants.BOSS_TYPE, NrConstants.BOSS_SHIELD, barrage[(i)].bulletml);
-                bossBullet = bl;
+                bossBullet = NrFoe.addFoe(NrConstants.SCAN_WIDTH_8 / 2, NrConstants.SCAN_HEIGHT_8 / 5, barrage[(i)].rank, 512, 0, NrConstants.BOSS_TYPE, NrConstants.BOSS_SHIELD, barrage[(i)].bulletml);
             }
             else
             {
-                var bl = NrFoe.addFoeBossActiveBullet(NrConstants.SCAN_WIDTH_8 / 2, NrConstants.SCAN_HEIGHT_8 / 5, barrage[(i)].rank, 512, 0, barrage[(i)].bulletml);
+                _ = NrFoe.addFoeBossActiveBullet(NrConstants.SCAN_WIDTH_8 / 2, NrConstants.SCAN_HEIGHT_8 / 5, barrage[(i)].rank, 512, 0, barrage[(i)].bulletml);
             }
         }
     }
@@ -360,14 +340,12 @@ static class NrBarrage
 
     public static void initBarragemanager()
     {
-        for (int i = 0; i < 3; i++)
+        barragePattern.Clear();
+        for (int i = 0; i < NrConstants.BARRAGE_TYPE_NUM; i++)
         {
+            int type = i;
             barragePatternNum[(i)] = NrData.barrages[(i)].Count;
-            for (int j = 0; j < barragePatternNum[(i)]; j++)
-            {
-                barragePattern[(i)][(j)].bulletml = NrData.barrages[(i)][(j)];
-                barragePattern[(i)][(j)].type = i;
-            }
+            barragePattern.Add(NrData.barrages[(i)].Select(bulletml => new Barrage { bulletml = bulletml, type = type }));
         }
     }
 }

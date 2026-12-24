@@ -24,7 +24,7 @@ static class BrowserHooks
         }
         if (command == 3)
         {
-            NrRender.overlay = Palette;
+            Palette();
         }
     }
 
@@ -33,7 +33,7 @@ static class BrowserHooks
         List<int> colors = [0, 1, 16, 31, 32, 47, 48, 63];
         for (int i = 0; i < 8; i++)
         {
-            NrScreen.buf.Rect(16 + i * 36, 220, 32, 32, colors[i], 0, 0, 0, 0);
+            NrRender.overlay.Rect(16 + i * 36, 220, 32, 32, colors[i], 0, 0, 0, 0);
         }
     }
 

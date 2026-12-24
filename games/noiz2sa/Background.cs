@@ -2,7 +2,7 @@
 
 static class NrBackground
 {
-    public static List<Board> board = Make(NrConstants.BOARD_MAX, () => new Board { });
+    public static List<Board> board = [];
     public static void initBackground()
     {
         for (int i = 0; i < NrConstants.BOARD_MAX; i++)
@@ -32,39 +32,34 @@ static class NrBackground
 
     public static void setStageBackground(int bn)
     {
-        int j = 0;
         bdIdx = 0;
         switch (bn)
         {
             case 0 or 6:
                 addBoard(9000, 9000, 500, 25000, 25000);
-            for (int i = 0; i < 4; i++)
-            {
-                j = 0;
-                while (j < 4)
-                {
-                    if ((i > 1) || (j > 1))
-                    {
-                        addBoard(i * 16384, j * 16384, 500, 10000 + (i * 12345) % 3000, 10000 + (j * 54321) % 3000);
-                    }
-                    j++;
-                }
-            }
-
-            j = 0;
-            while (j < 8)
-            {
                 for (int i = 0; i < 4; i++)
                 {
-                    addBoard(0, i * 16384, 500 - j * 50, 20000 - j * 1000, 12000 - j * 500);
+                    for (int j = 0; j < 4; j++)
+                    {
+                        if ((i > 1) || (j > 1))
+                        {
+                            addBoard(i * 16384, j * 16384, 500, 10000 + (i * 12345) % 3000, 10000 + (j * 54321) % 3000);
+                        }
+                    }
                 }
-                j++;
-            }
 
-            for (int i = 0; i < 8; i++)
-            {
-                addBoard(0, i * 8192, 100, 20000, 6400);
-            }
+                for (int j = 0; j < 8; j++)
+                {
+                    for (int i = 0; i < 4; i++)
+                    {
+                        addBoard(0, i * 16384, 500 - j * 50, 20000 - j * 1000, 12000 - j * 500);
+                    }
+                }
+
+                for (int i = 0; i < 8; i++)
+                {
+                    addBoard(0, i * 8192, 100, 20000, 6400);
+                }
 
                 if (bn == 0)
                 {
@@ -77,34 +72,30 @@ static class NrBackground
                     boardMy = 480;
                 }
 
-            boardRepy = 65536;
-            boardRepx = boardRepy;
-
-            boardRepYn = 4;
-            boardRepXn = boardRepYn;
-
+                boardRepy = 65536;
+                boardRepx = boardRepy;
+                boardRepYn = 4;
+                boardRepXn = boardRepYn;
                 break;
             case 1:
                 addBoard(12000, 12000, 400, 48000, 48000);
                 addBoard(12000, 44000, 400, 48000, 8000);
                 addBoard(44000, 12000, 400, 8000, 48000);
-            for (int i = 0; i < 16; i++)
-            {
-                addBoard(0, 0, 400 - i * 10, 16000, 16000);
-                if (i < 6)
+                for (int i = 0; i < 16; i++)
                 {
-                    addBoard(9600, 16000, 400 - i * 10, 40000, 16000);
+                    addBoard(0, 0, 400 - i * 10, 16000, 16000);
+                    if (i < 6)
+                    {
+                        addBoard(9600, 16000, 400 - i * 10, 40000, 16000);
+                    }
                 }
-            }
 
                 boardMx = 128;
                 boardMy = 512;
-            boardRepy = 65536;
-            boardRepx = boardRepy;
-
-            boardRepYn = 4;
-            boardRepXn = boardRepYn;
-
+                boardRepy = 65536;
+                boardRepx = boardRepy;
+                boardRepYn = 4;
+                boardRepXn = boardRepYn;
                 break;
             case 2:
                 for (int i = 0; i < 16; i++)
@@ -124,31 +115,27 @@ static class NrBackground
                 break;
             case 3:
                 addBoard(9000, 9000, 500, 30000, 30000);
-            for (int i = 0; i < 4; i++)
-            {
-                j = 0;
-                while (j < 4)
+                for (int i = 0; i < 4; i++)
                 {
-                    if ((i > 1) || (j > 1))
+                    for (int j = 0; j < 4; j++)
                     {
-                        addBoard(i * 16384, j * 16384, 500, 12000 + (i * 12345) % 3000, 12000 + (j * 54321) % 3000);
+                        if ((i > 1) || (j > 1))
+                        {
+                            addBoard(i * 16384, j * 16384, 500, 12000 + (i * 12345) % 3000, 12000 + (j * 54321) % 3000);
+                        }
                     }
-                    j++;
                 }
-            }
 
-            for (int i = 0; i < 4; i++)
-            {
-                j = 0;
-                while (j < 4)
+                for (int i = 0; i < 4; i++)
                 {
-                    if ((((i > 1) || (j > 1))) && ((i + j) % 3 == 0))
+                    for (int j = 0; j < 4; j++)
                     {
-                        addBoard(i * 16384, j * 16384, 480, 9000 + (i * 12345) % 3000, 9000 + (j * 54321) % 3000);
+                        if ((((i > 1) || (j > 1))) && ((i + j) % 3 == 0))
+                        {
+                            addBoard(i * 16384, j * 16384, 480, 9000 + (i * 12345) % 3000, 9000 + (j * 54321) % 3000);
+                        }
                     }
-                    j++;
                 }
-            }
 
                 addBoard(9000, 9000, 480, 20000, 20000);
                 addBoard(9000, 9000, 450, 20000, 20000);
@@ -157,38 +144,35 @@ static class NrBackground
                 addBoard(32768, 0, 8, 65536, 10000);
                 boardMx = 10;
                 boardMy = 100;
-            boardRepy = 65536;
-            boardRepx = boardRepy;
-
-            boardRepYn = 4;
-            boardRepXn = boardRepYn;
-
+                boardRepy = 65536;
+                boardRepx = boardRepy;
+                boardRepYn = 4;
+                boardRepXn = boardRepYn;
                 break;
             case 4:
                 addBoard(32000, 12000, 160, 48000, 48000);
                 addBoard(32000, 44000, 160, 48000, 8000);
                 addBoard(64000, 12000, 160, 8000, 48000);
-            for (int i = 0; i < 16; i++)
-            {
-                addBoard(20000, 0, 160 - i * 10, 16000, 16000);
-                if (i < 6)
+                for (int i = 0; i < 16; i++)
                 {
-                    addBoard(29600, 16000, 160 - i * 10, 40000, 16000);
+                    addBoard(20000, 0, 160 - i * 10, 16000, 16000);
+                    if (i < 6)
+                    {
+                        addBoard(29600, 16000, 160 - i * 10, 40000, 16000);
+                    }
                 }
-            }
 
                 boardMx = 0;
                 boardMy = 128;
-            boardRepy = 65536;
-            boardRepx = boardRepy;
-
+                boardRepy = 65536;
+                boardRepx = boardRepy;
                 boardRepXn = 2;
                 boardRepYn = 2;
                 break;
             case 5:
                 for (int k = 0; k < 5; k++)
                 {
-                    j = 0;
+                    int j = 0;
                     for (int i = 0; i < 16; i++)
                     {
                         addBoard(j, i * 4096, 200 - k * 10, 16000, 4096);
@@ -206,12 +190,12 @@ static class NrBackground
 
                 boardMx = -10;
                 boardMy = 25;
-            boardRepy = 65536;
-            boardRepx = boardRepy;
-
-            boardRepYn = 2;
-            boardRepXn = boardRepYn;
-
+                boardRepy = 65536;
+                boardRepx = boardRepy;
+                boardRepYn = 2;
+                boardRepXn = boardRepYn;
+                break;
+            default:
                 break;
         }
     }

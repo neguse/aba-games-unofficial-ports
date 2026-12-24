@@ -46,7 +46,7 @@ static class NrVerification {
             if(c==0){NrScreen.drawBox(-5,3,30,10,16,32,buffer);NrScreen.drawBox(319,479,9,9,290,63,buffer);NrScreen.drawBox(155,217,101,32,73,84,buffer);}
             if(c==1){NrScreen.drawLine(10,40,200,140,47,3,buffer);NrScreen.drawLine(312,470,-8,100,62,4,buffer);NrScreen.drawLine(50,40,50,430,71,2,buffer);}
             if(c==2){NrScreen.drawThickLine(150,460,160,100,66,88,4);NrScreen.drawThickLine(-50,5,210,450,27,54,6);NrScreen.drawThickLine(310,40,20,35,11,22,5);}
-            List<int> pixels=NrArrays.Make(320*480,()=>0);var r=buffer.rectangles;
+            List<int> pixels=Lists.Repeat(0,320*480);var r=buffer.rectangles;
             for(int i=0;i<r.Count;i+=12){
                 int x=GameMath.integer((r[i]+1)*160+0.5f);
                 int y=GameMath.integer((1-r[i+1])*240+0.5f);
@@ -59,7 +59,7 @@ static class NrVerification {
         }
     }
     static void KillBoss(){
-        var boss=NrBarrage.bossBullet;Check(boss!=null&&boss.type==NrConstants.BOSS_TYPE,"boss spawn");if(boss==null)return;
+        var spawned=NrBarrage.bossBullet;Check(spawned is { } foe&&foe.type==NrConstants.BOSS_TYPE,"boss spawn");if(spawned is not { } boss)return;
         boss.shield=1;boss.cmd=null;boss.spd=0;boss.vel.x=0;boss.vel.y=0;
         NrShot.initShots();NrShot.addShot(boss.pos);NrFoe.moveFoes();
     }
@@ -94,7 +94,7 @@ static class NrVerification {
         NrPreference.loadPreference($"{pref},0");Check(NrAttract.hiScore.stage==13,"invalid preference ignored");
     }
     public static void Main(){
-        NrAngles.tantbl=NrData.tangent;NrAngles.sctbl=NrData.sine;NrAttract.initHiScore();NrBarrage.initBarragemanager();NrAttract.initAttractManager();NrCore.initTitle();
+        NrCore.Init();
         ShipMotion();Barrages();Raster();Stages();Rules();Console.WriteLine($"RESULT {failures}");
     }
 }
