@@ -47,7 +47,7 @@ installed or registered in Steam.
 The package is for the architecture of the machine that builds it, and needs
 its GLIBC or a newer one. The workflow builds the packages for x64 and ARM64 on
 Ubuntu 24.04 and keeps them as the artifacts `collection-linux-x64` and
-`collection-linux-arm64`. They need GLIBC 2.39 and GLIBCXX 3.4.32, which comes
+`collection-linux-arm64`. They need GLIBC 2.38 and GLIBCXX 3.4.32, which comes
 from inspecting the binaries, not from testing a particular SteamOS image.
 
 `native/THIRD_PARTY_NOTICES.txt`, the notices inside the sources of the native
