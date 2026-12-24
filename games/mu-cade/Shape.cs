@@ -1,20 +1,18 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public interface Shape
+interface Shape
 {
     public void addMass(OdeMass m, Vector3 sizeScale = null, float massScale = 1);
     public void addGeom_3(OdeActor oa, OdeHandle sid, Vector3 sizeScale = null);
     public void recordLinePoints_1(LinePoint lp);
-    public void drawShadow_1(float[] model, float[] tint, Blend? blend, string key, LinePoint lp);
+    public void drawShadow_1(List<float> model, List<float> tint, Blend? blend, string key, LinePoint lp);
 }
 
-public class ShapeGroup : Shape
+class ShapeGroup : Shape
 {
-    public Shape[] shapes;
+    // TODO(tcs): give shapes a value
+    public List<Shape> shapes;
     public void addShape(Shape s)
     {
         shapes = McdArrays.Append(shapes, s);
@@ -34,30 +32,30 @@ public class ShapeGroup : Shape
 
     public void addMass(OdeMass m, Vector3 sizeScale = null, float massScale = 1)
     {
-        foreach (Shape s in shapes)
+        foreach (var s in shapes)
             s.addMass(m, sizeScale, massScale);
     }
 
     public void addGeom_3(OdeActor oa, OdeHandle sid, Vector3 sizeScale = null)
     {
-        foreach (Shape s in shapes)
+        foreach (var s in shapes)
             s.addGeom_3(oa, sid, sizeScale);
     }
 
     public void recordLinePoints_1(LinePoint lp)
     {
-        foreach (Shape s in shapes)
+        foreach (var s in shapes)
             s.recordLinePoints_1(lp);
     }
 
-    public void drawShadow_1(float[] model, float[] tint, Blend? blend, string key, LinePoint lp)
+    public void drawShadow_1(List<float> model, List<float> tint, Blend? blend, string key, LinePoint lp)
     {
-        foreach (Shape s in shapes)
-            s.drawShadow_1(model, tint, blend, key + "-drawShadow_1-1", lp);
+        foreach (var s in shapes)
+            s.drawShadow_1(model, tint, blend, $"{key}-drawShadow_1-1", lp);
     }
 }
 
-public static class ShapeBase
+static class ShapeBase
 {
     public static void addMass(Vector3 pos, Vector3 size, float mass, OdeMass m, Vector3 sizeScale, float massScale)
     {
@@ -81,6 +79,7 @@ public static class ShapeBase
     {
         if (pos.x == 0 && pos.y == 0 && pos.z == 0)
         {
+            // TODO(tcs): this is no TinyC#: DefaultExpression
             OdeHandle bg_0 = default(OdeHandle);
             if ((sizeScale) != null)
             {
@@ -96,6 +95,7 @@ public static class ShapeBase
         else
         {
             OdeHandle tg = McdPhysics.Transform(sid);
+            // TODO(tcs): this is no TinyC#: DefaultExpression
             OdeHandle bg_1 = default(OdeHandle);
             if ((sizeScale) != null)
             {
@@ -115,20 +115,24 @@ public static class ShapeBase
     }
 }
 
-public class Square : Shape
+class Square : Shape
 {
+    // TODO(tcs): give shadow a value
     static Mesh shadow;
-    public World world;
-    public Vector3 pos;
-    public Vector3 size;
+    public required World world;
+    public required Vector3 pos;
+    public required Vector3 size;
     public float mass = 1;
     public float shapeBoxScale = 1;
-    public Square(World world, float mass, float px, float py, float sx, float sy, float pz = 0, float sz = 1)
+    public static Square Make(World world, float mass, float px, float py, float sx, float sy, float pz = 0, float sz = 1)
     {
-        this.world = world;
-        this.mass = mass;
-        pos = new Vector3(px, py, pz);
-        size = new Vector3(sx, sy, sz);
+        return new Square
+        {
+            world = world,
+            mass = mass,
+            pos = new Vector3 { x = px, y = py, z = pz },
+            size = new Vector3 { x = sx, y = sy, z = sz },
+        };
     }
 
     public void addMass(OdeMass m, Vector3 sizeScale = null, float massScale = 1)
@@ -155,49 +159,54 @@ public class Square : Shape
         lp.record(-1, -1, 0);
     }
 
-    public void drawShadow_1(float[] model, float[] tint, Blend? blend, string key, LinePoint lp)
+    public void drawShadow_1(List<float> model, List<float> tint, Blend? blend, string key, LinePoint lp)
     {
         lp.setPos(pos); lp.setSize(size);
         tint = lp.shadowColor();
         if (tint == null) return;
         if (shadow == null) {
-            var mesh = new Mesh("shadow-Square");        int part1 = mesh.vertexCount;
+            var mesh = new Mesh { key = "shadow-Square" };        int part1 = mesh.vertexCount();
         mesh.Vertex(-1, -1, 0, null);
         mesh.Vertex(1, -1, 0, null);
         mesh.Vertex(1, 1, 0, null);
         mesh.Vertex(-1, 1, 0, null);
-        mesh.Fan(part1, mesh.vertexCount - part1);
+        mesh.Fan(part1, mesh.vertexCount() - part1);
 
             shadow = mesh;
         }
         model = Transform.Multiply(model, lp.m);
         model = Transform.Translate(model, pos.x, pos.y, pos.z);
         model = Transform.Scale(model, size.x / 2, size.y / 2, size.z / 2);
-        if (shadow.count > 0) Gfx.Draw(shadow.count, shadow.Bindings(model, tint, 1),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+        if (shadow.count() > 0) Gfx.Draw(Game.shader, shadow.count(), shadow.Bindings(model, tint, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
 }
 
-public class Sphere : Shape
+class Sphere : Shape
 {
+    // TODO(tcs): give shadow a value
     static Mesh shadow;
-    public World world;
-    public Vector3 pos;
-    public Vector3 size;
+    public required World world;
+    public required Vector3 pos;
+    public required Vector3 size;
     public float mass = 1;
     public float shapeBoxScale = 1;
-    public Sphere(World world, float mass, float px, float py, float rad)
+    public static Sphere Make(World world, float mass, float px, float py, float rad)
     {
-        this.world = world;
-        this.mass = mass;
-        pos = new Vector3(px, py, 0);
-        size = new Vector3(rad, rad, rad);
+        return new Sphere
+        {
+            world = world,
+            mass = mass,
+            pos = new Vector3 { x = px, y = py, z = 0 },
+            size = new Vector3 { x = rad, y = rad, z = rad },
+        };
     }
 
     public void addGeom_3(OdeActor oa, OdeHandle sid, Vector3 sizeScale = null)
     {
         if (pos.x == 0 && pos.y == 0 && pos.z == 0)
         {
+            // TODO(tcs): this is no TinyC#: DefaultExpression
             OdeHandle bg_0 = default(OdeHandle);
             if ((sizeScale) != null)
             {
@@ -213,6 +222,7 @@ public class Sphere : Shape
         else
         {
             OdeHandle tg = McdPhysics.Transform(sid);
+            // TODO(tcs): this is no TinyC#: DefaultExpression
             OdeHandle bg_1 = default(OdeHandle);
             if ((sizeScale) != null)
             {
@@ -250,44 +260,48 @@ public class Sphere : Shape
         lp.record(-1, -1, 0);
     }
 
-    public void drawShadow_1(float[] model, float[] tint, Blend? blend, string key, LinePoint lp)
+    public void drawShadow_1(List<float> model, List<float> tint, Blend? blend, string key, LinePoint lp)
     {
         lp.setPos(pos); lp.setSize(size);
         tint = lp.shadowColor();
         if (tint == null) return;
         if (shadow == null) {
-            var mesh = new Mesh("shadow-Sphere");        int part1 = mesh.vertexCount;
+            var mesh = new Mesh { key = "shadow-Sphere" };        int part1 = mesh.vertexCount();
         mesh.Vertex(-1, -1, 0, null);
         mesh.Vertex(1, -1, 0, null);
         mesh.Vertex(1, 1, 0, null);
         mesh.Vertex(-1, 1, 0, null);
-        mesh.Fan(part1, mesh.vertexCount - part1);
+        mesh.Fan(part1, mesh.vertexCount() - part1);
 
             shadow = mesh;
         }
         model = Transform.Multiply(model, lp.m);
         model = Transform.Translate(model, pos.x, pos.y, pos.z);
         model = Transform.Scale(model, size.x / 2, size.y / 2, size.z / 2);
-        if (shadow.count > 0) Gfx.Draw(shadow.count, shadow.Bindings(model, tint, 1),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+        if (shadow.count() > 0) Gfx.Draw(Game.shader, shadow.count(), shadow.Bindings(model, tint, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
 }
 
-public class Triangle : Shape
+class Triangle : Shape
 {
+    // TODO(tcs): give shadow a value
     static Mesh shadow;
-    public World world;
-    public Vector3 pos;
-    public Vector3 size;
+    public required World world;
+    public required Vector3 pos;
+    public required Vector3 size;
     public float mass = 1;
     public float shapeBoxScale = 1;
-    public Triangle(World world, float mass, float px, float py, float sx, float sy)
+    public static Triangle Make(World world, float mass, float px, float py, float sx, float sy)
     {
-        this.world = world;
-        this.mass = mass;
-        pos = new Vector3(px, py, 0);
-        size = new Vector3(sx, sy, 1);
-        shapeBoxScale = 1;
+        return new Triangle
+        {
+            world = world,
+            mass = mass,
+            pos = new Vector3 { x = px, y = py, z = 0 },
+            size = new Vector3 { x = sx, y = sy, z = 1 },
+            shapeBoxScale = 1,
+        };
     }
 
     public void addMass(OdeMass m, Vector3 sizeScale = null, float massScale = 1)
@@ -312,42 +326,46 @@ public class Triangle : Shape
         lp.record(0, 1, 0);
     }
 
-    public void drawShadow_1(float[] model, float[] tint, Blend? blend, string key, LinePoint lp)
+    public void drawShadow_1(List<float> model, List<float> tint, Blend? blend, string key, LinePoint lp)
     {
         lp.setPos(pos); lp.setSize(size);
         tint = lp.shadowColor();
         if (tint == null) return;
         if (shadow == null) {
-            var mesh = new Mesh("shadow-Triangle");        int part1 = mesh.vertexCount;
+            var mesh = new Mesh { key = "shadow-Triangle" };        int part1 = mesh.vertexCount();
         mesh.Vertex(0, 1, 0, null);
         mesh.Vertex(1, -1, 0, null);
         mesh.Vertex(-0, -1, 0, null);
-        mesh.Fan(part1, mesh.vertexCount - part1);
+        mesh.Fan(part1, mesh.vertexCount() - part1);
 
             shadow = mesh;
         }
         model = Transform.Multiply(model, lp.m);
         model = Transform.Translate(model, pos.x, pos.y, pos.z);
         model = Transform.Scale(model, size.x / 2, size.y / 2, size.z / 2);
-        if (shadow.count > 0) Gfx.Draw(shadow.count, shadow.Bindings(model, tint, 1),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+        if (shadow.count() > 0) Gfx.Draw(Game.shader, shadow.count(), shadow.Bindings(model, tint, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
 }
 
-public class Box : Shape
+class Box : Shape
 {
+    // TODO(tcs): give shadow a value
     static Mesh shadow;
-    public World world;
-    public Vector3 pos;
-    public Vector3 size;
+    public required World world;
+    public required Vector3 pos;
+    public required Vector3 size;
     public float mass = 1;
     public float shapeBoxScale = 1;
-    public Box(World world, float mass, float px, float py, float pz, float sx, float sy, float sz)
+    public static Box Make(World world, float mass, float px, float py, float pz, float sx, float sy, float sz)
     {
-        this.world = world;
-        this.mass = mass;
-        pos = new Vector3(px, py, pz);
-        size = new Vector3(sx, sy, sz);
+        return new Box
+        {
+            world = world,
+            mass = mass,
+            pos = new Vector3 { x = px, y = py, z = pz },
+            size = new Vector3 { x = sx, y = sy, z = sz },
+        };
     }
 
     public void addMass(OdeMass m, Vector3 sizeScale = null, float massScale = 1)
@@ -390,13 +408,13 @@ public class Box : Shape
         lp.record(-1, 1, -1);
     }
 
-    public void drawShadow_1(float[] model, float[] tint, Blend? blend, string key, LinePoint lp)
+    public void drawShadow_1(List<float> model, List<float> tint, Blend? blend, string key, LinePoint lp)
     {
         lp.setPos(pos); lp.setSize(size);
         tint = lp.shadowColor();
         if (tint == null) return;
         if (shadow == null) {
-            var mesh = new Mesh("shadow-Box");        int part1 = mesh.vertexCount;
+            var mesh = new Mesh { key = "shadow-Box" };        int part1 = mesh.vertexCount();
         mesh.Vertex(-1, -1, -1, null);
         mesh.Vertex(1, -1, -1, null);
         mesh.Vertex(1, 1, -1, null);
@@ -421,66 +439,82 @@ public class Box : Shape
         mesh.Vertex(1, 1, -1, null);
         mesh.Vertex(1, 1, 1, null);
         mesh.Vertex(1, -1, 1, null);
-        mesh.Quads(part1, mesh.vertexCount - part1);
+        mesh.Quads(part1, mesh.vertexCount() - part1);
 
             shadow = mesh;
         }
         model = Transform.Multiply(model, lp.m);
         model = Transform.Translate(model, pos.x, pos.y, pos.z);
         model = Transform.Scale(model, size.x / 2, size.y / 2, size.z / 2);
-        if (shadow.count > 0) Gfx.Draw(shadow.count, shadow.Bindings(model, tint, 1),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+        if (shadow.count() > 0) Gfx.Draw(Game.shader, shadow.count(), shadow.Bindings(model, tint, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
 }
 
-public class LinePoint
+class LinePoint
 {
-    Dictionary<string, Mesh> geometry = new Dictionary<string, Mesh>();
-    public static void appendLine(Mesh mesh, float[] tint, float x1, float y1, float z1, float x2, float y2, float z2, float a = 1)
+    Dictionary<string, Mesh> geometry = [];
+    public static void appendLine(Mesh mesh, List<float> tint, float x1, float y1, float z1, float x2, float y2, float z2, float a = 1)
     {
-        tint = new float[] { a, a, a, 1 };
+        tint = [a, a, a, 1];
         mesh.Vertex(x1, y1, z1, tint);
-        tint = new float[] { a * .5f, a * .5f, a * .5f, 1 };
+        tint = [a * 0.5f, a * 0.5f, a * 0.5f, 1];
         mesh.Vertex((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2, tint);
         mesh.Vertex((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2, tint);
-        tint = new float[] { a, a, a, 1 };
+        tint = [a, a, a, 1];
         mesh.Vertex(x2, y2, z2, tint);
     }
 
     public const int HISTORY_MAX = 40;
+    // TODO(tcs): give field a value
     public Field field;
-    public Vector3[] pos;
-    public Vector3[][] posHist;
-    public int posIdx, histIdx;
-    public Vector3 basePos, baseSize;
-    public float[] m = McdArrays.Make<float>(16, () => 0);
-    public bool isFirstRecord;
-    public float spectrumColorR, spectrumColorG, spectrumColorB;
-    public float spectrumColorRTrg, spectrumColorGTrg, spectrumColorBTrg;
-    public float spectrumLength;
-    public float _alpha, _alphaTrg;
-    public bool _enableSpectrumColor;
-    public LinePoint(Field field, int pointMax = 8)
+    // TODO(tcs): give pos a value
+    public List<Vector3> pos;
+    // TODO(tcs): give posHist a value
+    public List<List<Vector3>> posHist;
+    public int posIdx = 0;
+    public int histIdx = 0;
+    // TODO(tcs): give basePos a value
+    public Vector3 basePos;
+    // TODO(tcs): give baseSize a value
+    public Vector3 baseSize;
+    public List<float> m = McdArrays.Make<float>(16, () => 0);
+    public bool isFirstRecord = false;
+    public float spectrumColorR = 0;
+    public float spectrumColorG = 0;
+    public float spectrumColorB = 0;
+    public float spectrumColorRTrg = 0;
+    public float spectrumColorGTrg = 0;
+    public float spectrumColorBTrg = 0;
+    public float spectrumLength = 0;
+    public float _alpha = 0;
+    public float _alphaTrg = 0;
+    public bool _enableSpectrumColor = false;
+    public static LinePoint Make(Field field, int pointMax = 8)
     {
-        init_0();
-        pos = new Vector3[pointMax];
-        posHist = new Vector3[HISTORY_MAX][];
-        this.field = field;
+        var linePoint = new LinePoint { };
+        linePoint.init_0();
+        // TODO(tcs): fill this list: every item needs a value
+        linePoint.pos = [];
+        // TODO(tcs): fill this list: every item needs a value
+        linePoint.posHist = [];
+        linePoint.field = field;
         for (int idx_p_0 = 0; idx_p_0 < pointMax; idx_p_0++)
-            pos[idx_p_0] = new Vector3();
+            linePoint.pos[idx_p_0] = new Vector3 { };
         for (int idx_pp = 0; idx_pp < HISTORY_MAX; idx_pp++)
         {
-            posHist[idx_pp] = new Vector3[pointMax];
+            // TODO(tcs): fill this list: every item needs a value
+            linePoint.posHist[idx_pp] = [];
             for (int idx_p_1 = 0; idx_p_1 < pointMax; idx_p_1++)
-                posHist[idx_pp][idx_p_1] = new Vector3();
+                linePoint.posHist[idx_pp][idx_p_1] = new Vector3 { };
         }
-
-        spectrumColorBTrg = 0;
-        spectrumColorGTrg = spectrumColorBTrg;
-        spectrumColorRTrg = spectrumColorGTrg;
-        spectrumLength = 0;
-        _alphaTrg = 1;
-        _alpha = _alphaTrg;
+        linePoint.spectrumColorBTrg = 0;
+        linePoint.spectrumColorGTrg = linePoint.spectrumColorBTrg;
+        linePoint.spectrumColorRTrg = linePoint.spectrumColorGTrg;
+        linePoint.spectrumLength = 0;
+        linePoint._alphaTrg = 1;
+        linePoint._alpha = linePoint._alphaTrg;
+        return linePoint;
     }
 
     public void init_0()
@@ -502,7 +536,7 @@ public class LinePoint
         spectrumLength = length;
     }
 
-    public void beginRecord(float[] model)
+    public void beginRecord(List<float> model)
     {
         posIdx = 0;
         for (int i = 0; i < 16; i++)
@@ -522,7 +556,9 @@ public class LinePoint
     public void record(float ox, float oy, float oz)
     {
         Vector3 translated = calcTranslatedPos(ox, oy, oz);
-        float tx = translated.x, ty = translated.y, tz = translated.z;
+        float tx = translated.x;
+        float ty = translated.y;
+        float tz = translated.z;
         pos[posIdx].x = tx;
         pos[posIdx].y = ty;
         pos[posIdx].z = tz;
@@ -576,7 +612,7 @@ public class LinePoint
 
     public void diffuseSpectrum()
     {
-        const float dfr = 0.01f;
+        var dfr = 0.01f;
         for (int j = 0; j < HISTORY_MAX; j++)
         {
             for (int i = 0; i < posIdx; i += 2)
@@ -594,8 +630,6 @@ public class LinePoint
         }
     }
 
-
-
     public Vector3 calcTranslatedPos(float ox, float oy, float oz)
     {
         float x = basePos.x + baseSize.x / 2 * ox;
@@ -604,76 +638,80 @@ public class LinePoint
         float tx = m[0] * x + m[4] * y + m[8] * z + m[12];
         float ty = m[1] * x + m[5] * y + m[9] * z + m[13];
         float tz = m[2] * x + m[6] * y + m[10] * z + m[14];
-        return new Vector3(tx, ty, tz);
+        return new Vector3 { x = tx, y = ty, z = tz };
     }
 
-    public float[] shadowColor()
+    public List<float> shadowColor()
     {
         if (spectrumColorR + spectrumColorG + spectrumColorB < 0.1f) return null;
-        return new float[] { spectrumColorR * 0.3f, spectrumColorG * 0.3f, spectrumColorB * 0.3f, 1 };
+        return [spectrumColorR * 0.3f, spectrumColorG * 0.3f, spectrumColorB * 0.3f, 1];
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
     {
-        string geometryKey = key + "-draw";
-        if (!geometry.ContainsKey(geometryKey)) geometry[geometryKey] = new Mesh(geometryKey);
+        string geometryKey = $"{key}-draw";
+        if (!geometry.ContainsKey(geometryKey)) geometry[geometryKey] = new Mesh { key = geometryKey };
         Mesh mesh = geometry[geometryKey];
         mesh.vertices.Clear();
         if (isFirstRecord)
             return;
-        int part1 = mesh.vertexCount;
+        int part1 = mesh.vertexCount();
         for (int i = 0; i < posIdx; i += 2)
             LinePoint.appendLine(mesh, tint, pos[i].x, pos[i].y, pos[i].z, pos[i + 1].x, pos[i + 1].y, pos[i + 1].z, _alpha);
-        if (mesh.count != mesh.vertexCount / 2 * 6) {
+        if (mesh.count() != mesh.vertexCount() / 2 * 6) {
             mesh.faces.Clear();
-            for (int vi = part1; vi + 1 < mesh.vertexCount; vi += 2) mesh.Line(vi, vi + 1);
+            for (int vi = part1; vi + 1 < mesh.vertexCount(); vi += 2) mesh.Line(vi, vi + 1);
         }
 
-        if (mesh.count > 0) Gfx.Draw(mesh.count, mesh.Bindings(model, tint, 1),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+        if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, tint, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
 
-    public void drawWithSpectrumColor(float[] model, float[] tint, Blend? blend, string key)
+    public void drawWithSpectrumColor(List<float> model, List<float> tint, Blend? blend, string key)
     {
-        string geometryKey = key + "-drawWithSpectrumColor";
-        if (!geometry.ContainsKey(geometryKey)) geometry[geometryKey] = new Mesh(geometryKey);
+        string geometryKey = $"{key}-drawWithSpectrumColor";
+        if (!geometry.ContainsKey(geometryKey)) geometry[geometryKey] = new Mesh { key = geometryKey };
         Mesh mesh = geometry[geometryKey];
         mesh.vertices.Clear();
         if (isFirstRecord)
             return;
         if (spectrumColorR + spectrumColorG + spectrumColorB < 0.1f)
             return;
-        tint = new float[] { spectrumColorR, spectrumColorG, spectrumColorB, 1 };
-        int part1 = mesh.vertexCount;
+        tint = [spectrumColorR, spectrumColorG, spectrumColorB, 1];
+        int part1 = mesh.vertexCount();
         for (int i = 0; i < posIdx; i++)
             mesh.Vertex(pos[i].x, pos[i].y, pos[i].z, tint);
-        if (mesh.count != Math.Max(0, mesh.vertexCount - 1) * 6) {
+        if (mesh.count() != Math.Max(0, mesh.vertexCount() - 1) * 6) {
             mesh.faces.Clear();
-            mesh.LineStrip(part1, mesh.vertexCount - part1);
+            mesh.LineStrip(part1, mesh.vertexCount() - part1);
         }
 
-        if (mesh.count > 0) Gfx.Draw(mesh.count, mesh.Bindings(model, tint, 1),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+        if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, tint, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
 
-    public void drawSpectrum(float[] model, float[] tint, Blend? blend, string key)
+    public void drawSpectrum(List<float> model, List<float> tint, Blend? blend, string key)
     {
-        string geometryKey = key + "-drawSpectrum";
-        if (!geometry.ContainsKey(geometryKey)) geometry[geometryKey] = new Mesh(geometryKey);
+        string geometryKey = $"{key}-drawSpectrum";
+        if (!geometry.ContainsKey(geometryKey)) geometry[geometryKey] = new Mesh { key = geometryKey };
         Mesh mesh = geometry[geometryKey];
         mesh.vertices.Clear();
         if (spectrumLength <= 0 || isFirstRecord)
             return;
         if (spectrumColorR + spectrumColorG + spectrumColorB < 0.1f)
             return;
-        int part1 = mesh.vertexCount;
-        float al = 0.5f, bl = 0.5f;
-        float hif = default(float), nhif = default(float);
+        int part1 = mesh.vertexCount();
+        float al = 0.5f;
+        float bl = 0.5f;
+        // TODO(tcs): this is no TinyC#: DefaultExpression
+        float hif = default(float);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
+        float nhif = default(float);
         float hio = 5.5f;
         nhif = histIdx;
         for (int j = 0; j < 10 * spectrumLength; j++)
         {
-            tint = new float[] { (spectrumColorR + (1.0f - spectrumColorR) * bl) * al, (spectrumColorG + (1.0f - spectrumColorG) * bl) * al, (spectrumColorB + (1.0f - spectrumColorB) * bl) * al, al };
+            tint = [(spectrumColorR + (1.0f - spectrumColorR) * bl) * al, (spectrumColorG + (1.0f - spectrumColorG) * bl) * al, (spectrumColorB + (1.0f - spectrumColorB) * bl) * al, al];
             hif = nhif;
             nhif = hif - hio;
             if (nhif < 0)
@@ -695,13 +733,13 @@ public class LinePoint
             bl *= 0.88f * spectrumLength;
         }
 
-        if (mesh.count != mesh.vertexCount / 4 * 6) {
+        if (mesh.count() != mesh.vertexCount() / 4 * 6) {
             mesh.faces.Clear();
-            mesh.Quads(part1, mesh.vertexCount - part1);
+            mesh.Quads(part1, mesh.vertexCount() - part1);
         }
 
-        if (mesh.count > 0) Gfx.Draw(mesh.count, mesh.Bindings(model, tint, 1),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+        if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, tint, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
 
     public float alpha(float v)
@@ -723,83 +761,85 @@ public class LinePoint
     }
 }
 
-public interface Drawable
+interface Drawable
 {
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null);
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null);
 }
 
-public class EyeShape : Drawable
+class EyeShape : Drawable
 {
+    // TODO(tcs): give geometry a value
     static Mesh geometry;
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
     {
         if (geometry == null) {
-            var mesh = new Mesh("EyeShape");
-        tint = new float[] { 1.0f, 0, 0, 1 };
-        int part1 = mesh.vertexCount;
+            var mesh = new Mesh { key = "EyeShape" };
+        tint = [1.0f, 0, 0, 1];
+        int part1 = mesh.vertexCount();
         mesh.Vertex(-0.5f, 0.5f, 0, tint);
         mesh.Vertex(-0.3f, 0.5f, 0, tint);
         mesh.Vertex(-0.3f, 0.3f, 0, tint);
         mesh.Vertex(-0.5f, 0.3f, 0, tint);
-        mesh.LineStrip(part1, mesh.vertexCount - part1, true);
-        int part2 = mesh.vertexCount;
+        mesh.LineStrip(part1, mesh.vertexCount() - part1, true);
+        int part2 = mesh.vertexCount();
         mesh.Vertex(0.5f, 0.5f, 0, tint);
         mesh.Vertex(0.3f, 0.5f, 0, tint);
         mesh.Vertex(0.3f, 0.3f, 0, tint);
         mesh.Vertex(0.5f, 0.3f, 0, tint);
-        mesh.LineStrip(part2, mesh.vertexCount - part2, true);
-        tint = new float[] { 0.8f, 0.4f, 0.4f, 1 };
-        int part3 = mesh.vertexCount;
+        mesh.LineStrip(part2, mesh.vertexCount() - part2, true);
+        tint = [0.8f, 0.4f, 0.4f, 1];
+        int part3 = mesh.vertexCount();
         mesh.Vertex(-0.5f, 0.5f, 0, tint);
         mesh.Vertex(-0.3f, 0.5f, 0, tint);
         mesh.Vertex(-0.3f, 0.3f, 0, tint);
         mesh.Vertex(-0.5f, 0.3f, 0, tint);
-        mesh.Fan(part3, mesh.vertexCount - part3);
-        int part4 = mesh.vertexCount;
+        mesh.Fan(part3, mesh.vertexCount() - part3);
+        int part4 = mesh.vertexCount();
         mesh.Vertex(0.5f, 0.5f, 0, tint);
         mesh.Vertex(0.3f, 0.5f, 0, tint);
         mesh.Vertex(0.3f, 0.3f, 0, tint);
         mesh.Vertex(0.5f, 0.3f, 0, tint);
-        mesh.Fan(part4, mesh.vertexCount - part4);
+        mesh.Fan(part4, mesh.vertexCount() - part4);
 
             geometry = mesh;
         }
-        if (geometry.count > 0) Gfx.Draw(geometry.count, geometry.Bindings(model, tint, 1),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+        if (geometry.count() > 0) Gfx.Draw(Game.shader, geometry.count(), geometry.Bindings(model, tint, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
 }
 
-public class CenterShape : Drawable
+class CenterShape : Drawable
 {
+    // TODO(tcs): give geometry a value
     static Mesh geometry;
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
     {
         if (geometry == null) {
-            var mesh = new Mesh("CenterShape");
-        tint = new float[] { 0.6f, 1.0f, 0.5f, 1 };
-        int part1 = mesh.vertexCount;
+            var mesh = new Mesh { key = "CenterShape" };
+        tint = [0.6f, 1.0f, 0.5f, 1];
+        int part1 = mesh.vertexCount();
         mesh.Vertex(-0.2f, -0.2f, 0, tint);
         mesh.Vertex(0.2f, -0.2f, 0, tint);
         mesh.Vertex(0.2f, 0.2f, 0, tint);
         mesh.Vertex(-0.2f, 0.2f, 0, tint);
-        mesh.Fan(part1, mesh.vertexCount - part1);
-        tint = new float[] { 0.4f, 0.8f, 0.2f, 1 };
-        int part2 = mesh.vertexCount;
+        mesh.Fan(part1, mesh.vertexCount() - part1);
+        tint = [0.4f, 0.8f, 0.2f, 1];
+        int part2 = mesh.vertexCount();
         mesh.Vertex(-0.6f, 0.6f, 0, tint);
         mesh.Vertex(-0.3f, 0.6f, 0, tint);
         mesh.Vertex(-0.3f, 0.3f, 0, tint);
         mesh.Vertex(-0.6f, 0.3f, 0, tint);
-        mesh.Fan(part2, mesh.vertexCount - part2);
-        int part3 = mesh.vertexCount;
+        mesh.Fan(part2, mesh.vertexCount() - part2);
+        int part3 = mesh.vertexCount();
         mesh.Vertex(0.6f, 0.6f, 0, tint);
         mesh.Vertex(0.3f, 0.6f, 0, tint);
         mesh.Vertex(0.3f, 0.3f, 0, tint);
         mesh.Vertex(0.6f, 0.3f, 0, tint);
-        mesh.Fan(part3, mesh.vertexCount - part3);
+        mesh.Fan(part3, mesh.vertexCount() - part3);
 
             geometry = mesh;
         }
-        if (geometry.count > 0) Gfx.Draw(geometry.count, geometry.Bindings(model, tint, 1),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+        if (geometry.count() > 0) Gfx.Draw(Game.shader, geometry.count(), geometry.Bindings(model, tint, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
 }

@@ -1,27 +1,21 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class CentBarrage
+class CentBarrage
 {
-    public int type;
-    public float speedRank;
-    public int interval;
-    public string wayMorphBml;
-    public float wayMorphRank;
-    public string barMorphBml;
-    public float barMorphRank;
+    public int type = 0;
+    public float speedRank = 0;
+    public int interval = 0;
+    public string wayMorphBml = "";
+    public float wayMorphRank = 0;
+    public string barMorphBml = "";
+    public float barMorphRank = 0;
     public void set_4_BulletPool_Ship_EnemyState_Single(BulletPool bullets, Ship ship, EnemyState state, float orderRatio = 0)
     {
         state.barrage.clear();
         switch (type)
         {
-            case CentBarrageBasicBarrageType.AIM:
-            case CentBarrageBasicBarrageType.FRONT:
-            case CentBarrageBasicBarrageType.PLUMB:
-            case CentBarrageBasicBarrageType.AIM_IN_ORDER:
+            case CentBarrageBasicBarrageType.AIM or CentBarrageBasicBarrageType.FRONT or CentBarrageBasicBarrageType.PLUMB or CentBarrageBasicBarrageType.AIM_IN_ORDER:
                 state.barrage.addBml_4("basic", "straight.xml", 1, speedRank);
                 break;
             case CentBarrageBasicBarrageType.SIDE:
@@ -46,12 +40,9 @@ public class CentBarrage
         state.topBullet.activated = false;
         switch (type)
         {
-            case CentBarrageBasicBarrageType.AIM:
-            case CentBarrageBasicBarrageType.AIM_IN_ORDER:
+            case CentBarrageBasicBarrageType.AIM or CentBarrageBasicBarrageType.AIM_IN_ORDER:
                 break;
-            case CentBarrageBasicBarrageType.FRONT:
-            case CentBarrageBasicBarrageType.SIDE:
-            case CentBarrageBasicBarrageType.ONE_SIDE:
+            case CentBarrageBasicBarrageType.FRONT or CentBarrageBasicBarrageType.SIDE or CentBarrageBasicBarrageType.ONE_SIDE:
                 state.setTopBulletDirection = true;
                 state.topBullet.unsetAimTop();
                 break;
@@ -63,10 +54,11 @@ public class CentBarrage
     }
 }
 
-public static class CentHeadToAndFrom
+static class CentHeadToAndFrom
 {
     public static void initLengthAndSize(CentHead h, int size)
     {
+        // TODO(tcs): this is no TinyC#: DefaultExpression
         float ss = default(float);
         switch (size)
         {
@@ -85,7 +77,7 @@ public static class CentHeadToAndFrom
         }
 
         h.baseSize = size;
-        h.sizeScale = new Vector3(ss, ss, 1);
+        h.sizeScale = new Vector3 { x = ss, y = ss, z = 1 };
         h.massScale = ss * ss;
     }
 
@@ -94,10 +86,10 @@ public static class CentHeadToAndFrom
         if (br < 0.01f)
             return 0;
         else
-            return 1 - 1 / sqrt(br);
+            return 1 - 1 / GameMath.sqrt(br);
     }
 
-    public static float[] calcBarrageSpeedAndInterval(float rank, float br, float minInterval = 20, float maxInterval = 120)
+    public static Vec3 calcBarrageSpeedAndInterval(float rank, float br, float minInterval = 20, float maxInterval = 120)
     {
         float speed = 0;
         int interval = 0;
@@ -110,7 +102,7 @@ public static class CentHeadToAndFrom
         else
         {
             rank -= sr;
-            sr = 2.5f - 1.5f / sqrt(sr);
+            sr = 2.5f - 1.5f / GameMath.sqrt(sr);
         }
 
         speed = sr;
@@ -119,15 +111,10 @@ public static class CentHeadToAndFrom
         else
             rank -= ir;
         interval = GameMath.integer((minInterval + (maxInterval - minInterval) / ir));
-        return new float[]
-        {
-            rank,
-            speed,
-            interval
-        };
+        return new Vec3(rank, speed, interval);
     }
 
-    public static float[] calcForwardForceAndSlowVelocity(CentHead h, float rank, int size)
+    public static Vec3 calcForwardForceAndSlowVelocity(CentHead h, float rank, int size)
     {
         float forwardForceScale = 0;
         float slowVelocityRatio = 0;
@@ -137,7 +124,7 @@ public static class CentHeadToAndFrom
             float ff = rank * (0.1f + EnemySpecBase.rand.nextFloat(0.3f - size * 0.1f));
             if (ff < 0)
                 ff = 0;
-            forwardForceScale = 1 + sqrt(ff);
+            forwardForceScale = 1 + GameMath.sqrt(ff);
             rank -= ff * 0.2f;
         }
 
@@ -152,30 +139,24 @@ public static class CentHeadToAndFrom
             rank -= sv * 0.2f;
         }
 
-        return new float[]
-        {
-            rank,
-            forwardForceScale,
-            slowVelocityRatio
-        };
+        return new Vec3(rank, forwardForceScale, slowVelocityRatio);
     }
 
     public const float COLOR_R = 0.5f;
     public const float COLOR_G = 0.25f;
     public const float COLOR_B = 1.0f;
-    public static readonly string[] BAR_MORPH_BML = new string[]
-    {
+    public static readonly List<string> BAR_MORPH_BML = [
         "baraccel.xml",
         "whip.xml",
         "slidebar.xml",
         "slidebaraccel.xml",
         "slidewhip.xml"
-    };
+    ];
     public static CentHead create(Field field, Ship ship, BulletPool bullets, World world, float rank, int size)
     {
-        CentHead h = new CentHead(field, ship, bullets, world, CentHeadCentType.TO_AND_FROM);
+        CentHead h = CentHead.Make(field, ship, bullets, world, CentHeadCentType.TO_AND_FROM);
         h.headSpec = h;
-        h.bodySpec = new CentBody(field, ship, bullets, world, h, CentBodyCentType.TO_AND_FROM, COLOR_R, COLOR_G, COLOR_B);
+        h.bodySpec = CentBody.Make(field, ship, bullets, world, h, CentBodyCentType.TO_AND_FROM, COLOR_R, COLOR_G, COLOR_B);
         initLengthAndSize(h, size);
         float rk = rank;
         if (size <= 0)
@@ -184,7 +165,7 @@ public static class CentHeadToAndFrom
         }
         else
         {
-            h.bodyBarrage = new CentBarrage();
+            h.bodyBarrage = new CentBarrage { };
             if (EnemySpecBase.rand.nextInt(2) == 0)
                 h.bodyBarrage.type = CentBarrageBasicBarrageType.PLUMB;
             else
@@ -194,7 +175,7 @@ public static class CentHeadToAndFrom
             float brv_0 = calcBarrageRank(br_0);
             if (brv_0 >= 0.1f)
             {
-                h.bodyBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Length)];
+                h.bodyBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Count)];
                 h.bodyBarrage.barMorphRank = brv_0;
                 rk -= br_0 * 2;
             }
@@ -203,27 +184,29 @@ public static class CentHeadToAndFrom
                 h.bodyBarrage.barMorphBml = null;
             }
 
+            // TODO(tcs): this is no TinyC#: DefaultExpression
             float sp_0 = default(float);
+            // TODO(tcs): this is no TinyC#: DefaultExpression
             int iv_0 = default(int);
             {
-                float[] values_0 = calcBarrageSpeedAndInterval(rk, rk * 0.25f, 20, 150);
-                rk = values_0[0];
-                sp_0 = values_0[1];
-                iv_0 = integer(values_0[2]);
+                Vec3 values_0 = calcBarrageSpeedAndInterval(rk, rk * 0.25f, 20, 150);
+                rk = values_0.X;
+                sp_0 = values_0.Y;
+                iv_0 = GameMath.integer(values_0.Z);
             }
 
             h.bodyBarrage.speedRank = sp_0;
             h.bodyBarrage.interval = iv_0;
         }
 
-        h.headBarrage = new CentBarrage();
+        h.headBarrage = new CentBarrage { };
         h.headBarrage.type = CentBarrageBasicBarrageType.FRONT;
         h.headBarrage.wayMorphBml = null;
         float br_1 = rk * (0.1f * size + EnemySpecBase.rand.nextFloat(0.3f));
         float brv_1 = calcBarrageRank(br_1);
         if (brv_1 >= 0.1f)
         {
-            h.headBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Length)];
+            h.headBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Count)];
             h.headBarrage.barMorphRank = brv_1;
             rk -= br_1 * 2;
         }
@@ -232,44 +215,49 @@ public static class CentHeadToAndFrom
             h.headBarrage.barMorphBml = null;
         }
 
-        float ffs = default(float), svr = default(float);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
+        float ffs = default(float);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
+        float svr = default(float);
         {
-            float[] values_1 = calcForwardForceAndSlowVelocity(h, rk, size);
-            rk = values_1[0];
-            ffs = values_1[1];
-            svr = values_1[2];
+            Vec3 values_1 = calcForwardForceAndSlowVelocity(h, rk, size);
+            rk = values_1.X;
+            ffs = values_1.Y;
+            svr = values_1.Z;
         }
 
         h.forwardForceScale = ffs;
         h.slowVelocityRatio = svr;
+        // TODO(tcs): this is no TinyC#: DefaultExpression
         float sp_1 = default(float);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
         int iv_1 = default(int);
         switch (size)
         {
             case 0:
             {
-                float[] values_2 = calcBarrageSpeedAndInterval(rk, rk);
-                rk = values_2[0];
-                sp_1 = values_2[1];
-                iv_1 = integer(values_2[2]);
+                Vec3 values_2 = calcBarrageSpeedAndInterval(rk, rk);
+                rk = values_2.X;
+                sp_1 = values_2.Y;
+                iv_1 = GameMath.integer(values_2.Z);
             }
 
                 break;
             case 1:
             {
-                float[] values_3 = calcBarrageSpeedAndInterval(rk, rk, 10, 90);
-                rk = values_3[0];
-                sp_1 = values_3[1];
-                iv_1 = integer(values_3[2]);
+                Vec3 values_3 = calcBarrageSpeedAndInterval(rk, rk, 10, 90);
+                rk = values_3.X;
+                sp_1 = values_3.Y;
+                iv_1 = GameMath.integer(values_3.Z);
             }
 
                 break;
             case 2:
             {
-                float[] values_4 = calcBarrageSpeedAndInterval(rk, rk, 5, 60);
-                rk = values_4[0];
-                sp_1 = values_4[1];
-                iv_1 = integer(values_4[2]);
+                Vec3 values_4 = calcBarrageSpeedAndInterval(rk, rk, 5, 60);
+                rk = values_4.X;
+                sp_1 = values_4.Y;
+                iv_1 = GameMath.integer(values_4.Z);
             }
 
                 break;
@@ -284,10 +272,11 @@ public static class CentHeadToAndFrom
     }
 }
 
-public static class CentHeadChase
+static class CentHeadChase
 {
     public static void initLengthAndSize(CentHead h, int size)
     {
+        // TODO(tcs): this is no TinyC#: DefaultExpression
         float ss = default(float);
         switch (size)
         {
@@ -306,7 +295,7 @@ public static class CentHeadChase
         }
 
         h.baseSize = size;
-        h.sizeScale = new Vector3(ss, ss, 1);
+        h.sizeScale = new Vector3 { x = ss, y = ss, z = 1 };
         h.massScale = ss * ss;
     }
 
@@ -315,10 +304,10 @@ public static class CentHeadChase
         if (br < 0.01f)
             return 0;
         else
-            return 1 - 1 / sqrt(br);
+            return 1 - 1 / GameMath.sqrt(br);
     }
 
-    public static float[] calcBarrageSpeedAndInterval(float rank, float br, float minInterval = 20, float maxInterval = 120)
+    public static Vec3 calcBarrageSpeedAndInterval(float rank, float br, float minInterval = 20, float maxInterval = 120)
     {
         float speed = 0;
         int interval = 0;
@@ -331,7 +320,7 @@ public static class CentHeadChase
         else
         {
             rank -= sr;
-            sr = 2.5f - 1.5f / sqrt(sr);
+            sr = 2.5f - 1.5f / GameMath.sqrt(sr);
         }
 
         speed = sr;
@@ -340,15 +329,10 @@ public static class CentHeadChase
         else
             rank -= ir;
         interval = GameMath.integer((minInterval + (maxInterval - minInterval) / ir));
-        return new float[]
-        {
-            rank,
-            speed,
-            interval
-        };
+        return new Vec3(rank, speed, interval);
     }
 
-    public static float[] calcForwardForceAndSlowVelocity(CentHead h, float rank, int size)
+    public static Vec3 calcForwardForceAndSlowVelocity(CentHead h, float rank, int size)
     {
         float forwardForceScale = 0;
         float slowVelocityRatio = 0;
@@ -358,7 +342,7 @@ public static class CentHeadChase
             float ff = rank * (0.1f + EnemySpecBase.rand.nextFloat(0.3f - size * 0.1f));
             if (ff < 0)
                 ff = 0;
-            forwardForceScale = 1 + sqrt(ff);
+            forwardForceScale = 1 + GameMath.sqrt(ff);
             rank -= ff * 0.2f;
         }
 
@@ -373,34 +357,27 @@ public static class CentHeadChase
             rank -= sv * 0.2f;
         }
 
-        return new float[]
-        {
-            rank,
-            forwardForceScale,
-            slowVelocityRatio
-        };
+        return new Vec3(rank, forwardForceScale, slowVelocityRatio);
     }
 
     public const float COLOR_R = 0.75f;
     public const float COLOR_G = 0.25f;
     public const float COLOR_B = 0.75f;
-    public static readonly string[] WAY_MORPH_BML = new string[]
-    {
+    public static readonly List<string> WAY_MORPH_BML = [
         "accnway.xml",
         "decnway.xml",
         "nway.xml"
-    };
-    public static readonly string[] BAR_MORPH_BML = new string[]
-    {
+    ];
+    public static readonly List<string> BAR_MORPH_BML = [
         "bar.xml",
         "baraccel.xml",
         "whip.xml"
-    };
+    ];
     public static CentHead create(Field field, Ship ship, BulletPool bullets, World world, float rank, int size)
     {
-        CentHead h = new CentHead(field, ship, bullets, world, CentHeadCentType.CHASE);
+        CentHead h = CentHead.Make(field, ship, bullets, world, CentHeadCentType.CHASE);
         h.headSpec = h;
-        h.bodySpec = new CentBody(field, ship, bullets, world, h, CentBodyCentType.CHASE, COLOR_R, COLOR_G, COLOR_B);
+        h.bodySpec = CentBody.Make(field, ship, bullets, world, h, CentBodyCentType.CHASE, COLOR_R, COLOR_G, COLOR_B);
         initLengthAndSize(h, size);
         float rk = rank;
         if (size <= 1)
@@ -409,14 +386,14 @@ public static class CentHeadChase
         }
         else
         {
-            h.bodyBarrage = new CentBarrage();
+            h.bodyBarrage = new CentBarrage { };
             h.bodyBarrage.type = CentBarrageBasicBarrageType.AIM_IN_ORDER;
             h.bodyBarrage.wayMorphBml = null;
             float br_0 = rk * (0.1f + EnemySpecBase.rand.nextFloat(0.1f));
             float brv_0 = calcBarrageRank(br_0);
             if (brv_0 >= 0.1f)
             {
-                h.bodyBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Length)];
+                h.bodyBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Count)];
                 h.bodyBarrage.barMorphRank = brv_0;
                 rk -= br_0 * 2;
             }
@@ -425,21 +402,24 @@ public static class CentHeadChase
                 h.bodyBarrage.barMorphBml = null;
             }
 
+            // TODO(tcs): this is no TinyC#: DefaultExpression
             float sp_0 = default(float);
+            // TODO(tcs): this is no TinyC#: DefaultExpression
             int iv_0 = default(int);
             {
-                float[] values_0 = calcBarrageSpeedAndInterval(rk, rk * 0.2f);
-                rk = values_0[0];
-                sp_0 = values_0[1];
-                iv_0 = integer(values_0[2]);
+                Vec3 values_0 = calcBarrageSpeedAndInterval(rk, rk * 0.2f);
+                rk = values_0.X;
+                sp_0 = values_0.Y;
+                iv_0 = GameMath.integer(values_0.Z);
             }
 
             h.bodyBarrage.speedRank = sp_0;
             h.bodyBarrage.interval = iv_0;
         }
 
-        h.headBarrage = new CentBarrage();
+        h.headBarrage = new CentBarrage { };
         h.headBarrage.type = CentBarrageBasicBarrageType.FRONT;
+        // TODO(tcs): this is no TinyC#: DefaultExpression
         float wr = default(float);
         switch (size)
         {
@@ -459,7 +439,7 @@ public static class CentHeadChase
         float brv_1 = calcBarrageRank(br_1);
         if (wrv >= 0.2f)
         {
-            h.headBarrage.wayMorphBml = WAY_MORPH_BML[EnemySpecBase.rand.nextInt(WAY_MORPH_BML.Length)];
+            h.headBarrage.wayMorphBml = WAY_MORPH_BML[EnemySpecBase.rand.nextInt(WAY_MORPH_BML.Count)];
             h.headBarrage.wayMorphRank = wrv;
             rk -= wr * 2;
         }
@@ -470,7 +450,7 @@ public static class CentHeadChase
 
         if (brv_1 >= 0.1f)
         {
-            h.headBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Length)];
+            h.headBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Count)];
             h.headBarrage.barMorphRank = brv_1;
             rk -= br_1 * 2;
         }
@@ -479,31 +459,36 @@ public static class CentHeadChase
             h.headBarrage.barMorphBml = null;
         }
 
-        float ffs = default(float), svr = default(float);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
+        float ffs = default(float);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
+        float svr = default(float);
         {
-            float[] values_1 = calcForwardForceAndSlowVelocity(h, rk, size);
-            rk = values_1[0];
-            ffs = values_1[1];
-            svr = values_1[2];
+            Vec3 values_1 = calcForwardForceAndSlowVelocity(h, rk, size);
+            rk = values_1.X;
+            ffs = values_1.Y;
+            svr = values_1.Z;
         }
 
         h.forwardForceScale = ffs;
         h.slowVelocityRatio = svr;
+        // TODO(tcs): this is no TinyC#: DefaultExpression
         float sp_1 = default(float);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
         int iv_1 = default(int);
         if (size <= 0)
         {
-            float[] values_2 = calcBarrageSpeedAndInterval(rk, rk);
-            rk = values_2[0];
-            sp_1 = values_2[1];
-            iv_1 = integer(values_2[2]);
+            Vec3 values_2 = calcBarrageSpeedAndInterval(rk, rk);
+            rk = values_2.X;
+            sp_1 = values_2.Y;
+            iv_1 = GameMath.integer(values_2.Z);
         }
         else
         {
-            float[] values_3 = calcBarrageSpeedAndInterval(rk, rk, 10, 90);
-            rk = values_3[0];
-            sp_1 = values_3[1];
-            iv_1 = integer(values_3[2]);
+            Vec3 values_3 = calcBarrageSpeedAndInterval(rk, rk, 10, 90);
+            rk = values_3.X;
+            sp_1 = values_3.Y;
+            iv_1 = GameMath.integer(values_3.Z);
         }
 
         h.headBarrage.speedRank = sp_1;
@@ -515,10 +500,11 @@ public static class CentHeadChase
     }
 }
 
-public static class CentHeadRoll
+static class CentHeadRoll
 {
     public static void initLengthAndSize(CentHead h, int size)
     {
+        // TODO(tcs): this is no TinyC#: DefaultExpression
         float ss = default(float);
         switch (size)
         {
@@ -537,7 +523,7 @@ public static class CentHeadRoll
         }
 
         h.baseSize = size;
-        h.sizeScale = new Vector3(ss, ss, 1);
+        h.sizeScale = new Vector3 { x = ss, y = ss, z = 1 };
         h.massScale = ss * ss;
     }
 
@@ -546,10 +532,10 @@ public static class CentHeadRoll
         if (br < 0.01f)
             return 0;
         else
-            return 1 - 1 / sqrt(br);
+            return 1 - 1 / GameMath.sqrt(br);
     }
 
-    public static float[] calcBarrageSpeedAndInterval(float rank, float br, float minInterval = 20, float maxInterval = 120)
+    public static Vec3 calcBarrageSpeedAndInterval(float rank, float br, float minInterval = 20, float maxInterval = 120)
     {
         float speed = 0;
         int interval = 0;
@@ -562,7 +548,7 @@ public static class CentHeadRoll
         else
         {
             rank -= sr;
-            sr = 2.5f - 1.5f / sqrt(sr);
+            sr = 2.5f - 1.5f / GameMath.sqrt(sr);
         }
 
         speed = sr;
@@ -571,15 +557,10 @@ public static class CentHeadRoll
         else
             rank -= ir;
         interval = GameMath.integer((minInterval + (maxInterval - minInterval) / ir));
-        return new float[]
-        {
-            rank,
-            speed,
-            interval
-        };
+        return new Vec3(rank, speed, interval);
     }
 
-    public static float[] calcForwardForceAndSlowVelocity(CentHead h, float rank, int size)
+    public static Vec3 calcForwardForceAndSlowVelocity(CentHead h, float rank, int size)
     {
         float forwardForceScale = 0;
         float slowVelocityRatio = 0;
@@ -589,7 +570,7 @@ public static class CentHeadRoll
             float ff = rank * (0.1f + EnemySpecBase.rand.nextFloat(0.3f - size * 0.1f));
             if (ff < 0)
                 ff = 0;
-            forwardForceScale = 1 + sqrt(ff);
+            forwardForceScale = 1 + GameMath.sqrt(ff);
             rank -= ff * 0.2f;
         }
 
@@ -604,47 +585,40 @@ public static class CentHeadRoll
             rank -= sv * 0.2f;
         }
 
-        return new float[]
-        {
-            rank,
-            forwardForceScale,
-            slowVelocityRatio
-        };
+        return new Vec3(rank, forwardForceScale, slowVelocityRatio);
     }
 
     public const float COLOR_R = 0.25f;
     public const float COLOR_G = 0.75f;
     public const float COLOR_B = 0.75f;
-    public static readonly string[] WAY_MORPH_BML = new string[]
-    {
+    public static readonly List<string> WAY_MORPH_BML = [
         "nway.xml",
         "round.xml"
-    };
-    public static readonly string[] BAR_MORPH_BML = new string[]
-    {
+    ];
+    public static readonly List<string> BAR_MORPH_BML = [
         "bar.xml",
         "baraccel.xml",
         "whip.xml",
         "slidebar.xml",
         "slidebaraccel.xml",
         "slidewhip.xml"
-    };
+    ];
     public static CentHead create(Field field, Ship ship, BulletPool bullets, World world, float rank, int size)
     {
-        CentHead h = new CentHead(field, ship, bullets, world, CentHeadCentType.ROLL);
+        CentHead h = CentHead.Make(field, ship, bullets, world, CentHeadCentType.ROLL);
         h.headSpec = h;
-        h.bodySpec = new CentBody(field, ship, bullets, world, h, CentBodyCentType.ROLL, COLOR_R, COLOR_G, COLOR_B);
+        h.bodySpec = CentBody.Make(field, ship, bullets, world, h, CentBodyCentType.ROLL, COLOR_R, COLOR_G, COLOR_B);
         initLengthAndSize(h, size);
         h.bodyLength = 6;
         float rk = rank;
-        h.bodyBarrage = new CentBarrage();
+        h.bodyBarrage = new CentBarrage { };
         h.bodyBarrage.type = CentBarrageBasicBarrageType.ONE_SIDE;
         h.bodyBarrage.wayMorphBml = null;
         float br_0 = rk * (0.1f * size + EnemySpecBase.rand.nextFloat(0.1f));
         float brv_0 = calcBarrageRank(br_0);
         if (brv_0 >= 0.1f)
         {
-            h.bodyBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Length)];
+            h.bodyBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Count)];
             h.bodyBarrage.barMorphRank = brv_0;
             rk -= br_0 * 2;
         }
@@ -653,34 +627,36 @@ public static class CentHeadRoll
             h.bodyBarrage.barMorphBml = null;
         }
 
+        // TODO(tcs): this is no TinyC#: DefaultExpression
         float sp_0 = default(float);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
         int iv_0 = default(int);
         switch (size)
         {
             case 0:
             {
-                float[] values_0 = calcBarrageSpeedAndInterval(rk, rk * 0.5f, 10, 60);
-                rk = values_0[0];
-                sp_0 = values_0[1];
-                iv_0 = integer(values_0[2]);
+                Vec3 values_0 = calcBarrageSpeedAndInterval(rk, rk * 0.5f, 10, 60);
+                rk = values_0.X;
+                sp_0 = values_0.Y;
+                iv_0 = GameMath.integer(values_0.Z);
             }
 
                 break;
             case 1:
             {
-                float[] values_1 = calcBarrageSpeedAndInterval(rk, rk * 0.3f, 5, 40);
-                rk = values_1[0];
-                sp_0 = values_1[1];
-                iv_0 = integer(values_1[2]);
+                Vec3 values_1 = calcBarrageSpeedAndInterval(rk, rk * 0.3f, 5, 40);
+                rk = values_1.X;
+                sp_0 = values_1.Y;
+                iv_0 = GameMath.integer(values_1.Z);
             }
 
                 break;
             case 2:
             {
-                float[] values_2 = calcBarrageSpeedAndInterval(rk, rk * 0.3f, 3, 24);
-                rk = values_2[0];
-                sp_0 = values_2[1];
-                iv_0 = integer(values_2[2]);
+                Vec3 values_2 = calcBarrageSpeedAndInterval(rk, rk * 0.3f, 3, 24);
+                rk = values_2.X;
+                sp_0 = values_2.Y;
+                iv_0 = GameMath.integer(values_2.Z);
             }
 
                 break;
@@ -691,12 +667,15 @@ public static class CentHeadRoll
         if (size <= 0)
         {
             h.headBarrage = h.bodyBarrage;
-            float ffs_0 = default(float), svr_0 = default(float);
+            // TODO(tcs): this is no TinyC#: DefaultExpression
+            float ffs_0 = default(float);
+            // TODO(tcs): this is no TinyC#: DefaultExpression
+            float svr_0 = default(float);
             {
-                float[] values_3 = calcForwardForceAndSlowVelocity(h, rk, size);
-                rk = values_3[0];
-                ffs_0 = values_3[1];
-                svr_0 = values_3[2];
+                Vec3 values_3 = calcForwardForceAndSlowVelocity(h, rk, size);
+                rk = values_3.X;
+                ffs_0 = values_3.Y;
+                svr_0 = values_3.Z;
             }
 
             h.forwardForceScale = ffs_0;
@@ -704,7 +683,7 @@ public static class CentHeadRoll
         }
         else
         {
-            h.headBarrage = new CentBarrage();
+            h.headBarrage = new CentBarrage { };
             h.headBarrage.type = CentBarrageBasicBarrageType.FRONT;
             float wr = rk * (size * 0.2f + EnemySpecBase.rand.nextFloat(0.2f));
             float br_1 = rk * EnemySpecBase.rand.nextFloat(0.2f);
@@ -712,7 +691,7 @@ public static class CentHeadRoll
             float brv_1 = calcBarrageRank(br_1);
             if (wrv >= 0.2f)
             {
-                h.headBarrage.wayMorphBml = WAY_MORPH_BML[EnemySpecBase.rand.nextInt(WAY_MORPH_BML.Length)];
+                h.headBarrage.wayMorphBml = WAY_MORPH_BML[EnemySpecBase.rand.nextInt(WAY_MORPH_BML.Count)];
                 h.headBarrage.wayMorphRank = wrv;
                 rk -= wr * 2;
             }
@@ -723,7 +702,7 @@ public static class CentHeadRoll
 
             if (brv_1 >= 0.1f)
             {
-                h.headBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Length)];
+                h.headBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Count)];
                 h.headBarrage.barMorphRank = brv_1;
                 rk -= br_1 * 2;
             }
@@ -732,23 +711,28 @@ public static class CentHeadRoll
                 h.headBarrage.barMorphBml = null;
             }
 
-            float ffs_1 = default(float), svr_1 = default(float);
+            // TODO(tcs): this is no TinyC#: DefaultExpression
+            float ffs_1 = default(float);
+            // TODO(tcs): this is no TinyC#: DefaultExpression
+            float svr_1 = default(float);
             {
-                float[] values_4 = calcForwardForceAndSlowVelocity(h, rk, size);
-                rk = values_4[0];
-                ffs_1 = values_4[1];
-                svr_1 = values_4[2];
+                Vec3 values_4 = calcForwardForceAndSlowVelocity(h, rk, size);
+                rk = values_4.X;
+                ffs_1 = values_4.Y;
+                svr_1 = values_4.Z;
             }
 
             h.forwardForceScale = ffs_1;
             h.slowVelocityRatio = svr_1;
+            // TODO(tcs): this is no TinyC#: DefaultExpression
             float sp_1 = default(float);
+            // TODO(tcs): this is no TinyC#: DefaultExpression
             int iv_1 = default(int);
             {
-                float[] values_5 = calcBarrageSpeedAndInterval(rk, rk, 10, 60);
-                rk = values_5[0];
-                sp_1 = values_5[1];
-                iv_1 = integer(values_5[2]);
+                Vec3 values_5 = calcBarrageSpeedAndInterval(rk, rk, 10, 60);
+                rk = values_5.X;
+                sp_1 = values_5.Y;
+                iv_1 = GameMath.integer(values_5.Z);
             }
 
             h.headBarrage.speedRank = sp_1;
@@ -762,12 +746,10 @@ public static class CentHeadRoll
     }
 }
 
-public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddable
+class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddable
 {
-    public static readonly int[][] TURN_TRG_DEG = new int[][]
-    {
-        new int[]
-        {
+    public static readonly List<List<int>> TURN_TRG_DEG = [
+        [
             5,
             4,
             3,
@@ -776,9 +758,8 @@ public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddab
             -1,
             3,
             4
-        },
-        new int[]
-        {
+        ],
+        [
             5,
             6,
             7,
@@ -787,9 +768,8 @@ public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddab
             -1,
             -1,
             -1
-        },
-        new int[]
-        {
+        ],
+        [
             -1,
             -1,
             7,
@@ -798,9 +778,8 @@ public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddab
             0,
             7,
             -1
-        },
-        new int[]
-        {
+        ],
+        [
             1,
             -1,
             -1,
@@ -809,8 +788,8 @@ public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddab
             2,
             3,
             2
-        }
-    };
+        ]
+    ];
     public const float SIZE = 1.0f;
     public const float WIDTH = 0.25f;
     public const float MASS = 1.0f;
@@ -818,18 +797,22 @@ public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddab
     public const float ANGULAR_FORCE_BASE = 10;
     public const float SLOW_VELOCITY_RATIO_CONST = 0.01f;
     public const float SLOW_ANGULAR_RATIO = 0.1f;
+    // TODO(tcs): give headSpec a value
     public CentHead headSpec;
-    public int bodyLength, baseSize;
-    public int centType;
-    public Field field;
-    public Ship ship;
-    public BulletPool bullets;
-    public World world;
-    public ShapeGroup shape;
+    public int bodyLength = 0;
+    public int baseSize = 0;
+    public required int centType;
+    public required Field field;
+    public required Ship ship;
+    public required BulletPool bullets;
+    public required World world;
+    public required ShapeGroup shape;
     public Drawable subShape = null;
     public bool _rotate2d = true;
     public bool _collideBullet = false;
-    public float _colorR, _colorG, _colorB;
+    public float _colorR = 0;
+    public float _colorG = 0;
+    public float _colorB = 0;
     public bool move_2(Enemy enemy, EnemyState state)
     {
         if (field.checkInField_1_Vector3(state.pos))
@@ -838,7 +821,7 @@ public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddab
                 enemy.ode.addRelForce(0, FORWARD_FORCE_BASE * state.forwardForceScale);
             if ((state.topBullet) != null)
                 state.topBullet.activated = true;
-            state.linePoint.enableSpectrumColor(true);
+            _ = state.linePoint.enableSpectrumColor(true);
             switch (state.type)
             {
                 case CentHeadCentType.TO_AND_FROM:
@@ -856,7 +839,7 @@ public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddab
         {
             if ((state.topBullet) != null)
                 state.topBullet.activated = false;
-            state.linePoint.enableSpectrumColor(false);
+            _ = state.linePoint.enableSpectrumColor(false);
         }
 
         enemy.ode.slowAngularVel(CentHead.SLOW_ANGULAR_RATIO);
@@ -866,6 +849,7 @@ public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddab
             enemy.ode.slowLinearVel(CentHead.SLOW_VELOCITY_RATIO_CONST * state.slowVelocityRatio);
         if (state.turnCnt > 0)
             state.turnCnt--;
+        // TODO(tcs): this is no TinyC#: DefaultExpression
         float ad = default(float);
         float angularForce = ANGULAR_FORCE_BASE;
         switch (state.type)
@@ -896,17 +880,18 @@ public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddab
                     }
                 }
 
-                ad = state.trgDeg * PI / 4;
+                ad = state.trgDeg * Math.PI / 4;
                 break;
             case CentHeadCentType.CHASE:
-                ad = atan2(-ship.pos().x + state.pos.x, ship.pos().y - state.pos.y);
+                ad = GameMath.atan2(-ship.pos().x + state.pos.x, ship.pos().y - state.pos.y);
                 break;
             case CentHeadCentType.ROLL:
                 if ((state.nextJointedEnemy) != null)
                 {
                     Enemy e_0 = state.nextJointedEnemy;
+                    // TODO(tcs): this is no TinyC#: DefaultExpression
                     EnemyState s_0 = default(EnemyState);
-                    for (;;)
+                    while (true)
                     {
                         s_0 = e_0.getState_0();
                         if (!((s_0.nextJointedEnemy) != null) || !(s_0.nextJointedEnemy.exists))
@@ -914,22 +899,22 @@ public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddab
                         e_0 = s_0.nextJointedEnemy;
                     }
 
-                    ad = atan2(-s_0.pos.x + state.pos.x, s_0.pos.y - state.pos.y);
+                    ad = GameMath.atan2(-s_0.pos.x + state.pos.x, s_0.pos.y - state.pos.y);
                 }
                 else
                 {
-                    ad = state.deg + PI / 5;
+                    ad = state.deg + Math.PI / 5;
                 }
 
-                float sd = atan2(-ship.pos().x + state.pos.x, ship.pos().y - state.pos.y);
+                float sd = GameMath.atan2(-ship.pos().x + state.pos.x, ship.pos().y - state.pos.y);
                 float sf = FORWARD_FORCE_BASE * state.forwardForceScale * 0.16f;
-                enemy.ode.addForce(-sin(sd) * sf, cos(sd) * sf);
+                enemy.ode.addForce(-GameMath.sin(sd) * sf, GameMath.cos(sd) * sf);
                 break;
         }
 
-        ad = normalizeDeg(ad);
+        ad = GameMath.normalizeDeg(ad);
         ad -= state.deg;
-        ad = normalizeDeg(ad);
+        ad = GameMath.normalizeDeg(ad);
         float f = ad;
         if (f > 1)
             f = 1;
@@ -937,7 +922,7 @@ public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddab
             f = -1;
         enemy.ode.addRelForceAtRelPos(0, state.sizeScale.x * SIZE / 2, 0, angularForce * f, 0, 0);
         Enemy e_1 = enemy;
-        for (;;)
+        while (true)
         {
             EnemyState s_1 = e_1.getState_0();
             e_1 = s_1.nextJointedEnemy;
@@ -954,7 +939,7 @@ public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddab
     public void remove_1(Enemy enemy)
     {
         Enemy e = enemy;
-        for (;;)
+        while (true)
         {
             EnemyState s = e.getState_0();
             e = s.nextJointedEnemy;
@@ -970,7 +955,7 @@ public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddab
         {
             Enemy e = enemy;
             int idx = 0;
-            for (;;)
+            while (true)
             {
                 EnemyState s = e.getState_0();
                 e = s.nextJointedEnemy;
@@ -987,46 +972,55 @@ public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddab
 
     public void addConnectedParticlesHead(Enemy enemy, EnemyState state)
     {
-        float d = atan2(state.pos.x, -state.pos.y);
+        float d = GameMath.atan2(state.pos.x, -state.pos.y);
         for (int i = 0; i < 6; i++)
-            enemy.addConnectedParticles_3_Single_Single_Boolean(d + EnemySpecBase.rand.nextSignedFloat(PI / 4), 6.0f, false);
+            enemy.addConnectedParticles_3_Single_Single_Boolean(d + EnemySpecBase.rand.nextSignedFloat(Math.PI / 4), 6.0f, false);
     }
 
     public void addConnectedParticlesBody(Enemy enemy, EnemyState state)
     {
-        enemy.addConnectedParticles_3_Single_Single_Boolean(state.deg + PI / 2, 1.5f * state.sizeScale.x);
-        enemy.addConnectedParticles_3_Single_Single_Boolean(state.deg - PI / 2, 1.5f * state.sizeScale.x);
+        enemy.addConnectedParticles_3_Single_Single_Boolean(state.deg + Math.PI / 2, 1.5f * state.sizeScale.x);
+        enemy.addConnectedParticles_3_Single_Single_Boolean(state.deg - Math.PI / 2, 1.5f * state.sizeScale.x);
     }
 
-    public void drawSubShape(float[] model, float[] tint, Blend? blend, string key, EnemyState state)
+    public void drawSubShape(List<float> model, List<float> tint, Blend? blend, string key, EnemyState state)
     {
         if (state.isHead)
         {
-            float[] parent1 = model;
+            List<float> parent1 = model;
             model = Transform.Translate(model, state.pos.x, state.pos.y, state.pos.z);
             model = Transform.Multiply(model, state.rot);
             model = Transform.Scale(model, state.sizeScale.x, state.sizeScale.y, state.sizeScale.z);
-            subShape.draw(model, tint, blend, key + "-draw-1");
+            subShape.draw(model, tint, blend, $"{key}-draw-1");
             model = parent1;
         }
     }
 
+    // TODO(tcs): give bodySpec a value
     public EnemySpec bodySpec;
+    // TODO(tcs): give sizeScale a value
     public Vector3 sizeScale;
-    public float massScale;
-    public float forwardForceScale;
-    public float slowVelocityRatio;
-    public CentBarrage headBarrage, bodyBarrage;
-    public CentHead(Field field, Ship ship, BulletPool bullets, World world, int centType)
+    public float massScale = 0;
+    public float forwardForceScale = 0;
+    public float slowVelocityRatio = 0;
+    // TODO(tcs): give headBarrage a value
+    public CentBarrage headBarrage;
+    // TODO(tcs): give bodyBarrage a value
+    public CentBarrage bodyBarrage;
+    public static CentHead Make(Field field, Ship ship, BulletPool bullets, World world, int centType)
     {
-        this.centType = centType;
-        this.field = field;
-        this.ship = ship;
-        this.bullets = bullets;
-        this.world = world;
-        shape = new ShapeGroup();
-        shape.addShape(new Square(world, MASS, 0, 0, SIZE * WIDTH, SIZE));
-        subShape = new EyeShape();
+        var itsShape = new ShapeGroup { };
+        itsShape.addShape(Square.Make(world, MASS, 0, 0, SIZE * WIDTH, SIZE));
+        return new CentHead
+        {
+            centType = centType,
+            field = field,
+            ship = ship,
+            bullets = bullets,
+            world = world,
+            shape = itsShape,
+            subShape = new EyeShape { },
+        };
     }
 
     public void initState(Enemy enemy, EnemyState state)
@@ -1073,13 +1067,14 @@ public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddab
     {
         if (bodyLength <= 0)
             return null;
-        Enemy[] je = enemies.getMultipleInstances(bodyLength);
+        List<Enemy> je = enemies.getMultipleInstances(bodyLength);
         if (!((je) != null))
             return null;
         bool app = true;
         bool isFirst = true;
-        float ex = x, ey = y;
-        foreach (Enemy e in je)
+        float ex = x;
+        float ey = y;
+        foreach (var e in je)
         {
             if (isFirst)
             {
@@ -1091,18 +1086,18 @@ public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddab
                 app = e.set_8_EnemySpec_Single_Single_Single_Single_Vector3_Single_Int32(bodySpec, ex, ey, z, deg, sizeScale, massScale, 1) && app;
             }
 
-            ex += sin(deg) * sizeScale.x * SIZE * 1.1f;
-            ey += -cos(deg) * sizeScale.x * SIZE * 1.1f;
+            ex += GameMath.sin(deg) * sizeScale.x * SIZE * 1.1f;
+            ey += -GameMath.cos(deg) * sizeScale.x * SIZE * 1.1f;
         }
 
         if (!(app))
         {
-            foreach (Enemy e in je)
+            foreach (var e in je)
                 e.remove_0();
             return null;
         }
 
-        for (int i_0 = 0; i_0 < je.Length - 1; i_0++)
+        for (int i_0 = 0; i_0 < je.Count - 1; i_0++)
         {
             OdeHandle jid = McdPhysics.Hinge(World.world);
             McdPhysics.HingeLimit(jid, 0, -1);
@@ -1110,27 +1105,28 @@ public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddab
             McdPhysics.JointAttach(jid, je[i_0].ode.bodyId(), je[i_0 + 1].ode.bodyId());
             McdPhysics.HingeAnchor(jid, (je[i_0].pos().x + je[i_0 + 1].pos().x) / 2, (je[i_0].pos().y + je[i_0 + 1].pos().y) / 2, (je[i_0].pos().z + je[i_0 + 1].pos().z) / 2);
             McdPhysics.HingeAxis(jid, 0, 0, 1);
-            OdeHandle[] joints = null;
+            List<OdeHandle> joints = null;
             joints = McdArrays.Append(joints, jid);
             je[i_0].setJoints(joints);
         }
 
-        for (int i_1 = 0; i_1 < je.Length; i_1++)
+        for (int i_1 = 0; i_1 < je.Count; i_1++)
         {
-            Enemy pe = null, ne = null;
+            Enemy pe = null;
+            Enemy ne = null;
             if (i_1 > 0)
                 pe = je[i_1 - 1];
-            if (i_1 < je.Length - 1)
+            if (i_1 < je.Count - 1)
                 ne = je[i_1 + 1];
             je[i_1].setJointedEnemiesPrevNext(pe, ne);
             je[i_1].setJointedEnemies_1(je);
         }
 
-        for (int i_2 = 1; i_2 < je.Length; i_2++)
+        for (int i_2 = 1; i_2 < je.Count; i_2++)
         {
             EnemyState s = je[i_2].getState_0();
             if ((bodyBarrage) != null)
-                bodyBarrage.set_4_BulletPool_Ship_EnemyState_Single(bullets, ship, s, (float)i_2 / je.Length / 2);
+                bodyBarrage.set_4_BulletPool_Ship_EnemyState_Single(bullets, ship, s, (float)i_2 / je.Count / 2);
             s.forwardForceScale = forwardForceScale;
         }
 
@@ -1146,9 +1142,9 @@ public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddab
         EnemySpecBase.recordLinePoints_2(shape, state, lp);
     }
 
-    public void drawShadow_1(float[] model, float[] tint, Blend? blend, string key, LinePoint lp)
+    public void drawShadow_1(List<float> model, List<float> tint, Blend? blend, string key, LinePoint lp)
     {
-        shape.drawShadow_1(model, tint, blend, key + "-drawShadow_1-1", lp);
+        shape.drawShadow_1(model, tint, blend, $"{key}-drawShadow_1-1", lp);
     }
 
     public bool rotate2d()
@@ -1177,12 +1173,10 @@ public class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddab
     }
 }
 
-public class CentBody : EnemySpec, ConnectedParticlesBodyAddable
+class CentBody : EnemySpec, ConnectedParticlesBodyAddable
 {
-    public static readonly int[][] TURN_TRG_DEG = new int[][]
-    {
-        new int[]
-        {
+    public static readonly List<List<int>> TURN_TRG_DEG = [
+        [
             5,
             4,
             3,
@@ -1191,9 +1185,8 @@ public class CentBody : EnemySpec, ConnectedParticlesBodyAddable
             -1,
             3,
             4
-        },
-        new int[]
-        {
+        ],
+        [
             5,
             6,
             7,
@@ -1202,9 +1195,8 @@ public class CentBody : EnemySpec, ConnectedParticlesBodyAddable
             -1,
             -1,
             -1
-        },
-        new int[]
-        {
+        ],
+        [
             -1,
             -1,
             7,
@@ -1213,9 +1205,8 @@ public class CentBody : EnemySpec, ConnectedParticlesBodyAddable
             0,
             7,
             -1
-        },
-        new int[]
-        {
+        ],
+        [
             1,
             -1,
             -1,
@@ -1224,8 +1215,8 @@ public class CentBody : EnemySpec, ConnectedParticlesBodyAddable
             2,
             3,
             2
-        }
-    };
+        ]
+    ];
     public const float SIZE = 1.0f;
     public const float WIDTH = 0.25f;
     public const float MASS = 1.0f;
@@ -1233,19 +1224,24 @@ public class CentBody : EnemySpec, ConnectedParticlesBodyAddable
     public const float ANGULAR_FORCE_BASE = 10;
     public const float SLOW_VELOCITY_RATIO = 0.01f;
     public const float SLOW_ANGULAR_RATIO = 0.1f;
-    public CentHead headSpec;
-    public int bodyLength, baseSize;
-    public int centType;
-    public float centColorR, centColorG, centColorB;
-    public Field field;
-    public Ship ship;
-    public BulletPool bullets;
-    public World world;
-    public ShapeGroup shape;
+    public required CentHead headSpec;
+    public int bodyLength = 0;
+    public int baseSize = 0;
+    public required int centType;
+    public required float centColorR;
+    public required float centColorG;
+    public required float centColorB;
+    public required Field field;
+    public required Ship ship;
+    public required BulletPool bullets;
+    public required World world;
+    public required ShapeGroup shape;
     public Drawable subShape = null;
     public bool _rotate2d = true;
     public bool _collideBullet = false;
-    public float _colorR, _colorG, _colorB;
+    public float _colorR = 0;
+    public float _colorG = 0;
+    public float _colorB = 0;
     public bool move_2(Enemy enemy, EnemyState state)
     {
         if (field.checkInField_1_Vector3(state.pos))
@@ -1254,7 +1250,7 @@ public class CentBody : EnemySpec, ConnectedParticlesBodyAddable
                 enemy.ode.addRelForce(0, FORWARD_FORCE_BASE * state.forwardForceScale);
             if ((state.topBullet) != null)
                 state.topBullet.activated = true;
-            state.linePoint.enableSpectrumColor(true);
+            _ = state.linePoint.enableSpectrumColor(true);
             switch (state.type)
             {
                 case CentBodyCentType.TO_AND_FROM:
@@ -1272,7 +1268,7 @@ public class CentBody : EnemySpec, ConnectedParticlesBodyAddable
         {
             if ((state.topBullet) != null)
                 state.topBullet.activated = false;
-            state.linePoint.enableSpectrumColor(false);
+            _ = state.linePoint.enableSpectrumColor(false);
         }
 
         enemy.ode.slowAngularVel(CentHead.SLOW_ANGULAR_RATIO);
@@ -1282,6 +1278,7 @@ public class CentBody : EnemySpec, ConnectedParticlesBodyAddable
             enemy.ode.slowLinearVel(CentHead.SLOW_VELOCITY_RATIO_CONST * state.slowVelocityRatio);
         if (state.turnCnt > 0)
             state.turnCnt--;
+        // TODO(tcs): this is no TinyC#: DefaultExpression
         float ad = default(float);
         float angularForce = ANGULAR_FORCE_BASE;
         switch (state.type)
@@ -1312,17 +1309,18 @@ public class CentBody : EnemySpec, ConnectedParticlesBodyAddable
                     }
                 }
 
-                ad = state.trgDeg * PI / 4;
+                ad = state.trgDeg * Math.PI / 4;
                 break;
             case CentBodyCentType.CHASE:
-                ad = atan2(-ship.pos().x + state.pos.x, ship.pos().y - state.pos.y);
+                ad = GameMath.atan2(-ship.pos().x + state.pos.x, ship.pos().y - state.pos.y);
                 break;
             case CentBodyCentType.ROLL:
                 if ((state.nextJointedEnemy) != null)
                 {
                     Enemy e_0 = state.nextJointedEnemy;
+                    // TODO(tcs): this is no TinyC#: DefaultExpression
                     EnemyState s_0 = default(EnemyState);
-                    for (;;)
+                    while (true)
                     {
                         s_0 = e_0.getState_0();
                         if (!((s_0.nextJointedEnemy) != null) || !(s_0.nextJointedEnemy.exists))
@@ -1330,22 +1328,22 @@ public class CentBody : EnemySpec, ConnectedParticlesBodyAddable
                         e_0 = s_0.nextJointedEnemy;
                     }
 
-                    ad = atan2(-s_0.pos.x + state.pos.x, s_0.pos.y - state.pos.y);
+                    ad = GameMath.atan2(-s_0.pos.x + state.pos.x, s_0.pos.y - state.pos.y);
                 }
                 else
                 {
-                    ad = state.deg + PI / 5;
+                    ad = state.deg + Math.PI / 5;
                 }
 
-                float sd = atan2(-ship.pos().x + state.pos.x, ship.pos().y - state.pos.y);
+                float sd = GameMath.atan2(-ship.pos().x + state.pos.x, ship.pos().y - state.pos.y);
                 float sf = FORWARD_FORCE_BASE * state.forwardForceScale * 0.16f;
-                enemy.ode.addForce(-sin(sd) * sf, cos(sd) * sf);
+                enemy.ode.addForce(-GameMath.sin(sd) * sf, GameMath.cos(sd) * sf);
                 break;
         }
 
-        ad = normalizeDeg(ad);
+        ad = GameMath.normalizeDeg(ad);
         ad -= state.deg;
-        ad = normalizeDeg(ad);
+        ad = GameMath.normalizeDeg(ad);
         float f = ad;
         if (f > 1)
             f = 1;
@@ -1353,7 +1351,7 @@ public class CentBody : EnemySpec, ConnectedParticlesBodyAddable
             f = -1;
         enemy.ode.addRelForceAtRelPos(0, state.sizeScale.x * SIZE / 2, 0, angularForce * f, 0, 0);
         Enemy e_1 = enemy;
-        for (;;)
+        while (true)
         {
             EnemyState s_1 = e_1.getState_0();
             e_1 = s_1.nextJointedEnemy;
@@ -1370,7 +1368,7 @@ public class CentBody : EnemySpec, ConnectedParticlesBodyAddable
     public void remove_1(Enemy enemy)
     {
         Enemy e = enemy;
-        for (;;)
+        while (true)
         {
             EnemyState s = e.getState_0();
             e = s.nextJointedEnemy;
@@ -1386,7 +1384,7 @@ public class CentBody : EnemySpec, ConnectedParticlesBodyAddable
         {
             Enemy e = enemy;
             int idx = 0;
-            for (;;)
+            while (true)
             {
                 EnemyState s = e.getState_0();
                 e = s.nextJointedEnemy;
@@ -1403,44 +1401,48 @@ public class CentBody : EnemySpec, ConnectedParticlesBodyAddable
 
     public void addConnectedParticlesHead(Enemy enemy, EnemyState state)
     {
-        float d = atan2(state.pos.x, -state.pos.y);
+        float d = GameMath.atan2(state.pos.x, -state.pos.y);
         for (int i = 0; i < 6; i++)
-            enemy.addConnectedParticles_3_Single_Single_Boolean(d + EnemySpecBase.rand.nextSignedFloat(PI / 4), 6.0f, false);
+            enemy.addConnectedParticles_3_Single_Single_Boolean(d + EnemySpecBase.rand.nextSignedFloat(Math.PI / 4), 6.0f, false);
     }
 
     public void addConnectedParticlesBody(Enemy enemy, EnemyState state)
     {
-        enemy.addConnectedParticles_3_Single_Single_Boolean(state.deg + PI / 2, 1.5f * state.sizeScale.x);
-        enemy.addConnectedParticles_3_Single_Single_Boolean(state.deg - PI / 2, 1.5f * state.sizeScale.x);
+        enemy.addConnectedParticles_3_Single_Single_Boolean(state.deg + Math.PI / 2, 1.5f * state.sizeScale.x);
+        enemy.addConnectedParticles_3_Single_Single_Boolean(state.deg - Math.PI / 2, 1.5f * state.sizeScale.x);
     }
 
-    public void drawSubShape(float[] model, float[] tint, Blend? blend, string key, EnemyState state)
+    public void drawSubShape(List<float> model, List<float> tint, Blend? blend, string key, EnemyState state)
     {
         if (state.isHead)
         {
-            float[] parent1 = model;
+            List<float> parent1 = model;
             model = Transform.Translate(model, state.pos.x, state.pos.y, state.pos.z);
             model = Transform.Multiply(model, state.rot);
             model = Transform.Scale(model, state.sizeScale.x, state.sizeScale.y, state.sizeScale.z);
-            subShape.draw(model, tint, blend, key + "-draw-1");
+            subShape.draw(model, tint, blend, $"{key}-draw-1");
             model = parent1;
         }
     }
 
-    public CentBody(Field field, Ship ship, BulletPool bullets, World world, CentHead headSpec, int centType, float centColorR, float centColorG, float centColorB)
+    public static CentBody Make(Field field, Ship ship, BulletPool bullets, World world, CentHead headSpec, int centType, float centColorR, float centColorG, float centColorB)
     {
-        this.centType = centType;
-        this.centColorR = centColorR;
-        this.centColorG = centColorG;
-        this.centColorB = centColorB;
-        this.field = field;
-        this.ship = ship;
-        this.bullets = bullets;
-        this.world = world;
-        this.headSpec = headSpec;
-        shape = new ShapeGroup();
-        shape.addShape(new Square(world, MASS, 0, 0, SIZE / 4, SIZE));
-        subShape = new EyeShape();
+        var itsShape = new ShapeGroup { };
+        itsShape.addShape(Square.Make(world, MASS, 0, 0, SIZE / 4, SIZE));
+        return new CentBody
+        {
+            centType = centType,
+            centColorR = centColorR,
+            centColorG = centColorG,
+            centColorB = centColorB,
+            field = field,
+            ship = ship,
+            bullets = bullets,
+            world = world,
+            headSpec = headSpec,
+            shape = itsShape,
+            subShape = new EyeShape { },
+        };
     }
 
     public void initState(Enemy enemy, EnemyState state)
@@ -1467,9 +1469,9 @@ public class CentBody : EnemySpec, ConnectedParticlesBodyAddable
         EnemySpecBase.recordLinePoints_2(shape, state, lp);
     }
 
-    public void drawShadow_1(float[] model, float[] tint, Blend? blend, string key, LinePoint lp)
+    public void drawShadow_1(List<float> model, List<float> tint, Blend? blend, string key, LinePoint lp)
     {
-        shape.drawShadow_1(model, tint, blend, key + "-drawShadow_1-1", lp);
+        shape.drawShadow_1(model, tint, blend, $"{key}-drawShadow_1-1", lp);
     }
 
     public bool rotate2d()
@@ -1498,34 +1500,40 @@ public class CentBody : EnemySpec, ConnectedParticlesBodyAddable
     }
 }
 
-public interface ConnectedParticlesBodyAddable
+interface ConnectedParticlesBodyAddable
 {
     void addConnectedParticlesBody(Enemy enemy, EnemyState state);
 }
 
-public class Block : EnemySpec
+class Block : EnemySpec
 {
     public const float SLOW_VELOCITY_RATIO = 0.022f;
     public const float SLOW_ANGULAR_RATIO = 0.022f;
-    public Field field;
-    public Ship ship;
-    public BulletPool bullets;
-    public World world;
-    public ShapeGroup shape;
+    public required Field field;
+    public required Ship ship;
+    public required BulletPool bullets;
+    public required World world;
+    public required ShapeGroup shape;
     public Drawable subShape = null;
     public bool _rotate2d = true;
     public bool _collideBullet = false;
-    public float _colorR, _colorG, _colorB;
-    public Block(Field field, Ship ship, BulletPool bullets, World world)
+    public float _colorR = 0;
+    public float _colorG = 0;
+    public float _colorB = 0;
+    public static Block Make(Field field, Ship ship, BulletPool bullets, World world)
     {
-        this.field = field;
-        this.ship = ship;
-        this.bullets = bullets;
-        this.world = world;
-        shape = new ShapeGroup();
-        shape.addShape(new Box(world, 1, 0, 0, 0, 1, 1, 1));
-        _rotate2d = false;
-        _collideBullet = true;
+        var itsShape = new ShapeGroup { };
+        itsShape.addShape(Box.Make(world, 1, 0, 0, 0, 1, 1, 1));
+        return new Block
+        {
+            field = field,
+            ship = ship,
+            bullets = bullets,
+            world = world,
+            shape = itsShape,
+            _rotate2d = false,
+            _collideBullet = true,
+        };
     }
 
     public void initState(Enemy enemy, EnemyState state)
@@ -1543,11 +1551,11 @@ public class Block : EnemySpec
         if (field.checkInField_1_Vector3(state.pos))
         {
             enemy.ode.slowLinearVel(SLOW_VELOCITY_RATIO * state.massScale);
-            state.linePoint.enableSpectrumColor(true);
+            _ = state.linePoint.enableSpectrumColor(true);
         }
         else
         {
-            state.linePoint.enableSpectrumColor(false);
+            _ = state.linePoint.enableSpectrumColor(false);
         }
 
         enemy.ode.slowAngularVel(SLOW_ANGULAR_RATIO);
@@ -1557,9 +1565,9 @@ public class Block : EnemySpec
 
     public void destroyed_2(Enemy enemy, EnemyState state)
     {
-        float d = atan2(state.pos.x, -state.pos.y);
+        float d = GameMath.atan2(state.pos.x, -state.pos.y);
         for (int i = 0; i < 5; i++)
-            enemy.addConnectedParticles_3_Single_Single_Boolean(d + EnemySpecBase.rand.nextSignedFloat(PI / 4), 4.0f * state.sizeScale.x);
+            enemy.addConnectedParticles_3_Single_Single_Boolean(d + EnemySpecBase.rand.nextSignedFloat(Math.PI / 4), 4.0f * state.sizeScale.x);
         enemy.addScore_2(100, 0.3f);
     }
 
@@ -1572,9 +1580,9 @@ public class Block : EnemySpec
         EnemySpecBase.recordLinePoints_2(shape, state, lp);
     }
 
-    public void drawShadow_1(float[] model, float[] tint, Blend? blend, string key, LinePoint lp)
+    public void drawShadow_1(List<float> model, List<float> tint, Blend? blend, string key, LinePoint lp)
     {
-        shape.drawShadow_1(model, tint, blend, key + "-drawShadow_1-1", lp);
+        shape.drawShadow_1(model, tint, blend, $"{key}-drawShadow_1-1", lp);
     }
 
     public bool rotate2d()
@@ -1602,12 +1610,12 @@ public class Block : EnemySpec
         return _colorB;
     }
 
-    public void drawSubShape(float[] model, float[] tint, Blend? blend, string key, EnemyState state)
+    public void drawSubShape(List<float> model, List<float> tint, Blend? blend, string key, EnemyState state)
     {
     }
 }
 
-public static class CentBarrageBasicBarrageType
+static class CentBarrageBasicBarrageType
 {
     public const int AIM = 0;
     public const int FRONT = 1;
@@ -1617,14 +1625,14 @@ public static class CentBarrageBasicBarrageType
     public const int AIM_IN_ORDER = 5;
 }
 
-public static class CentHeadCentType
+static class CentHeadCentType
 {
     public const int TO_AND_FROM = 0;
     public const int CHASE = 1;
     public const int ROLL = 2;
 }
 
-public static class CentBodyCentType
+static class CentBodyCentType
 {
     public const int TO_AND_FROM = 0;
     public const int CHASE = 1;

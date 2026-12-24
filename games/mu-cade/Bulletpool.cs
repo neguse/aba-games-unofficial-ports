@@ -1,22 +1,25 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System.Collections.Generic;
 using Lub;
 
-public class BulletPool
+class BulletPool
 {
-    public ActorPool<BulletActor> pool;
-    public BulletActor[] actor;
-    public int cnt;
+    public required ActorPool<BulletActor> pool;
+    public required List<BulletActor> actor;
+    public int cnt = 0;
+    // TODO(tcs): give world a value
     public McdPatternWorld world;
+    // TODO(tcs): give simpleBullets a value
     public SimpleBulletPool simpleBullets;
-    public BulletPool(int n, int sn, object[] args)
+    // TODO(tcs): this is no TinyC#: type object
+    public static BulletPool Make(int n, int sn, List<object> args)
     {
-        pool = new ActorPool<BulletActor>(n, args, () => new BulletActor());
-        actor = pool.actor;
-        Bullet.manager = this;
-        world = new McdPatternWorld(this);
-        simpleBullets = new SimpleBulletPool(sn, args);
-        simpleBullets.init_1_World((World)args[4]);
+        var itsPool = ActorPool<BulletActor>.Make(n, args, () => BulletActor.Make());
+        var bulletPool = new BulletPool { pool = itsPool, actor = itsPool.actor };
+        Bullet.manager = bulletPool;
+        bulletPool.world = new McdPatternWorld { pool = bulletPool };
+        bulletPool.simpleBullets = SimpleBulletPool.Make(sn, args);
+        bulletPool.simpleBullets.init_1_World((World)args[4]);
+        return bulletPool;
     }
 
     public void addSimpleBullet(float deg, float speed)
@@ -50,7 +53,7 @@ public class BulletPool
         if (ba == null)
             return;
         ba.bullet.setParam(parent);
-        ba.set_5__Single_Single_Single_Single(new PatternState[] { state }, parent.pos.x, parent.pos.y, deg, speed);
+        ba.set_5__Single_Single_Single_Single([state], parent.pos.x, parent.pos.y, deg, speed);
     }
 
     public BulletActor addTopBullet_10(List<ParserParam> parsers, float x, float y, float deg, float speed, float xr, float yr, BulletTarget target, int prevWait, int postWait)
@@ -77,21 +80,21 @@ public class BulletPool
         cnt++;
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
     {
-        simpleBullets.draw(model, tint, blend, key + "-draw-1");
+        simpleBullets.draw(model, tint, blend, $"{key}-draw-1");
     }
 
-    public void drawShadow_0(float[] model, float[] tint, Blend? blend, string key)
+    public void drawShadow_0(List<float> model, List<float> tint, Blend? blend, string key)
     {
         blend = GlBlend.SrcAlphaOneMinusSrcAlpha;
-        simpleBullets.drawShadow_0(model, tint, blend, key + "-drawShadow_0-1");
+        simpleBullets.drawShadow_0(model, tint, blend, $"{key}-drawShadow_0-1");
         blend = GlBlend.SrcAlphaOne;
     }
 
-    public void drawSpectrum(float[] model, float[] tint, Blend? blend, string key)
+    public void drawSpectrum(List<float> model, List<float> tint, Blend? blend, string key)
     {
-        simpleBullets.drawSpectrum(model, tint, blend, key + "-drawSpectrum-1");
+        simpleBullets.drawSpectrum(model, tint, blend, $"{key}-drawSpectrum-1");
     }
 
     public void clear()
@@ -115,28 +118,29 @@ public class BulletPool
     }
 }
 
-public class SimpleBulletPool
+class SimpleBulletPool
 {
-    public OdeActorPool<SimpleBullet> pool;
-    public SimpleBullet[] actor;
-    public SimpleBulletPool(int n, object[] args)
+    public required OdeActorPool<SimpleBullet> pool;
+    public required List<SimpleBullet> actor;
+    // TODO(tcs): this is no TinyC#: type object
+    public static SimpleBulletPool Make(int n, List<object> args)
     {
-        pool = new OdeActorPool<SimpleBullet>(n, args, () => new SimpleBullet());
-        actor = pool.actor;
+        var itsPool = OdeActorPool<SimpleBullet>.Make(n, args, () => SimpleBullet.Make());
+        return new SimpleBulletPool { pool = itsPool, actor = itsPool.actor };
     }
 
-    public void drawShadow_0(float[] model, float[] tint, Blend? blend, string key)
+    public void drawShadow_0(List<float> model, List<float> tint, Blend? blend, string key)
     {
         foreach (var a in actor)
             if (a.exists)
-                a.drawShadow_0(model, tint, blend, key + "-drawShadow_0-1" + "-" + a.meshKey);
+                a.drawShadow_0(model, tint, blend, $"{key}-drawShadow_0-1-{a.meshKey}");
     }
 
-    public void drawSpectrum(float[] model, float[] tint, Blend? blend, string key)
+    public void drawSpectrum(List<float> model, List<float> tint, Blend? blend, string key)
     {
         foreach (var a in actor)
             if (a.exists)
-                a.drawSpectrum(model, tint, blend, key + "-drawSpectrum-1" + "-" + a.meshKey);
+                a.drawSpectrum(model, tint, blend, $"{key}-drawSpectrum-1-{a.meshKey}");
     }
 
     public int collapseIntoParticle()
@@ -169,7 +173,7 @@ public class SimpleBulletPool
         pool.move_0();
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
     {
         pool.draw(model, tint, blend, key, target);
     }

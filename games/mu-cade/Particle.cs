@@ -1,29 +1,31 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class Particle : Actor
+class Particle
 {
-    public string meshKey;
-    public bool exists;
-    public static Rand rand;
+    public required string meshKey;
+    public bool exists = false;
+    public static Rand rand = new Rand { };
+    // TODO(tcs): give field a value
     public Field field;
+    // TODO(tcs): give pos a value
     public Vector3 pos;
+    // TODO(tcs): give vel a value
     public Vector3 vel;
-    public float size;
+    public float size = 0;
+    // TODO(tcs): give size3 a value
     public Vector3 size3;
-    public float deg;
-    public float md;
-    public int cnt;
-    public float r, g, b;
-    public float decayRatio;
+    public float deg = 0;
+    public float md = 0;
+    public int cnt = 0;
+    public float r = 0;
+    public float g = 0;
+    public float b = 0;
+    public float decayRatio = 0;
+    // TODO(tcs): give linePoint a value
     public LinePoint linePoint;
-    public Particle()
-    {
-        meshKey = ActorMesh.nextKey();
-    }
+    public static Particle Make() =>
+        new Particle { meshKey = ActorMesh.nextKey() };
 
     public bool getExists()
     {
@@ -42,7 +44,6 @@ public class Particle : Actor
 
     public static void init_0()
     {
-        rand = new Rand();
     }
 
     public static void setRandSeed(int seed)
@@ -50,15 +51,16 @@ public class Particle : Actor
         rand.setSeed(seed);
     }
 
-    public void init_1_(object[] args)
+    // TODO(tcs): this is no TinyC#: type object
+    public void init_1_(List<object> args)
     {
         field = (Field)args[0];
-        pos = new Vector3();
-        vel = new Vector3();
+        pos = new Vector3 { };
+        vel = new Vector3 { };
         size = 1;
-        size3 = new Vector3();
-        linePoint = new LinePoint(field);
-        linePoint.setPos(new Vector3(0, 0, 0));
+        size3 = new Vector3 { };
+        linePoint = LinePoint.Make(field);
+        linePoint.setPos(new Vector3 { x = 0, y = 0, z = 0 });
         md = 0;
         deg = md;
         b = 0;
@@ -90,7 +92,7 @@ public class Particle : Actor
         vel.y = vy;
         vel.z = vz;
         size = sz;
-        deg = rand.nextFloat(PI * 2);
+        deg = rand.nextFloat(Math.PI * 2);
         md = rand.nextSignedFloat(0.3f);
         cnt = c + rand.nextInt(c);
         if (cnt < 4)
@@ -112,9 +114,9 @@ public class Particle : Actor
     {
         pos += vel;
         vel *= 0.98f;
-        this.r *= decayRatio;
-        this.g *= decayRatio;
-        this.b *= decayRatio;
+        r *= decayRatio;
+        g *= decayRatio;
+        b *= decayRatio;
         linePoint.setSpectrumParams(r, g, b, 1);
         deg += md;
         recordLinePoints_0();
@@ -125,10 +127,10 @@ public class Particle : Actor
 
     public void recordLinePoints_0()
     {
-        float[] model = Transform.Identity();
-        float[] parent1 = model;
+        List<float> model = Transform.Identity();
+        List<float> parent1 = model;
         model = Transform.Translate(model, pos.x, pos.y, pos.z);
-        model = Transform.Rotate(model, deg * 180 / PI, 0, 0, 1);
+        model = Transform.Rotate(model, deg * 180 / Math.PI, 0, 0, 1);
         linePoint.beginRecord(model);
         linePoint.record(-1, 0, 0);
         linePoint.record(1, 0, 0);
@@ -136,21 +138,22 @@ public class Particle : Actor
         model = parent1;
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
     {
-        linePoint.drawSpectrum(model, tint, blend, key + "-drawSpectrum-1");
-        linePoint.drawWithSpectrumColor(model, tint, blend, key + "-drawWithSpectrumColor-1");
+        linePoint.drawSpectrum(model, tint, blend, $"{key}-drawSpectrum-1");
+        linePoint.drawWithSpectrumColor(model, tint, blend, $"{key}-drawWithSpectrumColor-1");
     }
 }
 
-public class ParticlePool
+class ParticlePool
 {
-    public ActorPool<Particle> pool;
-    public Particle[] actor;
-    public ParticlePool(int n, object[] args)
+    public required ActorPool<Particle> pool;
+    public required List<Particle> actor;
+    // TODO(tcs): this is no TinyC#: type object
+    public static ParticlePool Make(int n, List<object> args)
     {
-        pool = new ActorPool<Particle>(n, args, () => new Particle());
-        actor = pool.actor;
+        var itsPool = ActorPool<Particle>.Make(n, args, () => Particle.Make());
+        return new ParticlePool { pool = itsPool, actor = itsPool.actor };
     }
 
     public Particle getInstanceForced()
@@ -163,7 +166,7 @@ public class ParticlePool
         pool.move_0();
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
     {
         pool.draw(model, tint, blend, key, target);
     }
@@ -174,27 +177,32 @@ public class ParticlePool
     }
 }
 
-public class ConnectedParticle : Actor
+class ConnectedParticle
 {
-    public string meshKey;
-    public bool exists;
+    public required string meshKey;
+    public bool exists = false;
     public const float SPRING_CONSTANT = 0.04f;
-    public static Rand rand;
+    public static Rand rand = new Rand { };
+    // TODO(tcs): give field a value
     public Field field;
+    // TODO(tcs): give _pos a value
     public Vector3 _pos;
+    // TODO(tcs): give _vel a value
     public Vector3 _vel;
-    public float[] rot = McdArrays.Make<float>(16, () => 0);
-    public bool enableRotate;
-    public int cnt;
-    public float decayRatio;
-    public float r, g, b;
-    public float baseLength;
+    public List<float> rot = McdArrays.Make<float>(16, () => 0);
+    public bool enableRotate = false;
+    public int cnt = 0;
+    public float decayRatio = 0;
+    public float r = 0;
+    public float g = 0;
+    public float b = 0;
+    public float baseLength = 0;
+    // TODO(tcs): give prevParticle a value
     public ConnectedParticle prevParticle;
+    // TODO(tcs): give linePoint a value
     public LinePoint linePoint;
-    public ConnectedParticle()
-    {
-        meshKey = ActorMesh.nextKey();
-    }
+    public static ConnectedParticle Make() =>
+        new ConnectedParticle { meshKey = ActorMesh.nextKey() };
 
     public bool getExists()
     {
@@ -213,7 +221,6 @@ public class ConnectedParticle : Actor
 
     public static void init_0()
     {
-        rand = new Rand();
     }
 
     public static void setRandSeed(int seed)
@@ -221,14 +228,15 @@ public class ConnectedParticle : Actor
         rand.setSeed(seed);
     }
 
-    public void init_1_(object[] args)
+    // TODO(tcs): this is no TinyC#: type object
+    public void init_1_(List<object> args)
     {
         field = (Field)args[0];
-        _pos = new Vector3();
-        _vel = new Vector3();
-        linePoint = new LinePoint(field);
-        linePoint.setPos(new Vector3(0, 0, 0));
-        linePoint.setSize(new Vector3(1, 1, 1));
+        _pos = new Vector3 { };
+        _vel = new Vector3 { };
+        linePoint = LinePoint.Make(field);
+        linePoint.setPos(new Vector3 { x = 0, y = 0, z = 0 });
+        linePoint.setSize(new Vector3 { x = 1, y = 1, z = 1 });
         b = 0;
         g = b;
         r = g;
@@ -245,8 +253,8 @@ public class ConnectedParticle : Actor
         _pos.x = x;
         _pos.y = y;
         _pos.z = z;
-        _vel.x = -sin(d) * s;
-        _vel.y = cos(d) * s;
+        _vel.x = -GameMath.sin(d) * s;
+        _vel.y = GameMath.cos(d) * s;
         _vel.z = 0;
         enableRotate = false;
         cnt = c;
@@ -266,7 +274,7 @@ public class ConnectedParticle : Actor
         exists = true;
     }
 
-    public void setRot(float[] r)
+    public void setRot(List<float> r)
     {
         for (int i = 0; i < 16; i++)
             rot[i] = r[i];
@@ -285,9 +293,9 @@ public class ConnectedParticle : Actor
         else if (_vel.y < -2)
             _vel.y = -2;
         _pos += _vel;
-        this.r *= decayRatio;
-        this.g *= decayRatio;
-        this.b *= decayRatio;
+        r *= decayRatio;
+        g *= decayRatio;
+        b *= decayRatio;
         linePoint.setSpectrumParams(r, g, b, 1);
         if ((prevParticle) != null && prevParticle.exists)
         {
@@ -295,9 +303,9 @@ public class ConnectedParticle : Actor
             float lo = ds - baseLength;
             if (lo > 0.01f && ds > 0.01f)
             {
-                float d = atan2(prevParticle.pos().x - pos().x, prevParticle.pos().y - pos().y);
-                float ax = sin(d) * lo * SPRING_CONSTANT;
-                float ay = cos(d) * lo * SPRING_CONSTANT;
+                float d = GameMath.atan2(prevParticle.pos().x - pos().x, prevParticle.pos().y - pos().y);
+                float ax = GameMath.sin(d) * lo * SPRING_CONSTANT;
+                float ay = GameMath.cos(d) * lo * SPRING_CONSTANT;
                 _vel.x += ax;
                 _vel.y += ay;
                 prevParticle.vel().x -= ax;
@@ -312,10 +320,10 @@ public class ConnectedParticle : Actor
 
     public void recordLinePoints_0()
     {
-        float[] model = Transform.Identity();
+        List<float> model = Transform.Identity();
         if (!((prevParticle) != null) || !(prevParticle.exists))
             return;
-        float[] parent1 = model;
+        List<float> parent1 = model;
         model = Transform.Translate(model, _pos.x, _pos.y, _pos.z);
         if (enableRotate)
             model = Transform.Multiply(model, rot);
@@ -326,21 +334,21 @@ public class ConnectedParticle : Actor
         model = parent1;
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
     {
         if (!((prevParticle) != null) || !(prevParticle.exists))
             return;
-        linePoint.drawSpectrum(model, tint, blend, key + "-drawSpectrum-1");
-        linePoint.drawWithSpectrumColor(model, tint, blend, key + "-drawWithSpectrumColor-1");
-        float[] parent1 = model;
+        linePoint.drawSpectrum(model, tint, blend, $"{key}-drawSpectrum-1");
+        linePoint.drawWithSpectrumColor(model, tint, blend, $"{key}-drawWithSpectrumColor-1");
+        List<float> parent1 = model;
         model = Transform.Translate(model, _pos.x, _pos.y, _pos.z);
-        tint = new float[] { r, g, b, 1 };
-        var part2 = new Mesh(key + "-ConnectedParticle-draw-2");
+        tint = [r, g, b, 1];
+        var part2 = new Mesh { key = $"{key}-ConnectedParticle-draw-2" };
         part2.Vertex(0, 0, 0, tint);
         part2.Vertex(prevParticle.pos().x - _pos.x, prevParticle.pos().y - _pos.y, prevParticle.pos().z - _pos.z, tint);
-        for (int vi = 0; vi + 1 < part2.vertexCount; vi += 2) part2.Line(vi, vi + 1);
-        if (part2.count > 0) Gfx.Draw(part2.count, part2.Bindings(model, tint, 1),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+        for (int vi = 0; vi + 1 < part2.vertexCount(); vi += 2) part2.Line(vi, vi + 1);
+        if (part2.count() > 0) Gfx.Draw(Game.shader, part2.count(), part2.Bindings(model, tint, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
         model = parent1;
     }
 
@@ -355,25 +363,26 @@ public class ConnectedParticle : Actor
     }
 }
 
-public class ConnectedParticlePool
+class ConnectedParticlePool
 {
-    public ActorPool<ConnectedParticle> pool;
-    public ConnectedParticle[] actor;
-    public ConnectedParticlePool(int n, object[] args)
+    public required ActorPool<ConnectedParticle> pool;
+    public required List<ConnectedParticle> actor;
+    // TODO(tcs): this is no TinyC#: type object
+    public static ConnectedParticlePool Make(int n, List<object> args)
     {
-        pool = new ActorPool<ConnectedParticle>(n, args, () => new ConnectedParticle());
-        actor = pool.actor;
+        var itsPool = ActorPool<ConnectedParticle>.Make(n, args, () => ConnectedParticle.Make());
+        return new ConnectedParticlePool { pool = itsPool, actor = itsPool.actor };
     }
 
     public void recordLinePoints_0()
     {
-        float[] model = Transform.Identity();
-        foreach (ConnectedParticle cp in actor)
+        List<float> model = Transform.Identity();
+        foreach (var cp in actor)
             if (cp.exists)
                 cp.recordLinePoints_0();
     }
 
-    public ConnectedParticle[] getMultipleInstances(int n)
+    public List<ConnectedParticle> getMultipleInstances(int n)
     {
         return pool.getMultipleInstances(n);
     }
@@ -383,7 +392,7 @@ public class ConnectedParticlePool
         pool.move_0();
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
     {
         pool.draw(model, tint, blend, key, target);
     }
@@ -394,31 +403,39 @@ public class ConnectedParticlePool
     }
 }
 
-public class TailParticle : Actor
+class TailParticle
 {
-    public string meshKey;
-    public bool exists;
+    public required string meshKey;
+    public bool exists = false;
     public const int COUNT = 60;
     public const float SIZE_CONST = 1;
-    public static Rand rand;
+    public static Rand rand = new Rand { };
+    // TODO(tcs): give trgPos a value
     public static Vector3 trgPos;
-    public static float trgDeg;
+    public static float trgDeg = 0;
+    // TODO(tcs): give field a value
     public Field field;
+    // TODO(tcs): give ship a value
     public Ship ship;
+    // TODO(tcs): give pos a value
     public Vector3 pos;
+    // TODO(tcs): give vel a value
     public Vector3 vel;
-    public float size;
+    public float size = 0;
+    // TODO(tcs): give size3 a value
     public Vector3 size3;
-    public float deg;
-    public float md;
-    public int cnt;
-    public float r, g, b;
+    public float deg = 0;
+    public float md = 0;
+    public int cnt = 0;
+    public float r = 0;
+    public float g = 0;
+    public float b = 0;
+    // TODO(tcs): give shape a value
     public ShapeGroup shape;
+    // TODO(tcs): give linePoint a value
     public LinePoint linePoint;
-    public TailParticle()
-    {
-        meshKey = ActorMesh.nextKey();
-    }
+    public static TailParticle Make() =>
+        new TailParticle { meshKey = ActorMesh.nextKey() };
 
     public bool getExists()
     {
@@ -437,7 +454,6 @@ public class TailParticle : Actor
 
     public static void init_0()
     {
-        rand = new Rand();
     }
 
     public static void setRandSeed(int seed)
@@ -451,18 +467,20 @@ public class TailParticle : Actor
         trgDeg = d;
     }
 
-    public void init_1_(object[] args)
+    // TODO(tcs): this is no TinyC#: type object
+    public void init_1_(List<object> args)
     {
         field = (Field)args[0];
+        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
         ship = ((args[1] is Ship ? (Ship)args[1] : null));
-        pos = new Vector3();
-        vel = new Vector3();
+        pos = new Vector3 { };
+        vel = new Vector3 { };
         deg = 0;
         size = 1;
-        size3 = new Vector3();
-        shape = new ShapeGroup();
-        shape.addShape(new Square(null, 0, 0, 0, SIZE_CONST * ShipTail.WIDTH, SIZE_CONST));
-        linePoint = new LinePoint(field);
+        size3 = new Vector3 { };
+        shape = new ShapeGroup { };
+        shape.addShape(Square.Make(null, 0, 0, 0, SIZE_CONST * ShipTail.WIDTH, SIZE_CONST));
+        linePoint = LinePoint.Make(field);
         b = 0;
         g = b;
         r = g;
@@ -477,7 +495,7 @@ public class TailParticle : Actor
         vel.y = 0.3f;
         vel.z = 0;
         size = sz;
-        deg = rand.nextFloat(PI * 2);
+        deg = rand.nextFloat(Math.PI * 2);
         md = rand.nextSignedFloat(0.3f);
         cnt = c;
         this.r = r;
@@ -511,7 +529,7 @@ public class TailParticle : Actor
         deg += md;
         md *= 0.9f;
         float od = trgDeg - deg;
-        od = normalizeDeg(od);
+        od = GameMath.normalizeDeg(od);
         deg += od * vr;
         recordLinePoints_0();
         cnt--;
@@ -524,31 +542,32 @@ public class TailParticle : Actor
 
     public void recordLinePoints_0()
     {
-        float[] model = Transform.Identity();
-        float[] parent1 = model;
+        List<float> model = Transform.Identity();
+        List<float> parent1 = model;
         model = Transform.Translate(model, pos.x, pos.y, pos.z);
-        model = Transform.Rotate(model, deg * 180 / PI, 0, 0, 1);
+        model = Transform.Rotate(model, deg * 180 / Math.PI, 0, 0, 1);
         linePoint.beginRecord(model);
         shape.recordLinePoints_1(linePoint);
         linePoint.endRecord();
         model = parent1;
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
     {
-        linePoint.drawSpectrum(model, tint, blend, key + "-drawSpectrum-1");
-        linePoint.drawWithSpectrumColor(model, tint, blend, key + "-drawWithSpectrumColor-1");
+        linePoint.drawSpectrum(model, tint, blend, $"{key}-drawSpectrum-1");
+        linePoint.drawWithSpectrumColor(model, tint, blend, $"{key}-drawWithSpectrumColor-1");
     }
 }
 
-public class TailParticlePool
+class TailParticlePool
 {
-    public ActorPool<TailParticle> pool;
-    public TailParticle[] actor;
-    public TailParticlePool(int n, object[] args)
+    public required ActorPool<TailParticle> pool;
+    public required List<TailParticle> actor;
+    // TODO(tcs): this is no TinyC#: type object
+    public static TailParticlePool Make(int n, List<object> args)
     {
-        pool = new ActorPool<TailParticle>(n, args, () => new TailParticle());
-        actor = pool.actor;
+        var itsPool = ActorPool<TailParticle>.Make(n, args, () => TailParticle.Make());
+        return new TailParticlePool { pool = itsPool, actor = itsPool.actor };
     }
 
     public TailParticle getInstance()
@@ -561,7 +580,7 @@ public class TailParticlePool
         pool.move_0();
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
     {
         pool.draw(model, tint, blend, key, target);
     }
@@ -572,19 +591,20 @@ public class TailParticlePool
     }
 }
 
-public class StarParticle : Actor
+class StarParticle
 {
-    public string meshKey;
-    public bool exists;
+    public required string meshKey;
+    public bool exists = false;
+    // TODO(tcs): give field a value
     public Field field;
+    // TODO(tcs): give pos a value
     public Vector3 pos;
+    // TODO(tcs): give vel a value
     public Vector3 vel;
-    public float size;
-    public int cnt;
-    public StarParticle()
-    {
-        meshKey = ActorMesh.nextKey();
-    }
+    public float size = 0;
+    public int cnt = 0;
+    public static StarParticle Make() =>
+        new StarParticle { meshKey = ActorMesh.nextKey() };
 
     public bool getExists()
     {
@@ -601,11 +621,12 @@ public class StarParticle : Actor
         return meshKey;
     }
 
-    public void init_1_(object[] args)
+    // TODO(tcs): this is no TinyC#: type object
+    public void init_1_(List<object> args)
     {
         field = (Field)args[0];
-        pos = new Vector3();
-        vel = new Vector3();
+        pos = new Vector3 { };
+        vel = new Vector3 { };
         size = 1;
     }
 
@@ -628,7 +649,7 @@ public class StarParticle : Actor
             exists = false;
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
     {
         Mesh mesh = target;
         mesh.Vertex(pos.x, pos.y, pos.z, tint);
@@ -636,14 +657,15 @@ public class StarParticle : Actor
     }
 }
 
-public class StarParticlePool
+class StarParticlePool
 {
-    public ActorPool<StarParticle> pool;
-    public StarParticle[] actor;
-    public StarParticlePool(int n, object[] args)
+    public required ActorPool<StarParticle> pool;
+    public required List<StarParticle> actor;
+    // TODO(tcs): this is no TinyC#: type object
+    public static StarParticlePool Make(int n, List<object> args)
     {
-        pool = new ActorPool<StarParticle>(n, args, () => new StarParticle());
-        actor = pool.actor;
+        var itsPool = ActorPool<StarParticle>.Make(n, args, () => StarParticle.Make());
+        return new StarParticlePool { pool = itsPool, actor = itsPool.actor };
     }
 
     public StarParticle getInstance()
@@ -656,7 +678,7 @@ public class StarParticlePool
         pool.move_0();
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
     {
         pool.draw(model, tint, blend, key, target);
     }
@@ -667,19 +689,19 @@ public class StarParticlePool
     }
 }
 
-public class NumIndicator : Actor
+class NumIndicator
 {
-    public string meshKey;
-    public bool exists;
-    public Vector pos;
-    public Vector vel;
-    public float size, trgSize;
-    public int cnt;
-    public int num1, num2;
-    public NumIndicator()
-    {
-        meshKey = ActorMesh.nextKey();
-    }
+    public required string meshKey;
+    public bool exists = false;
+    public Vector pos = new Vector { };
+    public Vector vel = new Vector { };
+    public float size = 0;
+    public float trgSize = 0;
+    public int cnt = 0;
+    public int num1 = 0;
+    public int num2 = 0;
+    public static NumIndicator Make() =>
+        new NumIndicator { meshKey = ActorMesh.nextKey() };
 
     public bool getExists()
     {
@@ -696,10 +718,9 @@ public class NumIndicator : Actor
         return meshKey;
     }
 
-    public void init_1_(object[] args)
+    // TODO(tcs): this is no TinyC#: type object
+    public void init_1_(List<object> args)
     {
-        pos = new Vector();
-        vel = new Vector();
         size = 1;
         num1 = 0;
         num2 = -1;
@@ -728,32 +749,34 @@ public class NumIndicator : Actor
             exists = false;
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
     {
         if (num2 <= 1)
         {
-            Letter.drawNumSign(model, tint, blend, key + "-drawNumSign-1", num1, pos.x + Letter.getWidthNum(num1, size) / 2, pos.y, size);
+            Letter.drawNumSign(model, tint, blend, $"{key}-drawNumSign-1", num1, pos.x + Letter.getWidthNum(num1, size) / 2, pos.y, size);
         }
         else
         {
             float wd = Letter.getWidthNum(num1, size) + Letter.getWidth(1, size) + Letter.getWidthNum(num2, size);
+            // TODO(tcs): this is no TinyC#: DefaultExpression
             float x = default(float);
             x = pos.x - wd / 2 + Letter.getWidthNum(num1, size);
-            Letter.drawNumSign(model, tint, blend, key + "-drawNumSign-2", num1, x, pos.y, size);
+            Letter.drawNumSign(model, tint, blend, $"{key}-drawNumSign-2", num1, x, pos.y, size);
             x = pos.x + wd / 2;
-            Letter.drawNumSign(model, tint, blend, key + "-drawNumSign-3", num2, x, pos.y, size, 33);
+            Letter.drawNumSign(model, tint, blend, $"{key}-drawNumSign-3", num2, x, pos.y, size, 33);
         }
     }
 }
 
-public class NumIndicatorPool
+class NumIndicatorPool
 {
-    public ActorPool<NumIndicator> pool;
-    public NumIndicator[] actor;
-    public NumIndicatorPool(int n, object[] args)
+    public required ActorPool<NumIndicator> pool;
+    public required List<NumIndicator> actor;
+    // TODO(tcs): this is no TinyC#: type object
+    public static NumIndicatorPool Make(int n, List<object> args)
     {
-        pool = new ActorPool<NumIndicator>(n, args, () => new NumIndicator());
-        actor = pool.actor;
+        var itsPool = ActorPool<NumIndicator>.Make(n, args, () => NumIndicator.Make());
+        return new NumIndicatorPool { pool = itsPool, actor = itsPool.actor };
     }
 
     public NumIndicator getInstance()
@@ -766,7 +789,7 @@ public class NumIndicatorPool
         pool.move_0();
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
     {
         pool.draw(model, tint, blend, key, target);
     }

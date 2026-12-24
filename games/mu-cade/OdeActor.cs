@@ -1,17 +1,16 @@
 using Lub;
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 
-public class ContactJoint
+class ContactJoint
 {
+    // TODO(tcs): give jointID a value
     public OdeHandle jointID;
-    public int bodyIdx;
-    public Vector3 pos = new Vector3(), feedbackForce = new Vector3();
+    public int bodyIdx = 0;
+    public Vector3 pos = new Vector3 { };
+    public Vector3 feedbackForce = new Vector3 { };
 }
 
-public interface OdeActor
+interface OdeActor
 {
     public OdeBody getOde();
     public bool getExists();
@@ -23,21 +22,24 @@ public interface OdeActor
 }
 
 // The body and geoms of one actor. World registration, exists and clearContactJoint go through the owner, so an actor's own clearContactJoint runs from set_1.
-public class OdeBody
+class OdeBody
 {
-    public OdeActor owner;
-    public static bool collided;
+    public required OdeActor owner;
+    public static bool collided = false;
+    // TODO(tcs): give world a value
     public World world;
+    // TODO(tcs): give _bodyId a value
     public OdeHandle _bodyId;
-    public OdeHandle[] geomId = McdArrays.Make<OdeHandle>(8, () => null), transformedGeomId = McdArrays.Make<OdeHandle>(8, () => null);
-    public int geomNum, trGeomNum, contactJointNum;
-    public ContactJoint[] contactJoint;
-    public bool bodyCreated;
-    public static Vector3 vvct = new Vector3(), force = new Vector3();
-    public OdeBody(OdeActor owner)
-    {
-        this.owner = owner;
-    }
+    public List<OdeHandle> geomId = McdArrays.Make<OdeHandle>(8, () => null);
+    public List<OdeHandle> transformedGeomId = McdArrays.Make<OdeHandle>(8, () => null);
+    public int geomNum = 0;
+    public int trGeomNum = 0;
+    public int contactJointNum = 0;
+    // TODO(tcs): give contactJoint a value
+    public List<ContactJoint> contactJoint;
+    public bool bodyCreated = false;
+    public static Vector3 vvct = new Vector3 { };
+    public static Vector3 force = new Vector3 { };
 
     public static void initFirst()
     {
@@ -51,7 +53,7 @@ public class OdeBody
     public void init_1_Boolean(bool feedback = false)
     {
         if (feedback)
-            contactJoint = McdArrays.Make(16, () => new ContactJoint());
+            contactJoint = McdArrays.Make(16, () => new ContactJoint { });
         bodyCreated = false;
     }
 
@@ -158,24 +160,24 @@ public class OdeBody
         resetTorque();
     }
 
-    public float[] getLinearVel()
+    public List<float> getLinearVel()
     {
         return McdPhysics.BodyVector(_bodyId, 1);
     }
 
-    public void setLinearVel(float[] v)
+    public void setLinearVel(Vec3 v)
     {
-        McdPhysics.BodyVelocity(_bodyId, v[0], v[1], v[2]);
+        McdPhysics.BodyVelocity(_bodyId, v.X, v.Y, v.Z);
     }
 
-    public float[] getAngularVel()
+    public List<float> getAngularVel()
     {
         return McdPhysics.BodyVector(_bodyId, 2);
     }
 
-    public void setAngularVel(float[] v)
+    public void setAngularVel(Vec3 v)
     {
-        McdPhysics.BodyAngularVelocity(_bodyId, v[0], v[1], v[2]);
+        McdPhysics.BodyAngularVelocity(_bodyId, v.X, v.Y, v.Z);
     }
 
     public void resetLinearVel()
@@ -198,37 +200,37 @@ public class OdeBody
         McdPhysics.BodySetTorque(_bodyId, 0, 0, 0);
     }
 
-    public void slowLinearVel(float ratio = .1f)
+    public void slowLinearVel(float ratio = 0.1f)
     {
         var v = getLinearVel();
-        setLinearVel(new float[] { v[0] * (1 - ratio), v[1] * (1 - ratio), v[2] * (1 - ratio) });
+        setLinearVel(new Vec3(v[0] * (1 - ratio), v[1] * (1 - ratio), v[2] * (1 - ratio)));
     }
 
-    public void slowAngularVel(float ratio = .1f)
+    public void slowAngularVel(float ratio = 0.1f)
     {
         var v = getAngularVel();
-        setAngularVel(new float[] { v[0] * (1 - ratio), v[1] * (1 - ratio), v[2] * (1 - ratio) });
+        setAngularVel(new Vec3(v[0] * (1 - ratio), v[1] * (1 - ratio), v[2] * (1 - ratio)));
     }
 
-    public void limitLinearVel(float max, float ratio = .1f)
+    public void limitLinearVel(float max, float ratio = 0.1f)
     {
         var v = getLinearVel();
-        float size = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+        float size = GameMath.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
         if (size > max)
         {
             float p = 1 + (max / size - 1) * ratio;
-            setLinearVel(new float[] { v[0] * p, v[1] * p, v[2] * p });
+            setLinearVel(new Vec3(v[0] * p, v[1] * p, v[2] * p));
         }
     }
 
-    public void limitAngularVel(float max, float ratio = .1f)
+    public void limitAngularVel(float max, float ratio = 0.1f)
     {
         var v = getAngularVel();
-        float size = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+        float size = GameMath.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
         if (size > max)
         {
             float p = 1 + (max / size - 1) * ratio;
-            setAngularVel(new float[] { v[0] * p, v[1] * p, v[2] * p });
+            setAngularVel(new Vec3(v[0] * p, v[1] * p, v[2] * p));
         }
     }
 
@@ -244,16 +246,16 @@ public class OdeBody
 
     public void setDeg(float d)
     {
-        McdPhysics.BodyRotation(_bodyId, new float[] { cos(d), -sin(d), 0, 0, sin(d), cos(d), 0, 0, 0, 0, 1, 0 });
+        McdPhysics.BodyRotation(_bodyId, [GameMath.cos(d), -GameMath.sin(d), 0, 0, GameMath.sin(d), GameMath.cos(d), 0, 0, 0, 0, 1, 0]);
     }
 
     public float getDeg()
     {
         var r = McdPhysics.BodyVector(_bodyId, 4);
-        return (atan2(-r[1], r[0]) + atan2(r[4], r[5])) / 2;
+        return (GameMath.atan2(-r[1], r[0]) + GameMath.atan2(r[4], r[5])) / 2;
     }
 
-    public void getRot(float[] m)
+    public void getRot(List<float> m)
     {
         var r = McdPhysics.BodyVector(_bodyId, 4);
         m[0] = r[0];
@@ -274,9 +276,9 @@ public class OdeBody
         m[15] = 1;
     }
 
-    public void setRot(float[] r)
+    public void setRot(List<float> r)
     {
-        McdPhysics.BodyRotation(_bodyId, new float[] { r[0], r[4], r[8], 0, r[1], r[5], r[9], 0, r[2], r[6], r[10], 0 });
+        McdPhysics.BodyRotation(_bodyId, [r[0], r[4], r[8], 0, r[1], r[5], r[9], 0, r[2], r[6], r[10], 0]);
     }
 
     public void clearContactJoint()
@@ -314,6 +316,7 @@ public class OdeBody
         collided = false;
         for (int i = 0; i < geomNum; i++)
         {
+            // TODO(tcs): a lambda is one expression: a loop, or data that is given back
             McdPhysics.CollideWith(geomId[i], world.space, (OdeHandle a, OdeHandle b) =>
             {
                 collided = true;
@@ -327,6 +330,7 @@ public class OdeBody
 
     public void doCollide()
     {
+        // TODO(tcs): this is no TinyC#: lambda with types
         for (int i = 0; i < geomNum; i++)
             McdPhysics.CollideWith(geomId[i], world.space, (OdeHandle a,OdeHandle b)=>World.nearCallback(a,b));
     }
@@ -337,14 +341,16 @@ public class OdeBody
     }
 }
 
-public class OdeActorPool<T> where T : Actor, OdeActor
+// TODO(tcs): this is no TinyC#: where
+class OdeActorPool<T> where T : Actor, OdeActor
 {
-    public ActorPool<T> pool;
-    public T[] actor;
-    public OdeActorPool(int n, object[] args, Func<T> create)
+    public required ActorPool<T> pool;
+    public required List<T> actor;
+    // TODO(tcs): this is no TinyC#: type object
+    public static OdeActorPool<T> Make(int n, List<object> args, Func<T> create)
     {
-        pool = new ActorPool<T>(n, args, create);
-        actor = pool.actor;
+        var itsPool = ActorPool<T>.Make(n, args, create);
+        return new OdeActorPool<T> { pool = itsPool, actor = itsPool.actor };
     }
 
     public T getInstance()
@@ -352,7 +358,7 @@ public class OdeActorPool<T> where T : Actor, OdeActor
         return pool.getInstance();
     }
 
-    public T[] getMultipleInstances(int n)
+    public List<T> getMultipleInstances(int n)
     {
         return pool.getMultipleInstances(n);
     }
@@ -362,34 +368,34 @@ public class OdeActorPool<T> where T : Actor, OdeActor
         pool.move_0();
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
     {
         pool.draw(model, tint, blend, key, target);
     }
 
     public void init_1_World(World world)
     {
-        foreach (OdeActor a in actor)
+        foreach (var a in actor)
             a.getOde().setWorld(world);
     }
 
     public void clearContactJoint()
     {
-        foreach (OdeActor a in actor)
+        foreach (var a in actor)
             if (a.getExists())
                 a.clearContactJoint();
     }
 
     public void checkFeedbackForce()
     {
-        foreach (OdeActor a in actor)
+        foreach (var a in actor)
             if (a.getExists())
                 a.checkFeedbackForce();
     }
 
     public void clear()
     {
-        foreach (OdeActor a in actor)
+        foreach (var a in actor)
             if (a.getExists())
                 a.remove_0();
         pool.actorIdx = 0;

@@ -1,35 +1,32 @@
-using System.Collections.Generic;
-using static GameMath;
 
-public static class Bullet
+static class Bullet
 {
-    public static Rand random = new Rand();
+    public static Rand random = new Rand { };
+    // TODO(tcs): give manager a value
     public static BulletPool manager;
+    // TODO(tcs): give now a value
     public static BulletImpl now;
-    public static Vector target = new Vector();
+    public static Vector target = new Vector { };
     public static void setRandSeed(int value)
     {
         random.setSeed(value);
     }
 
-    public static PatternState[] createRunner(int pattern)
+    public static List<PatternState> createRunner(int pattern)
     {
-        int[] roots = BarrageCode.Roots(pattern);
-        var states = new PatternState[roots.Length];
-        for (int i = 0; i < roots.Length; i++)
-            states[i] = BarrageCode.Create(roots[i], new float[3]);
+        List<int> roots = BarrageCode.Roots(pattern);
+        // TODO(tcs): fill this list: every item needs a value
+        var states = [];
+        for (int i = 0; i < roots.Count; i++)
+            states[i] = BarrageCode.Create(roots[i], Lists.Repeat(0.0f, 3));
         return states;
     }
 }
 
-public class McdPatternWorld : PatternWorld
+class McdPatternWorld : PatternWorld
 {
-    public float Turn;
-    public BulletPool pool;
-    public McdPatternWorld(BulletPool pool)
-    {
-        this.pool = pool;
-    }
+    public float Turn = 0;
+    public required BulletPool pool;
 
     public float GetTurn()
     {
@@ -41,16 +38,16 @@ public class McdPatternWorld : PatternWorld
         return Bullet.random.nextFloat(1);
     }
 
-    public void Fire(PatternBody parent, float direction, float speed, int program, float[] args)
+    public void Fire(PatternBody parent, float direction, float speed, int program, List<float> args)
     {
         if (program < 0)
-            pool.addSimpleBullet(dtor(direction), speed * (10f / 62));
+            pool.addSimpleBullet(GameMath.dtor(direction), speed * (10f / 62));
         else
-            pool.addScriptBullet(BarrageCode.Create(program, args), dtor(direction), speed * (10f / 62));
+            pool.addScriptBullet(BarrageCode.Create(program, args), GameMath.dtor(direction), speed * (10f / 62));
     }
 
     public void Vanish(PatternBody body)
     {
-        pool.actor[((BulletImpl)body).id].remove_0();
+        pool.actor[body.id].remove_0();
     }
 }

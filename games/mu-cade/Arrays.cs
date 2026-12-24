@@ -1,19 +1,19 @@
-using System;
-
-public static class McdArrays
+static class McdArrays
 {
-    public static T[] Make<T>(int n, Func<T> create)
+    public static List<T> Make<T>(int n, Func<T> create)
     {
-        var a = new T[n];
+        // TODO(tcs): fill this list: every item needs a value
+        var a = [];
         for (int i = 0; i < n; i++)
             a[i] = create();
         return a;
     }
 
-    public static T[] Append<T>(T[] a, T value)
+    public static List<T> Append<T>(List<T> a, T value)
     {
-        int n = a == null ? 0 : a.Length;
-        var result = new T[n + 1];
+        int n = a == null ? 0 : a.Count;
+        // TODO(tcs): fill this list: every item needs a value
+        var result = [];
         for (int i = 0; i < n; i++)
             result[i] = a[i];
         result[n] = value;

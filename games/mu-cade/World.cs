@@ -1,25 +1,30 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System.Collections.Generic;
 
-public class Collision
+class Collision
 {
-    public bool hit, feedback;
+    public bool hit = false;
+    public bool feedback = false;
 }
 
-public class World
+class World
 {
-    public static OdeHandle world, contactGroup;
-    public static Dictionary<OdeHandle, OdeActor> actor = new Dictionary<OdeHandle, OdeActor>();
+    // TODO(tcs): give world a value
+    public static OdeHandle world;
+    // TODO(tcs): give contactGroup a value
+    public static OdeHandle contactGroup;
+    public static Dictionary<OdeHandle, OdeActor> actor = [];
+    // TODO(tcs): give staticActor a value
     public static OdeActor staticActor;
+    // TODO(tcs): give space a value
     public OdeHandle space;
-    public bool initialized;
+    public bool initialized = false;
     public void init_0()
     {
         world = McdPhysics.WorldCreate();
         McdPhysics.WorldConfigure(world);
         space = McdPhysics.SpaceCreate();
         contactGroup = McdPhysics.GroupCreate();
-        actor = new Dictionary<OdeHandle, OdeActor>();
+        actor = [];
         initialized = true;
     }
 
@@ -56,7 +61,7 @@ public class World
 
     public void createPlane(float a, float b, float c, float d)
     {
-        McdPhysics.Plane(space, a, b, c, d);
+        _ = McdPhysics.Plane(space, a, b, c, d);
     }
 
     public OdeHandle bodyCreate(OdeActor a)
@@ -88,8 +93,8 @@ public class World
             return;
         var a1 = b1 == null ? staticActor : actor[b1];
         var a2 = b2 == null ? staticActor : actor[b2];
-        var f1 = new Collision();
-        var f2 = new Collision();
+        var f1 = new Collision { };
+        var f2 = new Collision { };
         a1.collide_2(a2, f1);
         a2.collide_2(a1, f2);
         if (!(f1.hit) && !(f2.hit))

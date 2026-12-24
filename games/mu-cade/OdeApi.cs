@@ -1,21 +1,23 @@
-using System;
-
-public class OdeHandle
+class OdeHandle
 {
 }
 
-public class OdeMass
+class OdeMass
 {
 }
 
-public class OdeContact
+class OdeContact
 {
+    // TODO(tcs): give Joint a value
     public OdeHandle Joint;
-    public float X, Y, Z;
+    public float X = 0;
+    public float Y = 0;
+    public float Z = 0;
 }
 
-public static class McdPhysics
+static class McdPhysics
 {
+    // TODO(tcs): this is no TinyC#: default
     public static OdeHandle WorldCreate() => default;
     public static void WorldDestroy(OdeHandle a)
     {
@@ -33,11 +35,13 @@ public static class McdPhysics
     {
     }
 
+    // TODO(tcs): this is no TinyC#: default
     public static OdeHandle SpaceCreate() => default;
     public static void SpaceDestroy(OdeHandle a)
     {
     }
 
+    // TODO(tcs): this is no TinyC#: default
     public static OdeHandle GroupCreate() => default;
     public static void GroupDestroy(OdeHandle a)
     {
@@ -51,6 +55,7 @@ public static class McdPhysics
     {
     }
 
+    // TODO(tcs): this is no TinyC#: default
     public static OdeHandle BodyCreate(OdeHandle a) => default;
     public static void BodyDestroy(OdeHandle a)
     {
@@ -104,9 +109,13 @@ public static class McdPhysics
     {
     }
 
+    // TODO(tcs): this is no TinyC#: default
     public static OdeHandle Box(OdeHandle a, float x, float y, float z) => default;
+    // TODO(tcs): this is no TinyC#: default
     public static OdeHandle Sphere(OdeHandle a, float r) => default;
+    // TODO(tcs): this is no TinyC#: default
     public static OdeHandle Plane(OdeHandle a, float x, float y, float z, float d) => default;
+    // TODO(tcs): this is no TinyC#: default
     public static OdeHandle Transform(OdeHandle a) => default;
     public static void TransformGeom(OdeHandle a, OdeHandle b)
     {
@@ -124,8 +133,11 @@ public static class McdPhysics
     {
     }
 
+    // TODO(tcs): this is no TinyC#: default
     public static OdeHandle GetBody(OdeHandle a) => default;
+    // TODO(tcs): this is no TinyC#: default
     public static bool Same(OdeHandle a, OdeHandle b) => default;
+    // TODO(tcs): this is no TinyC#: default
     public static OdeHandle Hinge(OdeHandle a) => default;
     public static void JointDestroy(OdeHandle a)
     {
@@ -163,9 +175,11 @@ public static class McdPhysics
     {
     }
 
+    // TODO(tcs): this is no TinyC#: default
     public static OdeMass Mass() => default;
-    public static float[] BodyVector(OdeHandle body, int kind) => default;
-    public static void BodyRotation(OdeHandle body, float[] rotation)
+    // TODO(tcs): this is no TinyC#: default
+    public static List<float> BodyVector(OdeHandle body, int kind) => default;
+    public static void BodyRotation(OdeHandle body, List<float> rotation)
     {
     }
 
@@ -181,6 +195,8 @@ public static class McdPhysics
     {
     }
 
-    public static OdeContact[] Contacts(OdeHandle world, OdeHandle group, OdeHandle a, OdeHandle b, bool feedback) => default;
-    public static float[] Feedback(OdeHandle joint, int body) => default;
+    // TODO(tcs): this is no TinyC#: default
+    public static List<OdeContact> Contacts(OdeHandle world, OdeHandle group, OdeHandle a, OdeHandle b, bool feedback) => default;
+    // TODO(tcs): this is no TinyC#: default
+    public static List<float> Feedback(OdeHandle joint, int body) => default;
 }

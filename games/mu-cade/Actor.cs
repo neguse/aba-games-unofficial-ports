@@ -1,55 +1,59 @@
 // Copyright 2004 Kenta Cho. Some rights reserved.
-using System;
 using Lub;
-using System.Collections.Generic;
 
-public static class ActorMesh
+static class ActorMesh
 {
-    static int nextMesh;
+    static int nextMesh = 0;
     public static string nextKey()
     {
-        string key = nextMesh.ToString();
+        string key = $"{nextMesh}";
         nextMesh++;
         return key;
     }
 }
 
-public interface Actor
+interface Actor
 {
     public bool getExists();
     public void setExists(bool exists);
     public string getMeshKey();
-    public void init_1_(object[] args);
+    // TODO(tcs): this is no TinyC#: type object
+    public void init_1_(List<object> args);
     public void move_0();
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null);
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null);
 }
 
-public class ActorPool<T>
+// TODO(tcs): this is no TinyC#: where
+class ActorPool<T>
     where T : Actor
 {
-    public T[] actor;
-    public int actorIdx;
-    public ActorPool(int count, object[] args, Func<T> create)
+    public required List<T> actor;
+    public int actorIdx = 0;
+    // TODO(tcs): this is no TinyC#: type object
+    public static ActorPool<T> Make(int count, List<object> args, Func<T> create)
     {
-        actor = new T[count];
+        // TODO(tcs): fill this list: every item needs a value
+        var itsActor = [];
         for (int i = 0; i < count; i++)
         {
-            actor[i] = create();
-            actor[i].init_1_(args);
+            itsActor[i] = create();
+            itsActor[i].init_1_(args);
         }
+        return new ActorPool<T> { actor = itsActor };
     }
 
     public T getInstance()
     {
-        for (int i = 0; i < actor.Length; i++)
+        for (int i = 0; i < actor.Count; i++)
         {
             actorIdx--;
             if (actorIdx < 0)
-                actorIdx = actor.Length - 1;
+                actorIdx = actor.Count - 1;
             if (!((actor[actorIdx].getExists())))
                 return actor[actorIdx];
         }
 
+        // TODO(tcs): this is no TinyC#: DefaultExpression
         return default(T);
     }
 
@@ -57,13 +61,14 @@ public class ActorPool<T>
     {
         actorIdx--;
         if (actorIdx < 0)
-            actorIdx = actor.Length - 1;
+            actorIdx = actor.Count - 1;
         return actor[actorIdx];
     }
 
-    public T[] getMultipleInstances(int n)
+    public List<T> getMultipleInstances(int n)
     {
-        var result = new T[n];
+        // TODO(tcs): fill this list: every item needs a value
+        var result = [];
         for (int i_0 = 0; i_0 < n; i_0++)
         {
             var item = getInstance();
@@ -90,11 +95,11 @@ public class ActorPool<T>
                 item.move_0();
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
     {
         foreach (var item in actor)
             if (item.getExists())
-                item.draw(model, tint, blend, key + "-" + item.getMeshKey(), target);
+                item.draw(model, tint, blend, $"{key}-{item.getMeshKey()}", target);
     }
 
     public void clear()

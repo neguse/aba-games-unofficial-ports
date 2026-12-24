@@ -1,9 +1,6 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 
-public class Vector
+class Vector
 {
     public static float operator *(Vector a, Vector b)
     {
@@ -34,13 +31,9 @@ public class Vector
         return a;
     }
 
-    public float x, y;
-    public static Vector rsl;
-    public Vector(float x = 0, float y = 0)
-    {
-        this.x = x;
-        this.y = y;
-    }
+    public float x = 0;
+    public float y = 0;
+    public static Vector rsl = new Vector { };
 
     public void clear()
     {
@@ -157,7 +150,14 @@ public class Vector
 
     public bool checkCross(Vector p, Vector p1, Vector p2, float width)
     {
-        float a1x = default(float), a1y = default(float), a2x = default(float), a2y = default(float);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
+        float a1x = default(float);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
+        float a1y = default(float);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
+        float a2x = default(float);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
+        float a2y = default(float);
         if (x < p.x)
         {
             a1x = x - width;
@@ -180,7 +180,14 @@ public class Vector
             a2y = y + width;
         }
 
-        float b1x = default(float), b1y = default(float), b2x = default(float), b2y = default(float);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
+        float b1x = default(float);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
+        float b1y = default(float);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
+        float b2x = default(float);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
+        float b2y = default(float);
         if (p2.y < p1.y)
         {
             b1y = p2.y - width;
@@ -229,7 +236,12 @@ public class Vector
 
     public bool checkHitDist(Vector p, Vector pp, float dist)
     {
-        float bmvx = default(float), bmvy = default(float), inaa = default(float);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
+        float bmvx = default(float);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
+        float bmvy = default(float);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
+        float inaa = default(float);
         bmvx = pp.x;
         bmvy = pp.y;
         bmvx -= p.x;
@@ -237,7 +249,14 @@ public class Vector
         inaa = bmvx * bmvx + bmvy * bmvy;
         if (inaa > 0.00001f)
         {
-            float sofsx = default(float), sofsy = default(float), inab = default(float), hd = default(float);
+            // TODO(tcs): this is no TinyC#: DefaultExpression
+            float sofsx = default(float);
+            // TODO(tcs): this is no TinyC#: DefaultExpression
+            float sofsy = default(float);
+            // TODO(tcs): this is no TinyC#: DefaultExpression
+            float inab = default(float);
+            // TODO(tcs): this is no TinyC#: DefaultExpression
+            float hd = default(float);
             sofsx = x;
             sofsy = y;
             sofsx -= p.x;
@@ -256,7 +275,7 @@ public class Vector
 
     public float vctSize()
     {
-        return sqrt(x * x + y * y);
+        return GameMath.sqrt(x * x + y * y);
     }
 
     public float dist_1_Vector(Vector v)
@@ -266,8 +285,8 @@ public class Vector
 
     public float dist_2(float px = 0, float py = 0)
     {
-        float ax = fabs(x - px);
-        float ay = fabs(y - py);
+        float ax = GameMath.fabs(x - px);
+        float ay = GameMath.fabs(y - py);
         if (ax > ay)
             return ax + ay / 2;
         else
@@ -289,13 +308,13 @@ public class Vector
 
     public void roll(float d)
     {
-        float tx = x * cos(d) - y * sin(d);
-        y = x * sin(d) + y * cos(d);
+        float tx = x * GameMath.cos(d) - y * GameMath.sin(d);
+        y = x * GameMath.sin(d) + y * GameMath.cos(d);
         x = tx;
     }
 }
 
-public class Vector3
+class Vector3
 {
     public static float operator *(Vector3 a, Vector3 b)
     {
@@ -326,14 +345,11 @@ public class Vector3
         return a;
     }
 
-    public float x, y, z;
+    public float x = 0;
+    public float y = 0;
+    public float z = 0;
+    // TODO(tcs): give rsl a value
     public static Vector3 rsl;
-    public Vector3(float x = 0, float y = 0, float z = 0)
-    {
-        this.x = x;
-        this.y = y;
-        this.z = z;
-    }
 
     public void clear()
     {
@@ -344,22 +360,22 @@ public class Vector3
 
     public void rollX(float d)
     {
-        float ty = y * cos(d) - z * sin(d);
-        z = y * sin(d) + z * cos(d);
+        float ty = y * GameMath.cos(d) - z * GameMath.sin(d);
+        z = y * GameMath.sin(d) + z * GameMath.cos(d);
         y = ty;
     }
 
     public void rollY(float d)
     {
-        float tx = x * cos(d) - z * sin(d);
-        z = x * sin(d) + z * cos(d);
+        float tx = x * GameMath.cos(d) - z * GameMath.sin(d);
+        z = x * GameMath.sin(d) + z * GameMath.cos(d);
         x = tx;
     }
 
     public void rollZ(float d)
     {
-        float tx = x * cos(d) - y * sin(d);
-        y = x * sin(d) + y * cos(d);
+        float tx = x * GameMath.cos(d) - y * GameMath.sin(d);
+        y = x * GameMath.sin(d) + y * GameMath.cos(d);
         x = tx;
     }
 
@@ -372,7 +388,7 @@ public class Vector3
 
     public float vctSize()
     {
-        return sqrt(x * x + y * y + z * z);
+        return GameMath.sqrt(x * x + y * y + z * z);
     }
 
     public float dist_1_Vector3(Vector3 v)
@@ -382,9 +398,10 @@ public class Vector3
 
     public float dist_3(float px = 0, float py = 0, float pz = 0)
     {
-        float ax = fabs(x - px);
-        float ay = fabs(y - py);
-        float az = fabs(z - pz);
+        float ax = GameMath.fabs(x - px);
+        float ay = GameMath.fabs(y - py);
+        float az = GameMath.fabs(z - pz);
+        // TODO(tcs): this is no TinyC#: DefaultExpression
         float axy = default(float);
         if (ax > ay)
             axy = ax + ay / 2;

@@ -1,29 +1,38 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class Enemy : Actor, OdeActor
+class Enemy:  OdeActor
 {
-    public string meshKey;
-    public bool exists;
+    public required string meshKey;
+    public bool exists = false;
+    // TODO(tcs): give ode a value
     public OdeBody ode;
-    public static Rand rand = new Rand();
+    public static Rand rand = new Rand { };
+    // TODO(tcs): give field a value
     public Field field;
+    // TODO(tcs): give particles a value
     public ParticlePool particles;
+    // TODO(tcs): give connectedParticles a value
     public ConnectedParticlePool connectedParticles;
+    // TODO(tcs): give tailParticles a value
     public TailParticlePool tailParticles;
+    // TODO(tcs): give numIndicators a value
     public NumIndicatorPool numIndicators;
+    // TODO(tcs): give ship a value
     public Ship ship;
+    // TODO(tcs): give gameManager a value
     public GameManager gameManager;
+    // TODO(tcs): give spec a value
     public EnemySpec spec;
+    // TODO(tcs): give state a value
     public EnemyState state;
+    // TODO(tcs): give lastForce a value
     public Vector3 lastForce;
-    public Enemy()
+    public static Enemy Make()
     {
-        meshKey = ActorMesh.nextKey();
-        ode = new OdeBody(this);
+        var made = new Enemy { meshKey = ActorMesh.nextKey() };
+        made.ode = new OdeBody { owner = made };
+        return made;
     }
 
     public OdeBody getOde()
@@ -48,7 +57,7 @@ public class Enemy : Actor, OdeActor
 
     public static void init_0()
     {
-        rand = new Rand();
+        rand = new Rand { };
     }
 
     public static void setRandSeed(int seed)
@@ -56,7 +65,8 @@ public class Enemy : Actor, OdeActor
         rand.setSeed(seed);
     }
 
-    public void init_1_(object[] args)
+    // TODO(tcs): this is no TinyC#: type object
+    public void init_1_(List<object> args)
     {
         ode.init_1_Boolean(true);
         field = (Field)args[0];
@@ -64,10 +74,11 @@ public class Enemy : Actor, OdeActor
         connectedParticles = (ConnectedParticlePool)args[2];
         tailParticles = (TailParticlePool)args[3];
         numIndicators = (NumIndicatorPool)args[4];
+        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
         ship = ((args[5] is Ship ? (Ship)args[5] : null));
         gameManager = (GameManager)args[6];
-        state = new EnemyState(args);
-        lastForce = new Vector3();
+        state = EnemyState.Make(args);
+        lastForce = new Vector3 { };
     }
 
     public bool set_8_EnemySpec_Single_Single_Single_Single_Vector3_Single_Int32(EnemySpec spec, float x, float y, float z, float deg, Vector3 sizeScale = null, float massScale = 1, int type = 0)
@@ -99,12 +110,12 @@ public class Enemy : Actor, OdeActor
         if (spec.rotate2d())
             ode.setDeg(deg);
         spec.initState(this, state);
-        state.linePoint.alpha(0);
-        state.linePoint.alphaTrg(1);
+        _ = state.linePoint.alpha(0);
+        _ = state.linePoint.alphaTrg(1);
         return true;
     }
 
-    public void setJointedEnemies_1(Enemy[] enemies)
+    public void setJointedEnemies_1(List<Enemy> enemies)
     {
         state.jointedEnemies = enemies;
     }
@@ -115,7 +126,7 @@ public class Enemy : Actor, OdeActor
         state.nextJointedEnemy = ne;
     }
 
-    public void setJoints(OdeHandle[] joints)
+    public void setJoints(List<OdeHandle> joints)
     {
         state.joints = joints;
     }
@@ -167,14 +178,14 @@ public class Enemy : Actor, OdeActor
 
     public void updateState()
     {
-        float[] p = McdPhysics.BodyVector(ode._bodyId, 0);
+        List<float> p = McdPhysics.BodyVector(ode._bodyId, 0);
         state.pos.x = p[0];
         state.pos.y = p[1];
         state.pos.z = p[2];
         state.deg = ode.getDeg();
         ode.getRot(state.rot);
-        float[] lv = ode.getLinearVel();
-        float[] av = ode.getAngularVel();
+        List<float> lv = ode.getLinearVel();
+        List<float> av = ode.getAngularVel();
         for (int i = 0; i < 3; i++)
         {
             state.linearVel[i] = lv[i];
@@ -189,18 +200,18 @@ public class Enemy : Actor, OdeActor
                 state.topBullet.bullet.deg = state.deg;
             if (state.setPlumbDirection)
             {
-                float td = atan2(-ship.pos().x + state.pos.x, ship.pos().y - state.pos.y);
-                td = normalizeDeg(td);
-                if (td < -PI * 3 / 4)
-                    td = PI;
-                else if (td < -PI / 4)
-                    td = -PI / 2;
-                else if (td < PI / 4)
+                float td = GameMath.atan2(-ship.pos().x + state.pos.x, ship.pos().y - state.pos.y);
+                td = GameMath.normalizeDeg(td);
+                if (td < -Math.PI * 3 / 4)
+                    td = Math.PI;
+                else if (td < -Math.PI / 4)
+                    td = -Math.PI / 2;
+                else if (td < Math.PI / 4)
                     td = 0;
-                else if (td < PI * 3 / 4)
-                    td = PI / 2;
+                else if (td < Math.PI * 3 / 4)
+                    td = Math.PI / 2;
                 else
-                    td = PI;
+                    td = Math.PI;
                 state.topBullet.bullet.deg = td;
             }
         }
@@ -212,10 +223,12 @@ public class Enemy : Actor, OdeActor
         flags.hit = flags.feedback;
         if (!(exists))
             return;
+        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
         Enemy ce = ((actor is Enemy ? (Enemy)actor : null));
         if ((ce) != null)
             if (ce == state.prevJointedEnemy || ce == state.nextJointedEnemy)
                 return;
+        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
         if ((((actor is SimpleBullet ? (SimpleBullet)actor : null))) != null)
             return;
         flags.hit = true;
@@ -234,19 +247,19 @@ public class Enemy : Actor, OdeActor
             Vector3 ff = cj.feedbackForce;
             ff.x += lastForce.x * 0.9f;
             ff.y += lastForce.y * 0.9f;
-            int pn = GameMath.integer(((fabs(ff.x) + fabs(ff.y)) * 0.01f));
+            int pn = GameMath.integer(((GameMath.fabs(ff.x) + GameMath.fabs(ff.y)) * 0.01f));
             float bv = pn * 0.1f;
             if (pn <= 0)
                 continue;
             if (pn > 3)
                 pn = 3;
-            float pd = atan2(-ff.x, ff.y) + PI;
+            float pd = GameMath.atan2(-ff.x, ff.y) + Math.PI;
             for (int j = 0; j < pn; j++)
             {
                 Particle p = particles.getInstanceForced();
-                float d = pd + PI + rand.nextSignedFloat(1.0f);
+                float d = pd + Math.PI + rand.nextSignedFloat(1.0f);
                 float v = bv * (1 + rand.nextSignedFloat(0.3f));
-                p.set_8_Vector3_Single_Single_Single_Single_Single_Single_Int32(cj.pos, -sin(d) * v, cos(d) * v, 0.3f + rand.nextFloat(0.3f), 0.3f, 0.3f + rand.nextFloat(0.3f), 0.4f + rand.nextFloat(0.4f), 30 + rand.nextInt(10));
+                p.set_8_Vector3_Single_Single_Single_Single_Single_Single_Int32(cj.pos, -GameMath.sin(d) * v, GameMath.cos(d) * v, 0.3f + rand.nextFloat(0.3f), 0.3f, 0.3f + rand.nextFloat(0.3f), 0.4f + rand.nextFloat(0.4f), 30 + rand.nextInt(10));
             }
         }
     }
@@ -272,7 +285,8 @@ public class Enemy : Actor, OdeActor
         NumIndicator ni = numIndicators.getInstance();
         if (!((ni) != null))
             return;
-        float vx = 0, vy = 0;
+        float vx = 0;
+        float vy = 0;
         if (state.pos.x < -field.size().x)
             vx = 1;
         else if (state.pos.x > field.size().x)
@@ -292,18 +306,18 @@ public class Enemy : Actor, OdeActor
 
     public void addConnectedParticles_3_Single_Single_Boolean(float deg, float speed = 1, bool rot = true)
     {
-        ConnectedParticle[] cps = connectedParticles.getMultipleInstances(9);
+        List<ConnectedParticle> cps = connectedParticles.getMultipleInstances(9);
         if (!((cps) != null))
             return;
-        float d = deg - PI / 8;
+        float d = deg - Math.PI / 8;
         ConnectedParticle pcp = null;
         int c = 60 + rand.nextInt(60);
-        foreach (ConnectedParticle cp in cps)
+        foreach (var cp in cps)
         {
             cp.set_12(state.pos.x, state.pos.y, state.pos.z, d, (0.2f + rand.nextSignedFloat(0.08f)) * speed, 0.75f + rand.nextFloat(0.25f), 0.25f + rand.nextFloat(0.75f), 0, c, 1, pcp, true);
             if (rot)
                 cp.setRot(state.rot);
-            d += PI / 4 / 8 + rand.nextSignedFloat(PI / 4 / 8 / 4);
+            d += Math.PI / 4 / 8 + rand.nextSignedFloat(Math.PI / 4 / 8 / 4);
             pcp = cp;
         }
     }
@@ -313,9 +327,9 @@ public class Enemy : Actor, OdeActor
         return state.pos;
     }
 
-    public void drawSpectrum(float[] model, float[] tint, Blend? blend, string key)
+    public void drawSpectrum(List<float> model, List<float> tint, Blend? blend, string key)
     {
-        state.linePoint.drawSpectrum(model, tint, blend, key + "-drawSpectrum-1");
+        state.linePoint.drawSpectrum(model, tint, blend, $"{key}-drawSpectrum-1");
     }
 
     public bool collideBullet()
@@ -323,15 +337,15 @@ public class Enemy : Actor, OdeActor
         return spec.collideBullet();
     }
 
-    public void drawShadow_0(float[] model, float[] tint, Blend? blend, string key)
+    public void drawShadow_0(List<float> model, List<float> tint, Blend? blend, string key)
     {
-        spec.drawShadow_1(model, tint, blend, key + "-drawShadow_1-1", state.linePoint);
+        spec.drawShadow_1(model, tint, blend, $"{key}-drawShadow_1-1", state.linePoint);
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
     {
-        state.linePoint.draw(model, tint, blend, key + "-draw-1");
-        spec.drawSubShape(model, tint, blend, key + "-drawSubShape-1", state);
+        state.linePoint.draw(model, tint, blend, $"{key}-draw-1");
+        spec.drawSubShape(model, tint, blend, $"{key}-drawSubShape-1", state);
     }
 
     public EnemyState getState_0()
@@ -341,6 +355,7 @@ public class Enemy : Actor, OdeActor
 
     public bool isCentipedeHead()
     {
+        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
         if ((((spec is CentHead ? (CentHead)spec : null))) != null)
             return true;
         else
@@ -349,6 +364,7 @@ public class Enemy : Actor, OdeActor
 
     public bool isBlock()
     {
+        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
         if ((((spec is Block ? (Block)spec : null))) != null)
             return true;
         else
@@ -366,35 +382,36 @@ public class Enemy : Actor, OdeActor
     }
 }
 
-public class EnemyPool
+class EnemyPool
 {
-    public OdeActorPool<Enemy> pool;
-    public Enemy[] actor;
-    public EnemyPool(int n, object[] args)
+    public required OdeActorPool<Enemy> pool;
+    public required List<Enemy> actor;
+    // TODO(tcs): this is no TinyC#: type object
+    public static EnemyPool Make(int n, List<object> args)
     {
-        pool = new OdeActorPool<Enemy>(n, args, () => new Enemy());
-        actor = pool.actor;
+        var itsPool = OdeActorPool<Enemy>.Make(n, args, () => Enemy.Make());
+        return new EnemyPool { pool = itsPool, actor = itsPool.actor };
     }
 
-    public void drawShadow_0(float[] model, float[] tint, Blend? blend, string key)
+    public void drawShadow_0(List<float> model, List<float> tint, Blend? blend, string key)
     {
         blend = GlBlend.SrcAlphaOneMinusSrcAlpha;
-        foreach (Enemy e in actor)
+        foreach (var e in actor)
             if (e.exists)
-                e.drawShadow_0(model, tint, blend, key + "-drawShadow_0-1-" + e.meshKey);
+                e.drawShadow_0(model, tint, blend, $"{key}-drawShadow_0-1-{e.meshKey}");
         blend = GlBlend.SrcAlphaOne;
     }
 
-    public void drawSpectrum(float[] model, float[] tint, Blend? blend, string key)
+    public void drawSpectrum(List<float> model, List<float> tint, Blend? blend, string key)
     {
-        foreach (Enemy e in actor)
+        foreach (var e in actor)
             if (e.exists)
-                e.drawSpectrum(model, tint, blend, key + "-drawSpectrum-1-" + e.meshKey);
+                e.drawSpectrum(model, tint, blend, $"{key}-drawSpectrum-1-{e.meshKey}");
     }
 
     public bool exists()
     {
-        foreach (Enemy e in actor)
+        foreach (var e in actor)
             if (e.exists)
                 return true;
         return false;
@@ -403,7 +420,7 @@ public class EnemyPool
     public int countCentipedes()
     {
         int c = 0;
-        foreach (Enemy e in actor)
+        foreach (var e in actor)
             if (e.exists && e.isCentipedeHead())
                 c++;
         return c;
@@ -412,7 +429,7 @@ public class EnemyPool
     public int countBlocks()
     {
         int c = 0;
-        foreach (Enemy e in actor)
+        foreach (var e in actor)
             if (e.exists && e.isBlock())
                 c++;
         return c;
@@ -420,7 +437,7 @@ public class EnemyPool
 
     public void slowdown()
     {
-        foreach (Enemy e in actor)
+        foreach (var e in actor)
             if (e.exists)
                 e.slowdown();
     }
@@ -430,7 +447,7 @@ public class EnemyPool
         return pool.getInstance();
     }
 
-    public Enemy[] getMultipleInstances(int n)
+    public List<Enemy> getMultipleInstances(int n)
     {
         return pool.getMultipleInstances(n);
     }
@@ -440,7 +457,7 @@ public class EnemyPool
         pool.move_0();
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
     {
         pool.draw(model, tint, blend, key, target);
     }
@@ -466,43 +483,54 @@ public class EnemyPool
     }
 }
 
-public class EnemyState
+class EnemyState
 {
-    public Vector3 pos;
-    public float deg;
-    public float[] rot = McdArrays.Make<float>(16, () => 0);
-    public float[] linearVel = McdArrays.Make<float>(3, () => 0);
-    public float[] angularVel = McdArrays.Make<float>(3, () => 0);
-    public Vector3 sizeScale;
-    public float massScale;
-    public bool destroyable;
-    public int cnt;
-    public int trgDeg;
-    public int turnCnt;
-    public int moveFlag;
-    public bool isHead;
-    public int type;
-    public float forwardForceScale;
-    public float slowVelocityRatio;
-    public Enemy[] jointedEnemies;
+    public required Vector3 pos;
+    public float deg = 0;
+    public List<float> rot = McdArrays.Make<float>(16, () => 0);
+    public List<float> linearVel = McdArrays.Make<float>(3, () => 0);
+    public List<float> angularVel = McdArrays.Make<float>(3, () => 0);
+    public required Vector3 sizeScale;
+    public float massScale = 0;
+    public bool destroyable = false;
+    public int cnt = 0;
+    public int trgDeg = 0;
+    public int turnCnt = 0;
+    public int moveFlag = 0;
+    public bool isHead = false;
+    public int type = 0;
+    public float forwardForceScale = 0;
+    public float slowVelocityRatio = 0;
+    // TODO(tcs): give jointedEnemies a value
+    public List<Enemy> jointedEnemies;
+    // TODO(tcs): give prevJointedEnemy a value
     public Enemy prevJointedEnemy;
+    // TODO(tcs): give nextJointedEnemy a value
     public Enemy nextJointedEnemy;
-    public OdeHandle[] joints;
-    public Barrage barrage;
+    // TODO(tcs): give joints a value
+    public List<OdeHandle> joints;
+    public required Barrage barrage;
+    // TODO(tcs): give topBullet a value
     public BulletActor topBullet;
-    public bool setTopBulletDirection;
-    public bool setPlumbDirection;
-    public LinePoint linePoint;
+    public bool setTopBulletDirection = false;
+    public bool setPlumbDirection = false;
+    public required LinePoint linePoint;
     public const int MAX_LINE_POINT_NUM = 24;
-    public Field field;
-    public EnemyState(object[] args)
+    public required Field field;
+    // TODO(tcs): this is no TinyC#: type object
+    public static EnemyState Make(List<object> args)
     {
-        field = (Field)args[0];
-        pos = new Vector3();
-        sizeScale = new Vector3();
-        linePoint = new LinePoint(field, MAX_LINE_POINT_NUM);
-        barrage = new Barrage();
-        clearState();
+        var itsField = (Field)args[0];
+        var enemyState = new EnemyState
+        {
+            field = itsField,
+            pos = new Vector3 { },
+            sizeScale = new Vector3 { },
+            linePoint = LinePoint.Make(itsField, MAX_LINE_POINT_NUM),
+            barrage = new Barrage { },
+        };
+        enemyState.clearState();
+        return enemyState;
     }
 
     public void clearState()
@@ -555,7 +583,7 @@ public class EnemyState
     public void removeAllJoints()
     {
         if ((joints) != null)
-            foreach (OdeHandle j in joints)
+            foreach (var j in joints)
                 McdPhysics.JointDestroy(j);
         joints = null;
     }
@@ -568,15 +596,15 @@ public class EnemyState
     }
 }
 
-public interface EnemySpec
+interface EnemySpec
 {
     public void initState(Enemy enemy, EnemyState state);
     public bool move_2(Enemy enemy, EnemyState state);
     public void destroyed_2(Enemy enemy, EnemyState state);
     public void collide_3(Enemy enemy, EnemyState state, OdeActor actor);
     public void recordLinePoints_2(EnemyState state, LinePoint lp);
-    public void drawShadow_1(float[] model, float[] tint, Blend? blend, string key, LinePoint lp);
-    public void drawSubShape(float[] model, float[] tint, Blend? blend, string key, EnemyState state);
+    public void drawShadow_1(List<float> model, List<float> tint, Blend? blend, string key, LinePoint lp);
+    public void drawSubShape(List<float> model, List<float> tint, Blend? blend, string key, EnemyState state);
     public bool rotate2d();
     public bool collideBullet();
     public float colorR();
@@ -584,9 +612,9 @@ public interface EnemySpec
     public float colorB();
 }
 
-public static class EnemySpecBase
+static class EnemySpecBase
 {
-    public static Rand rand = new Rand();
+    public static Rand rand = new Rand { };
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
@@ -600,8 +628,8 @@ public static class EnemySpecBase
 
     public static void recordLinePoints_2(ShapeGroup shape, EnemyState state, LinePoint lp)
     {
-        float[] model = Transform.Identity();
-        float[] parent1 = model;
+        List<float> model = Transform.Identity();
+        List<float> parent1 = model;
         model = Transform.Translate(model, state.pos.x, state.pos.y, state.pos.z);
         model = Transform.Multiply(model, state.rot);
         model = Transform.Scale(model, state.sizeScale.x, state.sizeScale.y, state.sizeScale.z);
@@ -612,7 +640,7 @@ public static class EnemySpecBase
     }
 }
 
-public interface JointedEnemySpec
+interface JointedEnemySpec
 {
     public Enemy setJointedEnemies_5(EnemyPool enemies, float x, float y, float z, float deg);
 }

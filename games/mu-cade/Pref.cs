@@ -1,8 +1,8 @@
 using Lub;
 
-public class PrefManager
+class PrefManager
 {
-    public PrefData prefData = new PrefData();
+    public PrefData prefData = new PrefData { };
     public void load()
     {
         prefData.init_0();
@@ -10,10 +10,10 @@ public class PrefManager
 
     public void loadText(string text)
     {
-        string[] parts = text.Split(",");
-        if (parts.Length != 20)
+        List<string> parts = text.SplitBy(",");
+        if (parts.Count != 20)
             return;
-        int[] values = McdArrays.Make(20, () => 0);
+        List<int> values = McdArrays.Make(20, () => 0);
         for (int i_0 = 0; i_0 < 20; i_0++)
         {
             values[i_0] = GameMath.parseNonnegative(parts[i_0]);
@@ -34,18 +34,19 @@ public class PrefManager
         for (int i = 0; i < 10; i++)
         {
             if (i > 0)
-                text += ",";
-            text += prefData.highScore[i].ToString() + "," + prefData.time[i].ToString();
+                text = $"{text},";
+            text = $"{text}{prefData.highScore[i]},{prefData.time[i]}";
         }
 
         GameSave.Save("scores", text);
     }
 }
 
-public class PrefData
+class PrefData
 {
     public const int RANKING_NUM = 10;
-    public int[] highScore = McdArrays.Make(10, () => 0), time = McdArrays.Make(10, () => 0);
+    public List<int> highScore = McdArrays.Make(10, () => 0);
+    public List<int> time = McdArrays.Make(10, () => 0);
     public void init_0()
     {
         for (int i = 0; i < 10; i++)
