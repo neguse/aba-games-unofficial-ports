@@ -3,25 +3,11 @@ using Lub;
 
 class Enemy
 {
-    public required string meshKey;
     public bool exists = false;
-    public static Enemy Make() =>
-        new Enemy { meshKey = ActorMesh.nextKey() };
-    public bool getExist() { return exists; }
-    public void setExist(bool value) { exists = value; }
     public const float OUT_OF_COURSE_BANK = 1.0f;
     public const float DISAP_DEPTH = -5.0f;
     public static Rand rand = new Rand { };
-    // TODO(tcs): give tunnel a value
-    public Tunnel tunnel;
-    // TODO(tcs): give bullets a value
-    public BulletActorPool bullets;
-    // TODO(tcs): give ship a value
-    public Ship ship;
-    // TODO(tcs): give particles a value
-    public ParticlePool particles;
-    // TODO(tcs): give spec a value
-    public ShipSpec spec;
+    public ShipSpec spec = new ShipSpec { };
     public Vector pos = new Vector { };
     public Vector ppos = new Vector { };
     public Vector flipMv = new Vector { };
@@ -32,8 +18,8 @@ class Enemy
     public float baseBank = 0;
     public float cnt = 0;
     public float bank = 0;
-    // TODO(tcs): give topBullet a value
-    public BulletActor topBullet;
+    // 弾幕の元の弾。通り過ぎた敵には無い。
+    public BulletActor? topBullet = null;
     public int shield = 0;
     public int firstShield = 0;
     public bool damaged = false;
@@ -43,36 +29,28 @@ class Enemy
     public float bitCnt = 0;
     public Vector bitOffset = new Vector { };
     public bool passed = false;
-    // TODO(tcs): give passedEnemies a value
-    public EnemyPool passedEnemies;
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
     }
 
-    // TODO(tcs): this is no TinyC#: type object
-    public void init_1(List<object> args)
+    public void set(ShipSpec spec, float x, float y, Rand rand)
     {
-        tunnel = (Tunnel)args[0];
-        bullets = (BulletActorPool)args[1];
-        ship = (Ship)args[2];
-        particles = (ParticlePool)args[3];
+        start(spec, x, y, false, spec.createBaseBank(rand));
     }
 
-    public void setPassedEnemies(EnemyPool pe)
+    // 自機が通り過ぎた敵。baseBank は、その敵のもの。
+    public void setPassed(ShipSpec spec, float x, float y, float baseBank)
     {
-        passedEnemies = pe;
+        start(spec, x, y, true, baseBank);
     }
 
-    public void set_6(ShipSpec spec, float x, float y, Rand rand, bool ps = false, float baseBank = 0)
+    void start(ShipSpec spec, float x, float y, bool ps, float baseBank)
     {
         this.spec = spec;
         pos.x = x;
-        {
-            pos.y = y;
-            limitY = pos.y;
-        }
-
+        pos.y = y;
+        limitY = pos.y;
         speed = 0;
         {
             d2 = 0;
@@ -81,15 +59,9 @@ class Enemy
 
         cnt = 0;
         bank = 0;
-        {
-            shield = spec.shield();
-            firstShield = shield;
-        }
-
-        if (!(ps))
-            this.baseBank = spec.createBaseBank(rand);
-        else
-            this.baseBank = baseBank;
+        shield = spec.shield();
+        firstShield = shield;
+        this.baseBank = baseBank;
         flipMvCnt = 0;
         damaged = false;
         highOrder = true;
@@ -101,6 +73,10 @@ class Enemy
 
     public void move()
     {
+        var tunnel = Game.manager.tunnel;
+        var bullets = Game.manager.bullets;
+        var particles = Game.manager.particles;
+        var ship = Game.manager.ship;
         if (!(passed))
         {
             if (highOrder)
@@ -243,15 +219,13 @@ class Enemy
 
         d1 = d1 + ((sl.d1() - d1) * SimulationTime.Blend(0.1f));
         d2 = d2 + ((sl.d2() - d2) * SimulationTime.Blend(0.1f));
-        if ((!(passed)) && (!((topBullet != null))))
+        if ((!(passed)) && (topBullet == null))
         {
-            Barrage tbb = spec.barrage();
-            topBullet = tbb.addTopBullet(bullets, ship);
+            if (spec.barrage() is { } tbb)
+                topBullet = tbb.addTopBullet(bullets, ship);
             for (int i = 0; i < spec.bitNum(); i++)
             {
-                Barrage bbb = spec.bitBarrage();
-                BulletActor ba = bbb.addTopBullet(bullets, ship);
-                if ((ba != null))
+                if (spec.bitBarrage() is { } bbb && bbb.addTopBullet(bullets, ship) is { } ba)
                 {
                     ba.unsetAimTop();
                     bitBullet.Add(ba);
@@ -259,14 +233,14 @@ class Enemy
             }
         }
 
-        if ((topBullet != null))
+        if (topBullet is { } top)
         {
-            topBullet.bullet.pos.x = pos.x;
-            topBullet.bullet.pos.y = pos.y;
-            checkBulletInRange(topBullet);
+            top.bullet.pos.x = pos.x;
+            top.bullet.pos.y = pos.y;
+            checkBulletInRange(top);
             float d = 0;
             int i = 0;
-            if ((bitBullet != null && bitBullet.Count > 0))
+            if (bitBullet.Count > 0)
             {
                 foreach (var bb in bitBullet)
                 {
@@ -274,7 +248,7 @@ class Enemy
                     bb.bullet.pos.x = bitOffset.x + pos.x;
                     bb.bullet.pos.y = bitOffset.y + pos.y;
                     bb.bullet.deg = d;
-                    checkBulletInRange(bb);
+                    checkBulletInRange(top);
                     i++;
                 }
             }
@@ -288,9 +262,8 @@ class Enemy
             {
                 if ((Ship.replayMode) && (pos.y < DISAP_DEPTH))
                 {
-                    Enemy en = passedEnemies.getInstance();
-                    if ((en != null))
-                        en.set_6(spec, pos.x, pos.y, null, true, baseBank);
+                    if (Game.manager.passedEnemies.getInstance() is { } en)
+                        en.setPassed(spec, pos.x, pos.y, baseBank);
                 }
 
                 remove();
@@ -306,32 +279,36 @@ class Enemy
         bitCnt += SimulationTime.Step;
     }
 
-    public void checkBulletInRange(BulletActor ba)
+    public void checkBulletInRange(BulletActor top)
     {
+        var tunnel = Game.manager.tunnel;
+        var ship = Game.manager.ship;
         if (!(tunnel.checkInScreen_2(pos, ship)))
         {
-            topBullet.rootRank = 0;
+            top.rootRank = 0;
         }
         else
         {
             if (((pos.dist(ship.relPos()) > 20 + ship.relPos().y * 10 / Ship.RELPOS_MAX_Y) && (pos.y > ship.relPos().y)) && (flipMvCnt <= 0))
             {
                 if (spec.noFireDepthLimit())
-                    topBullet.rootRank = 1;
+                    top.rootRank = 1;
                 else if (pos.y <= ship.inSightDepth())
-                    topBullet.rootRank = 1;
+                    top.rootRank = 1;
                 else
-                    topBullet.rootRank = 0;
+                    top.rootRank = 0;
             }
             else
             {
-                topBullet.rootRank = 0;
+                top.rootRank = 0;
             }
         }
     }
 
     public void checkShotHit(Vector p, Collidable shape, Shot shot)
     {
+        var tunnel = Game.manager.tunnel;
+        var particles = Game.manager.particles;
         float ox = GameMath.fabs(pos.x - p.x);
         float oy = GameMath.fabs(pos.y - p.y);
         if (ox > Math.PI)
@@ -348,18 +325,15 @@ class Enemy
             else
             {
                 damaged = true;
-                Particle pt = null;
                 for (int i = 0; i < 4; i++)
                 {
-                    pt = particles.getInstance();
-                    if ((pt != null))
-                        pt.set_12(pos, 1, rand.nextSignedFloat(0.1f), rand.nextSignedFloat(1.6f), 0.75f, 1, 0.4f + rand.nextFloat(0.4f), 0.3f);
-                    pt = particles.getInstance();
-                    if ((pt != null))
-                        pt.set_12(pos, 1, rand.nextSignedFloat(0.1f) + Math.PI, rand.nextSignedFloat(1.6f), 0.75f, 1, 0.4f + rand.nextFloat(0.4f), 0.3f);
+                    if (particles.getInstance() is { } pt)
+                        pt.set(pos, 1, rand.nextSignedFloat(0.1f), rand.nextSignedFloat(1.6f), 0.75f, 1, 0.4f + rand.nextFloat(0.4f), 0.3f);
+                    if (particles.getInstance() is { } back)
+                        back.set(pos, 1, rand.nextSignedFloat(0.1f) + Math.PI, rand.nextSignedFloat(1.6f), 0.75f, 1, 0.4f + rand.nextFloat(0.4f), 0.3f);
                 }
 
-                SoundManager.playSe("hit.wav");
+                SoundManager.playSe("hit");
             }
 
             shot.addScore(spec.score(), pos);
@@ -368,27 +342,28 @@ class Enemy
 
     public void destroyed()
     {
+        var particles = Game.manager.particles;
+        var ship = Game.manager.ship;
         for (int i = 0; i < 30; i++)
         {
-            Particle pt = particles.getInstance();
-            if (!((pt != null)))
+            if (particles.getInstance() is not { } pt)
                 break;
-            pt.set_12(pos, 1, rand.nextFloat(Math.PI * 2), rand.nextSignedFloat(1), 0.01f + rand.nextFloat(0.1f), 1, 0.2f + rand.nextFloat(0.8f), 0.4f, 24);
+            pt.set(pos, 1, rand.nextFloat(Math.PI * 2), rand.nextSignedFloat(1), 0.01f + rand.nextFloat(0.1f), 1, 0.2f + rand.nextFloat(0.8f), 0.4f, 24);
         }
 
         spec.shape().addFragments(pos, particles);
         ship.rankUp(spec.isBoss());
         if (firstShield == 1)
         {
-            SoundManager.playSe("small_dest.wav");
+            SoundManager.playSe("small_dest");
         }
         else if (firstShield < 20)
         {
-            SoundManager.playSe("middle_dest.wav");
+            SoundManager.playSe("middle_dest");
         }
         else
         {
-            SoundManager.playSe("boss_dest.wav");
+            SoundManager.playSe("boss_dest");
             ship.setScreenShake(56, 0.064f);
         }
 
@@ -397,11 +372,11 @@ class Enemy
 
     public void remove()
     {
-        if ((topBullet != null))
+        if (topBullet is { } top)
         {
-            topBullet.removeForced();
+            top.removeForced();
             topBullet = null;
-            if ((bitBullet != null && bitBullet.Count > 0))
+            if (bitBullet.Count > 0)
             {
                 foreach (var bb in bitBullet)
                 {
@@ -415,8 +390,9 @@ class Enemy
         exists = false;
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
+        var tunnel = Game.manager.tunnel;
         Vector3 sp = tunnel.getPos_1_Vector(pos);
         List<float> parent1 = model;
         model = Transform.Translate(model, sp.x, sp.y, sp.z);
@@ -434,7 +410,7 @@ class Enemy
         else
             spec.damagedShape().draw(model, tint, blend, cull, lineWidth);
         model = parent1;
-        if ((bitBullet != null && bitBullet.Count > 0))
+        if (bitBullet.Count > 0)
         {
             foreach (var bb in bitBullet)
             {
@@ -452,21 +428,16 @@ class Enemy
 
 class EnemyPool
 {
-    public required ActorPool<Enemy> Pool;
-    public required List<Enemy> actor;
-    // TODO(tcs): this is no TinyC#: type object
-    public static EnemyPool Make(int n, List<object> args)
-    {
-        var pool = ActorPool<Enemy>.Make(n, args, () => Enemy.Make());
-        return new EnemyPool { Pool = pool, actor = pool.actor };
-    }
-    public Enemy getInstance() { return Pool.getInstance(); }
-    public void move() { Pool.move(); }
-    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth) { Pool.draw(model, tint, blend, cull, lineWidth); }
+    public ActorPool<Enemy> pool = new ActorPool<Enemy> { };
+
+    public void init(int n) { pool.fill(n, () => new Enemy { }); }
+    public Enemy? getInstance() { return pool.getInstance(a => a.exists) is { } i ? pool.actor[i] : null; }
+    public void move() { foreach (var e in pool.actor) if (e.exists) e.move(); }
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth) { foreach (var e in pool.actor) if (e.exists) e.draw(model, tint, blend, cull, lineWidth); }
 
     public void checkShotHit(Vector pos, Collidable shape, Shot shot)
     {
-        foreach (var e in actor)
+        foreach (var e in pool.actor)
             if (e.exists)
                 e.checkShotHit(pos, shape, shot);
     }
@@ -474,23 +445,17 @@ class EnemyPool
     public int getNum()
     {
         int num = 0;
-        foreach (var e in actor)
+        foreach (var e in pool.actor)
             if (e.exists)
                 num++;
         return num;
     }
 
-    public void setPassedEnemies(EnemyPool pe)
-    {
-        foreach (var e in actor)
-            e.setPassedEnemies(pe);
-    }
-
     public void clear()
     {
-        foreach (var e in actor)
+        foreach (var e in pool.actor)
             if (e.exists)
                 e.remove();
-        Pool.clear();
+        pool.reset();
     }
 }

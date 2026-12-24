@@ -7,33 +7,36 @@ static class FrameControls
     static bool viewPressed = false;
     static bool recenterPressed = false;
     static bool Held(bool held, float value) => value >= (held ? 0.25f : 0.4f);
-    public static void Read(GameManager manager, XrInput left, XrInput right)
+    public static void Read(GameManager manager, XrInput? leftInput, XrInput? rightInput)
     {
-        bool view = right != null && right.Active && right.StickClick;
+        // つながっていない手は null にする。
+        XrInput? left = leftInput is { } l && l.Active ? l : null;
+        XrInput? right = rightInput is { } r && r.Active ? r : null;
+        bool view = right is { } viewHand && viewHand.StickClick;
         if (view && !viewPressed) TtRender.FirstPerson = !TtRender.FirstPerson;
         viewPressed = view;
-        bool recenter = left != null && left.Active && left.Secondary;
+        bool recenter = left is { } recenterHand && recenterHand.Secondary;
         if (recenter && !recenterPressed) TtRender.Recenter();
         recenterPressed = recenter;
         int next = 0;
-        if (left != null && left.Active)
+        if (left is { } hand)
         {
-            if (Held((directions & PadDir.LEFT) != 0, -left.Stick.X)) next |= PadDir.LEFT;
-            if (Held((directions & PadDir.RIGHT) != 0, left.Stick.X)) next |= PadDir.RIGHT;
-            if (Held((directions & PadDir.UP) != 0, left.Stick.Y)) next |= PadDir.UP;
-            if (Held((directions & PadDir.DOWN) != 0, -left.Stick.Y)) next |= PadDir.DOWN;
+            if (Held((directions & PadDir.LEFT) != 0, -hand.Stick.X)) next |= PadDir.LEFT;
+            if (Held((directions & PadDir.RIGHT) != 0, hand.Stick.X)) next |= PadDir.RIGHT;
+            if (Held((directions & PadDir.UP) != 0, hand.Stick.Y)) next |= PadDir.UP;
+            if (Held((directions & PadDir.DOWN) != 0, -hand.Stick.Y)) next |= PadDir.DOWN;
         }
         directions = next;
-        shoot = Held(shoot, right != null && right.Active ? right.Trigger : 0);
-        charge = Held(charge, left != null && left.Active ? left.Trigger : 0);
-        bool title = manager.state == manager.titleState;
-        bool confirm = right != null && right.Active && right.Primary;
-        bool back = right != null && right.Active && right.Secondary;
+        shoot = Held(shoot, right is { } shootHand ? shootHand.Trigger : 0);
+        charge = Held(charge, left is { } chargeHand ? chargeHand.Trigger : 0);
+        bool title = !manager.inGame;
+        bool confirm = right is { } confirmHand && confirmHand.Primary;
+        bool back = right is { } backHand && backHand.Secondary;
         manager.pad.directions = directions;
         manager.pad.buttons = title || manager.ship.isGameOver
             ? (confirm ? PadButton.A : 0) | (title && back ? PadButton.B : 0)
             : (shoot ? PadButton.A : 0) | (charge ? PadButton.B : 0);
-        manager.pad.pause = right != null && right.Active && right.Menu || left != null && left.Active && left.Primary;
+        manager.pad.pause = right is { } menuHand && menuHand.Menu || left is { } pauseHand && pauseHand.Primary;
         manager.pad.escape = !title && manager.inGameState.pauseCnt > 0 && back;
     }
     public static void ReadDesktop(GameManager manager)

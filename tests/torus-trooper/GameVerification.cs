@@ -1,10 +1,10 @@
 static class TtVerification
 {
-    static int failures = 0;
+    public static int failures = 0;
     static void Check(bool condition, string message) { if (!condition) { failures++; Console.WriteLine($"FAIL {message}"); } }
     static string Snapshot(GameManager g) {
         string s = $"{g.ship.pos().x},{g.ship.pos().y},{g.ship.speed()},{g.stageManager.level()},{g.inGameState.score}";
-        foreach (var a in g.bullets.actor) if (a.exists) s = $"{s};{a.bullet.pos.x},{a.bullet.pos.y}";
+        foreach (var a in g.bullets.pool.actor) if (a.exists) s = $"{s};{a.bullet.pos.x},{a.bullet.pos.y}";
         return s;
     }
     static void Input(GameManager g, int frame) {
@@ -25,10 +25,11 @@ static class TtVerification
         g.stageManager._middleBossZone = false; state.gotoNextZone();
         Check(state.time == 120000, "level boss adds forty-five seconds and caps time");
         g.shots.clear(); g.enemies.clear(); g.bullets.clear();
-        var shot = g.shots.getInstance(); shot.set_3(true);
+        if (g.shots.getInstance() is not { } shot) { Check(false, "a free shot"); return; }
+        shot.set(true);
         for (int i = 0; i < 22; i++) shot.move();
         shot.release(); Check(!shot.exists, "short charge cancels");
-        shot.set_3(true);
+        shot.set(true);
         for (int i = 0; i < 90; i++) shot.move();
         shot.release(); Check(shot.exists && !shot.inCharge && shot.range == 47 && Math.Abs(shot.trgSize - 13.6f) < 0.00001f, "full charge range and size");
         int score = state.score;
@@ -62,7 +63,7 @@ static class TtVerification
         var replay = new ReplayData { };
         Check(replay.decode("1|-2147483648|1|2|3/16;") && replay.seed == -2147483648, "signed replay seed");
         Check(!replay.decode("1|bad|1|2|3/16;") && !replay.decode("1|2147483648|1|2|3/16;") && !replay.decode("1|1|1|2|3/16"), "invalid replay rejected");
-        var g = new GameManager { }; g.init_0(); g.start(); g.draw();
+        var g = new GameManager { }; Game.manager = g; g.init_0(); g.start(); g.draw();
         Rules(g);
         for (int grade = 0; grade < 3; grade++) {
             g.prefManager.prefData.selectedGrade = grade; g.prefManager.prefData.selectedLevel = 1;

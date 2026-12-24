@@ -1,8 +1,7 @@
 # Torus Trooper on Steam Frame
 
-Standalone Linux ARM64, CoreCLR .NET 10, OpenXR and Vulkan. Requires the lub
-revision pinned in the repository README (`Xr.View` / `Xr.Input` / `Xr.Active`
-and `XrView.Target`).
+Standalone Linux ARM64, CoreCLR .NET 11, OpenXR and Vulkan. Requires the lub
+revision pinned in the repository README.
 
 ## Build
 
@@ -14,7 +13,7 @@ timeout 7200 bash scripts/build-release.sh --target lub_shared
 
 Collect `liblub.so`, `libopenxr_loader.so.1`, `libSDL3.so.0` and
 `libslang-compiler.so.0.2026.24.2` from that build into one directory.
-From the repository root, with .NET 10, Python and ffmpeg installed:
+From the repository root, with the .NET 11 SDK, Python and ffmpeg installed:
 
 ```sh
 python3 tools/build_tt_frame.py --lub /path/to/lub \
@@ -24,7 +23,9 @@ python3 tools/build_tt_frame.py --lub /path/to/lub \
 `--original` is the original Torus Trooper source directory containing
 `sounds`, `readme_e.txt` and the barrage data. Upload `build/frame/publish`
 with SteamOS Devkit Client, title ID `tt_frame`, command `run.sh`, and
-Steam Linux Runtime 4 ARM64. Set `LUB_PROFILE=1` to log frame pacing.
+Steam Linux Runtime 4 ARM64. Set `LUB_PROFILE=1` to log frame pacing:
+lub then reports where the time goes, and the .NET game prints a line every
+five seconds.
 Scores and replay live in `$XDG_DATA_HOME/torus-trooper`, defaulting to
 `~/.local/share`. Replacing the payload with an earlier build rolls back
 the game without removing these saves.
@@ -34,7 +35,7 @@ Native verification requires a desktop Vulkan device and a host build of lub:
 ```sh
 LUB_NATIVE_LIB=/path/to/host/liblub.so dotnet run \
   --project tests/torus-trooper/frame/FrameTests.csproj \
-  -c Release -p:LubRoot=/path/to/lub
+  -c Release -p:LubRoot=/path/to/lub -- --backend vulkan --readback-fixed-latency
 ```
 
 ## Controls

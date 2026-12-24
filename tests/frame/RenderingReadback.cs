@@ -3,7 +3,7 @@ using Lubx;
 
 // 描いた画素を読み戻して確かめる。`--readback-fixed-latency` で動かす: frame N に頼んだ読み戻しは、frame N+2 にちょうど届く。
 // 1 段を 1 frame に描き、その段が頼んだ読み戻しが届いたところで確かめる。
-// 描く target は 16x16 で、真ん中の 1 画素を見る。
+// 描く target は 16x16 で、真ん中の 1 画素を見る (row で、見る行を変えられる)。
 class RenderingReadback
 {
     const int Latency = 2;
@@ -14,15 +14,15 @@ class RenderingReadback
     List<float> completed = [];
 
     // 色の期待する値は 0 から 1。r、g、b、a の、書いた分だけを見る。
-    public void Read(TextureRef texture, string key, string name, List<float> expected)
+    public void Read(TextureRef texture, string key, string name, List<float> expected, int row = 8)
     {
-        Request(texture, key, name, ReadCheck.Color, expected);
+        Request(texture, key, name, ReadCheck.Color, expected, row);
     }
 
-    void Request(TextureRef texture, string key, string name, ReadCheck check, List<float> expected)
+    void Request(TextureRef texture, string key, string name, ReadCheck check, List<float> expected, int row)
     {
         Gfx.RequestRead(key, texture, frame);
-        reads.Add(new PendingRead { Frame = frame, Key = key, Name = name, Check = check, Expected = expected });
+        reads.Add(new PendingRead { Frame = frame, Key = key, Name = name, Check = check, Expected = expected, Row = row });
     }
 
     // 毎 frame 1 回呼ぶ。全部の段を描き、読み戻しを確かめ終えたら true。
@@ -51,7 +51,7 @@ class RenderingReadback
         var bytes = pixels.Pixels.ToList();
         List<float> color = [];
         for (int c = 0; c < 4; c++)
-            color.Add(bytes[8 * pixels.Stride + 8 * 4 + c]);
+            color.Add(bytes[read.Row * pixels.Stride + 8 * 4 + c]);
         if (read.Check == ReadCheck.Completed)
         {
             completed = color;
@@ -65,9 +65,10 @@ class RenderingReadback
     }
 
     // 出来上がった絵 scene を、XR の眼に渡すときの shader で描き、眼に渡る色が絵の色と同じかを見る。
-    public void Output(TextureRef scene)
+    // 続けて何度も呼ぶときは、key を変える。
+    public void Output(TextureRef scene, string path = "scene.output.slang", string key = "output")
     {
-        if (Assets.Shader("output-test", "scene.output.slang", "scene.output.slang") is not { } shader)
+        if (Assets.Shader("output-test", path, path) is not { } shader)
         {
             Verify.Check(false, "XR output shader must compile");
             return;
@@ -76,8 +77,8 @@ class RenderingReadback
         Gfx.BeginPass(new PassOptions { Target = eye });
         Gfx.Draw(shader, 3, [new Binding("scene", scene)], new DrawOptions { Depth = false, Cull = GfxCull.None });
         Gfx.EndPass();
-        Request(scene, "completed-read", "Completed image", ReadCheck.Completed, []);
-        Request(eye, "eye-read", "Completed image to XR eye", ReadCheck.Eye, []);
+        Request(scene, $"{key}-completed-read", "Completed image", ReadCheck.Completed, [], 8);
+        Request(eye, $"{key}-eye-read", "Completed image to XR eye", ReadCheck.Eye, [], 8);
     }
 }
 
@@ -97,4 +98,5 @@ class PendingRead
     public required string Name;
     public required ReadCheck Check;
     public required List<float> Expected;
+    public required int Row;
 }

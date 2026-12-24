@@ -1,4 +1,5 @@
 // Copyright 2004 Kenta Cho. Some rights reserved.
+using Lub;
 
 static class PadDir
 {
@@ -24,8 +25,7 @@ class RecordablePad
     public bool pause = false;
     public bool escape = false;
     public const int REPLAY_END = -1;
-    // TODO(tcs): give padRecord a value
-    public PadRecord padRecord;
+    public PadRecord padRecord = new PadRecord { };
     public int getDirState()
     {
         lastDirState = directions;
@@ -43,7 +43,7 @@ class RecordablePad
         padRecord = new PadRecord { };
     }
 
-    public void record()
+    public void addRecord()
     {
         padRecord.add(lastDirState | lastButtonState);
     }
@@ -105,10 +105,9 @@ class PadRecord
 
     public string encode()
     {
-        // TODO(tcs): fill this list: every item needs a value
         List<string> rows = [];
         for (int i = 0; i < data.Count; i++)
-            rows[i] = $"{lengths[i]}/{data[i]}/{steps[i]};";
+            rows.Add($"{lengths[i]}/{data[i]}/{steps[i]};");
         return rows.Join("");
     }
 
@@ -147,8 +146,7 @@ class PadRecord
 
 class ReplayData
 {
-    // TODO(tcs): give padRecord a value
-    public PadRecord padRecord;
+    public PadRecord padRecord = new PadRecord { };
     public float level = 0;
     public int grade = 0;
     public int seed = 0;

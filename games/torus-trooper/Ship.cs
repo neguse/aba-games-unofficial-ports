@@ -25,24 +25,16 @@ class Ship : BulletTarget
     public const float HIT_WIDTH = 0.00025f;
     public const float EYE_HEIGHT = 0.8f;
     public const float LOOKAT_HEIGHT = 0.9f;
-    public required Rand rand;
-    public required RecordablePad pad;
-    public required Tunnel tunnel;
-    // TODO(tcs): give shots a value
-    public ShotPool shots;
-    // TODO(tcs): give particles a value
-    public ParticlePool particles;
-    // TODO(tcs): give gameState a value
-    public InGameState gameState;
-    public required Vector _pos;
-    public required Vector _relPos;
-    public required Vector _eyePos;
-    public required Vector rocketPos;
+    public Rand rand = new Rand { };
+    public Vector _pos = new Vector { };
+    public Vector _relPos = new Vector { };
+    public Vector _eyePos = new Vector { };
+    public Vector rocketPos = new Vector { };
     public float d1 = 0;
     public float d2 = 0;
     public int grade = 0;
     public float nextStarAppDist = 0;
-    public required Vector starPos;
+    public Vector starPos = new Vector { };
     public int lap = 0;
     public static List<float> SPEED_DEFAULT = [0.4f, 0.6f, 0.8f];
     public static List<float> SPEED_MAX = [0.8f, 1.2f, 1.6f];
@@ -56,11 +48,11 @@ class Ship : BulletTarget
     public float bank = 0;
     public float bankMax = 0;
     public float tunnelOfs = 0;
-    public required Vector3 pos3;
-    public required ShipShape _shape;
-    public required Vector3 epos;
-    // TODO(tcs): give chargingShot a value
-    public Shot chargingShot;
+    public Vector3 pos3 = new Vector3 { };
+    public ShipShape _shape = new ShipShape { };
+    public Vector3 epos = new Vector3 { };
+    // 溜めている間だけある。
+    public Shot? chargingShot = null;
     public const int FIRE_INTERVAL = 2;
     public const int STAR_SHELL_INTERVAL = 7;
     public float regenerativeCharge = 0;
@@ -79,46 +71,14 @@ class Ship : BulletTarget
     public float cnt = 0;
     public float screenShakeCnt = 0;
     public float screenShakeIntense = 0;
-    // TODO(tcs): give camera a value
-    public Camera camera;
+    public Camera camera = new Camera { };
     public bool btnPressed = false;
-    public static Ship Make(RecordablePad pad, Tunnel tunnel)
+    public void init()
     {
-        var ship = new Ship
-        {
-            rand = new Rand { },
-            pad = pad,
-            tunnel = tunnel,
-            _pos = new Vector { },
-            _relPos = new Vector { },
-            _eyePos = new Vector { },
-            rocketPos = new Vector { },
-            starPos = new Vector { },
-            pos3 = new Vector3 { },
-            epos = new Vector3 { },
-            _shape = ShipShape.Make(1),
-        };
-        ship.shape().create(ShipShapeType.SMALL);
-        ship.gunpointPos = new Vector { };
-        ship.camera = Camera.Make(ship);
+        ShipShape.rand.setSeed(1);
+        _shape.create(ShipShapeType.SMALL);
         drawFrontMode = true;
         cameraMode = true;
-        return ship;
-    }
-
-    public void setParticles(ParticlePool particles)
-    {
-        this.particles = particles;
-    }
-
-    public void setShots(ShotPool shots)
-    {
-        this.shots = shots;
-    }
-
-    public void setGameState(InGameState gameState)
-    {
-        this.gameState = gameState;
     }
 
     public void start(int grd, int seed)
@@ -126,28 +86,19 @@ class Ship : BulletTarget
         rand.setSeed(seed);
         grade = grd;
         tunnelOfs = 0;
-        {
-            _pos.y = 0;
-            _pos.x = _pos.y;
-        }
-
+        _pos.y = 0;
+        _pos.x = 0;
         {
             _relPos.y = 0;
             _relPos.x = _relPos.y;
         }
 
-        {
-            _eyePos.y = 0;
-            _eyePos.x = _eyePos.y;
-        }
-
+        _eyePos.y = 0;
+        _eyePos.x = 0;
         bank = 0;
         _speed = 0;
-        {
-            d2 = 0;
-            d1 = d2;
-        }
-
+        d2 = 0;
+        d1 = 0;
         cnt = -INVINCIBLE_CNT;
         {
             sideFireShotCnt = 0;
@@ -171,9 +122,9 @@ class Ship : BulletTarget
         targetSpeed = 0;
         fireCnt = 0;
         sideFireCnt = 99999;
-        if ((chargingShot != null))
+        if (chargingShot is { } charging)
         {
-            chargingShot.remove();
+            charging.remove();
             chargingShot = null;
         }
 
@@ -187,6 +138,10 @@ class Ship : BulletTarget
 
     public void move()
     {
+        var tunnel = Game.manager.tunnel;
+        var particles = Game.manager.particles;
+        var shots = Game.manager.shots;
+        var pad = Game.manager.pad;
         cnt += SimulationTime.Step;
         int btn = 0;
         int dir = 0;
@@ -194,7 +149,7 @@ class Ship : BulletTarget
         {
             btn = pad.getButtonState();
             dir = pad.getDirState();
-            pad.record();
+            pad.addRecord();
         }
         else
         {
@@ -219,11 +174,8 @@ class Ship : BulletTarget
 
         if (isGameOver)
         {
-            {
-                dir = 0;
-                btn = dir;
-            }
-
+            dir = 0;
+            btn = 0;
             _speed = _speed * SimulationTime.Decay(0.9f);
             clearVisibleBullets();
             if (cnt < -INVINCIBLE_CNT)
@@ -231,11 +183,8 @@ class Ship : BulletTarget
         }
         else if (cnt < -INVINCIBLE_CNT)
         {
-            {
-                dir = 0;
-                btn = dir;
-            }
-
+            dir = 0;
+            btn = 0;
             _relPos.y = _relPos.y * SimulationTime.Decay(0.99f);
             clearVisibleBullets();
         }
@@ -272,8 +221,7 @@ class Ship : BulletTarget
         tunnelOfs = _pos.y - GameMath.integer(_pos.y);
         if (pos().y >= tunnel.getTorusLength())
         {
-            // TODO(tcs): pos is a method now: set it with a method of its own
-            pos().y = pos().y - (tunnel.getTorusLength());
+            _pos.y = _pos.y - (tunnel.getTorusLength());
             lap++;
         }
 
@@ -355,11 +303,10 @@ class Ship : BulletTarget
             float ro = GameMath.fabs(pos().x - sl.getRightEdgeDeg());
             if (ro > Math.PI)
                 ro = Math.PI * 2 - ro;
-            // TODO(tcs): pos is a method now: set it with a method of its own
             if (lo > ro)
-                pos().x = sl.getRightEdgeDeg();
+                _pos.x = sl.getRightEdgeDeg();
             else
-                pos().x = sl.getLeftEdgeDeg();
+                _pos.x = sl.getLeftEdgeDeg();
             _relPos.x = _pos.x;
         }
 
@@ -367,17 +314,18 @@ class Ship : BulletTarget
         d2 = d2 + ((sl.d2() - d2) * SimulationTime.Blend(0.05f));
         if (((btn & PadButton.B) != 0))
         {
-            if (!((chargingShot != null)))
+            if (chargingShot == null)
             {
-                chargingShot = shots.getInstanceForced();
-                chargingShot.set_3(true);
+                var charging = shots.getInstanceForced();
+                charging.set(true);
+                chargingShot = charging;
             }
         }
         else
         {
-            if ((chargingShot != null))
+            if (chargingShot is { } charging)
             {
-                chargingShot.release();
+                charging.release();
                 chargingShot = null;
             }
 
@@ -386,13 +334,12 @@ class Ship : BulletTarget
                 if (fireCnt <= 0)
                 {
                     fireCnt = SimulationTime.Repeat(fireCnt, FIRE_INTERVAL);
-                    Shot shot = shots.getInstance();
-                    if ((shot != null))
+                    if (shots.getInstance() is { } shot)
                     {
                         if ((fireShotCnt % STAR_SHELL_INTERVAL) == 0)
-                            shot.set_3(false, true);
+                            shot.set(false, true);
                         else
-                            shot.set_3();
+                            shot.set();
                         gunpointPos.x = _relPos.x + GUNPOINT_WIDTH * ((fireShotCnt % 2) * 2 - 1);
                         gunpointPos.y = _relPos.y;
                         shot.update(gunpointPos);
@@ -403,8 +350,7 @@ class Ship : BulletTarget
                 if (sideFireCnt <= 0)
                 {
                     sideFireCnt = SimulationTime.Repeat(sideFireCnt, 99999);
-                    Shot shot = shots.getInstance();
-                    if ((shot != null))
+                    if (shots.getInstance() is { } shot)
                     {
                         float sideFireDeg = (speed() - SPEED_DEFAULT[grade]) / (SPEED_MAX[grade] - SPEED_DEFAULT[grade]) * 0.1f;
                         if (sideFireDeg < 0.01f)
@@ -413,9 +359,9 @@ class Ship : BulletTarget
                         if ((sideFireShotCnt % 2) == 1)
                             d = -d;
                         if ((sideFireShotCnt % STAR_SHELL_INTERVAL) == 0)
-                            shot.set_3(false, true, d);
+                            shot.set(false, true, d);
                         else
-                            shot.set_3(false, false, d);
+                            shot.set(false, false, d);
                         gunpointPos.x = _relPos.x + GUNPOINT_WIDTH * ((fireShotCnt % 2) * 2 - 1);
                         gunpointPos.y = _relPos.y;
                         shot.update(gunpointPos);
@@ -439,8 +385,8 @@ class Ship : BulletTarget
             sideFireCnt -= SimulationTime.Step;
         rocketPos.x = _relPos.x - bank * 0.1f;
         rocketPos.y = _relPos.y;
-        if ((chargingShot != null))
-            chargingShot.update(rocketPos);
+        if (chargingShot is { } rocket)
+            rocket.update(rocketPos);
         if (cnt >= -INVINCIBLE_CNT)
             shape().addParticles(rocketPos, particles);
         if (SimulationTime.Emit) nextStarAppDist -= speed();
@@ -448,12 +394,11 @@ class Ship : BulletTarget
         {
             for (int i = 0; i < 5; i++)
             {
-                Particle pt = particles.getInstance();
-                if (!((pt != null)))
+                if (particles.getInstance() is not { } pt)
                     break;
                 starPos.x = relPos().x + rand.nextSignedFloat(Math.PI / 2) + Math.PI;
                 starPos.y = 32;
-                pt.set_12(starPos, -8 - rand.nextFloat(56), Math.PI, 0, 0, 0.6f, 0.7f, 0.9f, 100, ParticlePType.STAR);
+                pt.set(starPos, -8 - rand.nextFloat(56), Math.PI, 0, 0, 0.6f, 0.7f, 0.9f, 100, ParticlePType.STAR);
             }
 
             nextStarAppDist = 1;
@@ -467,10 +412,11 @@ class Ship : BulletTarget
 
     public void addBoostParticles(int n, float sp)
     {
+        var particles = Game.manager.particles;
         for (int i = 0; i < n; i++)
         {
             Particle pt = particles.getInstanceForced();
-            pt.set_12(relPos(), 1, rand.nextSignedFloat(Math.PI * 0.01f), 0, sp + rand.nextSignedFloat(0.25f), 0.9f, 0.5f, 1.0f);
+            pt.set(relPos(), 1, rand.nextSignedFloat(Math.PI * 0.01f), 0, sp + rand.nextSignedFloat(0.25f), 0.9f, 0.5f, 1.0f);
         }
     }
 
@@ -481,6 +427,7 @@ class Ship : BulletTarget
 
     public List<float> setEyepos()
     {
+        var tunnel = Game.manager.tunnel;
         float scale = 1;
         float ex = 0;
         float ey = 0;
@@ -592,16 +539,18 @@ class Ship : BulletTarget
 
     public void destroyed()
     {
+        var particles = Game.manager.particles;
+        var gameState = Game.manager.inGameState;
         if (cnt <= 0)
             return;
         for (int i = 0; i < 256; i++)
         {
             Particle pt = particles.getInstanceForced();
-            pt.set_12(relPos(), 1, rand.nextSignedFloat(Math.PI / 8), rand.nextSignedFloat(2.5f), 0.5f + rand.nextFloat(1), 1, 0.2f + rand.nextFloat(0.8f), 0.2f, 32);
+            pt.set(relPos(), 1, rand.nextSignedFloat(Math.PI / 8), rand.nextSignedFloat(2.5f), 0.5f + rand.nextFloat(1), 1, 0.2f + rand.nextFloat(0.8f), 0.2f, 32);
         }
 
         gameState.shipDestroyed();
-        SoundManager.playSe("myship_dest.wav");
+        SoundManager.playSe("myship_dest");
         setScreenShake(32, 0.05f);
         restart();
         cnt = -RESTART_CNT;
@@ -617,6 +566,7 @@ class Ship : BulletTarget
 
     public void rankUp(bool isBoss)
     {
+        var gameState = Game.manager.inGameState;
         if ((((_inBossMode) && (!(isBoss)))) || (isGameOver))
             return;
         if (_inBossMode)
@@ -668,15 +618,17 @@ class Ship : BulletTarget
 
     public void addScore(int sc)
     {
+        var gameState = Game.manager.inGameState;
         gameState.addScore(sc);
     }
 
     public void clearVisibleBullets()
     {
+        var gameState = Game.manager.inGameState;
         gameState.clearVisibleBullets();
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
         if ((cnt < -INVINCIBLE_CNT) || (((cnt < 0) && ((-cnt % 32) < 16))))
             return;
@@ -689,7 +641,7 @@ class Ship : BulletTarget
         model = parent1;
     }
 
-    public void drawFront(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
+    public void drawFront(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
         Letter.drawNum(model, tint, blend, cull, lineWidth, GameMath.integer((speed() * 2500)), 490, 420, 20);
         Letter.drawString(model, tint, blend, cull, lineWidth, "KM/H", 540, 445, 12);

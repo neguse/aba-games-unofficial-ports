@@ -8,21 +8,17 @@ static class SoundManager
     public static int nextIdxMv = 0;
     public static bool seDisabled = false;
     public static List<string> names = [
-        "shot.wav",
-        "charge.wav",
-        "charge_shot.wav",
-        "hit.wav",
-        "small_dest.wav",
-        "middle_dest.wav",
-        "boss_dest.wav",
-        "myship_dest.wav",
-        "extend.wav",
-        "timeup_beep.wav"
+        "shot",
+        "charge",
+        "charge_shot",
+        "hit",
+        "small_dest",
+        "middle_dest",
+        "boss_dest",
+        "myship_dest",
+        "extend",
+        "timeup_beep"
     ];
-    public static void loadSounds()
-    {
-    }
-
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);

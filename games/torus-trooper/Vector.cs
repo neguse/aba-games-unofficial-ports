@@ -22,10 +22,8 @@ class Vector
         }
         else
         {
-            {
-                rsl.y = 0;
-                rsl.x = rsl.y;
-            }
+            rsl.y = 0;
+            rsl.x = 0;
         }
 
         return rsl;
@@ -246,6 +244,15 @@ class Vector3
     public float x = 0;
     public float y = 0;
     public float z = 0;
+
+    // 0 の Vector3 を count 個。
+    public static List<Vector3> zeros(int count)
+    {
+        List<Vector3> list = [];
+        for (int i = 0; i < count; i++)
+            list.Add(new Vector3 { });
+        return list;
+    }
 
     public void rollX(float d)
     {

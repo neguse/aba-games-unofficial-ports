@@ -22,14 +22,11 @@ class StageManager
         [0.6f, 0.7f, 0.5f],
         [0.6f, 0.4f, 1],
     ];
-    public required Tunnel tunnel;
-    public required Torus torus;
-    public required EnemyPool enemies;
-    public required Ship ship;
+    public Torus torus = new Torus { };
     public List<ShipSpec> smallShipSpec = [];
     public List<ShipSpec> middleShipSpec = [];
     public List<ShipSpec> bossShipSpec = [];
-    public required Rand rand;
+    public Rand rand = new Rand { };
     public float nextSmallAppDist = 0;
     public float nextMiddleAppDist = 0;
     public float nextBossAppDist = 0;
@@ -45,22 +42,14 @@ class StageManager
     public int tunnelColorLineIdx = 0;
     public const int TUNNEL_COLOR_CHANGE_INTERVAL = 60;
     public float tunnelColorChangeCnt = 0;
-    public static StageManager Make(Tunnel tunnel, EnemyPool enemies, Ship ship)
+    public void init()
     {
-        var itsRand = new Rand { };
-        var itsTorus = Torus.Make();
         ShipSpec.createBulletShape();
-        var stageManager = new StageManager { tunnel = tunnel, enemies = enemies, ship = ship, rand = itsRand, torus = itsTorus };
-        {
-            stageManager.middleShipSpec.Clear();
-            stageManager.bossShipSpec.Clear();
-            stageManager.smallShipSpec.Clear();
-        }
-        return stageManager;
     }
 
     public void start(float level, int grade, int seed)
     {
+        var tunnel = Game.manager.tunnel;
         rand.setSeed(seed);
         torus.create(seed);
         tunnel.start(torus);
@@ -77,6 +66,8 @@ class StageManager
 
     public void createNextZone()
     {
+        var enemies = Game.manager.enemies;
+        var ship = Game.manager.ship;
         _level = _level + (LEVEL_UP_RATIO);
         _middleBossZone = !(_middleBossZone);
         if (Slice.darkLine)
@@ -105,11 +96,8 @@ class StageManager
             middleShipSpec.Add(ss);
         }
 
-        {
-            nextMiddleAppDist = 0;
-            nextSmallAppDist = nextMiddleAppDist;
-        }
-
+        nextMiddleAppDist = 0;
+        nextSmallAppDist = 0;
         setNextSmallAppDist();
         setNextMiddleAppDist();
         bossShipSpec.Clear();
@@ -144,15 +132,15 @@ class StageManager
 
     public void move()
     {
+        var enemies = Game.manager.enemies;
+        var ship = Game.manager.ship;
         if (ship.inBossMode())
         {
             if (nextBossAppDist > 99999)
             {
                 nextBossAppDist = rand.nextInt(50) + 100;
-                {
-                    nextMiddleAppDist = 9999999;
-                    nextSmallAppDist = nextMiddleAppDist;
-                }
+                nextMiddleAppDist = 9999999;
+                nextSmallAppDist = 9999999;
             }
 
             nextBossAppDist = nextBossAppDist - (ship.speed() * SimulationTime.Step);
@@ -173,11 +161,9 @@ class StageManager
             if (nextBossAppDist < 99999)
             {
                 bossModeEndCnt = 60;
-                {
-                    nextBossAppDist = 9999999;
-                    nextMiddleAppDist = nextBossAppDist;
-                    nextSmallAppDist = nextMiddleAppDist;
-                }
+                nextBossAppDist = 9999999;
+                nextMiddleAppDist = 9999999;
+                nextSmallAppDist = 9999999;
             }
 
             if (bossModeEndCnt >= 0)
@@ -243,8 +229,9 @@ class StageManager
 
     public void addEnemy(ShipSpec spec, float y, Rand rand)
     {
-        Enemy en = enemies.getInstance();
-        if (!((en != null)))
+        var tunnel = Game.manager.tunnel;
+        var enemies = Game.manager.enemies;
+        if (enemies.getInstance() is not { } en)
             return;
         Slice sl = tunnel.getSlice(y);
         float x = 0;
@@ -266,7 +253,7 @@ class StageManager
             x = x + (Math.PI * 2);
         else if (x >= Math.PI * 2)
             x = x - (Math.PI * 2);
-        en.set_6(spec, x, y, rand);
+        en.set(spec, x, y, rand);
     }
 
     public void closeStage()
@@ -283,13 +270,13 @@ class StageManager
 
     public void closeShipSpec()
     {
-        if ((smallShipSpec != null && smallShipSpec.Count > 0))
+        if (smallShipSpec.Count > 0)
             foreach (var ss in smallShipSpec)
                 ss.close();
-        if ((middleShipSpec != null && middleShipSpec.Count > 0))
+        if (middleShipSpec.Count > 0)
             foreach (var ss in middleShipSpec)
                 ss.close();
-        if ((bossShipSpec != null && bossShipSpec.Count > 0))
+        if (bossShipSpec.Count > 0)
             foreach (var ss in bossShipSpec)
                 ss.close();
     }
@@ -309,14 +296,11 @@ class ShipSpec
 {
     public const float SPEED_CHANGE_RATIO = 0.2f;
     public static List<BulletShape> bulletShape = [];
-    // TODO(tcs): give _bitShape a value
-    public static BitShape _bitShape;
-    // TODO(tcs): give _shape a value
-    public ShipShape _shape;
-    // TODO(tcs): give _damagedShape a value
-    public ShipShape _damagedShape;
-    // TODO(tcs): give _barrage a value
-    public Barrage _barrage;
+    public static BitShape _bitShape = new BitShape { };
+    public ShipShape _shape = new ShipShape { };
+    public ShipShape _damagedShape = new ShipShape { };
+    // level が負なら null。
+    public Barrage? _barrage = null;
     public int _shield = 0;
     public float baseSpeed = 0;
     public float shipSpeedRatio = 0;
@@ -329,18 +313,17 @@ class ShipSpec
     public int bitType = 0;
     public float bitDistance = 0;
     public float bitMd = 0;
-    // TODO(tcs): give _bitBarrage a value
-    public Barrage _bitBarrage;
+    // bit の無い敵では null。
+    public Barrage? _bitBarrage = null;
     public bool _aimShip = false;
     public bool _hasLimitY = false;
     public bool _noFireDepthLimit = false;
     public bool _isBoss = false;
     public static void createBulletShape()
     {
-        BulletShape bs = null;
         for (int i = 0; i < BulletShape.NUM; i++)
         {
-            bs = new BulletShape { };
+            BulletShape bs = new BulletShape { };
             bs.create(i);
             bulletShape.Add(bs);
         }
@@ -367,9 +350,9 @@ class ShipSpec
         else
             baseBank = 0;
         int rs = rand.nextInt(99999);
-        _shape = ShipShape.Make(rs);
+        ShipShape.rand.setSeed(rs);
         _shape.create(ShipShapeType.SMALL);
-        _damagedShape = ShipShape.Make(rs);
+        ShipShape.rand.setSeed(rs);
         _damagedShape.create(ShipShapeType.SMALL, true);
         int brgInterval = 0;
         int biMin = GameMath.integer((160.0f / level));
@@ -384,12 +367,10 @@ class ShipSpec
         _barrage = createBarrage(rand, brgRank, 0, brgInterval);
         _score = 100;
         _bitNum = 0;
-        {
-            _isBoss = false;
-            _noFireDepthLimit = _isBoss;
-            _hasLimitY = _noFireDepthLimit;
-            _aimShip = _hasLimitY;
-        }
+        _isBoss = false;
+        _noFireDepthLimit = false;
+        _hasLimitY = false;
+        _aimShip = false;
     }
 
     public void createMiddle(Rand rand, float level)
@@ -404,19 +385,17 @@ class ShipSpec
         else
             baseBank = 0;
         int rs = rand.nextInt(99999);
-        _shape = ShipShape.Make(rs);
+        ShipShape.rand.setSeed(rs);
         _shape.create(ShipShapeType.MIDDLE);
-        _damagedShape = ShipShape.Make(rs);
+        ShipShape.rand.setSeed(rs);
         _damagedShape.create(ShipShapeType.MIDDLE, true);
         _barrage = createBarrage(rand, level, 0, 0, 1, "middle", BulletShapeBSType.SQUARE);
         _score = 500;
         _bitNum = 0;
-        {
-            _isBoss = false;
-            _noFireDepthLimit = _isBoss;
-            _hasLimitY = _noFireDepthLimit;
-            _aimShip = _hasLimitY;
-        }
+        _isBoss = false;
+        _noFireDepthLimit = false;
+        _hasLimitY = false;
+        _aimShip = false;
     }
 
     public void createBoss(Rand rand, float level, float speed, bool middleBoss)
@@ -428,19 +407,16 @@ class ShipSpec
         bankMax = 0.8f + rand.nextFloat(0.4f);
         baseBank = 0;
         int rs = rand.nextInt(99999);
-        _shape = ShipShape.Make(rs);
+        ShipShape.rand.setSeed(rs);
         _shape.create(ShipShapeType.LARGE);
-        _damagedShape = ShipShape.Make(rs);
+        ShipShape.rand.setSeed(rs);
         _damagedShape.create(ShipShapeType.LARGE, true);
         _barrage = createBarrage(rand, level, 0, 0, 1.2f, "middle", BulletShapeBSType.SQUARE, true);
         _score = 2000;
-        {
-            _isBoss = true;
-            _noFireDepthLimit = _isBoss;
-            _hasLimitY = _noFireDepthLimit;
-            _aimShip = _hasLimitY;
-        }
-
+        _isBoss = true;
+        _noFireDepthLimit = true;
+        _hasLimitY = true;
+        _aimShip = true;
         if (middleBoss)
         {
             _bitNum = 0;
@@ -462,7 +438,8 @@ class ShipSpec
         brgInterval = biMin + rand.nextInt(60 - biMin);
         bitBrgRank = bitBrgRank / ((60.0f / brgInterval));
         _bitBarrage = createBarrage(rand, bitBrgRank, 0, brgInterval, 1, null, BulletShapeBSType.BAR, true);
-        _bitBarrage.setNoXReverse();
+        if (_bitBarrage is { } bits)
+            bits.setNoXReverse();
     }
 
     public void close()
@@ -470,7 +447,7 @@ class ShipSpec
         _shape.close();
     }
 
-    public Barrage createBarrage(Rand rand, float level, int preWait, int postWait, float size = 1, string baseDir = null, int shapeIdx = 0, bool longRange = false)
+    public Barrage? createBarrage(Rand rand, float level, int preWait, int postWait, float size = 1, string? baseDir = null, int shapeIdx = 0, bool longRange = false)
     {
         if (level < 0)
             return null;
@@ -491,35 +468,25 @@ class ShipSpec
             morphRank = morphRank / (3);
         }
 
-        Barrage br = new Barrage { };
-        ResizableDrawable bsr = new ResizableDrawable { };
-        // TODO(tcs): shape is a method now: set it with a method of its own
-        bsr.shape() = bulletShape[shapeIdx];
-        // TODO(tcs): size is a method now: set it with a method of its own
-        bsr.size() = size * 1.25f;
-        ResizableDrawable dbsr = new ResizableDrawable { };
-        // TODO(tcs): shape is a method now: set it with a method of its own
-        dbsr.shape() = bulletShape[shapeIdx + 1];
-        // TODO(tcs): size is a method now: set it with a method of its own
-        dbsr.size() = size * 1.25f;
-        br.setShape(bsr, dbsr);
+        Barrage br = new Barrage
+        {
+            shape = new ResizableDrawable { shape = bulletShape[shapeIdx], size = size * 1.25f },
+            disapShape = new ResizableDrawable { shape = bulletShape[shapeIdx + 1], size = size * 1.25f },
+        };
         br.setWait(preWait, postWait);
         br.setLongRange(longRange);
-        List<int> ps = null;
-        int psn = 0;
-        if ((baseDir != null))
+        if (baseDir is { } dir)
         {
-            ps = BarrageManager.getInstanceList(baseDir);
-            int pi = rand.nextInt(ps.Count);
-            br.addBml_4(ps[pi], rank, true, speedRank);
+            List<int> bases = BarrageManager.getInstanceList(dir);
+            int pi = rand.nextInt(bases.Count);
+            br.addBml_4(bases[pi], rank, true, speedRank);
         }
         else
         {
             br.addBml_5("basic", "straight.xml", rank, true, speedRank);
         }
 
-        ps = BarrageManager.getInstanceList("morph");
-        psn = ps.Count;
+        List<int> ps = BarrageManager.getInstanceList("morph");
         for (int i = 0; i < morphCnt; i++)
         {
             int pi = rand.nextInt(ps.Count);
@@ -532,7 +499,6 @@ class ShipSpec
 
             br.addBml_4(ps[pi], morphRank, true, speedRank);
             ps[pi] = -1;
-            psn--;
         }
 
         return br;
@@ -639,6 +605,8 @@ class ShipSpec
                 ofs.y = 0;
                 deg = Math.PI;
                 break;
+            default:
+              break;
         }
 
         return deg;
@@ -664,7 +632,7 @@ class ShipSpec
         return _shield;
     }
 
-    public Barrage barrage()
+    public Barrage? barrage()
     {
         return _barrage;
     }
@@ -689,7 +657,7 @@ class ShipSpec
         return _noFireDepthLimit;
     }
 
-    public Barrage bitBarrage()
+    public Barrage? bitBarrage()
     {
         return _bitBarrage;
     }

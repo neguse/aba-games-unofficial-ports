@@ -8,36 +8,24 @@ class Tunnel
     public const float RAD_RATIO = 1.05f;
     public const float DEPTH_CHANGE_RATIO = 1.15f;
     public const float DEPTH_RATIO_MAX = 80;
-    public required List<Slice> slice;
+    public List<Slice> slice = [];
     public float shipDeg = 0;
     public float shipOfs = 0;
     public float shipY = 0;
     public int shipIdx = 0;
-    public required Vector3 shipPos;
-    public required Vector3 tpos;
-    // TODO(tcs): give torus a value
-    public Torus torus;
+    public Vector3 shipPos = new Vector3 { };
+    public Vector3 tpos = new Vector3 { };
+    public Torus torus = new Torus { };
     public int torusIdx = 0;
     public float pointFrom = 0;
     public float sightDepth = 0;
-    public required List<Slice> sliceBackward;
-    public static Tunnel Make()
+    public List<Slice> sliceBackward = [];
+    public void init()
     {
-        // TODO(tcs): fill this list: every item needs a value
-        var itsSlice = [];
         for (int i = 0; i < DEPTH_NUM; i++)
-            itsSlice[i] = Slice.Make();
-        // TODO(tcs): fill this list: every item needs a value
-        var itsSliceBackward = [];
+            slice.Add(Slice.Make());
         for (int i = 0; i < DEPTH_NUM; i++)
-            itsSliceBackward[i] = Slice.Make();
-        return new Tunnel
-        {
-            slice = itsSlice,
-            sliceBackward = itsSliceBackward,
-            shipPos = new Vector3 { },
-            tpos = new Vector3 { },
-        };
+            sliceBackward.Add(Slice.Make());
     }
 
     public void start(Torus torus)
@@ -63,7 +51,7 @@ class Tunnel
             sightDepth = sightDepth + (dr);
             if (ti >= torus.sliceNum())
                 ti = ti - (torus.sliceNum());
-            slice[i].set_4(ps, torus.getSliceStateWithRing(GameMath.integer(ti), pti), dr, sightDepth - shipIdx - shipOfs);
+            slice[i].set(ps, torus.getSliceStateWithRing(GameMath.integer(ti), pti), dr, sightDepth - shipIdx - shipOfs);
             if ((i >= GameMath.integer(slice.Count / 2)) && (dr < DEPTH_RATIO_MAX))
                 dr = dr * (DEPTH_CHANGE_RATIO);
             ps = slice[i];
@@ -85,7 +73,7 @@ class Tunnel
             sd = sd + (dr);
             if (ti < 0)
                 ti = ti + (torus.sliceNum());
-            sliceBackward[i].set_4(ps, torus.getSliceStateWithRing(pti, GameMath.integer(ti)), dr, sd - shipIdx - shipOfs);
+            sliceBackward[i].set(ps, torus.getSliceStateWithRing(pti, GameMath.integer(ti)), dr, sd - shipIdx - shipOfs);
             if ((i >= GameMath.integer(sliceBackward.Count / 2)) && (dr > -DEPTH_RATIO_MAX))
                 dr = dr * (DEPTH_CHANGE_RATIO);
             ps = sliceBackward[i];
@@ -451,7 +439,7 @@ class Tunnel
         return torus.sliceNum();
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
         blend = GlBlend.SrcAlphaOneMinusSrcAlpha;
         float lineBn = 0.4f;
@@ -487,7 +475,7 @@ class Tunnel
         blend = GlBlend.SrcAlphaOne;
     }
 
-    public void drawBackward(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
+    public void drawBackward(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
         blend = GlBlend.SrcAlphaOneMinusSrcAlpha;
         float lineBn = 0.4f;
@@ -527,7 +515,6 @@ class Tunnel
 class Slice
 {
     static int nextMesh = 0;
-    public required string meshKey;
     public required Mesh DrawMesh;
     public const float SLICE_DEPTH = 5;
     public static float lineR = 0;
@@ -538,67 +525,45 @@ class Slice
     public static float polyB = 0;
     public static bool darkLine = false;
     public static float darkLineRatio = 0;
-    public required SliceState _state;
+    public SliceState _state = new SliceState { };
     public float _d1 = 0;
     public float _d2 = 0;
     public float _pointFrom = 0;
-    public required Vector3 _centerPos;
+    public Vector3 _centerPos = new Vector3 { };
     public float pointRatio = 0;
     public required List<Vector3> pointPos;
-    public required Vector3 radOfs;
-    public required Vector3 polyPoint;
+    public Vector3 radOfs = new Vector3 { };
+    public Vector3 polyPoint = new Vector3 { };
     public float _depth = 0;
     public static Slice Make()
     {
-        var itsMeshKey = $"{nextMesh}";
+        var made = new Slice { DrawMesh = new Mesh { key = $"Tunnel-draw-{nextMesh}" }, pointPos = Vector3.zeros(SliceState.MAX_POINT_NUM) };
         nextMesh++;
-        var drawMesh = new Mesh { key = $"Tunnel-draw-{itsMeshKey}" };
-        var its_state = SliceState.Make();
-        var its_centerPos = new Vector3 { };
-        // TODO(tcs): fill this list: every item needs a value
-        var itsPointPos = [];
-        for (int i = 0; i < SliceState.MAX_POINT_NUM; i++)
-            itsPointPos[i] = new Vector3 { };
-        return new Slice
-        {
-            meshKey = itsMeshKey,
-            DrawMesh = drawMesh,
-            _state = its_state,
-            _centerPos = its_centerPos,
-            pointPos = itsPointPos,
-            radOfs = new Vector3 { },
-            polyPoint = new Vector3 { },
-        };
+        return made;
     }
 
     public void setFirst(float pf, SliceState state, float dpt)
     {
-        {
-            _centerPos.z = 0;
-            _centerPos.y = _centerPos.z;
-            _centerPos.x = _centerPos.y;
-        }
-
+        _centerPos.z = 0;
+        _centerPos.y = 0;
+        _centerPos.x = 0;
         {
             _d2 = 0;
             _d1 = _d2;
         }
 
         _pointFrom = pf;
-        _state.set_1(state);
+        _state.set(state);
         _depth = dpt;
         pointRatio = 1;
     }
 
-    public void set_4(Slice prevSlice, SliceState state, float depthRatio, float dpt)
+    public void set(Slice prevSlice, SliceState state, float depthRatio, float dpt)
     {
         _d1 = prevSlice.d1() + state.md1() * depthRatio;
         _d2 = prevSlice.d2() + state.md2() * depthRatio;
-        {
-            _centerPos.y = 0;
-            _centerPos.x = _centerPos.y;
-        }
-
+        _centerPos.y = 0;
+        _centerPos.x = 0;
         _centerPos.z = SLICE_DEPTH * depthRatio;
         _centerPos.rollY(_d1);
         _centerPos.rollX(_d2);
@@ -610,11 +575,11 @@ class Slice
         _pointFrom = _pointFrom % (state.pointNum());
         if (_pointFrom < 0)
             _pointFrom = _pointFrom + (state.pointNum());
-        _state.set_1(state);
+        _state.set(state);
         _depth = dpt;
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth, Slice prevSlice, float lineBn, float polyBn, float lightBn, Tunnel tunnel)
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth, Slice prevSlice, float lineBn, float polyBn, float lightBn, Tunnel tunnel)
     {
         var mesh = DrawMesh;
         mesh.Clear();
@@ -693,9 +658,9 @@ class Slice
         }
 
         if (mesh.count() > 0) TtRender.Draw(mesh, model, tint, lineWidth, blend, cull);
-        if ((_state.ring() != null))
+        if (_state.ring() is { } ring)
             if (lightBn > 0.2f)
-                _state.ring().draw(model, tint, blend, cull, lineWidth, lightBn * 0.7f, tunnel);
+                ring.draw(model, tint, blend, cull, lineWidth, lightBn * 0.7f, tunnel);
     }
 
     public void setPointPos()
@@ -717,7 +682,7 @@ class Slice
         }
     }
 
-    public void appendSideLight(Mesh mesh, List<float> model, List<float> tint, float deg, float lightBn)
+    public void appendSideLight(Mesh mesh, List<float> model, List<float>? tint, float deg, float lightBn)
     {
         radOfs.x = 0;
         radOfs.y = _state.rad();
@@ -802,15 +767,9 @@ class Torus
     public const int LENGTH = 5000;
     public int _sliceNum = 0;
     public List<TorusPart> torusPart = [];
-    public required Rand rand;
+    public Rand rand = new Rand { };
     public int tpIdx = 0;
     public List<Ring> ring = [];
-    public static Torus Make()
-    {
-        var made = new Torus { rand = new Rand { } };
-        made.ring.Clear();
-        return made;
-    }
 
     public void create(int seed)
     {
@@ -819,10 +778,10 @@ class Torus
         torusPart.Clear();
         _sliceNum = 0;
         int tl = LENGTH;
-        SliceState prev = SliceState.Make();
+        SliceState prev = new SliceState { };
         while (tl > 0)
         {
-            TorusPart tp = TorusPart.Make();
+            TorusPart tp = new TorusPart { };
             int lgt = 64 + rand.nextInt(30);
             tp.create(prev, _sliceNum, lgt, rand);
             prev = tp.sliceState();
@@ -848,7 +807,7 @@ class Torus
 
     public void close()
     {
-        if ((ring != null && ring.Count > 0))
+        if (ring.Count > 0)
             foreach (var r in ring)
                 r.close();
     }
@@ -880,16 +839,14 @@ class Torus
     public SliceState getSliceStateWithRing(int idx, int pidx)
     {
         SliceState ss = getSliceState(idx);
-        // TODO(tcs): ring is a method now: set it with a method of its own
-        ss.ring() = null;
+        ss.setRing(null);
         foreach (var r in ring)
         {
             if (idx > pidx)
             {
                 if ((r.idx() <= idx) && (r.idx() > pidx))
                 {
-                    // TODO(tcs): ring is a method now: set it with a method of its own
-                    ss.ring() = r;
+                    ss.setRing(r);
                     break;
                 }
             }
@@ -897,15 +854,14 @@ class Torus
             {
                 if ((r.idx() <= idx) || (r.idx() > pidx))
                 {
-                    // TODO(tcs): ring is a method now: set it with a method of its own
-                    ss.ring() = r;
+                    ss.setRing(r);
                     break;
                 }
             }
         }
 
-        if ((ss.ring() != null))
-            ss.ring().move();
+        if (ss.ring() is { } found)
+            found.move();
         return ss;
     }
 
@@ -918,17 +874,14 @@ class Torus
 class TorusPart
 {
     public int _sliceNum = 0;
-    public required SliceState _sliceState;
+    public SliceState _sliceState = new SliceState { };
     public int sliceIdxFrom = 0;
     public int sliceIdxTo = 0;
-    public required SliceState blendedSliceState;
+    public SliceState blendedSliceState = new SliceState { };
     public const float BLEND_DISTANCE = 64;
-    public static TorusPart Make() =>
-        new TorusPart { _sliceState = SliceState.Make(), blendedSliceState = SliceState.Make() };
-
     public void create(SliceState prev, int sliceIdx, int sn, Rand rand)
     {
-        _sliceState.set_1(prev);
+        _sliceState.set(prev);
         _sliceState.changeDeg(rand);
         if (GameMath.fabs(prev._mp) >= 1)
         {
@@ -961,6 +914,8 @@ class TorusPart
                 case 2:
                     _sliceState.changeWidthToFull();
                     break;
+                default:
+                  break;
             }
         }
         else
@@ -1020,26 +975,17 @@ class SliceState
     public const float DEFAULT_RAD = 21;
     public float _md1 = 0;
     public float _md2 = 0;
-    public float _rad = 0;
-    public int _pointNum = 0;
-    public float _courseWidth = 0;
+    public float _rad = DEFAULT_RAD;
+    public int _pointNum = DEFAULT_POINT_NUM;
+    public float _courseWidth = DEFAULT_POINT_NUM;
     public float _mp = 0;
-    // TODO(tcs): give _ring a value
-    public Ring _ring;
-    public static SliceState Make()
-    {
-        var made = new SliceState { };
-        made.init_0();
-        return made;
-    }
+    // 輪の無い所では null。
+    public Ring? _ring = null;
 
     public void init_0()
     {
-        {
-            _md2 = 0;
-            _md1 = _md2;
-        }
-
+        _md2 = 0;
+        _md1 = 0;
         _rad = DEFAULT_RAD;
         _pointNum = DEFAULT_POINT_NUM;
         _courseWidth = _pointNum;
@@ -1109,7 +1055,7 @@ class SliceState
         _mp = s1.mp();
     }
 
-    public void set_1(SliceState s)
+    public void set(SliceState s)
     {
         _md1 = s.md1();
         _md2 = s.md2();
@@ -1150,18 +1096,14 @@ class SliceState
         return _mp;
     }
 
-    // TODO(tcs): make this property two methods, or a field
-    public Ring ring()
+    public Ring? ring()
     {
-        get
-        {
-            return _ring;
-        }
+        return _ring;
+    }
 
-        set
-        {
-            _ring = value;
-        }
+    public void setRing(Ring? value)
+    {
+        _ring = value;
     }
 }
 
@@ -1173,8 +1115,7 @@ class Ring
     ];
     public required int _idx;
     static int nextMesh = 0;
-    // TODO(tcs): give meshes a value
-    public List<Mesh> meshes;
+    public List<Mesh> meshes = [];
     public required float cnt;
     public int clr = 0;
     public required int type;
@@ -1190,33 +1131,33 @@ class Ring
             case 1:
                 made.createFinalRing(r);
                 break;
+            default:
+              break;
         }
         return made;
     }
 
     public void createNormalRing(float r)
     {
-        List<float> model = Transform.Identity(); List<float> tint = null; Mesh mesh = null; int meshIndex = 0;
-        // TODO(tcs): fill this list: every item needs a value
+        List<float> model = Transform.Identity(); List<float>? tint = null;
         meshes = [];
-        mesh = new Mesh { key = $"Ring-{nextMesh}" }; nextMesh++; meshes[meshIndex] = mesh; model = Transform.Identity(); tint = null;
+        var mesh = new Mesh { key = $"Ring-{nextMesh}" }; nextMesh++; meshes.Add(mesh);
         appendRing(mesh, model, tint, r, 1.2f, 1.4f, 16);
 
     }
 
     public void createFinalRing(float r)
     {
-        List<float> model = Transform.Identity(); List<float> tint = null; Mesh mesh = null; int meshIndex = 0;
-        // TODO(tcs): fill this list: every item needs a value
+        List<float> model = Transform.Identity(); List<float>? tint = null;
         meshes = [];
-        mesh = new Mesh { key = $"Ring-{nextMesh}" }; nextMesh++; meshes[meshIndex] = mesh; model = Transform.Identity(); tint = null;
+        var mesh = new Mesh { key = $"Ring-{nextMesh}" }; nextMesh++; meshes.Add(mesh);
         appendRing(mesh, model, tint, r, 1.2f, 1.5f, 14);
-        meshIndex++; mesh = new Mesh { key = $"Ring-{nextMesh}" }; nextMesh++; meshes[meshIndex] = mesh; model = Transform.Identity(); tint = null;
+        mesh = new Mesh { key = $"Ring-{nextMesh}" }; nextMesh++; meshes.Add(mesh); model = Transform.Identity(); tint = null;
         appendRing(mesh, model, tint, r, 1.6f, 1.9f, 14);
 
     }
 
-    public void appendRing(Mesh mesh, List<float> model, List<float> tint, float r, float rr1, float rr2, int num)
+    public void appendRing(Mesh mesh, List<float> model, List<float>? tint, float r, float rr1, float rr2, int num)
     {
         float d = 0;
         float md = 0.2f;
@@ -1252,7 +1193,7 @@ class Ring
 
     public void close()
     {
-        meshes = null;
+        meshes = [];
     }
 
     public void move()
@@ -1260,7 +1201,7 @@ class Ring
         cnt += SimulationTime.Step;
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth, float a, Tunnel tunnel)
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth, float a, Tunnel tunnel)
     {
         blend = GlBlend.SrcAlphaOne;
         float d1 = 0;

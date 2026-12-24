@@ -6,15 +6,10 @@ class TitleManager
     public const int REPLAY_CHANGE_DURATION = 30;
     public const int AUTO_REPEAT_START_TIME = 30;
     public const int AUTO_REPEAT_CNT = 5;
-    public required PrefManager prefManager;
-    public required RecordablePad pad;
-    public required Ship ship;
-    public required GameManager gameManager;
     static int nextMesh = 0;
-    // TODO(tcs): give meshes a value
-    public List<Mesh> meshes;
-    // TODO(tcs): give logo a value
-    public Mesh logo;
+    public List<Mesh> meshes = [];
+    // 初めて描くときに作る。
+    Mesh? logo = null;
     public float cnt = 0;
     public int grade = 0;
     public int level = 0;
@@ -24,35 +19,34 @@ class TitleManager
     public float replayCnt = 0;
     public bool _replayMode = false;
     public float _replayChangeRatio = 0;
-    public static TitleManager Make(PrefManager pm, RecordablePad p, Ship s, GameManager gm)
+    public void init()
     {
-        var titleManager = new TitleManager { prefManager = pm, pad = p, ship = s, gameManager = gm };
-        titleManager.createTorusShape();
-        return titleManager;
+        createTorusShape();
     }
 
     public void close()
     {
-        meshes = null;
+        meshes = [];
     }
 
     public void start()
     {
+        var prefManager = Game.manager.prefManager;
         cnt = 0;
         grade = prefManager.prefData.selectedGrade;
         level = prefManager.prefData.selectedLevel;
         keyRepeatCnt = 0;
-        {
-            btnPressed = true;
-            dirPressed = btnPressed;
-        }
-
+        btnPressed = true;
+        dirPressed = true;
         replayCnt = 0;
         _replayMode = false;
     }
 
     public void move(bool hasReplayData)
     {
+        var pad = Game.manager.pad;
+        var prefManager = Game.manager.prefManager;
+        var gameManager = Game.manager;
         int dir = pad.getDirState();
         if (!(replayMode()))
         {
@@ -210,7 +204,7 @@ class TitleManager
         _replayChangeRatio = replayCnt / REPLAY_CHANGE_DURATION;
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
         if (_replayChangeRatio >= 1.0f)
             return;
@@ -243,8 +237,9 @@ class TitleManager
         model = parent2;
     }
 
-    public void drawFront(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
+    public void drawFront(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
+        var prefManager = Game.manager.prefManager;
         if (_replayChangeRatio > 0)
             return;
         List<float> parent1 = model;
@@ -256,15 +251,17 @@ class TitleManager
         lineWidth = 1;
         model = parent1;
         tint = [1, 1, 1, 1];
-        if (logo == null) {
-            logo = new Mesh { key = "title-logo" };
-            logo.Vertex(470, 380, 0, [0, 0, 0, 1]);
-            logo.Vertex(598, 380, 0, [1, 0, 0, 1]);
-            logo.Vertex(598, 428, 0, [1, 1, 0, 1]);
-            logo.Vertex(470, 428, 0, [0, 1, 0, 1]);
-            logo.Quads(0, 4);
+        var picture = logo ?? new Mesh { key = "title-logo" };
+        if (logo == null)
+        {
+            logo = picture;
+            picture.Vertex(470, 380, 0, [0, 0, 0, 1]);
+            picture.Vertex(598, 380, 0, [1, 0, 0, 1]);
+            picture.Vertex(598, 428, 0, [1, 1, 0, 1]);
+            picture.Vertex(470, 428, 0, [0, 1, 0, 1]);
+            picture.Quads(0, 4);
         }
-        TtRender.Draw(logo, model, [1, 1, 1, 1], lineWidth, blend, cull, TtData.title);
+        TtRender.Draw(picture, model, [1, 1, 1, 1], lineWidth, blend, cull, TtData.title);
         float cx = 0;
         float cy = 0;
         for (int i = 0; i < Ship.GRADE_NUM; i++)
@@ -344,7 +341,7 @@ class TitleManager
         return new Vector { x = x, y = y };
     }
 
-    public void drawCursorRing(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth, float x, float y, float s)
+    public void drawCursorRing(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth, float x, float y, float s)
     {
         List<float> parent1 = model;
         model = Transform.Translate(model, x, y, 0);
@@ -356,15 +353,14 @@ class TitleManager
 
     public void createTorusShape()
     {
-        List<float> model = Transform.Identity(); List<float> tint = null; Mesh mesh = null; int meshIndex = 0;
+        List<float> model = Transform.Identity(); List<float>? tint = null;
         Vector3 cp = new Vector3 { };
         cp.z = 0;
         Vector3 ringOfs = new Vector3 { };
         float torusRad = 5;
         float ringRad = 0.7f;
-        // TODO(tcs): fill this list: every item needs a value
         meshes = [];
-        mesh = new Mesh { key = $"TitleManager-{nextMesh}" }; nextMesh++; meshes[meshIndex] = mesh; model = Transform.Identity(); tint = null;
+        var mesh = new Mesh { key = $"TitleManager-{nextMesh}" }; nextMesh++; meshes.Add(mesh);
         float d1 = 0;
         int i = 0;
         while (i < 32)
@@ -392,10 +388,10 @@ class TitleManager
             d1 = d1 + (Math.PI * 2 / 32);
         }
 
-        meshIndex++; mesh = new Mesh { key = $"TitleManager-{nextMesh}" }; nextMesh++; meshes[meshIndex] = mesh; model = Transform.Identity(); tint = null;
+        mesh = new Mesh { key = $"TitleManager-{nextMesh}" }; nextMesh++; meshes.Add(mesh); model = Transform.Identity(); tint = null;
         d1 = 0;
         int part2 = mesh.vertexCount();
-        int i = 0;
+        i = 0;
         while (i < 32)
         {
             cp.x = GameMath.sin(d1) * (torusRad + ringRad);
@@ -415,7 +411,7 @@ class TitleManager
         }
 
         d1 = 0;
-        int i = 0;
+        i = 0;
         while (i < 32)
         {
             float d2 = 0;
@@ -442,11 +438,11 @@ class TitleManager
         }
 
         mesh.Quads(part2, mesh.vertexCount() - part2);
-        meshIndex++; mesh = new Mesh { key = $"TitleManager-{nextMesh}" }; nextMesh++; meshes[meshIndex] = mesh; model = Transform.Identity(); tint = null;
+        mesh = new Mesh { key = $"TitleManager-{nextMesh}" }; nextMesh++; meshes.Add(mesh); model = Transform.Identity(); tint = null;
         d1 = 0;
         tint = [1, 1, 1, 1];
         int part3 = mesh.vertexCount();
-        int i = 0;
+        i = 0;
         while (i < 128)
         {
             cp.x = GameMath.sin(d1);
@@ -460,7 +456,7 @@ class TitleManager
         tint = [1, 1, 1, 0.3f];
         int part4 = mesh.vertexCount();
         mesh.Vertex(0, 0, 0, tint, model);
-        int i = 0;
+        i = 0;
         while (i <= 128)
         {
             cp.x = GameMath.sin(d1);

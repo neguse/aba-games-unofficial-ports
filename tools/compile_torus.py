@@ -8,7 +8,7 @@ args = parser.parse_args()
 pixels = bitmap(args.original / 'images/title.bmp', (128, 64, 24))
 output = Path('build/torus-trooper')
 output.mkdir(parents=True, exist_ok=True)
-(output / 'TitleImage.cs').write_text('''public static class TtData {
+(output / 'TitleImage.cs').write_text('''static class TtData {
 public const int musicCount = 4;
 public static DrawImage title = ''' + image(output, 'torus-trooper', pixels, 128, 64, False) + ''';
 }
@@ -21,12 +21,12 @@ compiler.load(args.original / 'barrage')
 if len(compiler.patterns) != 28:
     raise ValueError('Expected 28 Torus Trooper patterns')
 (output / 'BarrageCode.cs').write_text(compiler.emit())
-lines = ['public static class BarrageManager {', 'public static void load() {}', 'public static void unload() {}', 'public static int getInstance(string directory, string file) {', 'string name = directory + "/" + file;']
+lines = ['static class BarrageManager {', 'public static int getInstance(string directory, string file) {', 'string name = $"{directory}/{file}";']
 for i, (name, _) in enumerate(compiler.patterns):
     lines.append(f'if (name == {json.dumps(name)}) return {i};')
-lines += ['return -1;', '}', 'public static int[] getInstanceList(string directory) {']
+lines += ['return -1;', '}', 'public static List<int> getInstanceList(string directory) {']
 for directory in sorted({name.split('/')[0] for name, _ in compiler.patterns}):
     indices = ','.join(str(i) for i, (name, _) in enumerate(compiler.patterns) if name.startswith(directory + '/'))
-    lines.append(f'if (directory == {json.dumps(directory)}) return new int[] {{' + indices + '};')
-lines += ['return new int[0];', '}', '}']
+    lines.append(f'if (directory == {json.dumps(directory)}) return [' + indices + '];')
+lines += ['return [];', '}', '}']
 (output / 'BarrageManager.cs').write_text('\n'.join(lines) + '\n')

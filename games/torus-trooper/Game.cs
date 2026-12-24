@@ -1,96 +1,77 @@
 using Lub;
+using Lubx;
 
-class Game : IGame
+static class Game
 {
-    // TODO(tcs): give manager a value
-    public static GameManager manager;
-    public const string savedReplay = "";
-    // TODO(tcs): give shader a value
-    public static ShaderRef shader;
-    string vertex = "";
-    string fragment = "";
-    XrView desktop = new XrView(new TextureRef {  }, 0, 0, new Vec3 {  }, new Quat {  }, new Mat4 {  });
-    bool wasImmersive = false;
-    bool profile = Args.Value("profile") == "1";
-    public void Init()
+    public static GameManager manager = new GameManager { };
+    public static string savedReplay = "";
+    static bool wasImmersive = false;
+    public static void Init()
     {
-        manager = new GameManager { };
-        manager.init_0(); manager.start();
-        manager.rand.setSeed(Random.Shared.Next());
+        manager.init_0();
+        manager.start();
+        // 起動してからの時間は毎回違うので、起動ごとに違う流れになる (--fixed-dt なら毎回 0 で、同じ流れになる)。
+        manager.rand.setSeed(Bits.OfFloat(Sys.Seconds()));
     }
-    // TODO(tcs): read here what the engine told by calling: if (App.Quitting()) OnQuit();
-    public void Frame(float dt)
+
+    public static ShaderRef? Shader() => Assets.Shader("tt-xr", "mesh.vs.slang", "mesh.fs.slang");
+
+    public static void Frame(float dt)
         => DrawInput(dt, Xr.Input(XrHand.Left), Xr.Input(XrHand.Right), Xr.Focused());
-    public void DrawInput(float dt, XrInput leftInput, XrInput rightInput, bool focused)
+
+    public static void DrawInput(float dt, XrInput? leftInput, XrInput? rightInput, bool focused)
     {
-        if (profile) Profiler.BeginScope("tt.audio.begin");
+        Profiler.BeginScope("tt.audio.begin");
         FrameHost.Begin();
-        if (profile) Profiler.EndScope("tt.audio.begin");
-        var leftOrNull = Xr.View(XrEye.Left, 0.05f, 500);
-        var right = Xr.View(XrEye.Right, 0.05f, 500);
+        Profiler.EndScope("tt.audio.begin");
+        XrView? left = null;
+        XrView? right = null;
         bool immersive = Xr.Active();
         if (immersive)
         {
-            if (leftOrNull == null || right == null) return;
+            left = Xr.View(XrEye.Left, 0.05f, 500);
+            right = Xr.View(XrEye.Right, 0.05f, 500);
+            if (left == null || right == null) return;
             FrameControls.Read(manager, leftInput, rightInput);
             if (!wasImmersive) TtRender.Recenter();
         }
         else
         {
-            var (width, height) = Gfx.Size();
-            // TODO(tcs): this is no TinyC#: part of a value set
-            desktop.Width = width; // TODO(tcs): this is no TinyC#: part of a value set
-            desktop.Height = height;
-            leftOrNull = desktop; right = null; focused = true;
+            focused = true;
             FrameControls.ReadDesktop(manager);
         }
-        var left = leftOrNull ?? throw new Exception("no left");
+
         wasImmersive = immersive;
-        bool wasTitle = manager.state == manager.titleState;
-        if (profile) Profiler.BeginScope("tt.update");
+        bool wasTitle = !manager.inGame;
+        Profiler.BeginScope("tt.update");
         if (focused)
             manager.Advance(dt);
-        if (wasTitle && manager.state == manager.inGameState) TtRender.Recenter();
-        if (profile) Profiler.EndScope("tt.update");
-        if (profile) Profiler.BeginScope("tt.shader");
-        if (vertex == null)
-        {
-            var source = Io.LoadText("mesh.vs.slang").Text ?? throw new Exception("no source");
-            // TODO(tcs): nothing shows that source is there
-            vertex = source;
-        }
-        if (fragment == null)
-        {
-            var source = Io.LoadText("mesh.fs.slang").Text ?? throw new Exception("no source");
-            // TODO(tcs): nothing shows that source is there
-            fragment = source;
-        }
-        if (vertex == null || fragment == null) { if (profile) Profiler.EndScope("tt.shader"); return; }
-        shader = Gfx.UseShader("tt-xr", vertex, fragment);
-        if (profile) Profiler.EndScope("tt.shader");
-        if (shader == null) return;
-        if (profile) Profiler.BeginScope("tt.geometry");
+        if (wasTitle && manager.inGame) TtRender.Recenter();
+        Profiler.EndScope("tt.update");
+        if (Shader() is not { } shader) return;
+        Profiler.BeginScope("tt.geometry");
         TtRender.Begin();
         if (immersive)
         {
-            manager.state.draw(Transform.Identity(), null, GlBlend.SrcAlphaOne, GfxCull.None, 1);
+            var state = manager.state();
+            state.draw(Transform.Identity(), null, GlBlend.SrcAlphaOne, GfxCull.None, 1);
             TtRender.Hud = true;
-            manager.state.drawFront(Transform.Ortho(), null, GlBlend.SrcAlphaOne, GfxCull.None, 1);
+            state.drawFront(Transform.Ortho(), null, GlBlend.SrcAlphaOne, GfxCull.None, 1);
         }
         else manager.draw();
-        if (profile) Profiler.EndScope("tt.geometry");
-        if (profile) Profiler.BeginScope("tt.submit");
-        // TODO(tcs): nothing shows that right is there
-        TtRender.Present(manager.ship, left, right ?? throw new Exception("no right"));
-        if (profile) Profiler.EndScope("tt.submit");
-        if (profile) Profiler.BeginScope("tt.audio.end");
+        Profiler.EndScope("tt.geometry");
+        Profiler.BeginScope("tt.submit");
+        TtRender.Present(shader, manager.ship, left, right);
+        Profiler.EndScope("tt.submit");
+        Profiler.BeginScope("tt.audio.end");
         FrameHost.End(focused, dt);
-        if (profile) Profiler.EndScope("tt.audio.end");
+        Profiler.EndScope("tt.audio.end");
     }
-    // TODO(tcs): this runs in the last frame now, before anything is drawn
-    public void OnQuit()
+
+    public static void Quit()
     {
-        manager.prefManager.save(); manager.close();
+        manager.prefManager.save();
+        manager.close();
         FrameHost.SaveReplay();
     }
 }

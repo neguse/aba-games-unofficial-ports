@@ -3,26 +3,26 @@ using Lub;
 
 interface Drawable
 {
-    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth);
+    void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth);
 }
 
 interface Collidable
 {
-    public Vector collision();
+    Vector collision();
 
-    public bool checkCollision(float ax, float ay, Collidable shape = null, float speed = 1);
+    bool checkCollision(float ax, float ay, Collidable? shape, float speed);
 }
 
 class ShipShape : Collidable, Drawable
 {
-    public bool checkCollision(float ax, float ay, Collidable shape = null, float speed = 1)
+    public bool checkCollision(float ax, float ay, Collidable? shape = null, float speed = 1)
     {
         float cx = 0;
         float cy = 0;
-        if ((shape != null))
+        if (shape is { } other)
         {
-            cx = collision().x + shape.collision().x;
-            cy = collision().y + shape.collision().y;
+            cx = collision().x + other.collision().x;
+            cy = collision().y + other.collision().y;
         }
         else
         {
@@ -41,21 +41,14 @@ class ShipShape : Collidable, Drawable
     public List<Structure> structure = [];
     public Vector _collision = new Vector { };
     static int nextMesh = 0;
-    // TODO(tcs): give meshes a value
-    public List<Mesh> meshes;
+    public List<Mesh> meshes = [];
     public List<float> rocketX = [];
     public Vector rocketPos = new Vector { };
     public Vector fragmentPos = new Vector { };
     public int color = 0;
-    public static ShipShape Make(int randSeed)
-    {
-        rand.setSeed(randSeed);
-        return new ShipShape { };
-    }
-
     public void close()
     {
-        meshes = null;
+        meshes = [];
     }
 
     public void setSeed(int n)
@@ -76,6 +69,8 @@ class ShipShape : Collidable, Drawable
             case ShipShapeType.LARGE:
                 createLargeType(damaged);
                 break;
+            default:
+              break;
         }
 
         createMesh();
@@ -83,10 +78,9 @@ class ShipShape : Collidable, Drawable
 
     public void createMesh()
     {
-        List<float> model = Transform.Identity(); List<float> tint = null; Mesh mesh = null; int meshIndex = 0;
-        // TODO(tcs): fill this list: every item needs a value
+        List<float> model = Transform.Identity(); List<float>? tint = null;
         meshes = [];
-        mesh = new Mesh { key = $"ShipShape-{nextMesh}" }; nextMesh++; meshes[meshIndex] = mesh; model = Transform.Identity(); tint = null;
+        var mesh = new Mesh { key = $"ShipShape-{nextMesh}" }; nextMesh++; meshes.Add(mesh);
         foreach (var st in structure)
         {
             st.appendStructure(mesh, model, tint);
@@ -129,6 +123,8 @@ class ShipShape : Collidable, Drawable
                 rocketX.Add(sx * 0.05f);
                 rocketX.Add(-sx * 0.05f);
                 break;
+            default:
+              break;
         }
 
         _collision.x = _collision.x * (0.1f);
@@ -183,6 +179,8 @@ class ShipShape : Collidable, Drawable
                 rocketX.Add(sx * 0.05f);
                 rocketX.Add(-sx * 0.05f);
                 break;
+            default:
+              break;
         }
 
         _collision.x = _collision.x * (0.1f);
@@ -249,6 +247,8 @@ class ShipShape : Collidable, Drawable
                 rocketX.Add(sx * 0.05f);
                 rocketX.Add(-sx * 0.05f);
                 break;
+            default:
+              break;
         }
 
         _collision.x = _collision.x * (0.1f);
@@ -258,14 +258,11 @@ class ShipShape : Collidable, Drawable
     public List<Structure> createShaft(float ox, float oy, float offset, float od1, float rocketLength, int wingNum, float wingWidth, float wingD1, float wingD2, int color, int shp, int divNum, int rev, bool damaged = false)
     {
         List<Structure> sts = [];
-        Structure st = Structure.Make();
+        Structure st = new Structure { };
         st.pos.x = ox;
         st.pos.y = oy;
-        {
-            st.d2 = 0;
-            st.d1 = st.d2;
-        }
-
+        st.d2 = 0;
+        st.d1 = 0;
         st.width = rocketLength * 0.15f;
         st.height = rocketLength;
         st.shape = StructureShape.ROCKET;
@@ -281,7 +278,7 @@ class ShipShape : Collidable, Drawable
         float whgt = rocketLength * (rand.nextFloat(0.5f) + 1.5f);
         for (int i = 0; i < wingNum; i++)
         {
-            Structure wing = Structure.Make();
+            Structure wing = new Structure { };
             wing.d1 = wingD1 * 180 / Math.PI;
             wing.d2 = wingD2 * 180 / Math.PI;
             wing.pos.x = ox + GameMath.sin(od1) * wofs;
@@ -313,12 +310,11 @@ class ShipShape : Collidable, Drawable
         if (!SimulationTime.Emit) return;
         foreach (var rx in rocketX)
         {
-            Particle pt = particles.getInstance();
-            if (!((pt != null)))
+            if (particles.getInstance() is not { } pt)
                 break;
             rocketPos.x = pos.x + rx;
             rocketPos.y = pos.y - 0.15f;
-            pt.set_12(rocketPos, 1, Math.PI, 0, 0.2f, 0.3f, 0.4f, 1.0f, 16, ParticlePType.JET);
+            pt.set(rocketPos, 1, Math.PI, 0, 0.2f, 0.3f, 0.4f, 1.0f, 16, ParticlePType.JET);
         }
     }
 
@@ -328,25 +324,25 @@ class ShipShape : Collidable, Drawable
             return;
         for (int i = 0; i < collision().x * 40; i++)
         {
-            Particle pt = particles.getInstance();
-            if (!((pt != null)))
+            if (particles.getInstance() is not { } pt)
                 break;
             fragmentPos.x = pos.x;
             fragmentPos.y = pos.y;
             float wb = collision().x;
             float hb = collision().y;
-            pt.set_12(fragmentPos, 1, rand.nextSignedFloat(0.1f), 1 + rand.nextSignedFloat(1), 0.2f + rand.nextFloat(0.2f), Structure.COLOR_RGB[color][0], Structure.COLOR_RGB[color][1], Structure.COLOR_RGB[color][2], 32 + rand.nextInt(16), ParticlePType.FRAGMENT, wb + rand.nextFloat(wb), hb + rand.nextFloat(hb));
+            pt.set(fragmentPos, 1, rand.nextSignedFloat(0.1f), 1 + rand.nextSignedFloat(1), 0.2f + rand.nextFloat(0.2f), Structure.COLOR_RGB[color][0], Structure.COLOR_RGB[color][1], Structure.COLOR_RGB[color][2], 32 + rand.nextInt(16), ParticlePType.FRAGMENT, wb + rand.nextFloat(wb), hb + rand.nextFloat(hb));
         }
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
         { Mesh shape1 = meshes[0]; if (shape1.count() > 0) TtRender.Draw(shape1, model, tint, lineWidth, blend, cull); }
     }
 
-    public Vector collision() {
-            return _collision;
-        }
+    public Vector collision()
+    {
+        return _collision;
+    }
 }
 
 class Structure
@@ -361,7 +357,7 @@ class Structure
         [0.7f, 0.5f, 0.7f],
         [0.5f, 0.7f, 0.7f],
     ];
-    public required Vector pos;
+    public Vector pos = new Vector { };
     public float d1 = 0;
     public float d2 = 0;
     public float width = 0;
@@ -370,10 +366,7 @@ class Structure
     public float shapeXReverse = 0;
     public int color = 0;
     public int divNum = 0;
-    public static Structure Make() =>
-        new Structure { pos = new Vector { } };
-
-    public void appendStructure(Mesh mesh, List<float> model, List<float> tint)
+    public void appendStructure(Mesh mesh, List<float> model, List<float>? tint)
     {
         List<float> parent1 = model;
         model = Transform.Translate(model, pos.x, pos.y, 0);
@@ -497,6 +490,8 @@ class Structure
                 }
 
                 break;
+            default:
+              break;
         }
 
         model = parent1;
@@ -507,14 +502,12 @@ class BitShape : Drawable
 {
     public static Vec3 COLOR_RGB = new Vec3(1, 0.9f, 0.5f);
     static int nextMesh = 0;
-    // TODO(tcs): give meshes a value
-    public List<Mesh> meshes;
+    public List<Mesh> meshes = [];
     public void create()
     {
-        List<float> model = Transform.Identity(); List<float> tint = null; Mesh mesh = null; int meshIndex = 0;
-        // TODO(tcs): fill this list: every item needs a value
+        List<float> model = Transform.Identity(); List<float>? tint = null;
         meshes = [];
-        mesh = new Mesh { key = $"BitShape-{nextMesh}" }; nextMesh++; meshes[meshIndex] = mesh; model = Transform.Identity(); tint = null;
+        var mesh = new Mesh { key = $"BitShape-{nextMesh}" }; nextMesh++; meshes.Add(mesh);
         for (int i = 0; i < 4; i++)
         {
             float d = i * Math.PI / 2 + Math.PI / 4;
@@ -553,10 +546,10 @@ class BitShape : Drawable
 
     public void close()
     {
-        meshes = null;
+        meshes = [];
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
         { Mesh shape1 = meshes[0]; if (shape1.count() > 0) TtRender.Draw(shape1, model, tint, lineWidth, blend, cull); }
     }
@@ -567,14 +560,12 @@ class BulletShape : Drawable
     public const int NUM = 6;
     public static Vec3 COLOR_RGB = new Vec3(1, 0.7f, 0.8f);
     static int nextMesh = 0;
-    // TODO(tcs): give meshes a value
-    public List<Mesh> meshes;
+    public List<Mesh> meshes = [];
     public void create(int type)
     {
-        List<float> model = Transform.Identity(); List<float> tint = null; Mesh mesh = null; int meshIndex = 0;
-        // TODO(tcs): fill this list: every item needs a value
+        List<float> model = Transform.Identity(); List<float>? tint = null;
         meshes = [];
-        mesh = new Mesh { key = $"BulletShape-{nextMesh}" }; nextMesh++; meshes[meshIndex] = mesh; model = Transform.Identity(); tint = null;
+        var mesh = new Mesh { key = $"BulletShape-{nextMesh}" }; nextMesh++; meshes.Add(mesh);
         switch (type)
         {
             case 0:
@@ -595,16 +586,18 @@ class BulletShape : Drawable
             case 5:
                 appendBarShape(mesh, model, tint, true);
                 break;
+            default:
+              break;
         }
 
     }
 
     public void close()
     {
-        meshes = null;
+        meshes = [];
     }
 
-    public void appendTriangleShape(Mesh mesh, List<float> model, List<float> tint, bool wireShape)
+    public void appendTriangleShape(Mesh mesh, List<float> model, List<float>? tint, bool wireShape)
     {
         Vector3 cp = new Vector3 { };
         Vector3 p1 = new Vector3 { };
@@ -616,11 +609,8 @@ class BulletShape : Drawable
         for (int i = 0; i < 3; i++)
         {
             float d = Math.PI * 2 / 3 * i;
-            {
-                p1.y = 0;
-                p1.x = p1.y;
-            }
-
+            p1.y = 0;
+            p1.x = 0;
             p1.z = 2.5f;
             p2.x = GameMath.sin(d) * 1.8f;
             p2.y = GameMath.cos(d) * 1.8f;
@@ -628,12 +618,9 @@ class BulletShape : Drawable
             p3.x = GameMath.sin(d + Math.PI * 2 / 3) * 1.2f;
             p3.y = GameMath.cos(d + Math.PI * 2 / 3) * 1.2f;
             p3.z = -1.2f;
-            {
-                cp.z = 0;
-                cp.y = cp.z;
-                cp.x = cp.y;
-            }
-
+            cp.z = 0;
+            cp.y = 0;
+            cp.x = 0;
             cp.opAddAssign(p1);
             cp.opAddAssign(p2);
             cp.opAddAssign(p3);
@@ -663,13 +650,11 @@ class BulletShape : Drawable
         }
     }
 
-    public void appendSquareShape(Mesh mesh, List<float> model, List<float> tint, bool wireShape)
+    public void appendSquareShape(Mesh mesh, List<float> model, List<float>? tint, bool wireShape)
     {
         Vector3 cp = new Vector3 { };
-        // TODO(tcs): fill this list: every item needs a value
-        List<Vector3> p = [];
-        // TODO(tcs): fill this list: every item needs a value
-        List<Vector3> np = [];
+        List<Vector3> p = Vector3.zeros(4);
+        List<Vector3> np = Vector3.zeros(4);
         List<List<List<float>>> POINT_DAT = [
             [
                 [-1, -1, 1],
@@ -708,18 +693,11 @@ class BulletShape : Drawable
                 [-1, 1, -1],
             ],
         ];
-        for (int i = 0; i < 4; i++)
-            p[i] = new Vector3 { };
-        for (int i = 0; i < 4; i++)
-            np[i] = new Vector3 { };
         for (int i = 0; i < 6; i++)
         {
-            {
-                cp.z = 0;
-                cp.y = cp.z;
-                cp.x = cp.y;
-            }
-
+            cp.z = 0;
+            cp.y = 0;
+            cp.x = 0;
             for (int j = 0; j < 4; j++)
             {
                 p[j].x = POINT_DAT[i][j][0];
@@ -750,13 +728,11 @@ class BulletShape : Drawable
         }
     }
 
-    public void appendBarShape(Mesh mesh, List<float> model, List<float> tint, bool wireShape)
+    public void appendBarShape(Mesh mesh, List<float> model, List<float>? tint, bool wireShape)
     {
         Vector3 cp = new Vector3 { };
-        // TODO(tcs): fill this list: every item needs a value
-        List<Vector3> p = [];
-        // TODO(tcs): fill this list: every item needs a value
-        List<Vector3> np = [];
+        List<Vector3> p = Vector3.zeros(4);
+        List<Vector3> np = Vector3.zeros(4);
         List<List<List<float>>> POINT_DAT = [
             [
                 [-1, -1, 1],
@@ -789,18 +765,11 @@ class BulletShape : Drawable
                 [-1, 1, -1],
             ],
         ];
-        for (int i = 0; i < 4; i++)
-            p[i] = new Vector3 { };
-        for (int i = 0; i < 4; i++)
-            np[i] = new Vector3 { };
         for (int i = 0; i < 5; i++)
         {
-            {
-                cp.z = 0;
-                cp.y = cp.z;
-                cp.x = cp.y;
-            }
-
+            cp.z = 0;
+            cp.y = 0;
+            cp.x = 0;
             for (int j = 0; j < 4; j++)
             {
                 p[j].x = POINT_DAT[i][j][0] * 0.7f;
@@ -831,7 +800,7 @@ class BulletShape : Drawable
         }
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
         { Mesh shape1 = meshes[0]; if (shape1.count() > 0) TtRender.Draw(shape1, model, tint, lineWidth, blend, cull); }
     }
@@ -839,14 +808,14 @@ class BulletShape : Drawable
 
 class ShotShape : Collidable, Drawable
 {
-    public bool checkCollision(float ax, float ay, Collidable shape = null, float speed = 1)
+    public bool checkCollision(float ax, float ay, Collidable? shape = null, float speed = 1)
     {
         float cx = 0;
         float cy = 0;
-        if ((shape != null))
+        if (shape is { } other)
         {
-            cx = collision().x + shape.collision().x;
-            cy = collision().y + shape.collision().y;
+            cx = collision().x + other.collision().x;
+            cy = collision().y + other.collision().y;
         }
         else
         {
@@ -863,15 +832,13 @@ class ShotShape : Collidable, Drawable
 
     public static Vec3 COLOR_RGB = new Vec3(0.8f, 1, 0.7f);
     static int nextMesh = 0;
-    // TODO(tcs): give meshes a value
-    public List<Mesh> meshes;
+    public List<Mesh> meshes = [];
     public Vector _collision = new Vector { };
     public void create(bool charge)
     {
-        List<float> model = Transform.Identity(); List<float> tint = null; Mesh mesh = null; int meshIndex = 0;
-        // TODO(tcs): fill this list: every item needs a value
+        List<float> model = Transform.Identity(); List<float>? tint = null;
         meshes = [];
-        mesh = new Mesh { key = $"ShotShape-{nextMesh}" }; nextMesh++; meshes[meshIndex] = mesh; model = Transform.Identity(); tint = null;
+        var mesh = new Mesh { key = $"ShotShape-{nextMesh}" }; nextMesh++; meshes.Add(mesh);
         if (charge)
         {
             for (int i = 0; i < 8; i++)
@@ -918,29 +885,41 @@ class ShotShape : Collidable, Drawable
 
     public void close()
     {
-        meshes = null;
+        meshes = [];
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
         { Mesh shape1 = meshes[0]; if (shape1.count() > 0) TtRender.Draw(shape1, model, tint, lineWidth, blend, cull); }
     }
 
-    public Vector collision() {
-            return _collision;
-        }
+    public Vector collision()
+    {
+        return _collision;
+    }
 }
 
-class ResizableDrawable : Collidable, Drawable
+class ResizableDrawable : Drawable
 {
-    public bool checkCollision(float ax, float ay, Collidable shape = null, float speed = 1)
+    public required Drawable shape;
+    public required float size;
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
+    {
+        model = Transform.Scale(model, size, size, size);
+        shape.draw(model, tint, blend, cull, lineWidth);
+    }
+}
+
+class ResizableShotShape : Collidable, Drawable
+{
+    public bool checkCollision(float ax, float ay, Collidable? shape = null, float speed = 1)
     {
         float cx = 0;
         float cy = 0;
-        if ((shape != null))
+        if (shape is { } other)
         {
-            cx = collision().x + shape.collision().x;
-            cy = collision().y + shape.collision().y;
+            cx = collision().x + other.collision().x;
+            cy = collision().y + other.collision().y;
         }
         else
         {
@@ -955,47 +934,21 @@ class ResizableDrawable : Collidable, Drawable
             return false;
     }
 
-    // TODO(tcs): give _shape a value
-    public Drawable _shape;
-    public float _size = 0;
+    public ShotShape shape = new ShotShape { };
+    public float size = 0;
     public Vector _collision = new Vector { };
-    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
-        model = Transform.Scale(model, _size, _size, _size);
-        _shape.draw(model, tint, blend, cull, lineWidth);
+        model = Transform.Scale(model, size, size, size);
+        shape.draw(model, tint, blend, cull, lineWidth);
     }
 
-    // TODO(tcs): make this property two methods, or a field
-    public Drawable shape()
+    public Vector collision()
     {
-        set
-        {
-            _shape = value;
-        }
+        _collision.x = shape.collision().x * size;
+        _collision.y = shape.collision().y * size;
+        return _collision;
     }
-
-    // TODO(tcs): make this property two methods, or a field
-    public float size()
-    {
-        set
-        {
-            _size = value;
-        }
-    }
-
-    public Vector collision() {
-            Collidable cd = (Collidable)_shape;
-            if ((cd != null))
-            {
-                _collision.x = cd.collision().x * _size;
-                _collision.y = cd.collision().y * _size;
-                return _collision;
-            }
-            else
-            {
-                return null;
-            }
-        }
 }
 
 static class ShipShapeType

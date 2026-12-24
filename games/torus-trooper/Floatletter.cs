@@ -3,17 +3,9 @@ using Lub;
 
 class FloatLetter
 {
-    public required string meshKey;
     public bool exists = false;
-    public static FloatLetter Make() =>
-        new FloatLetter { meshKey = ActorMesh.nextKey() };
-    public bool getExist() { return exists; }
-    public void setExist(bool value) { exists = value; }
     public static Rand rand = new Rand { };
-    // TODO(tcs): give tunnel a value
-    public Tunnel tunnel;
-    // TODO(tcs): give pos a value
-    public Vector3 pos;
+    public Vector3 pos = new Vector3 { };
     public float mx = 0;
     public float my = 0;
     public float d = 0;
@@ -26,14 +18,7 @@ class FloatLetter
         rand.setSeed(seed);
     }
 
-    // TODO(tcs): this is no TinyC#: type object
-    public void init_1(List<object> args)
-    {
-        tunnel = (Tunnel)args[0];
-        pos = new Vector3 { };
-    }
-
-    public void set_4(string m, Vector p, float s, int c = 120)
+    public void set(string m, Vector p, float s, int c = 120)
     {
         pos.x = p.x;
         pos.y = p.y;
@@ -60,8 +45,9 @@ class FloatLetter
             alpha = alpha - (0.03f * SimulationTime.Step);
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
+        var tunnel = Game.manager.tunnel;
         List<float> parent1 = model;
         Vector3 sp = tunnel.getPos_1_Vector3(pos);
         model = Transform.Translate(model, 0, 0, sp.z);
@@ -75,16 +61,16 @@ class FloatLetter
 
 class FloatLetterPool
 {
-    public required ActorPool<FloatLetter> Pool;
-    public required List<FloatLetter> actor;
-    // TODO(tcs): this is no TinyC#: type object
-    public static FloatLetterPool Make(int n, List<object> args)
+    public ActorPool<FloatLetter> pool = new ActorPool<FloatLetter> { };
+
+    public void init(int n) { pool.fill(n, () => new FloatLetter { }); }
+    public FloatLetter getInstanceForced() { return pool.getInstanceForced(); }
+    public void move() { foreach (var a in pool.actor) if (a.exists) a.move(); }
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth) { foreach (var a in pool.actor) if (a.exists) a.draw(model, tint, blend, cull, lineWidth); }
+    public void clear()
     {
-        var pool = ActorPool<FloatLetter>.Make(n, args, () => FloatLetter.Make());
-        return new FloatLetterPool { Pool = pool, actor = pool.actor };
+        foreach (var a in pool.actor)
+            a.exists = false;
+        pool.reset();
     }
-    public FloatLetter getInstanceForced() { return Pool.getInstanceForced(); }
-    public void move() { Pool.move(); }
-    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth) { Pool.draw(model, tint, blend, cull, lineWidth); }
-    public void clear() { Pool.clear(); }
 }

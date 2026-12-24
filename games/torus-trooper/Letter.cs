@@ -1,11 +1,10 @@
 // Copyright 2004 Kenta Cho. Some rights reserved.
 using Lub;
 
-class Letter
+static class Letter
 {
     static int nextMesh = 0;
-    // TODO(tcs): give meshes a value
-    public static List<Mesh> meshes;
+    public static List<Mesh> meshes = [];
     public const float LETTER_WIDTH = 2.1f;
     public const float LETTER_HEIGHT = 3.0f;
     public const int COLOR_NUM = 4;
@@ -17,24 +16,22 @@ class Letter
     public const int DISPLAY_LIST_NUM = LETTER_NUM * COLOR_NUM;
     public static void init_0()
     {
-        List<float> model = Transform.Identity(); List<float> tint = null; Mesh mesh = null; int meshIndex = 0;
-        // TODO(tcs): fill this list: every item needs a value
+        List<float> model = Transform.Identity(); List<float>? tint = null;
         meshes = [];
 
         for (int j = 0; j < COLOR_NUM; j++)
         {
             for (int i = 0; i < LETTER_NUM; i++)
             {
-                mesh = new Mesh { key = $"Letter-{nextMesh}" }; nextMesh++; meshes[meshIndex] = mesh; model = Transform.Identity(); tint = null;
+                var mesh = new Mesh { key = $"Letter-{nextMesh}" }; nextMesh++; meshes.Add(mesh);
                 appendLetter(mesh, model, tint, i, j);
-                meshIndex++;
             }
         }
     }
 
     public static void close()
     {
-        meshes = null;
+        meshes = [];
     }
 
     public static float getWidth(int n, float s)
@@ -47,7 +44,7 @@ class Letter
         return s * LETTER_HEIGHT;
     }
 
-    public static void drawLetter_6(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth, int n, float x, float y, float s, float d, int c)
+    public static void drawLetter_6(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth, int n, float x, float y, float s, float d, int c)
     {
         List<float> parent1 = model;
         model = Transform.Translate(model, x, y, 0);
@@ -57,7 +54,7 @@ class Letter
         model = parent1;
     }
 
-    public static void drawLetterRev(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth, int n, float x, float y, float s, float d, int c)
+    public static void drawLetterRev(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth, int n, float x, float y, float s, float d, int c)
     {
         List<float> parent1 = model;
         model = Transform.Translate(model, x, y, 0);
@@ -67,8 +64,8 @@ class Letter
         model = parent1;
     }
 
-    // TODO(tcs): there is no char: a character is a string (s.Chars()), its number an int (s.CodeAt(at))
-    public static int convertCharToInt(char c)
+    // c は ASCII の 1 文字。
+    public static int convertCharToInt(byte c)
     {
         int idx = 0;
         if ((c >= '0') && (c <= '9'))
@@ -111,7 +108,7 @@ class Letter
         return idx;
     }
 
-    public static void drawString(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth, string str, float lx, float y, float s, int d = LetterDirection.TO_RIGHT, int cl = 0, bool rev = false, float od = 0)
+    public static void drawString(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth, string str, float lx, float y, float s, int d = LetterDirection.TO_RIGHT, int cl = 0, bool rev = false, float od = 0)
     {
         lx = lx + (LETTER_WIDTH * s / 2);
         y = y + (LETTER_HEIGHT * s / 2);
@@ -132,14 +129,15 @@ class Letter
             case LetterDirection.TO_UP:
                 ld = 270;
                 break;
+            default:
+              break;
         }
 
         ld = ld + (od);
         var strBytes = str;
         for (int ci = 0; ci < strBytes.ByteCount(); ci++)
         {
-            // TODO(tcs): there is no char: a character is a string (s.Chars()), its number an int (s.CodeAt(at))
-            char c = (char)strBytes.ByteAt(ci);
+            byte c = strBytes.ByteAt(ci);
             if (c != ' ')
             {
                 idx = convertCharToInt(c);
@@ -165,6 +163,8 @@ class Letter
                     case LetterDirection.TO_UP:
                         y = y - (s * LETTER_WIDTH);
                         break;
+                    default:
+                      break;
                 }
             }
             else
@@ -175,7 +175,7 @@ class Letter
         }
     }
 
-    public static void drawNum(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth, int num, float lx, float y, float s, int d = LetterDirection.TO_RIGHT, int cl = 0, int dg = 0)
+    public static void drawNum(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth, int num, float lx, float y, float s, int d = LetterDirection.TO_RIGHT, int cl = 0, int dg = 0)
     {
         lx = lx + (LETTER_WIDTH * s / 2);
         y = y + (LETTER_HEIGHT * s / 2);
@@ -196,6 +196,8 @@ class Letter
             case LetterDirection.TO_UP:
                 ld = 270;
                 break;
+            default:
+              break;
         }
 
         int digit = dg;
@@ -216,6 +218,8 @@ class Letter
                 case LetterDirection.TO_UP:
                     y = y + (s * LETTER_WIDTH);
                     break;
+                default:
+                  break;
             }
 
             n = GameMath.integer(n / (10));
@@ -225,7 +229,7 @@ class Letter
         }
     }
 
-    public static void drawNumSign(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth, int num, float lx, float ly, float s, int cl)
+    public static void drawNumSign(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth, int num, float lx, float ly, float s, int cl)
     {
         float dg = 0;
         if (num < 100)
@@ -249,7 +253,7 @@ class Letter
         }
     }
 
-    public static void drawTime(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth, int time, float lx, float y, float s, int cl = 0)
+    public static void drawTime(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth, int time, float lx, float y, float s, int cl = 0)
     {
         int n = time;
         if (n < 0)
@@ -294,7 +298,7 @@ class Letter
         }
     }
 
-    public static void appendLetter(Mesh mesh, List<float> model, List<float> tint, int idx, int c)
+    public static void appendLetter(Mesh mesh, List<float> model, List<float>? tint, int idx, int c)
     {
         float x = 0;
         float y = 0;
@@ -328,7 +332,7 @@ class Letter
         }
     }
 
-    public static void appendBox(Mesh mesh, List<float> model, List<float> tint, float x, float y, float width, float height, float deg, float r, float g, float b)
+    public static void appendBox(Mesh mesh, List<float> model, List<float>? tint, float x, float y, float width, float height, float deg, float r, float g, float b)
     {
         List<float> parent1 = model;
         model = Transform.Translate(model, x - width / 2, y - height / 2, 0);
@@ -344,7 +348,7 @@ class Letter
         model = parent1;
     }
 
-    public static void appendBoxLine(Mesh mesh, List<float> model, List<float> tint, float x, float y, float width, float height, float deg)
+    public static void appendBoxLine(Mesh mesh, List<float> model, List<float>? tint, float x, float y, float width, float height, float deg)
     {
         List<float> parent1 = model;
         model = Transform.Translate(model, x - width / 2, y - height / 2, 0);
@@ -355,7 +359,7 @@ class Letter
         model = parent1;
     }
 
-    public static void appendBoxPoly(Mesh mesh, List<float> model, List<float> tint, float x, float y, float width, float height, float deg)
+    public static void appendBoxPoly(Mesh mesh, List<float> model, List<float>? tint, float x, float y, float width, float height, float deg)
     {
         List<float> parent1 = model;
         model = Transform.Translate(model, x - width / 2, y - height / 2, 0);
@@ -366,7 +370,7 @@ class Letter
         model = parent1;
     }
 
-    public static void appendBoxPart(Mesh mesh, List<float> model, List<float> tint, float width, float height)
+    public static void appendBoxPart(Mesh mesh, List<float> model, List<float>? tint, float width, float height)
     {
         mesh.Vertex(-width / 2, 0, 0, tint, model);
         mesh.Vertex(-width / 3 * 1, -height / 2, 0, tint, model);

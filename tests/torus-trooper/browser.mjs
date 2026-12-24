@@ -60,7 +60,7 @@ try {
         if (grade < 2) { await press('Escape', () => gameState[0] === 0); }
     }
     assert.ok(await page.evaluate(() => window.miniaudio?.devices.some(device => device?.webaudio.state === 'running')));
-    await page.evaluate(() => lubHost.queue.push({ topic: 'test.finish', payload: '' }));
+    await page.evaluate(() => lubHost.queue.push({ topic: 'test', payload: '0,0' }));
     await waitSaved(page, 'torus-trooper/scores.txt', '7654321');
     await page.waitForFunction(() => gameState[13] > 65); await press('z', () => gameState[0] === 0);
     await waitSaved(page, 'torus-trooper/replay.txt', '');

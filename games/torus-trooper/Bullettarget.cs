@@ -2,14 +2,12 @@
 
 interface BulletTarget
 {
-    public Vector getTargetPos();
+    Vector getTargetPos();
 }
 
 class VirtualBulletTarget : BulletTarget
 {
-    public required Vector pos;
-    public static VirtualBulletTarget Make() =>
-        new VirtualBulletTarget { pos = new Vector { } };
+    public Vector pos = new Vector { };
 
     public Vector getTargetPos()
     {

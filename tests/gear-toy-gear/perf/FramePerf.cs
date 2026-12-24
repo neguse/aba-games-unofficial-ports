@@ -25,6 +25,8 @@ class FramePerf : IGame
 
     public void Frame(float dt)
     {
+        if (App.Quitting())
+            Game.Quit();
         if (Xr.View(XrEye.Left, 0.05f, 100) == null)
             return;
         if (start < 0)
@@ -73,11 +75,6 @@ class FramePerf : IGame
         if (!passed)
             throw new Exception("the game was not played for half of the time");
         App.Quit();
-    }
-
-    public void Quit()
-    {
-        Game.Quit();
     }
 }
 

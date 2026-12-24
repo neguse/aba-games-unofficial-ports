@@ -3,42 +3,20 @@
 class Camera
 {
     public const int ZOOM_CNT = 24;
-    public required Ship ship;
     public Rand rand = new Rand { };
-    public required Vector3 _cameraPos;
-    public required Vector3 cameraTrg;
-    public required Vector3 cameraVel;
-    public required Vector3 _lookAtPos;
-    public required Vector3 lookAtOfs;
+    public Vector3 _cameraPos = new Vector3 { };
+    public Vector3 cameraTrg = new Vector3 { };
+    public Vector3 cameraVel = new Vector3 { };
+    public Vector3 _lookAtPos = new Vector3 { };
+    public Vector3 lookAtOfs = new Vector3 { };
     public float lookAtCnt = 0;
     public float changeCnt = 0;
     public float moveCnt = 0;
     public float _deg = 0;
-    public float _zoom = 0;
-    public float zoomTrg = 0;
-    public float zoomMin = 0;
-    public int type = 0;
-    public static Camera Make(Ship ship)
-    {
-        var camera = new Camera
-        {
-            ship = ship,
-            _cameraPos = new Vector3 { },
-            cameraTrg = new Vector3 { },
-            cameraVel = new Vector3 { },
-            _lookAtPos = new Vector3 { },
-            lookAtOfs = new Vector3 { },
-        };
-        {
-            camera.zoomTrg = 1;
-            camera._zoom = camera.zoomTrg;
-        }
-        camera.zoomMin = 0.5f;
-        camera.rand = new Rand { };
-        camera.type = CameraMoveType.FLOAT;
-        return camera;
-    }
-
+    public float _zoom = 1;
+    public float zoomTrg = 1;
+    public float zoomMin = 0.5f;
+    public int type = CameraMoveType.FLOAT;
     public void start()
     {
         changeCnt = 0;
@@ -47,6 +25,7 @@ class Camera
 
     public void move()
     {
+        var ship = Game.manager.ship;
         changeCnt -= SimulationTime.Step;
         if (changeCnt < 0)
         {
@@ -61,11 +40,8 @@ class Camera
                     cameraVel.x = (ship.relPos().x - cameraTrg.x) / changeCnt * (1 + rand.nextFloat(1));
                     cameraVel.y = (ship.relPos().y - 12 - cameraTrg.y) / changeCnt * (1.5f + rand.nextFloat(0.8f));
                     cameraVel.z = (16 - cameraTrg.z) / changeCnt * rand.nextFloat(1);
-                {
-                    zoomTrg = 1.2f + rand.nextFloat(0.8f);
-                    _zoom = zoomTrg;
-                }
-
+                zoomTrg = 1.2f + rand.nextFloat(0.8f);
+                _zoom = zoomTrg;
                     break;
                 case CameraMoveType.FIX:
                     changeCnt = 200 + rand.nextInt(100);
@@ -78,6 +54,8 @@ class Camera
                     zoomTrg = 1.0f + rand.nextSignedFloat(0.25f);
                     _zoom = 0.2f + rand.nextFloat(0.8f);
                     break;
+                default:
+                  break;
             }
 
             _cameraPos.x = cameraTrg.x;
@@ -127,6 +105,8 @@ class Camera
                     od = od + (Math.PI * 2);
                 _deg = _deg + (od * SimulationTime.Blend(0.2f));
                 break;
+            default:
+              break;
         }
 
         cox = cox - (cameraPos().x);

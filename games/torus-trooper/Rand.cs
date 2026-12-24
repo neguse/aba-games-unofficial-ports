@@ -2,14 +2,9 @@
 // Copyright 1997-2002 Makoto Matsumoto and Takuji Nishimura; 2003 Andrew C. Edwards.
 class Rand
 {
-    public List<int> state = Lists.Repeat(0, 624);
-    public int index = 624;
-    public static Rand Make()
-    {
-        var rand = new Rand { };
-        rand.setSeed(5489);
-        return rand;
-    }
+    List<int> state = Lists.Repeat(0, 624);
+    // setSeed を呼ぶまでは -1。
+    int index = -1;
 
     public void setSeed(int seed)
     {
@@ -21,6 +16,8 @@ class Rand
 
     public int nextBits()
     {
+        if (index < 0)
+            setSeed(5489);
         if (index >= 624)
         {
             for (int i = 0; i < 624; i++)

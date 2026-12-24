@@ -5,38 +5,20 @@ class Particle
 {
     public required string meshKey;
     public bool exists = false;
-    public static Particle Make() =>
-        new Particle { meshKey = ActorMesh.nextKey() };
-    public bool getExist() { return exists; }
-    public void setExist(bool value) { exists = value; }
-    // TODO(tcs): give sparkMesh a value
-    Mesh sparkMesh;
-    // TODO(tcs): give starMesh a value
-    Mesh starMesh;
-    // TODO(tcs): give fragmentMesh a value
-    Mesh fragmentMesh;
-    // TODO(tcs): give luminousMesh a value
-    Mesh luminousMesh;
+    Mesh? sparkMesh = null;
+    Mesh? starMesh = null;
+    Mesh? fragmentMesh = null;
+    Mesh? luminousMesh = null;
     public const float GRAVITY = 0.02f;
     public const float SIZE = 0.3f;
     public static Rand rand = new Rand { };
     static readonly Vector3 previous = new Vector3 { };
-    // TODO(tcs): give tunnel a value
-    public Tunnel tunnel;
-    // TODO(tcs): give ship a value
-    public Ship ship;
-    // TODO(tcs): give pos a value
-    public Vector3 pos;
-    // TODO(tcs): give vel a value
-    public Vector3 vel;
-    // TODO(tcs): give sp a value
-    public Vector3 sp;
-    // TODO(tcs): give psp a value
-    public Vector3 psp;
-    // TODO(tcs): give rsp a value
-    public Vector3 rsp;
-    // TODO(tcs): give rpsp a value
-    public Vector3 rpsp;
+    public Vector3 pos = new Vector3 { };
+    public Vector3 vel = new Vector3 { };
+    public Vector3 sp = new Vector3 { };
+    public Vector3 psp = new Vector3 { };
+    public Vector3 rsp = new Vector3 { };
+    public Vector3 rpsp = new Vector3 { };
     public Vector icp = new Vector { };
     public float r = 0;
     public float g = 0;
@@ -56,20 +38,7 @@ class Particle
         rand.setSeed(seed);
     }
 
-    // TODO(tcs): this is no TinyC#: type object
-    public void init_1(List<object> args)
-    {
-        tunnel = (Tunnel)args[0];
-        ship = (Ship)args[1];
-        pos = new Vector3 { };
-        vel = new Vector3 { };
-        sp = new Vector3 { };
-        psp = new Vector3 { };
-        rsp = new Vector3 { };
-        rpsp = new Vector3 { };
-    }
-
-    public void set_12(Vector p, float z, float d, float mz, float speed, float r, float g, float b, int c = 16, int t = ParticlePType.SPARK, float w = 0, float h = 0)
+    public void set(Vector p, float z, float d, float mz, float speed, float r, float g, float b, int c = 16, int t = ParticlePType.SPARK, float w = 0, float h = 0)
     {
         pos.x = p.x;
         pos.y = p.y;
@@ -90,11 +59,8 @@ class Particle
             inCourse = true;
         if (type == ParticlePType.FRAGMENT)
         {
-            {
-                d2 = 0;
-                d1 = d2;
-            }
-
+            d2 = 0;
+            d1 = 0;
             md1 = rand.nextSignedFloat(12);
             md2 = rand.nextSignedFloat(12);
             width = w;
@@ -108,6 +74,8 @@ class Particle
 
     public void move()
     {
+        var tunnel = Game.manager.tunnel;
+        var ship = Game.manager.ship;
         cnt -= SimulationTime.Step;
         if ((cnt < 0) || (pos.y < -2))
         {
@@ -190,6 +158,7 @@ class Particle
 
     public void calcScreenPos()
     {
+        var tunnel = Game.manager.tunnel;
         Vector3 p = tunnel.getPos_1_Vector3(pos);
         sp.x = p.x;
         sp.y = p.y;
@@ -207,13 +176,14 @@ class Particle
 
     public void checkInCourse()
     {
+        var tunnel = Game.manager.tunnel;
         icp.x = pos.x;
         icp.y = pos.y;
         if (tunnel.checkInCourse(icp) != 0)
             inCourse = false;
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
         switch (type)
         {
@@ -226,13 +196,15 @@ class Particle
             case ParticlePType.FRAGMENT:
                 drawFragment(model, tint, blend, cull, lineWidth);
                 break;
+            default:
+              break;
         }
     }
 
-    public void drawSpark(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
+    public void drawSpark(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
-        if (sparkMesh == null) sparkMesh = new Mesh { key = $"Particle-drawSpark-{meshKey}" };
-        var mesh = sparkMesh;
+        var mesh = sparkMesh ?? new Mesh { key = $"Particle-drawSpark-{meshKey}" };
+        sparkMesh = mesh;
         mesh.Clear();
         int part1 = mesh.vertexCount();
         tint = [r, g, b, 0.5f];
@@ -261,10 +233,10 @@ class Particle
         if (mesh.count() > 0) TtRender.Draw(mesh, model, tint, lineWidth, blend, cull);
     }
 
-    public void drawStar(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
+    public void drawStar(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
-        if (starMesh == null) starMesh = new Mesh { key = $"Particle-drawStar-{meshKey}" };
-        var mesh = starMesh;
+        var mesh = starMesh ?? new Mesh { key = $"Particle-drawStar-{meshKey}" };
+        starMesh = mesh;
         mesh.Clear();
         int part1 = mesh.vertexCount();
         tint = [r, g, b, 1];
@@ -276,10 +248,10 @@ class Particle
         if (mesh.count() > 0) TtRender.Draw(mesh, model, tint, lineWidth, blend, cull);
     }
 
-    public void drawFragment(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
+    public void drawFragment(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
-        if (fragmentMesh == null) fragmentMesh = new Mesh { key = $"Particle-drawFragment-{meshKey}" };
-        var mesh = fragmentMesh;
+        var mesh = fragmentMesh ?? new Mesh { key = $"Particle-drawFragment-{meshKey}" };
+        fragmentMesh = mesh;
         mesh.Clear();
         List<float> parent1 = model;
         model = Transform.Translate(model, sp.x, sp.y, sp.z);
@@ -303,10 +275,10 @@ class Particle
         model = parent1;
     }
 
-    public void drawLuminous(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
+    public void drawLuminous(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
-        if (luminousMesh == null) luminousMesh = new Mesh { key = $"Particle-drawLuminous-{meshKey}" };
-        var mesh = luminousMesh;
+        var mesh = luminousMesh ?? new Mesh { key = $"Particle-drawLuminous-{meshKey}" };
+        luminousMesh = mesh;
         mesh.Clear();
         if ((lumAlp < 0.2f) || (type != ParticlePType.SPARK))
             return;
@@ -327,23 +299,23 @@ class Particle
 
 class ParticlePool
 {
-    public required ActorPool<Particle> Pool;
-    public required List<Particle> actor;
-    // TODO(tcs): this is no TinyC#: type object
-    public static ParticlePool Make(int n, List<object> args)
-    {
-        var pool = ActorPool<Particle>.Make(n, args, () => Particle.Make());
-        return new ParticlePool { Pool = pool, actor = pool.actor };
-    }
-    public Particle getInstance() { return Pool.getInstance(); }
-    public Particle getInstanceForced() { return Pool.getInstanceForced(); }
-    public void move() { Pool.move(); }
-    public void draw(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth) { Pool.draw(model, tint, blend, cull, lineWidth); }
-    public void clear() { Pool.clear(); }
+    public ActorPool<Particle> pool = new ActorPool<Particle> { };
 
-    public void drawLuminous(List<float> model, List<float> tint, Blend? blend, GfxCull cull, float lineWidth)
+    public void init(int n) { pool.fill(n, () => new Particle { meshKey = ActorMesh.nextKey() }); }
+    public Particle? getInstance() { return pool.getInstance(a => a.exists) is { } i ? pool.actor[i] : null; }
+    public Particle getInstanceForced() { return pool.getInstanceForced(); }
+    public void move() { foreach (var a in pool.actor) if (a.exists) a.move(); }
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth) { foreach (var a in pool.actor) if (a.exists) a.draw(model, tint, blend, cull, lineWidth); }
+    public void clear()
     {
-        foreach (var a in actor)
+        foreach (var a in pool.actor)
+            a.exists = false;
+        pool.reset();
+    }
+
+    public void drawLuminous(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
+    {
+        foreach (var a in pool.actor)
             if (a.exists)
                 a.drawLuminous(model, tint, blend, cull, lineWidth);
     }
