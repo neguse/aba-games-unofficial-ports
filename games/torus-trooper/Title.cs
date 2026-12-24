@@ -175,6 +175,8 @@ class TitleManager
                     if (!(replayMode()))
                     {
                         prefManager.prefData.recordStartGame(grade, level);
+                        // XR の session が閉じて終わるときは Game.Quit が呼ばれないので、選んだものをここで残す。
+                        prefManager.save();
                         gameManager.startInGame();
                     }
                 }
