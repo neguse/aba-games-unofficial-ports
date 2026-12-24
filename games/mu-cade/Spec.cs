@@ -6,11 +6,12 @@ class CentBarrage
     public int type = 0;
     public float speedRank = 0;
     public int interval = 0;
-    public string wayMorphBml = "";
+    // 弾幕の file の名前。null なら足さない。
+    public string? wayMorphBml = null;
     public float wayMorphRank = 0;
-    public string barMorphBml = "";
+    public string? barMorphBml = null;
     public float barMorphRank = 0;
-    public void set_4_BulletPool_Ship_EnemyState_Single(BulletPool bullets, Ship ship, EnemyState state, float orderRatio = 0)
+    public void addTo(EnemyState state, float orderRatio = 0)
     {
         state.barrage.clear();
         switch (type)
@@ -24,32 +25,36 @@ class CentBarrage
             case CentBarrageBasicBarrageType.ONE_SIDE:
                 state.barrage.addBml_4("basic", "sideoneway.xml", 1, speedRank);
                 break;
+            default:
+              break;
         }
 
-        if ((wayMorphBml) != null)
-            state.barrage.addBml_4("waymorph", wayMorphBml, wayMorphRank, speedRank);
-        if ((barMorphBml) != null)
-            state.barrage.addBml_4("barmorph", barMorphBml, barMorphRank, speedRank);
+        if (wayMorphBml is { } wayMorph)
+            state.barrage.addBml_4("waymorph", wayMorph, wayMorphRank, speedRank);
+        if (barMorphBml is { } barMorph)
+            state.barrage.addBml_4("barmorph", barMorph, barMorphRank, speedRank);
         int sc = 0;
         if (type == CentBarrageBasicBarrageType.AIM_IN_ORDER)
             sc = GameMath.integer((interval * orderRatio));
         state.barrage.setWait(sc, interval);
-        state.topBullet = state.barrage.addTopBullet_3(bullets, ship);
-        if (!((state.topBullet) != null))
+        state.topBullet = state.barrage.addTopBullet_3(Game.manager.ship);
+        if (state.topBullet is not { } top)
             return;
-        state.topBullet.activated = false;
+        top.activated = false;
         switch (type)
         {
             case CentBarrageBasicBarrageType.AIM or CentBarrageBasicBarrageType.AIM_IN_ORDER:
                 break;
             case CentBarrageBasicBarrageType.FRONT or CentBarrageBasicBarrageType.SIDE or CentBarrageBasicBarrageType.ONE_SIDE:
                 state.setTopBulletDirection = true;
-                state.topBullet.unsetAimTop();
+                top.unsetAimTop();
                 break;
             case CentBarrageBasicBarrageType.PLUMB:
                 state.setPlumbDirection = true;
-                state.topBullet.unsetAimTop();
+                top.unsetAimTop();
                 break;
+            default:
+              break;
         }
     }
 }
@@ -58,8 +63,7 @@ static class CentHeadToAndFrom
 {
     public static void initLengthAndSize(CentHead h, int size)
     {
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float ss = default(float);
+        float ss = 0;
         switch (size)
         {
             case 0:
@@ -74,6 +78,8 @@ static class CentHeadToAndFrom
                 h.bodyLength = 7 + EnemySpecBase.rand.nextInt(2);
                 ss = 1.6f + EnemySpecBase.rand.nextFloat(0.1f);
                 break;
+            default:
+              break;
         }
 
         h.baseSize = size;
@@ -152,11 +158,9 @@ static class CentHeadToAndFrom
         "slidebaraccel.xml",
         "slidewhip.xml"
     ];
-    public static CentHead create(Field field, Ship ship, BulletPool bullets, World world, float rank, int size)
+    public static CentHead create(float rank, int size)
     {
-        CentHead h = CentHead.Make(field, ship, bullets, world, CentHeadCentType.TO_AND_FROM);
-        h.headSpec = h;
-        h.bodySpec = CentBody.Make(field, ship, bullets, world, h, CentBodyCentType.TO_AND_FROM, COLOR_R, COLOR_G, COLOR_B);
+        CentHead h = CentHead.Make(CentHeadCentType.TO_AND_FROM, CentBody.Make(CentBodyCentType.TO_AND_FROM, COLOR_R, COLOR_G, COLOR_B));
         initLengthAndSize(h, size);
         float rk = rank;
         if (size <= 0)
@@ -165,29 +169,28 @@ static class CentHeadToAndFrom
         }
         else
         {
-            h.bodyBarrage = new CentBarrage { };
+            var bodyBarrage = new CentBarrage { };
+            h.bodyBarrage = bodyBarrage;
             if (EnemySpecBase.rand.nextInt(2) == 0)
-                h.bodyBarrage.type = CentBarrageBasicBarrageType.PLUMB;
+                bodyBarrage.type = CentBarrageBasicBarrageType.PLUMB;
             else
-                h.bodyBarrage.type = CentBarrageBasicBarrageType.SIDE;
-            h.bodyBarrage.wayMorphBml = null;
+                bodyBarrage.type = CentBarrageBasicBarrageType.SIDE;
+            bodyBarrage.wayMorphBml = null;
             float br_0 = rk * (0.1f * size + EnemySpecBase.rand.nextFloat(0.1f));
             float brv_0 = calcBarrageRank(br_0);
             if (brv_0 >= 0.1f)
             {
-                h.bodyBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Count)];
-                h.bodyBarrage.barMorphRank = brv_0;
+                bodyBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Count)];
+                bodyBarrage.barMorphRank = brv_0;
                 rk -= br_0 * 2;
             }
             else
             {
-                h.bodyBarrage.barMorphBml = null;
+                bodyBarrage.barMorphBml = null;
             }
 
-            // TODO(tcs): this is no TinyC#: DefaultExpression
-            float sp_0 = default(float);
-            // TODO(tcs): this is no TinyC#: DefaultExpression
-            int iv_0 = default(int);
+            float sp_0 = 0;
+            int iv_0 = 0;
             {
                 Vec3 values_0 = calcBarrageSpeedAndInterval(rk, rk * 0.25f, 20, 150);
                 rk = values_0.X;
@@ -195,30 +198,29 @@ static class CentHeadToAndFrom
                 iv_0 = GameMath.integer(values_0.Z);
             }
 
-            h.bodyBarrage.speedRank = sp_0;
-            h.bodyBarrage.interval = iv_0;
+            bodyBarrage.speedRank = sp_0;
+            bodyBarrage.interval = iv_0;
         }
 
-        h.headBarrage = new CentBarrage { };
-        h.headBarrage.type = CentBarrageBasicBarrageType.FRONT;
-        h.headBarrage.wayMorphBml = null;
+        var headBarrage = new CentBarrage { };
+        h.headBarrage = headBarrage;
+        headBarrage.type = CentBarrageBasicBarrageType.FRONT;
+        headBarrage.wayMorphBml = null;
         float br_1 = rk * (0.1f * size + EnemySpecBase.rand.nextFloat(0.3f));
         float brv_1 = calcBarrageRank(br_1);
         if (brv_1 >= 0.1f)
         {
-            h.headBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Count)];
-            h.headBarrage.barMorphRank = brv_1;
+            headBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Count)];
+            headBarrage.barMorphRank = brv_1;
             rk -= br_1 * 2;
         }
         else
         {
-            h.headBarrage.barMorphBml = null;
+            headBarrage.barMorphBml = null;
         }
 
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float ffs = default(float);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float svr = default(float);
+        float ffs = 0;
+        float svr = 0;
         {
             Vec3 values_1 = calcForwardForceAndSlowVelocity(h, rk, size);
             rk = values_1.X;
@@ -228,10 +230,8 @@ static class CentHeadToAndFrom
 
         h.forwardForceScale = ffs;
         h.slowVelocityRatio = svr;
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float sp_1 = default(float);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        int iv_1 = default(int);
+        float sp_1 = 0;
+        int iv_1 = 0;
         switch (size)
         {
             case 0:
@@ -261,10 +261,12 @@ static class CentHeadToAndFrom
             }
 
                 break;
+            default:
+              break;
         }
 
-        h.headBarrage.speedRank = sp_1;
-        h.headBarrage.interval = iv_1;
+        headBarrage.speedRank = sp_1;
+        headBarrage.interval = iv_1;
         h._colorR = COLOR_R;
         h._colorG = COLOR_G;
         h._colorB = COLOR_B;
@@ -276,8 +278,7 @@ static class CentHeadChase
 {
     public static void initLengthAndSize(CentHead h, int size)
     {
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float ss = default(float);
+        float ss = 0;
         switch (size)
         {
             case 0:
@@ -292,6 +293,8 @@ static class CentHeadChase
                 h.bodyLength = 7 + EnemySpecBase.rand.nextInt(2);
                 ss = 1.6f + EnemySpecBase.rand.nextFloat(0.1f);
                 break;
+            default:
+              break;
         }
 
         h.baseSize = size;
@@ -373,11 +376,9 @@ static class CentHeadChase
         "baraccel.xml",
         "whip.xml"
     ];
-    public static CentHead create(Field field, Ship ship, BulletPool bullets, World world, float rank, int size)
+    public static CentHead create(float rank, int size)
     {
-        CentHead h = CentHead.Make(field, ship, bullets, world, CentHeadCentType.CHASE);
-        h.headSpec = h;
-        h.bodySpec = CentBody.Make(field, ship, bullets, world, h, CentBodyCentType.CHASE, COLOR_R, COLOR_G, COLOR_B);
+        CentHead h = CentHead.Make(CentHeadCentType.CHASE, CentBody.Make(CentBodyCentType.CHASE, COLOR_R, COLOR_G, COLOR_B));
         initLengthAndSize(h, size);
         float rk = rank;
         if (size <= 1)
@@ -386,26 +387,25 @@ static class CentHeadChase
         }
         else
         {
-            h.bodyBarrage = new CentBarrage { };
-            h.bodyBarrage.type = CentBarrageBasicBarrageType.AIM_IN_ORDER;
-            h.bodyBarrage.wayMorphBml = null;
+            var bodyBarrage = new CentBarrage { };
+            h.bodyBarrage = bodyBarrage;
+            bodyBarrage.type = CentBarrageBasicBarrageType.AIM_IN_ORDER;
+            bodyBarrage.wayMorphBml = null;
             float br_0 = rk * (0.1f + EnemySpecBase.rand.nextFloat(0.1f));
             float brv_0 = calcBarrageRank(br_0);
             if (brv_0 >= 0.1f)
             {
-                h.bodyBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Count)];
-                h.bodyBarrage.barMorphRank = brv_0;
+                bodyBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Count)];
+                bodyBarrage.barMorphRank = brv_0;
                 rk -= br_0 * 2;
             }
             else
             {
-                h.bodyBarrage.barMorphBml = null;
+                bodyBarrage.barMorphBml = null;
             }
 
-            // TODO(tcs): this is no TinyC#: DefaultExpression
-            float sp_0 = default(float);
-            // TODO(tcs): this is no TinyC#: DefaultExpression
-            int iv_0 = default(int);
+            float sp_0 = 0;
+            int iv_0 = 0;
             {
                 Vec3 values_0 = calcBarrageSpeedAndInterval(rk, rk * 0.2f);
                 rk = values_0.X;
@@ -413,14 +413,14 @@ static class CentHeadChase
                 iv_0 = GameMath.integer(values_0.Z);
             }
 
-            h.bodyBarrage.speedRank = sp_0;
-            h.bodyBarrage.interval = iv_0;
+            bodyBarrage.speedRank = sp_0;
+            bodyBarrage.interval = iv_0;
         }
 
-        h.headBarrage = new CentBarrage { };
-        h.headBarrage.type = CentBarrageBasicBarrageType.FRONT;
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float wr = default(float);
+        var headBarrage = new CentBarrage { };
+        h.headBarrage = headBarrage;
+        headBarrage.type = CentBarrageBasicBarrageType.FRONT;
+        float wr = 0;
         switch (size)
         {
             case 0:
@@ -432,6 +432,8 @@ static class CentHeadChase
             case 2:
                 wr = rk * (0.1f + EnemySpecBase.rand.nextFloat(0.1f));
                 break;
+            default:
+              break;
         }
 
         float br_1 = rk * EnemySpecBase.rand.nextFloat(0.3f);
@@ -439,30 +441,28 @@ static class CentHeadChase
         float brv_1 = calcBarrageRank(br_1);
         if (wrv >= 0.2f)
         {
-            h.headBarrage.wayMorphBml = WAY_MORPH_BML[EnemySpecBase.rand.nextInt(WAY_MORPH_BML.Count)];
-            h.headBarrage.wayMorphRank = wrv;
+            headBarrage.wayMorphBml = WAY_MORPH_BML[EnemySpecBase.rand.nextInt(WAY_MORPH_BML.Count)];
+            headBarrage.wayMorphRank = wrv;
             rk -= wr * 2;
         }
         else
         {
-            h.headBarrage.wayMorphBml = null;
+            headBarrage.wayMorphBml = null;
         }
 
         if (brv_1 >= 0.1f)
         {
-            h.headBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Count)];
-            h.headBarrage.barMorphRank = brv_1;
+            headBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Count)];
+            headBarrage.barMorphRank = brv_1;
             rk -= br_1 * 2;
         }
         else
         {
-            h.headBarrage.barMorphBml = null;
+            headBarrage.barMorphBml = null;
         }
 
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float ffs = default(float);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float svr = default(float);
+        float ffs = 0;
+        float svr = 0;
         {
             Vec3 values_1 = calcForwardForceAndSlowVelocity(h, rk, size);
             rk = values_1.X;
@@ -472,10 +472,8 @@ static class CentHeadChase
 
         h.forwardForceScale = ffs;
         h.slowVelocityRatio = svr;
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float sp_1 = default(float);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        int iv_1 = default(int);
+        float sp_1 = 0;
+        int iv_1 = 0;
         if (size <= 0)
         {
             Vec3 values_2 = calcBarrageSpeedAndInterval(rk, rk);
@@ -491,8 +489,8 @@ static class CentHeadChase
             iv_1 = GameMath.integer(values_3.Z);
         }
 
-        h.headBarrage.speedRank = sp_1;
-        h.headBarrage.interval = iv_1;
+        headBarrage.speedRank = sp_1;
+        headBarrage.interval = iv_1;
         h._colorR = COLOR_R;
         h._colorG = COLOR_G;
         h._colorB = COLOR_B;
@@ -504,8 +502,7 @@ static class CentHeadRoll
 {
     public static void initLengthAndSize(CentHead h, int size)
     {
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float ss = default(float);
+        float ss = 0;
         switch (size)
         {
             case 0:
@@ -520,6 +517,8 @@ static class CentHeadRoll
                 h.bodyLength = 7 + EnemySpecBase.rand.nextInt(2);
                 ss = 1.6f + EnemySpecBase.rand.nextFloat(0.1f);
                 break;
+            default:
+              break;
         }
 
         h.baseSize = size;
@@ -603,34 +602,31 @@ static class CentHeadRoll
         "slidebaraccel.xml",
         "slidewhip.xml"
     ];
-    public static CentHead create(Field field, Ship ship, BulletPool bullets, World world, float rank, int size)
+    public static CentHead create(float rank, int size)
     {
-        CentHead h = CentHead.Make(field, ship, bullets, world, CentHeadCentType.ROLL);
-        h.headSpec = h;
-        h.bodySpec = CentBody.Make(field, ship, bullets, world, h, CentBodyCentType.ROLL, COLOR_R, COLOR_G, COLOR_B);
+        CentHead h = CentHead.Make(CentHeadCentType.ROLL, CentBody.Make(CentBodyCentType.ROLL, COLOR_R, COLOR_G, COLOR_B));
         initLengthAndSize(h, size);
         h.bodyLength = 6;
         float rk = rank;
-        h.bodyBarrage = new CentBarrage { };
-        h.bodyBarrage.type = CentBarrageBasicBarrageType.ONE_SIDE;
-        h.bodyBarrage.wayMorphBml = null;
+        var bodyBarrage = new CentBarrage { };
+        h.bodyBarrage = bodyBarrage;
+        bodyBarrage.type = CentBarrageBasicBarrageType.ONE_SIDE;
+        bodyBarrage.wayMorphBml = null;
         float br_0 = rk * (0.1f * size + EnemySpecBase.rand.nextFloat(0.1f));
         float brv_0 = calcBarrageRank(br_0);
         if (brv_0 >= 0.1f)
         {
-            h.bodyBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Count)];
-            h.bodyBarrage.barMorphRank = brv_0;
+            bodyBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Count)];
+            bodyBarrage.barMorphRank = brv_0;
             rk -= br_0 * 2;
         }
         else
         {
-            h.bodyBarrage.barMorphBml = null;
+            bodyBarrage.barMorphBml = null;
         }
 
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float sp_0 = default(float);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        int iv_0 = default(int);
+        float sp_0 = 0;
+        int iv_0 = 0;
         switch (size)
         {
             case 0:
@@ -660,17 +656,17 @@ static class CentHeadRoll
             }
 
                 break;
+            default:
+              break;
         }
 
-        h.bodyBarrage.speedRank = sp_0;
-        h.bodyBarrage.interval = iv_0;
+        bodyBarrage.speedRank = sp_0;
+        bodyBarrage.interval = iv_0;
         if (size <= 0)
         {
             h.headBarrage = h.bodyBarrage;
-            // TODO(tcs): this is no TinyC#: DefaultExpression
-            float ffs_0 = default(float);
-            // TODO(tcs): this is no TinyC#: DefaultExpression
-            float svr_0 = default(float);
+            float ffs_0 = 0;
+            float svr_0 = 0;
             {
                 Vec3 values_3 = calcForwardForceAndSlowVelocity(h, rk, size);
                 rk = values_3.X;
@@ -683,38 +679,37 @@ static class CentHeadRoll
         }
         else
         {
-            h.headBarrage = new CentBarrage { };
-            h.headBarrage.type = CentBarrageBasicBarrageType.FRONT;
+            var headBarrage = new CentBarrage { };
+            h.headBarrage = headBarrage;
+            headBarrage.type = CentBarrageBasicBarrageType.FRONT;
             float wr = rk * (size * 0.2f + EnemySpecBase.rand.nextFloat(0.2f));
             float br_1 = rk * EnemySpecBase.rand.nextFloat(0.2f);
             float wrv = calcBarrageRank(wr);
             float brv_1 = calcBarrageRank(br_1);
             if (wrv >= 0.2f)
             {
-                h.headBarrage.wayMorphBml = WAY_MORPH_BML[EnemySpecBase.rand.nextInt(WAY_MORPH_BML.Count)];
-                h.headBarrage.wayMorphRank = wrv;
+                headBarrage.wayMorphBml = WAY_MORPH_BML[EnemySpecBase.rand.nextInt(WAY_MORPH_BML.Count)];
+                headBarrage.wayMorphRank = wrv;
                 rk -= wr * 2;
             }
             else
             {
-                h.headBarrage.wayMorphBml = null;
+                headBarrage.wayMorphBml = null;
             }
 
             if (brv_1 >= 0.1f)
             {
-                h.headBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Count)];
-                h.headBarrage.barMorphRank = brv_1;
+                headBarrage.barMorphBml = BAR_MORPH_BML[EnemySpecBase.rand.nextInt(BAR_MORPH_BML.Count)];
+                headBarrage.barMorphRank = brv_1;
                 rk -= br_1 * 2;
             }
             else
             {
-                h.headBarrage.barMorphBml = null;
+                headBarrage.barMorphBml = null;
             }
 
-            // TODO(tcs): this is no TinyC#: DefaultExpression
-            float ffs_1 = default(float);
-            // TODO(tcs): this is no TinyC#: DefaultExpression
-            float svr_1 = default(float);
+            float ffs_1 = 0;
+            float svr_1 = 0;
             {
                 Vec3 values_4 = calcForwardForceAndSlowVelocity(h, rk, size);
                 rk = values_4.X;
@@ -724,10 +719,8 @@ static class CentHeadRoll
 
             h.forwardForceScale = ffs_1;
             h.slowVelocityRatio = svr_1;
-            // TODO(tcs): this is no TinyC#: DefaultExpression
-            float sp_1 = default(float);
-            // TODO(tcs): this is no TinyC#: DefaultExpression
-            int iv_1 = default(int);
+            float sp_1 = 0;
+            int iv_1 = 0;
             {
                 Vec3 values_5 = calcBarrageSpeedAndInterval(rk, rk, 10, 60);
                 rk = values_5.X;
@@ -735,8 +728,8 @@ static class CentHeadRoll
                 iv_1 = GameMath.integer(values_5.Z);
             }
 
-            h.headBarrage.speedRank = sp_1;
-            h.headBarrage.interval = iv_1;
+            headBarrage.speedRank = sp_1;
+            headBarrage.interval = iv_1;
         }
 
         h._colorR = COLOR_R;
@@ -746,7 +739,7 @@ static class CentHeadRoll
     }
 }
 
-class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddable
+class CentHead
 {
     public static readonly List<List<int>> TURN_TRG_DEG = [
         [
@@ -797,17 +790,11 @@ class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddable
     public const float ANGULAR_FORCE_BASE = 10;
     public const float SLOW_VELOCITY_RATIO_CONST = 0.01f;
     public const float SLOW_ANGULAR_RATIO = 0.1f;
-    // TODO(tcs): give headSpec a value
-    public CentHead headSpec;
     public int bodyLength = 0;
     public int baseSize = 0;
     public required int centType;
-    public required Field field;
-    public required Ship ship;
-    public required BulletPool bullets;
-    public required World world;
     public required ShapeGroup shape;
-    public Drawable subShape = null;
+    public EyeShape subShape = new EyeShape { };
     public bool _rotate2d = true;
     public bool _collideBullet = false;
     public float _colorR = 0;
@@ -815,12 +802,14 @@ class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddable
     public float _colorB = 0;
     public bool move_2(Enemy enemy, EnemyState state)
     {
+        var ship = Game.manager.ship;
+        var field = Game.manager.field;
         if (field.checkInField_1_Vector3(state.pos))
         {
             if (state.isHead)
                 enemy.ode.addRelForce(0, FORWARD_FORCE_BASE * state.forwardForceScale);
-            if ((state.topBullet) != null)
-                state.topBullet.activated = true;
+            if (state.topBullet is { } top)
+                top.activated = true;
             _ = state.linePoint.enableSpectrumColor(true);
             switch (state.type)
             {
@@ -833,12 +822,14 @@ class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddable
                 case CentHeadCentType.ROLL:
                     enemy.ode.slowLinearVel(CentHead.SLOW_VELOCITY_RATIO_CONST * state.slowVelocityRatio * 5);
                     break;
+                default:
+                  break;
             }
         }
         else
         {
-            if ((state.topBullet) != null)
-                state.topBullet.activated = false;
+            if (state.topBullet is { } top)
+                top.activated = false;
             _ = state.linePoint.enableSpectrumColor(false);
         }
 
@@ -849,8 +840,7 @@ class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddable
             enemy.ode.slowLinearVel(CentHead.SLOW_VELOCITY_RATIO_CONST * state.slowVelocityRatio);
         if (state.turnCnt > 0)
             state.turnCnt--;
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float ad = default(float);
+        float ad = 0;
         float angularForce = ANGULAR_FORCE_BASE;
         switch (state.type)
         {
@@ -886,20 +876,11 @@ class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddable
                 ad = GameMath.atan2(-ship.pos().x + state.pos.x, ship.pos().y - state.pos.y);
                 break;
             case CentHeadCentType.ROLL:
-                if ((state.nextJointedEnemy) != null)
+                if (state.nextJointedEnemy is { } last)
                 {
-                    Enemy e_0 = state.nextJointedEnemy;
-                    // TODO(tcs): this is no TinyC#: DefaultExpression
-                    EnemyState s_0 = default(EnemyState);
-                    while (true)
-                    {
-                        s_0 = e_0.getState_0();
-                        if (!((s_0.nextJointedEnemy) != null) || !(s_0.nextJointedEnemy.exists))
-                            break;
-                        e_0 = s_0.nextJointedEnemy;
-                    }
-
-                    ad = GameMath.atan2(-s_0.pos.x + state.pos.x, s_0.pos.y - state.pos.y);
+                    while (last.state.nextJointedEnemy is { } next && next.ode.exists)
+                        last = next;
+                    ad = GameMath.atan2(-last.state.pos.x + state.pos.x, last.state.pos.y - state.pos.y);
                 }
                 else
                 {
@@ -910,6 +891,8 @@ class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddable
                 float sf = FORWARD_FORCE_BASE * state.forwardForceScale * 0.16f;
                 enemy.ode.addForce(-GameMath.sin(sd) * sf, GameMath.cos(sd) * sf);
                 break;
+            default:
+              break;
         }
 
         ad = GameMath.normalizeDeg(ad);
@@ -921,15 +904,12 @@ class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddable
         else if (f < -1)
             f = -1;
         enemy.ode.addRelForceAtRelPos(0, state.sizeScale.x * SIZE / 2, 0, angularForce * f, 0, 0);
-        Enemy e_1 = enemy;
-        while (true)
+        var each = state;
+        while (each.nextJointedEnemy is { } next && next.ode.exists)
         {
-            EnemyState s_1 = e_1.getState_0();
-            e_1 = s_1.nextJointedEnemy;
-            if (!((e_1) != null) || !(e_1.exists))
-                break;
-            s_1.trgDeg = state.trgDeg;
-            s_1.moveFlag = state.moveFlag;
+            each.trgDeg = state.trgDeg;
+            each.moveFlag = state.moveFlag;
+            each = next.state;
         }
 
         enemy.ode.addForce(0, 0, -Field.GRAVITY * state.massScale);
@@ -938,14 +918,11 @@ class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddable
 
     public void remove_1(Enemy enemy)
     {
-        Enemy e = enemy;
-        while (true)
+        var s = enemy.state;
+        while (s.nextJointedEnemy is { } e && e.ode.exists)
         {
-            EnemyState s = e.getState_0();
-            e = s.nextJointedEnemy;
-            if (!((e) != null) || !(e.exists))
-                break;
             e.remove_0();
+            s = e.state;
         }
     }
 
@@ -953,15 +930,12 @@ class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddable
     {
         if (state.isHead)
         {
-            Enemy e = enemy;
+            var s = state;
             int idx = 0;
-            while (true)
+            while (s.nextJointedEnemy is { } e && e.ode.exists)
             {
-                EnemyState s = e.getState_0();
-                e = s.nextJointedEnemy;
-                if (!((e) != null) || !(e.exists))
-                    break;
                 e.removeAsTail(idx);
+                s = e.state;
                 idx++;
             }
 
@@ -983,7 +957,7 @@ class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddable
         enemy.addConnectedParticles_3_Single_Single_Boolean(state.deg - Math.PI / 2, 1.5f * state.sizeScale.x);
     }
 
-    public void drawSubShape(List<float> model, List<float> tint, Blend? blend, string key, EnemyState state)
+    public void drawSubShape(List<float> model, List<float> tint, Blend? blend, EnemyState state)
     {
         if (state.isHead)
         {
@@ -991,42 +965,32 @@ class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddable
             model = Transform.Translate(model, state.pos.x, state.pos.y, state.pos.z);
             model = Transform.Multiply(model, state.rot);
             model = Transform.Scale(model, state.sizeScale.x, state.sizeScale.y, state.sizeScale.z);
-            subShape.draw(model, tint, blend, $"{key}-draw-1");
+            subShape.draw(model, tint, blend);
             model = parent1;
         }
     }
 
-    // TODO(tcs): give bodySpec a value
-    public EnemySpec bodySpec;
-    // TODO(tcs): give sizeScale a value
-    public Vector3 sizeScale;
+    public required CentBody bodySpec;
+    public Vector3 sizeScale = new Vector3 { };
     public float massScale = 0;
     public float forwardForceScale = 0;
     public float slowVelocityRatio = 0;
-    // TODO(tcs): give headBarrage a value
-    public CentBarrage headBarrage;
-    // TODO(tcs): give bodyBarrage a value
-    public CentBarrage bodyBarrage;
-    public static CentHead Make(Field field, Ship ship, BulletPool bullets, World world, int centType)
+    public CentBarrage? headBarrage = null;
+    public CentBarrage? bodyBarrage = null;
+    public static CentHead Make(int centType, CentBody bodySpec)
     {
-        var itsShape = new ShapeGroup { };
-        itsShape.addShape(Square.Make(world, MASS, 0, 0, SIZE * WIDTH, SIZE));
         return new CentHead
         {
             centType = centType,
-            field = field,
-            ship = ship,
-            bullets = bullets,
-            world = world,
-            shape = itsShape,
-            subShape = new EyeShape { },
+            bodySpec = bodySpec,
+            shape = new ShapeGroup { shapes = [Square.Make(MASS, 0, 0, SIZE * WIDTH, SIZE)] },
         };
     }
 
     public void initState(Enemy enemy, EnemyState state)
     {
         state.type = centType;
-        EnemySpecBase.initState(shape, world, enemy, state);
+        EnemySpecBase.initState(shape, enemy, state);
         setHeadBarrage(state);
         if (state.pos.x < 0)
         {
@@ -1053,22 +1017,22 @@ class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddable
 
     public void setHeadBarrage(EnemyState state)
     {
-        if ((state.topBullet) != null)
+        if (state.topBullet is { } top)
         {
-            state.topBullet.removeForced();
+            top.removeForced();
             state.topBullet = null;
         }
 
-        if ((headBarrage) != null)
-            headBarrage.set_4_BulletPool_Ship_EnemyState_Single(bullets, ship, state);
+        if (headBarrage is { } barrage)
+            barrage.addTo(state);
     }
 
-    public Enemy setJointedEnemies_5(EnemyPool enemies, float x, float y, float z, float deg)
+    // 頭と胴を作ってつなぐ。敵の数が足りなければ null。
+    public Enemy? setJointedEnemies_5(float x, float y, float z, float deg)
     {
         if (bodyLength <= 0)
             return null;
-        List<Enemy> je = enemies.getMultipleInstances(bodyLength);
-        if (!((je) != null))
+        if (Game.manager.enemies.getMultipleInstances(bodyLength) is not { } je)
             return null;
         bool app = true;
         bool isFirst = true;
@@ -1078,12 +1042,12 @@ class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddable
         {
             if (isFirst)
             {
-                app = e.set_8_EnemySpec_Single_Single_Single_Single_Vector3_Single_Int32(this, ex, ey, z, deg, sizeScale, massScale, 1) && app;
+                app = e.setScaled(this, ex, ey, z, deg, sizeScale, massScale, 1) && app;
                 isFirst = false;
             }
             else
             {
-                app = e.set_8_EnemySpec_Single_Single_Single_Single_Vector3_Single_Int32(bodySpec, ex, ey, z, deg, sizeScale, massScale, 1) && app;
+                app = e.setScaled(bodySpec, ex, ey, z, deg, sizeScale, massScale, 1) && app;
             }
 
             ex += GameMath.sin(deg) * sizeScale.x * SIZE * 1.1f;
@@ -1099,42 +1063,35 @@ class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddable
 
         for (int i_0 = 0; i_0 < je.Count - 1; i_0++)
         {
-            OdeHandle jid = McdPhysics.Hinge(World.world);
-            McdPhysics.HingeLimit(jid, 0, -1);
-            McdPhysics.HingeLimit(jid, 1, 1);
-            McdPhysics.JointAttach(jid, je[i_0].ode.bodyId(), je[i_0 + 1].ode.bodyId());
-            McdPhysics.HingeAnchor(jid, (je[i_0].pos().x + je[i_0 + 1].pos().x) / 2, (je[i_0].pos().y + je[i_0 + 1].pos().y) / 2, (je[i_0].pos().z + je[i_0 + 1].pos().z) / 2);
-            McdPhysics.HingeAxis(jid, 0, 0, 1);
-            List<OdeHandle> joints = null;
-            joints = McdArrays.Append(joints, jid);
-            je[i_0].setJoints(joints);
+            OdeHandle jid = Ode.Hinge(World.world);
+            Ode.HingeLimit(jid, 0, -1);
+            Ode.HingeLimit(jid, 1, 1);
+            Ode.JointAttach(jid, je[i_0].ode.bodyId(), je[i_0 + 1].ode.bodyId());
+            Ode.HingeAnchor(jid, (je[i_0].pos().x + je[i_0 + 1].pos().x) / 2, (je[i_0].pos().y + je[i_0 + 1].pos().y) / 2, (je[i_0].pos().z + je[i_0 + 1].pos().z) / 2);
+            Ode.HingeAxis(jid, 0, 0, 1);
+            je[i_0].setJoints([jid]);
         }
 
         for (int i_1 = 0; i_1 < je.Count; i_1++)
         {
-            Enemy pe = null;
-            Enemy ne = null;
+            Enemy? pe = null;
+            Enemy? ne = null;
             if (i_1 > 0)
                 pe = je[i_1 - 1];
             if (i_1 < je.Count - 1)
                 ne = je[i_1 + 1];
             je[i_1].setJointedEnemiesPrevNext(pe, ne);
-            je[i_1].setJointedEnemies_1(je);
         }
 
         for (int i_2 = 1; i_2 < je.Count; i_2++)
         {
             EnemyState s = je[i_2].getState_0();
-            if ((bodyBarrage) != null)
-                bodyBarrage.set_4_BulletPool_Ship_EnemyState_Single(bullets, ship, s, (float)i_2 / je.Count / 2);
+            if (bodyBarrage is { } barrage)
+                barrage.addTo(s, (float)i_2 / je.Count / 2);
             s.forwardForceScale = forwardForceScale;
         }
 
         return je[0];
-    }
-
-    public void collide_3(Enemy enemy, EnemyState state, OdeActor actor)
-    {
     }
 
     public void recordLinePoints_2(EnemyState state, LinePoint lp)
@@ -1142,9 +1099,9 @@ class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddable
         EnemySpecBase.recordLinePoints_2(shape, state, lp);
     }
 
-    public void drawShadow_1(List<float> model, List<float> tint, Blend? blend, string key, LinePoint lp)
+    public void drawShadow_1(List<float> model, Blend? blend, string key, LinePoint lp)
     {
-        shape.drawShadow_1(model, tint, blend, $"{key}-drawShadow_1-1", lp);
+        shape.drawShadow_1(model, blend, $"{key}-drawShadow_1-1", lp);
     }
 
     public bool rotate2d()
@@ -1173,7 +1130,7 @@ class CentHead : EnemySpec, JointedEnemySpec, ConnectedParticlesBodyAddable
     }
 }
 
-class CentBody : EnemySpec, ConnectedParticlesBodyAddable
+class CentBody
 {
     public static readonly List<List<int>> TURN_TRG_DEG = [
         [
@@ -1224,19 +1181,14 @@ class CentBody : EnemySpec, ConnectedParticlesBodyAddable
     public const float ANGULAR_FORCE_BASE = 10;
     public const float SLOW_VELOCITY_RATIO = 0.01f;
     public const float SLOW_ANGULAR_RATIO = 0.1f;
-    public required CentHead headSpec;
     public int bodyLength = 0;
     public int baseSize = 0;
     public required int centType;
     public required float centColorR;
     public required float centColorG;
     public required float centColorB;
-    public required Field field;
-    public required Ship ship;
-    public required BulletPool bullets;
-    public required World world;
     public required ShapeGroup shape;
-    public Drawable subShape = null;
+    public EyeShape subShape = new EyeShape { };
     public bool _rotate2d = true;
     public bool _collideBullet = false;
     public float _colorR = 0;
@@ -1244,12 +1196,14 @@ class CentBody : EnemySpec, ConnectedParticlesBodyAddable
     public float _colorB = 0;
     public bool move_2(Enemy enemy, EnemyState state)
     {
+        var ship = Game.manager.ship;
+        var field = Game.manager.field;
         if (field.checkInField_1_Vector3(state.pos))
         {
             if (state.isHead)
                 enemy.ode.addRelForce(0, FORWARD_FORCE_BASE * state.forwardForceScale);
-            if ((state.topBullet) != null)
-                state.topBullet.activated = true;
+            if (state.topBullet is { } top)
+                top.activated = true;
             _ = state.linePoint.enableSpectrumColor(true);
             switch (state.type)
             {
@@ -1262,12 +1216,14 @@ class CentBody : EnemySpec, ConnectedParticlesBodyAddable
                 case CentBodyCentType.ROLL:
                     enemy.ode.slowLinearVel(CentHead.SLOW_VELOCITY_RATIO_CONST * state.slowVelocityRatio * 5);
                     break;
+                default:
+                  break;
             }
         }
         else
         {
-            if ((state.topBullet) != null)
-                state.topBullet.activated = false;
+            if (state.topBullet is { } top)
+                top.activated = false;
             _ = state.linePoint.enableSpectrumColor(false);
         }
 
@@ -1278,8 +1234,7 @@ class CentBody : EnemySpec, ConnectedParticlesBodyAddable
             enemy.ode.slowLinearVel(CentHead.SLOW_VELOCITY_RATIO_CONST * state.slowVelocityRatio);
         if (state.turnCnt > 0)
             state.turnCnt--;
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float ad = default(float);
+        float ad = 0;
         float angularForce = ANGULAR_FORCE_BASE;
         switch (state.type)
         {
@@ -1315,20 +1270,11 @@ class CentBody : EnemySpec, ConnectedParticlesBodyAddable
                 ad = GameMath.atan2(-ship.pos().x + state.pos.x, ship.pos().y - state.pos.y);
                 break;
             case CentBodyCentType.ROLL:
-                if ((state.nextJointedEnemy) != null)
+                if (state.nextJointedEnemy is { } last)
                 {
-                    Enemy e_0 = state.nextJointedEnemy;
-                    // TODO(tcs): this is no TinyC#: DefaultExpression
-                    EnemyState s_0 = default(EnemyState);
-                    while (true)
-                    {
-                        s_0 = e_0.getState_0();
-                        if (!((s_0.nextJointedEnemy) != null) || !(s_0.nextJointedEnemy.exists))
-                            break;
-                        e_0 = s_0.nextJointedEnemy;
-                    }
-
-                    ad = GameMath.atan2(-s_0.pos.x + state.pos.x, s_0.pos.y - state.pos.y);
+                    while (last.state.nextJointedEnemy is { } next && next.ode.exists)
+                        last = next;
+                    ad = GameMath.atan2(-last.state.pos.x + state.pos.x, last.state.pos.y - state.pos.y);
                 }
                 else
                 {
@@ -1339,6 +1285,8 @@ class CentBody : EnemySpec, ConnectedParticlesBodyAddable
                 float sf = FORWARD_FORCE_BASE * state.forwardForceScale * 0.16f;
                 enemy.ode.addForce(-GameMath.sin(sd) * sf, GameMath.cos(sd) * sf);
                 break;
+            default:
+              break;
         }
 
         ad = GameMath.normalizeDeg(ad);
@@ -1350,15 +1298,12 @@ class CentBody : EnemySpec, ConnectedParticlesBodyAddable
         else if (f < -1)
             f = -1;
         enemy.ode.addRelForceAtRelPos(0, state.sizeScale.x * SIZE / 2, 0, angularForce * f, 0, 0);
-        Enemy e_1 = enemy;
-        while (true)
+        var each = state;
+        while (each.nextJointedEnemy is { } next && next.ode.exists)
         {
-            EnemyState s_1 = e_1.getState_0();
-            e_1 = s_1.nextJointedEnemy;
-            if (!((e_1) != null) || !(e_1.exists))
-                break;
-            s_1.trgDeg = state.trgDeg;
-            s_1.moveFlag = state.moveFlag;
+            each.trgDeg = state.trgDeg;
+            each.moveFlag = state.moveFlag;
+            each = next.state;
         }
 
         enemy.ode.addForce(0, 0, -Field.GRAVITY * state.massScale);
@@ -1367,14 +1312,11 @@ class CentBody : EnemySpec, ConnectedParticlesBodyAddable
 
     public void remove_1(Enemy enemy)
     {
-        Enemy e = enemy;
-        while (true)
+        var s = enemy.state;
+        while (s.nextJointedEnemy is { } e && e.ode.exists)
         {
-            EnemyState s = e.getState_0();
-            e = s.nextJointedEnemy;
-            if (!((e) != null) || !(e.exists))
-                break;
             e.remove_0();
+            s = e.state;
         }
     }
 
@@ -1382,15 +1324,12 @@ class CentBody : EnemySpec, ConnectedParticlesBodyAddable
     {
         if (state.isHead)
         {
-            Enemy e = enemy;
+            var s = state;
             int idx = 0;
-            while (true)
+            while (s.nextJointedEnemy is { } e && e.ode.exists)
             {
-                EnemyState s = e.getState_0();
-                e = s.nextJointedEnemy;
-                if (!((e) != null) || !(e.exists))
-                    break;
                 e.removeAsTail(idx);
+                s = e.state;
                 idx++;
             }
 
@@ -1412,7 +1351,7 @@ class CentBody : EnemySpec, ConnectedParticlesBodyAddable
         enemy.addConnectedParticles_3_Single_Single_Boolean(state.deg - Math.PI / 2, 1.5f * state.sizeScale.x);
     }
 
-    public void drawSubShape(List<float> model, List<float> tint, Blend? blend, string key, EnemyState state)
+    public void drawSubShape(List<float> model, List<float> tint, Blend? blend, EnemyState state)
     {
         if (state.isHead)
         {
@@ -1420,35 +1359,27 @@ class CentBody : EnemySpec, ConnectedParticlesBodyAddable
             model = Transform.Translate(model, state.pos.x, state.pos.y, state.pos.z);
             model = Transform.Multiply(model, state.rot);
             model = Transform.Scale(model, state.sizeScale.x, state.sizeScale.y, state.sizeScale.z);
-            subShape.draw(model, tint, blend, $"{key}-draw-1");
+            subShape.draw(model, tint, blend);
             model = parent1;
         }
     }
 
-    public static CentBody Make(Field field, Ship ship, BulletPool bullets, World world, CentHead headSpec, int centType, float centColorR, float centColorG, float centColorB)
+    public static CentBody Make(int centType, float centColorR, float centColorG, float centColorB)
     {
-        var itsShape = new ShapeGroup { };
-        itsShape.addShape(Square.Make(world, MASS, 0, 0, SIZE / 4, SIZE));
         return new CentBody
         {
             centType = centType,
             centColorR = centColorR,
             centColorG = centColorG,
             centColorB = centColorB,
-            field = field,
-            ship = ship,
-            bullets = bullets,
-            world = world,
-            headSpec = headSpec,
-            shape = itsShape,
-            subShape = new EyeShape { },
+            shape = new ShapeGroup { shapes = [Square.Make(MASS, 0, 0, SIZE / 4, SIZE)] },
         };
     }
 
     public void initState(Enemy enemy, EnemyState state)
     {
         state.type = centType;
-        EnemySpecBase.initState(shape, world, enemy, state);
+        EnemySpecBase.initState(shape, enemy, state);
         state.trgDeg = 0;
         state.turnCnt = 0;
         state.moveFlag = 0;
@@ -1460,18 +1391,14 @@ class CentBody : EnemySpec, ConnectedParticlesBodyAddable
         state.linePoint.setSpectrumParams(_colorR, _colorG, _colorB, 1.0f);
     }
 
-    public void collide_3(Enemy enemy, EnemyState state, OdeActor actor)
-    {
-    }
-
     public void recordLinePoints_2(EnemyState state, LinePoint lp)
     {
         EnemySpecBase.recordLinePoints_2(shape, state, lp);
     }
 
-    public void drawShadow_1(List<float> model, List<float> tint, Blend? blend, string key, LinePoint lp)
+    public void drawShadow_1(List<float> model, Blend? blend, string key, LinePoint lp)
     {
-        shape.drawShadow_1(model, tint, blend, $"{key}-drawShadow_1-1", lp);
+        shape.drawShadow_1(model, blend, $"{key}-drawShadow_1-1", lp);
     }
 
     public bool rotate2d()
@@ -1500,45 +1427,22 @@ class CentBody : EnemySpec, ConnectedParticlesBodyAddable
     }
 }
 
-interface ConnectedParticlesBodyAddable
-{
-    void addConnectedParticlesBody(Enemy enemy, EnemyState state);
-}
-
-class Block : EnemySpec
+class Block
 {
     public const float SLOW_VELOCITY_RATIO = 0.022f;
     public const float SLOW_ANGULAR_RATIO = 0.022f;
-    public required Field field;
-    public required Ship ship;
-    public required BulletPool bullets;
-    public required World world;
-    public required ShapeGroup shape;
-    public Drawable subShape = null;
-    public bool _rotate2d = true;
-    public bool _collideBullet = false;
+    public ShapeGroup shape = new ShapeGroup
+    {
+        shapes = [new Box { mass = 1, pos = new Vector3 { }, size = new Vector3 { x = 1, y = 1, z = 1 } }],
+    };
+    public bool _rotate2d = false;
+    public bool _collideBullet = true;
     public float _colorR = 0;
     public float _colorG = 0;
     public float _colorB = 0;
-    public static Block Make(Field field, Ship ship, BulletPool bullets, World world)
-    {
-        var itsShape = new ShapeGroup { };
-        itsShape.addShape(Box.Make(world, 1, 0, 0, 0, 1, 1, 1));
-        return new Block
-        {
-            field = field,
-            ship = ship,
-            bullets = bullets,
-            world = world,
-            shape = itsShape,
-            _rotate2d = false,
-            _collideBullet = true,
-        };
-    }
-
     public void initState(Enemy enemy, EnemyState state)
     {
-        EnemySpecBase.initState(shape, world, enemy, state);
+        EnemySpecBase.initState(shape, enemy, state);
         _colorR = 0;
         _colorG = 0;
         _colorB = 1;
@@ -1548,6 +1452,7 @@ class Block : EnemySpec
 
     public bool move_2(Enemy enemy, EnemyState state)
     {
+        var field = Game.manager.field;
         if (field.checkInField_1_Vector3(state.pos))
         {
             enemy.ode.slowLinearVel(SLOW_VELOCITY_RATIO * state.massScale);
@@ -1571,18 +1476,14 @@ class Block : EnemySpec
         enemy.addScore_2(100, 0.3f);
     }
 
-    public void collide_3(Enemy enemy, EnemyState state, OdeActor actor)
-    {
-    }
-
     public void recordLinePoints_2(EnemyState state, LinePoint lp)
     {
         EnemySpecBase.recordLinePoints_2(shape, state, lp);
     }
 
-    public void drawShadow_1(List<float> model, List<float> tint, Blend? blend, string key, LinePoint lp)
+    public void drawShadow_1(List<float> model, Blend? blend, string key, LinePoint lp)
     {
-        shape.drawShadow_1(model, tint, blend, $"{key}-drawShadow_1-1", lp);
+        shape.drawShadow_1(model, blend, $"{key}-drawShadow_1-1", lp);
     }
 
     public bool rotate2d()
@@ -1608,10 +1509,6 @@ class Block : EnemySpec
     public float colorB()
     {
         return _colorB;
-    }
-
-    public void drawSubShape(List<float> model, List<float> tint, Blend? blend, string key, EnemyState state)
-    {
     }
 }
 

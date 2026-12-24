@@ -23,12 +23,12 @@ class Barrage
 
     public void addBml_4(string directory, string file, float rank, float speed)
     {
-        addBml_3(BarrageManager.getInstance(directory, file), rank, speed);
+        addBml_3(BarrageCode.Find($"{directory}/{file}"), rank, speed);
     }
 
-    public BulletActor addTopBullet_3(BulletPool bullets, BulletTarget target, float xr = 1)
+    public BulletActor? addTopBullet_3(BulletTarget target, float xr = 1)
     {
-        return bullets.addTopBullet_10(parserParam, 0, 0, GameMath.PI, 0, xr, 1, target, prevWait, postWait);
+        return Game.manager.bullets.addTopBullet_10(parserParam, 0, 0, GameMath.PI, 0, xr, 1, target, prevWait, postWait);
     }
 
     public void clear()

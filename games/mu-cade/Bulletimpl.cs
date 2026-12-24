@@ -6,10 +6,9 @@ class BulletImpl : PatternBody
     public int parserIdx = 0;
     public float xReverse = 0;
     public float yReverse = 0;
-    // TODO(tcs): give target a value
-    public BulletTarget target;
-    // TODO(tcs): give rootBullet a value
-    public BulletActor rootBullet;
+    public required BulletTarget target;
+    // 敵の持つ始めの弾。そこから生まれた弾では null。
+    public BulletActor? rootBullet = null;
     public Vector pos = new Vector { };
     public Vector acc = new Vector { };
     public required int id;
@@ -68,7 +67,30 @@ class BulletImpl : PatternBody
         return patternRank();
     }
 
-    public void set_5(float x, float y, float deg, float speed, float rank)
+    public float GetTurn()
+    {
+        return Game.manager.bullets.cnt;
+    }
+
+    public float RandomValue()
+    {
+        return Bullet.random.nextFloat(1);
+    }
+
+    public void Fire(float direction, float speed, int program, List<float> args)
+    {
+        if (program < 0)
+            Game.manager.bullets.addSimpleBullet(this, GameMath.dtor(direction), speed * (10f / 62));
+        else
+            Game.manager.bullets.addScriptBullet(this, BarrageCode.Create(program, args), GameMath.dtor(direction), speed * (10f / 62));
+    }
+
+    public void Vanish()
+    {
+        Game.manager.bullets.pool.actor[id].remove_0();
+    }
+
+    public void reset(float x, float y, float deg, float speed, float rank)
     {
         pos.x = x;
         pos.y = y;
@@ -79,9 +101,9 @@ class BulletImpl : PatternBody
         Scripts.Clear();
     }
 
-    public void set_6(List<PatternState> runner, float x, float y, float deg, float speed, float rank)
+    public void start(List<PatternState> runner, float x, float y, float deg, float speed, float rank)
     {
-        set_5(x, y, deg, speed, rank);
+        reset(x, y, deg, speed, rank);
         setRunner(runner);
     }
 
@@ -94,10 +116,8 @@ class BulletImpl : PatternBody
 
     public void move_0()
     {
-        Bullet.now = this;
-        Bullet.manager.world.Turn = Bullet.manager.cnt;
-        if (!((PatternRunner.Ended(Scripts))))
-            PatternRunner.Run(Scripts, this, Bullet.manager.world);
+        if (!PatternRunner.Ended(Scripts))
+            PatternRunner.Run(Scripts, this);
     }
 
     public bool isEnd()
@@ -110,7 +130,7 @@ class BulletImpl : PatternBody
         Scripts.Clear();
     }
 
-    public void setParamFirst(List<ParserParam> parserParam, float xReverse, float yReverse, BulletTarget target, BulletActor rootBullet)
+    public void setParamFirst(List<ParserParam> parserParam, float xReverse, float yReverse, BulletTarget target, BulletActor? rootBullet)
     {
         this.parserParam = parserParam;
         this.xReverse = xReverse;

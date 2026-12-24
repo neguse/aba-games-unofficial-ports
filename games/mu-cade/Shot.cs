@@ -1,61 +1,39 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
 using Lub;
 
-class Shot:  OdeActor
+class Shot
 {
     public required string meshKey;
-    public bool exists = false;
-    // TODO(tcs): give ode a value
-    public OdeBody ode;
-    // TODO(tcs): give field a value
-    public Field field;
-    // TODO(tcs): give particles a value
-    public ParticlePool particles;
+    public OdeBody ode = new OdeBody { };
     public Vector pos = new Vector { };
     public int cnt = 0;
     public int removeCnt = 0;
     public float _deg = 0;
-    // TODO(tcs): give shape a value
-    public ShapeGroup shape;
-    // TODO(tcs): give linePoint a value
-    public LinePoint linePoint;
+    public required ShapeGroup shape;
+    public required LinePoint linePoint;
     public static Shot Make()
     {
-        var shot = new Shot { meshKey = ActorMesh.nextKey() };
-        shot.ode = new OdeBody { owner = shot };
+        var shot = new Shot
+        {
+            meshKey = ActorMesh.nextKey(),
+            shape = new ShapeGroup { shapes = [Square.Make(MASS, 0, 0, SIZE * 0.2f, SIZE)] },
+            linePoint = LinePoint.Make(),
+        };
+        shot.linePoint.setSpectrumParams(0.2f, 0.4f, 0, 0.8f);
+        _ = shot.linePoint.alpha(0.5f);
         return shot;
     }
 
-    public OdeBody getOde()
+    public void setUp(Vector3 p, float d)
     {
-        return ode;
-    }
-
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public string getMeshKey()
-    {
-        return meshKey;
-    }
-
-    public void set_2(Vector3 p, float d)
-    {
-        ode.set_1();
+        ode.create(this);
         pos.x = p.x - GameMath.sin(d) * 0.5f;
         pos.y = p.y + GameMath.cos(d) * 0.5f;
-        McdPhysics.BodyPosition(ode._bodyId, pos.x, pos.y, 0);
+        Ode.BodyPosition(ode._bodyId, pos.x, pos.y, 0);
         _deg = d;
         ode.setDeg(d);
         shape.setMass_3(this);
-        shape.setGeom(this, null);
+        shape.setGeom(this, OdeHandle.None);
         ode.addForce(-GameMath.sin(d) * FORCE, GameMath.cos(d) * FORCE);
         cnt = 0;
         removeCnt = 0;
@@ -64,11 +42,12 @@ class Shot:  OdeActor
 
     public void move_0()
     {
+        var field = Game.manager.field;
         cnt++;
-        List<float> p = McdPhysics.BodyVector(ode._bodyId, 0);
-        pos.x = p[0];
-        pos.y = p[1];
-        McdPhysics.BodyPosition(ode._bodyId, pos.x, pos.y, 0);
+        var p = Ode.GetPosition(ode._bodyId);
+        pos.x = p.X;
+        pos.y = p.Y;
+        Ode.BodyPosition(ode._bodyId, pos.x, pos.y, 0);
         if (removeCnt > 0)
         {
             removeCnt++;
@@ -91,11 +70,10 @@ class Shot:  OdeActor
 
     public void collide_2(OdeActor actor, Collision flags)
     {
+        var particles = Game.manager.particles;
         flags.feedback = false;
-        flags.hit = flags.feedback;
-        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
-        Enemy e = ((actor is Enemy ? (Enemy)actor : null));
-        if ((e) != null)
+        flags.hit = false;
+        if (actor is Enemy)
         {
             if (removeCnt <= 0)
             {
@@ -105,7 +83,7 @@ class Shot:  OdeActor
                     Particle p = particles.getInstanceForced();
                     float d = deg() + Math.PI + rand.nextSignedFloat(0.4f);
                     float v = 0.2f + rand.nextFloat(0.2f);
-                    p.set_8_Vector_Single_Single_Single_Single_Single_Single_Int32(pos, -GameMath.sin(d) * v, GameMath.cos(d) * v, 0.15f + rand.nextFloat(0.15f), 0.5f, 1, 0);
+                    p.setAt(pos, -GameMath.sin(d) * v, GameMath.cos(d) * v, 0.15f + rand.nextFloat(0.15f), 0.5f, 1, 0);
                 }
 
                 SoundManager.playSe("hit.wav");
@@ -127,14 +105,12 @@ class Shot:  OdeActor
         model = parent1;
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key)
     {
         if (removeCnt > 0)
             return;
         linePoint.drawSpectrum(model, tint, blend, $"{key}-drawSpectrum-1");
-        blend = GlBlend.SrcAlphaOneMinusSrcAlpha;
-        shape.drawShadow_1(model, tint, blend, $"{key}-drawShadow_1-1", linePoint);
-        blend = GlBlend.SrcAlphaOne;
+        shape.drawShadow_1(model, GlBlend.SrcAlphaOneMinusSrcAlpha, $"{key}-drawShadow_1-1", linePoint);
         linePoint.draw(model, tint, blend, $"{key}-draw-1");
     }
 
@@ -147,37 +123,9 @@ class Shot:  OdeActor
     public const float SIZE = 1.2f;
     public const float MASS = 20;
     public static Rand rand = new Rand { };
-    public static void init_0()
-    {
-    }
-
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
-    }
-
-    // TODO(tcs): this is no TinyC#: type object
-    public void init_1_(List<object> args)
-    {
-        ode.init_1_Boolean();
-        field = (Field)args[0];
-        particles = (ParticlePool)args[1];
-        _deg = 0;
-        cnt = 0;
-        shape = new ShapeGroup { };
-        shape.addShape(Square.Make(ode.world, MASS, 0, 0, SIZE * 0.2f, SIZE));
-        linePoint = LinePoint.Make(field);
-        linePoint.setSpectrumParams(0.2f, 0.4f, 0, 0.8f);
-        _ = linePoint.alpha(0.5f);
-    }
-
-    public void clearContactJoint()
-    {
-        ode.clearContactJoint();
-    }
-
-    public void checkFeedbackForce()
-    {
     }
 
     public void remove_0()
@@ -188,96 +136,73 @@ class Shot:  OdeActor
 
 class ShotPool
 {
-    public required OdeActorPool<Shot> pool;
-    public required List<Shot> actor;
-    // TODO(tcs): this is no TinyC#: type object
-    public static ShotPool Make(int n, List<object> args)
+    public ActorPool<Shot> pool = new ActorPool<Shot> { };
+
+    public void init_1(int n)
     {
-        var itsPool = OdeActorPool<Shot>.Make(n, args, () => Shot.Make());
-        return new ShotPool { pool = itsPool, actor = itsPool.actor };
+        pool.fill(n, () => Shot.Make());
     }
 
-    public Shot getInstance()
+    public Shot? getInstance()
     {
-        return pool.getInstance();
+        return pool.getInstance(a => a.ode.exists) is { } i ? pool.actor[i] : null;
     }
 
     public void move_0()
     {
-        pool.move_0();
+        foreach (var a in pool.actor)
+            if (a.ode.exists)
+                a.move_0();
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key)
     {
-        pool.draw(model, tint, blend, key, target);
+        foreach (var a in pool.actor)
+            if (a.ode.exists)
+                a.draw(model, tint, blend, $"{key}-{a.meshKey}");
     }
 
     public void clear()
     {
-        pool.clear();
-    }
-
-    public void init_1_World(World world)
-    {
-        pool.init_1_World(world);
+        foreach (var a in pool.actor)
+            if (a.ode.exists)
+                a.remove_0();
+        pool.rewind();
     }
 }
 
-class EnhancedShot:  OdeActor
+class EnhancedShot
 {
     public required string meshKey;
-    public bool exists = false;
-    // TODO(tcs): give ode a value
-    public OdeBody ode;
-    // TODO(tcs): give field a value
-    public Field field;
-    // TODO(tcs): give particles a value
-    public ParticlePool particles;
+    public OdeBody ode = new OdeBody { };
     public Vector pos = new Vector { };
     public int cnt = 0;
     public int removeCnt = 0;
     public float _deg = 0;
-    // TODO(tcs): give shape a value
-    public ShapeGroup shape;
-    // TODO(tcs): give linePoint a value
-    public LinePoint linePoint;
+    public required ShapeGroup shape;
+    public required LinePoint linePoint;
     public static EnhancedShot Make()
     {
-        var enhancedShot = new EnhancedShot { meshKey = ActorMesh.nextKey() };
-        enhancedShot.ode = new OdeBody { owner = enhancedShot };
-        return enhancedShot;
+        var shot = new EnhancedShot
+        {
+            meshKey = ActorMesh.nextKey(),
+            shape = new ShapeGroup { shapes = [Triangle.Make(MASS, 0, 0, SIZE * 0.33f, SIZE)] },
+            linePoint = LinePoint.Make(),
+        };
+        shot.linePoint.setSpectrumParams(0.9f, 0.6f, 0.3f, 0.75f);
+        return shot;
     }
 
-    public OdeBody getOde()
+    public void setUp(Vector3 p, float d)
     {
-        return ode;
-    }
-
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public string getMeshKey()
-    {
-        return meshKey;
-    }
-
-    public void set_2(Vector3 p, float d)
-    {
-        ode.set_1();
+        ode.create(this);
         pos.x = p.x - GameMath.sin(d) * 0.5f;
         pos.y = p.y + GameMath.cos(d) * 0.5f;
-        McdPhysics.BodyPosition(ode._bodyId, pos.x, pos.y, 0);
+        Ode.BodyPosition(ode._bodyId, pos.x, pos.y, 0);
         _deg = d;
         ode.setDeg(d);
         shape.setMass_3(this);
-        shape.setGeom(this, null);
+        shape.setGeom(this, OdeHandle.None);
         ode.addForce(-GameMath.sin(d) * FORCE, GameMath.cos(d) * FORCE);
         cnt = 0;
         removeCnt = 0;
@@ -286,11 +211,12 @@ class EnhancedShot:  OdeActor
 
     public void move_0()
     {
+        var field = Game.manager.field;
         cnt++;
-        List<float> p = McdPhysics.BodyVector(ode._bodyId, 0);
-        pos.x = p[0];
-        pos.y = p[1];
-        McdPhysics.BodyPosition(ode._bodyId, pos.x, pos.y, 0);
+        var p = Ode.GetPosition(ode._bodyId);
+        pos.x = p.X;
+        pos.y = p.Y;
+        Ode.BodyPosition(ode._bodyId, pos.x, pos.y, 0);
         if (removeCnt > 0)
         {
             removeCnt++;
@@ -313,11 +239,10 @@ class EnhancedShot:  OdeActor
 
     public void collide_2(OdeActor actor, Collision flags)
     {
+        var particles = Game.manager.particles;
         flags.feedback = false;
-        flags.hit = flags.feedback;
-        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
-        Enemy e = ((actor is Enemy ? (Enemy)actor : null));
-        if ((e) != null)
+        flags.hit = false;
+        if (actor is Enemy)
         {
             if (removeCnt <= 0)
             {
@@ -327,7 +252,7 @@ class EnhancedShot:  OdeActor
                     Particle p = particles.getInstanceForced();
                     float d = deg() + Math.PI + rand.nextSignedFloat(0.4f);
                     float v = 0.2f + rand.nextFloat(0.2f);
-                    p.set_8_Vector_Single_Single_Single_Single_Single_Single_Int32(pos, -GameMath.sin(d) * v, GameMath.cos(d) * v, 0.15f + rand.nextFloat(0.15f), 0.5f, 1, 0);
+                    p.setAt(pos, -GameMath.sin(d) * v, GameMath.cos(d) * v, 0.15f + rand.nextFloat(0.15f), 0.5f, 1, 0);
                 }
 
                 SoundManager.playSe("hit.wav");
@@ -349,14 +274,12 @@ class EnhancedShot:  OdeActor
         model = parent1;
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key)
     {
         if (removeCnt > 0)
             return;
         linePoint.drawSpectrum(model, tint, blend, $"{key}-drawSpectrum-1");
-        blend = GlBlend.SrcAlphaOneMinusSrcAlpha;
-        shape.drawShadow_1(model, tint, blend, $"{key}-drawShadow_1-1", linePoint);
-        blend = GlBlend.SrcAlphaOne;
+        shape.drawShadow_1(model, GlBlend.SrcAlphaOneMinusSrcAlpha, $"{key}-drawShadow_1-1", linePoint);
         linePoint.draw(model, tint, blend, $"{key}-draw-1");
     }
 
@@ -369,36 +292,9 @@ class EnhancedShot:  OdeActor
     public const float SIZE = 2;
     public const float MASS = 50;
     public static Rand rand = new Rand { };
-    public static void init_0()
-    {
-    }
-
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
-    }
-
-    // TODO(tcs): this is no TinyC#: type object
-    public void init_1_(List<object> args)
-    {
-        ode.init_1_Boolean();
-        field = (Field)args[0];
-        particles = (ParticlePool)args[1];
-        _deg = 0;
-        cnt = 0;
-        shape = new ShapeGroup { };
-        shape.addShape(Triangle.Make(ode.world, MASS, 0, 0, SIZE * 0.33f, SIZE));
-        linePoint = LinePoint.Make(field);
-        linePoint.setSpectrumParams(0.9f, 0.6f, 0.3f, 0.75f);
-    }
-
-    public void clearContactJoint()
-    {
-        ode.clearContactJoint();
-    }
-
-    public void checkFeedbackForce()
-    {
     }
 
     public void remove_0()
@@ -409,37 +305,37 @@ class EnhancedShot:  OdeActor
 
 class EnhancedShotPool
 {
-    public required OdeActorPool<EnhancedShot> pool;
-    public required List<EnhancedShot> actor;
-    // TODO(tcs): this is no TinyC#: type object
-    public static EnhancedShotPool Make(int n, List<object> args)
+    public ActorPool<EnhancedShot> pool = new ActorPool<EnhancedShot> { };
+
+    public void init_1(int n)
     {
-        var itsPool = OdeActorPool<EnhancedShot>.Make(n, args, () => EnhancedShot.Make());
-        return new EnhancedShotPool { pool = itsPool, actor = itsPool.actor };
+        pool.fill(n, () => EnhancedShot.Make());
     }
 
-    public EnhancedShot getInstance()
+    public EnhancedShot? getInstance()
     {
-        return pool.getInstance();
+        return pool.getInstance(a => a.ode.exists) is { } i ? pool.actor[i] : null;
     }
 
     public void move_0()
     {
-        pool.move_0();
+        foreach (var a in pool.actor)
+            if (a.ode.exists)
+                a.move_0();
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key)
     {
-        pool.draw(model, tint, blend, key, target);
+        foreach (var a in pool.actor)
+            if (a.ode.exists)
+                a.draw(model, tint, blend, $"{key}-{a.meshKey}");
     }
 
     public void clear()
     {
-        pool.clear();
-    }
-
-    public void init_1_World(World world)
-    {
-        pool.init_1_World(world);
+        foreach (var a in pool.actor)
+            if (a.ode.exists)
+                a.remove_0();
+        pool.rewind();
     }
 }

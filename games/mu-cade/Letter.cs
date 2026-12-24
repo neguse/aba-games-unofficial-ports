@@ -1,30 +1,22 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
 using Lub;
 
-class Letter
+static class Letter
 {
-    // TODO(tcs): give meshes a value
-    public static List<Mesh> meshes;
+    public static List<Mesh> meshes = [];
     public const float LETTER_WIDTH = 2.1f;
     public const float LETTER_HEIGHT = 3.0f;
     public const int LETTER_NUM = 44;
     public const int DISPLAY_LIST_NUM = LETTER_NUM;
     public static void init_0()
     {
-        // TODO(tcs): fill this list: every item needs a value
         meshes = [];
-        List<float> model = Transform.Identity(); List<float> tint = null; Mesh mesh = null;
         for (int i = 0; i < LETTER_NUM; i++)
         {
-            mesh = new Mesh { key = $"letter-{i}" }; meshes[i] = mesh;
-            appendLetter(mesh, model, tint, i);
-
+            var mesh = new Mesh { key = $"letter-{i}" };
+            appendLetter(mesh, Transform.Identity(), i);
+            meshes.Add(mesh);
         }
-    }
-
-    public static void close()
-    {
-        meshes = null;
     }
 
     public static float getWidth(int n, float s)
@@ -55,8 +47,9 @@ class Letter
 
     public static void drawLetter_1(List<float> model, List<float> tint, Blend? blend, string key, int n)
     {
-        { Mesh shape1 = meshes[n]; if (shape1.count() > 0) Gfx.Draw(Game.shader, shape1.count(), shape1.Bindings(model, tint, 1),
-            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
+        Mesh shape = meshes[n];
+        if (shape.count() > 0) Gfx.Draw(Game.shader, shape.count(), shape.Bindings(model, tint, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
 
     public static void drawLetter_5(List<float> model, List<float> tint, Blend? blend, string key, int n, float x, float y, float s, float d)
@@ -65,8 +58,9 @@ class Letter
         model = Transform.Translate(model, x, y, 0);
         model = Transform.Scale(model, s, s, s);
         model = Transform.Rotate(model, d, 0, 0, 1);
-        { Mesh shape2 = meshes[n]; if (shape2.count() > 0) Gfx.Draw(Game.shader, shape2.count(), shape2.Bindings(model, tint, 1),
-            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
+        Mesh shape = meshes[n];
+        if (shape.count() > 0) Gfx.Draw(Game.shader, shape.count(), shape.Bindings(model, tint, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
         model = parent1;
     }
 
@@ -76,8 +70,9 @@ class Letter
         model = Transform.Translate(model, x, y, 0);
         model = Transform.Scale(model, s, -s, s);
         model = Transform.Rotate(model, d, 0, 0, 1);
-        { Mesh shape2 = meshes[n]; if (shape2.count() > 0) Gfx.Draw(Game.shader, shape2.count(), shape2.Bindings(model, tint, 1),
-            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
+        Mesh shape = meshes[n];
+        if (shape.count() > 0) Gfx.Draw(Game.shader, shape.count(), shape.Bindings(model, tint, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
         model = parent1;
     }
 
@@ -93,10 +88,8 @@ class Letter
         lx += LETTER_WIDTH * s / 2;
         y += LETTER_HEIGHT * s / 2;
         float x = lx;
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        int idx = default(int);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float ld = default(float);
+        int idx = 0;
+        float ld = 0;
         switch (d)
         {
             case LetterDirection.TO_RIGHT:
@@ -111,6 +104,8 @@ class Letter
             case LetterDirection.TO_UP:
                 ld = 270;
                 break;
+            default:
+              break;
         }
 
         ld += od;
@@ -143,6 +138,8 @@ class Letter
                     case LetterDirection.TO_UP:
                         y -= s * LETTER_WIDTH;
                         break;
+                    default:
+                      break;
                 }
             }
             else
@@ -270,53 +267,45 @@ class Letter
         }
     }
 
-    public static void appendLetter(Mesh mesh, List<float> model, List<float> tint, int idx)
+    public static void appendLetter(Mesh mesh, List<float> model, int idx)
     {
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float x = default(float);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float y = default(float);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float length = default(float);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float size = default(float);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float t = default(float);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float deg = default(float);
+        float x = 0;
+        float y = 0;
+        float length = 0;
+        float size = 0;
+        float t = 0;
+        float deg = 0;
         int i = 0;
         while (true)
         {
-            deg = GameMath.integer(spData[idx][i][4]);
+            deg = GameMath.integer(McdData.letters[idx][i][4]);
             if (deg > 99990)
                 break;
-            x = -spData[idx][i][0];
-            y = -spData[idx][i][1];
-            size = spData[idx][i][2];
-            length = spData[idx][i][3];
+            x = -McdData.letters[idx][i][0];
+            y = -McdData.letters[idx][i][1];
+            size = McdData.letters[idx][i][2];
+            length = McdData.letters[idx][i][3];
             y *= 0.9f;
             size *= 1.4f;
             length *= 1.05f;
             x = -x;
             y = y;
             deg %= 180;
-            appendSegment(mesh, model, tint, x, y, size, length, deg);
+            appendSegment(mesh, model, x, y, size, length, deg);
             i++;
         }
     }
 
-    public static void appendSegment(Mesh mesh, List<float> model, List<float> tint, float x, float y, float width, float height, float deg)
+    public static void appendSegment(Mesh mesh, List<float> model, float x, float y, float width, float height, float deg)
     {
         List<float> parent1 = model;
         model = Transform.Translate(model, x - width / 2, y, 0);
         model = Transform.Rotate(model, deg, 0, 0, 1);
-        tint = [1, 1, 1, 0.5f];
         int part2 = mesh.vertexCount();
-        appendSegmentPart(mesh, model, tint, width, height);
+        appendSegmentPart(mesh, model, [1, 1, 1, 0.5f], width, height);
         mesh.Fan(part2, mesh.vertexCount() - part2);
-        tint = [1, 1, 1, 1];
         int part3 = mesh.vertexCount();
-        appendSegmentPart(mesh, model, tint, width, height);
+        appendSegmentPart(mesh, model, [1, 1, 1, 1], width, height);
         mesh.LineStrip(part3, mesh.vertexCount() - part3, true);
         model = parent1;
     }
@@ -331,7 +320,6 @@ class Letter
         mesh.Vertex(-width / 3 * 1, height / 2, 0, tint, model);
     }
 
-    public static List<List<List<float>>> spData = McdData.Letters();
 }
 
 static class LetterDirection

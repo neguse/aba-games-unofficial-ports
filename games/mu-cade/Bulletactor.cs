@@ -3,19 +3,9 @@ using Lub;
 
 class BulletActor
 {
-    public required string meshKey;
     public bool exists = false;
-    // TODO(tcs): give bullet a value
-    public BulletImpl bullet;
+    public required BulletImpl bullet;
     public bool activated = false;
-    public const float SIZE = 0.8f;
-    public static int idCnt = 0;
-    // TODO(tcs): give field a value
-    public Field field;
-    // TODO(tcs): give ship a value
-    public Ship ship;
-    // TODO(tcs): give gameManager a value
-    public GameManager gameManager;
     public int cnt = 0;
     public bool isTop = false;
     public bool isAimTop = false;
@@ -25,47 +15,14 @@ class BulletActor
     public int postWait = 0;
     public int waitCnt = 0;
     public bool isMorphSeed = false;
-    // TODO(tcs): give shape a value
-    public ShapeGroup shape;
-    // TODO(tcs): give linePoint a value
-    public LinePoint linePoint;
-    public static BulletActor Make() =>
-        new BulletActor { meshKey = ActorMesh.nextKey() };
-
-    public bool getExists()
+    public static BulletActor Make(int id)
     {
-        return exists;
+        return new BulletActor { bullet = new BulletImpl { id = id, target = Game.manager.ship } };
     }
 
-    public void setExists(bool exists)
+    public void setUp(List<PatternState> runner, float x, float y, float deg, float speed)
     {
-        this.exists = exists;
-    }
-
-    public string getMeshKey()
-    {
-        return meshKey;
-    }
-
-    // TODO(tcs): this is no TinyC#: type object
-    public void init_1_(List<object> args)
-    {
-        field = (Field)args[0];
-        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
-        ship = ((args[1] is Ship ? (Ship)args[1] : null));
-        gameManager = (GameManager)args[2];
-        cnt = 0;
-        bullet = new BulletImpl { id = idCnt };
-        idCnt++;
-        shape = new ShapeGroup { };
-        shape.addShape(Square.Make(null, 0, 0, 0, SIZE * 0.5f, SIZE));
-        linePoint = LinePoint.Make(field);
-        linePoint.setSpectrumParams(1, 0.25f, 0.5f, 0.2f);
-    }
-
-    public void set_5__Single_Single_Single_Single(List<PatternState> runner, float x, float y, float deg, float speed)
-    {
-        bullet.set_6(runner, x, y, deg, speed, 0);
+        bullet.start(runner, x, y, deg, speed, 0);
         start_0();
     }
 
@@ -79,7 +36,6 @@ class BulletActor
         activated = true;
         cnt = 0;
         shouldBeRemoved = false;
-        linePoint.init_0();
         exists = true;
     }
 
@@ -138,6 +94,7 @@ class BulletActor
 
     public void move_0()
     {
+        var field = Game.manager.field;
         Vector tpos = bullet.target.getTargetPos();
         Bullet.target.x = tpos.x;
         Bullet.target.y = tpos.y;
@@ -195,10 +152,6 @@ class BulletActor
             removeForced();
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
-    {
-    }
-
     public void slowdown()
     {
         bullet.slowdown();
@@ -206,63 +159,32 @@ class BulletActor
     }
 }
 
-class SimpleBullet:  OdeActor
+class SimpleBullet
 {
     public required string meshKey;
-    public bool exists = false;
-    // TODO(tcs): give ode a value
-    public OdeBody ode;
+    public OdeBody ode = new OdeBody { };
     public const float SIZE = 0.8f;
     public const float MASS = 500;
     public const float FORCE = 200000;
     public static Rand rand = new Rand { };
-    // TODO(tcs): give field a value
-    public Field field;
-    // TODO(tcs): give ship a value
-    public Ship ship;
-    // TODO(tcs): give gameManager a value
-    public GameManager gameManager;
-    // TODO(tcs): give particles a value
-    public ParticlePool particles;
     public Vector pos = new Vector { };
     public Vector firstForce = new Vector { };
     public float deg = 0;
     public float speed = 0;
     public int removeCnt = 0;
-    // TODO(tcs): give shape a value
-    public ShapeGroup shape;
-    // TODO(tcs): give linePoint a value
-    public LinePoint linePoint;
+    public required ShapeGroup shape;
+    public required LinePoint linePoint;
     public int cnt = 0;
     public static SimpleBullet Make()
     {
-        var simpleBullet = new SimpleBullet { meshKey = ActorMesh.nextKey() };
-        simpleBullet.ode = new OdeBody { owner = simpleBullet };
-        return simpleBullet;
-    }
-
-    public OdeBody getOde()
-    {
-        return ode;
-    }
-
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public string getMeshKey()
-    {
-        return meshKey;
-    }
-
-    public static void init_0()
-    {
+        var bullet = new SimpleBullet
+        {
+            meshKey = ActorMesh.nextKey(),
+            shape = new ShapeGroup { shapes = [Square.Make(MASS, 0, 0, SIZE * 0.5f, SIZE)] },
+            linePoint = LinePoint.Make(),
+        };
+        bullet.linePoint.setSpectrumParams(1, 0.25f, 0.5f, 0.2f);
+        return bullet;
     }
 
     public static void setRandSeed(int seed)
@@ -270,34 +192,17 @@ class SimpleBullet:  OdeActor
         rand.setSeed(seed);
     }
 
-    // TODO(tcs): this is no TinyC#: type object
-    public void init_1_(List<object> args)
+    public void setUp(float x, float y, float d, float sp)
     {
-        ode.init_1_Boolean();
-        field = (Field)args[0];
-        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
-        ship = ((args[1] is Ship ? (Ship)args[1] : null));
-        gameManager = (GameManager)args[2];
-        particles = (ParticlePool)args[3];
-        deg = 0;
-        speed = 1;
-        shape = new ShapeGroup { };
-        shape.addShape(Square.Make(ode.world, MASS, 0, 0, SIZE * 0.5f, SIZE));
-        linePoint = LinePoint.Make(field);
-        linePoint.setSpectrumParams(1, 0.25f, 0.5f, 0.2f);
-    }
-
-    public void set_4_Single_Single_Single_Single(float x, float y, float d, float sp)
-    {
-        ode.set_1();
+        ode.create(this);
         pos.x = x;
         pos.y = y;
-        McdPhysics.BodyPosition(ode._bodyId, x, y, 0);
+        Ode.BodyPosition(ode._bodyId, x, y, 0);
         deg = d;
         ode.setDeg(d);
         speed = sp;
         shape.setMass_3(this);
-        shape.setGeom(this, null);
+        shape.setGeom(this, OdeHandle.None);
         firstForce.x = -GameMath.sin(d) * sp * FORCE;
         firstForce.y = GameMath.cos(d) * sp * FORCE;
         ode.addForce(firstForce.x, firstForce.y);
@@ -308,10 +213,11 @@ class SimpleBullet:  OdeActor
 
     public void move_0()
     {
-        List<float> p = McdPhysics.BodyVector(ode._bodyId, 0);
-        pos.x = p[0];
-        pos.y = p[1];
-        McdPhysics.BodyPosition(ode._bodyId, pos.x, pos.y, 0);
+        var field = Game.manager.field;
+        var p = Ode.GetPosition(ode._bodyId);
+        pos.x = p.X;
+        pos.y = p.Y;
+        Ode.BodyPosition(ode._bodyId, pos.x, pos.y, 0);
         if (removeCnt > 0)
         {
             removeCnt++;
@@ -337,8 +243,8 @@ class SimpleBullet:  OdeActor
             return;
         }
 
-        List<float> lv = ode.getLinearVel();
-        if (GameMath.fabs(lv[0]) + GameMath.fabs(lv[1]) < 1)
+        var lv = ode.getLinearVel();
+        if (GameMath.fabs(lv.X) + GameMath.fabs(lv.Y) < 1)
         {
             remove_0();
             return;
@@ -347,12 +253,11 @@ class SimpleBullet:  OdeActor
 
     public void collide_2(OdeActor actor, Collision flags)
     {
+        var gameManager = Game.manager;
+        var particles = Game.manager.particles;
         flags.feedback = false;
-        flags.hit = flags.feedback;
-        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
-        Enemy e = ((actor is Enemy ? (Enemy)actor : null));
-        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
-        if ((((actor is Ship ? (Ship)actor : null))) != null || (((actor is ShipTail ? (ShipTail)actor : null))) != null || ((e) != null && e.collideBullet()))
+        flags.hit = false;
+        if (actor is Ship or ShipTail || actor is Enemy e && e.collideBullet())
         {
             if (removeCnt <= 0)
             {
@@ -362,11 +267,10 @@ class SimpleBullet:  OdeActor
                     Particle p = particles.getInstanceForced();
                     float d = deg + Math.PI + rand.nextSignedFloat(0.5f);
                     float v = speed * (0.5f + rand.nextFloat(0.5f));
-                    p.set_8_Vector_Single_Single_Single_Single_Single_Single_Int32(pos, -GameMath.sin(d) * v, GameMath.cos(d) * v, 0.2f + rand.nextFloat(0.2f), 1, 0.5f, 0.5f);
+                    p.setAt(pos, -GameMath.sin(d) * v, GameMath.cos(d) * v, 0.2f + rand.nextFloat(0.2f), 1, 0.5f, 0.5f);
                 }
 
-                // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
-                if ((((actor is Ship ? (Ship)actor : null))) != null || (((actor is ShipTail ? (ShipTail)actor : null))) != null)
+                if (actor is Ship or ShipTail)
                 {
                     gameManager.addScore_1(10);
                     SoundManager.playSe("bullethit.wav");
@@ -392,10 +296,13 @@ class SimpleBullet:  OdeActor
 
     public void collapseIntoParticle()
     {
+        var ship = Game.manager.ship;
+        var gameManager = Game.manager;
+        var particles = Game.manager.particles;
         Particle p = particles.getInstanceForced();
         float d = deg;
         float v = speed;
-        p.set_8_Vector_Single_Single_Single_Single_Single_Single_Int32(pos, -GameMath.sin(d) * v, GameMath.cos(d) * v, 0.2f, 0.9f, 0.6f, 0.3f);
+        p.setAt(pos, -GameMath.sin(d) * v, GameMath.cos(d) * v, 0.2f, 0.9f, 0.6f, 0.3f);
         remove_0();
         if (!(ship.inRestartBulletDisap()))
             gameManager.addScore_1(10);
@@ -408,14 +315,14 @@ class SimpleBullet:  OdeActor
         linePoint.drawSpectrum(model, tint, blend, $"{key}-drawSpectrum-1");
     }
 
-    public void drawShadow_0(List<float> model, List<float> tint, Blend? blend, string key)
+    public void drawShadow_0(List<float> model, Blend? blend, string key)
     {
         if (removeCnt > 0)
             return;
-        shape.drawShadow_1(model, tint, blend, $"{key}-drawShadow_1-1", linePoint);
+        shape.drawShadow_1(model, blend, $"{key}-drawShadow_1-1", linePoint);
     }
 
-    public void draw(List<float> model, List<float> tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key)
     {
         if (removeCnt > 0)
             return;
@@ -427,15 +334,6 @@ class SimpleBullet:  OdeActor
         if (removeCnt > 0)
             return;
         ode.addForce(-firstForce.x / 2, -firstForce.y / 2);
-    }
-
-    public void clearContactJoint()
-    {
-        ode.clearContactJoint();
-    }
-
-    public void checkFeedbackForce()
-    {
     }
 
     public void remove_0()

@@ -65,7 +65,8 @@ class RecordableTwinStickPad
         cursor = 0;
     }
 
-    public TwinStickPadState replay()
+    // 記録の次の 1 つ。終わっていれば null。
+    public TwinStickPadState? replay()
     {
         if (cursor >= inputRecord.Count)
             return null;

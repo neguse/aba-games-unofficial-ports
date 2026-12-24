@@ -13,7 +13,7 @@ class PrefManager
         List<string> parts = text.SplitBy(",");
         if (parts.Count != 20)
             return;
-        List<int> values = McdArrays.Make(20, () => 0);
+        List<int> values = Lists.Repeat(0, 20);
         for (int i_0 = 0; i_0 < 20; i_0++)
         {
             values[i_0] = GameMath.parseNonnegative(parts[i_0]);
@@ -45,8 +45,8 @@ class PrefManager
 class PrefData
 {
     public const int RANKING_NUM = 10;
-    public List<int> highScore = McdArrays.Make(10, () => 0);
-    public List<int> time = McdArrays.Make(10, () => 0);
+    public List<int> highScore = Lists.Repeat(0, 10);
+    public List<int> time = Lists.Repeat(0, 10);
     public void init_0()
     {
         for (int i = 0; i < 10; i++)

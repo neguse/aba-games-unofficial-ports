@@ -1,6 +1,5 @@
 import argparse
 import ast
-import json
 from pathlib import Path
 import re
 from compile_title import bitmap, image
@@ -24,10 +23,8 @@ def number(node):
         return number(node.left) - number(node.right)
     raise ValueError('Unsupported glyph expression')
 letters = number(ast.parse(re.sub(r'(?<=\d)f\b', '', source.strip()), mode='eval').body)
-def emit(value, depth):
-    if depth == 0:
-        return str(value) + 'f'
-    return 'new float' + '[]' * depth + '{' + ','.join(emit(v, depth - 1) for v in value) + '}'
+def emit(value):
+    return '[' + ', '.join(map(emit, value)) + ']' if isinstance(value, list) else str(value) + 'f'
 pixels = bitmap(args.original / 'images/title.bmp', (320, 64, 24))
 images, masks = [], []
 for letter in range(5):
@@ -35,20 +32,23 @@ for letter in range(5):
     mask = [(255, 255, 255, 0) if p[:3] == (0, 0, 0) else (0, 0, 0, 0) for p in panel]
     images.append(image(output, f'mu-cade-{letter}', panel, 64, 64, True))
     masks.append(image(output, f'mu-cade-mask-{letter}', mask, 64, 64, True))
-(output / 'Data.cs').write_text('''public static class McdData {
-public static float[][][] Letters(){return ''' + emit(letters, 3) + ''';}
-public static DrawImage[] images = new DrawImage[]{''' + ','.join(images) + '''};
-public static DrawImage[] masks = new DrawImage[]{''' + ','.join(masks) + '''};
-}
+(output / 'Data.cs').write_text(f'''static class McdData
+{{
+    // 文字ごとの線の [x, y, 幅, 長さ, 角度]。角度が 99999 の行で終わる。
+    public static readonly List<List<List<float>>> letters = [
+        {f',{chr(10)}        '.join(map(emit, letters))}
+    ];
+    public static readonly List<DrawImage> images = [
+        {f',{chr(10)}        '.join(images)}
+    ];
+    public static readonly List<DrawImage> masks = [
+        {f',{chr(10)}        '.join(masks)}
+    ];
+}}
 ''')
 compiler = Compiler()
 compiler.load(args.original / 'barrage')
 if len(compiler.patterns) != 13:
     raise ValueError('Expected 13 Mu-cade patterns')
 (output / 'BarrageCode.cs').write_text(compiler.emit())
-lines = ['public static class BarrageManager {', 'public static void load() {}', 'public static void unload() {}', 'public static int getInstance(string directory,string file){string name=directory+"/"+file;']
-for i, (name, _) in enumerate(compiler.patterns):
-    lines.append(f'if(name=={json.dumps(name)})return {i};')
-lines += ['return -1;}', '}']
-(output / 'BarrageManager.cs').write_text('\n'.join(lines) + '\n')
 print(f'Compiled {len(letters)} glyphs, five title images and {len(compiler.patterns)} Mu-cade patterns')

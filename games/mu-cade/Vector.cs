@@ -2,35 +2,6 @@
 
 class Vector
 {
-    public static float operator *(Vector a, Vector b)
-    {
-        return a.opMul_1_Vector(b);
-    }
-
-    public static Vector operator +(Vector a, Vector b)
-    {
-        a.opAddAssign_1_Vector(b);
-        return a;
-    }
-
-    public static Vector operator -(Vector a, Vector b)
-    {
-        a.opSubAssign_1_Vector(b);
-        return a;
-    }
-
-    public static Vector operator *(Vector a, float n)
-    {
-        a.opMulAssign(n);
-        return a;
-    }
-
-    public static Vector operator /(Vector a, float n)
-    {
-        a.opDivAssign(n);
-        return a;
-    }
-
     public float x = 0;
     public float y = 0;
     public static Vector rsl = new Vector { };
@@ -41,17 +12,17 @@ class Vector
         x = y;
     }
 
-    public float opMul_1_Vector(Vector v)
+    public float dot(Vector v)
     {
         return x * v.x + y * v.y;
     }
 
     public Vector getElement_1_Vector(Vector v)
     {
-        float ll = v * v;
+        float ll = v.dot(v);
         if (ll != 0)
         {
-            float mag = this * v;
+            float mag = dot(v);
             rsl.x = mag * v.x / ll;
             rsl.y = mag * v.y / ll;
         }
@@ -64,25 +35,25 @@ class Vector
         return rsl;
     }
 
-    public void opAddAssign_1_Vector(Vector v)
+    public void add(Vector v)
     {
         x += v.x;
         y += v.y;
     }
 
-    public void opSubAssign_1_Vector(Vector v)
+    public void sub(Vector v)
     {
         x -= v.x;
         y -= v.y;
     }
 
-    public void opMulAssign(float a)
+    public void mul(float a)
     {
         x *= a;
         y *= a;
     }
 
-    public void opDivAssign(float a)
+    public void div(float a)
     {
         x /= a;
         y /= a;
@@ -150,14 +121,10 @@ class Vector
 
     public bool checkCross(Vector p, Vector p1, Vector p2, float width)
     {
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float a1x = default(float);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float a1y = default(float);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float a2x = default(float);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float a2y = default(float);
+        float a1x = 0;
+        float a1y = 0;
+        float a2x = 0;
+        float a2y = 0;
         if (x < p.x)
         {
             a1x = x - width;
@@ -180,14 +147,10 @@ class Vector
             a2y = y + width;
         }
 
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float b1x = default(float);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float b1y = default(float);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float b2x = default(float);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float b2y = default(float);
+        float b1x = 0;
+        float b1y = 0;
+        float b2x = 0;
+        float b2y = 0;
         if (p2.y < p1.y)
         {
             b1y = p2.y - width;
@@ -236,12 +199,9 @@ class Vector
 
     public bool checkHitDist(Vector p, Vector pp, float dist)
     {
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float bmvx = default(float);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float bmvy = default(float);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float inaa = default(float);
+        float bmvx = 0;
+        float bmvy = 0;
+        float inaa = 0;
         bmvx = pp.x;
         bmvy = pp.y;
         bmvx -= p.x;
@@ -249,14 +209,10 @@ class Vector
         inaa = bmvx * bmvx + bmvy * bmvy;
         if (inaa > 0.00001f)
         {
-            // TODO(tcs): this is no TinyC#: DefaultExpression
-            float sofsx = default(float);
-            // TODO(tcs): this is no TinyC#: DefaultExpression
-            float sofsy = default(float);
-            // TODO(tcs): this is no TinyC#: DefaultExpression
-            float inab = default(float);
-            // TODO(tcs): this is no TinyC#: DefaultExpression
-            float hd = default(float);
+            float sofsx = 0;
+            float sofsy = 0;
+            float inab = 0;
+            float hd = 0;
             sofsx = x;
             sofsy = y;
             sofsx -= p.x;
@@ -316,40 +272,10 @@ class Vector
 
 class Vector3
 {
-    public static float operator *(Vector3 a, Vector3 b)
-    {
-        return a.opMul_1_Vector3(b);
-    }
-
-    public static Vector3 operator +(Vector3 a, Vector3 b)
-    {
-        a.opAddAssign_1_Vector3(b);
-        return a;
-    }
-
-    public static Vector3 operator -(Vector3 a, Vector3 b)
-    {
-        a.opSubAssign_1_Vector3(b);
-        return a;
-    }
-
-    public static Vector3 operator *(Vector3 a, float n)
-    {
-        a.opMulAssign(n);
-        return a;
-    }
-
-    public static Vector3 operator /(Vector3 a, float n)
-    {
-        a.opDivAssign(n);
-        return a;
-    }
-
     public float x = 0;
     public float y = 0;
     public float z = 0;
-    // TODO(tcs): give rsl a value
-    public static Vector3 rsl;
+    public static Vector3 rsl = new Vector3 { };
 
     public void clear()
     {
@@ -401,8 +327,7 @@ class Vector3
         float ax = GameMath.fabs(x - px);
         float ay = GameMath.fabs(y - py);
         float az = GameMath.fabs(z - pz);
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        float axy = default(float);
+        float axy = 0;
         if (ax > ay)
             axy = ax + ay / 2;
         else
@@ -415,10 +340,10 @@ class Vector3
 
     public Vector3 getElement_1_Vector3(Vector3 v)
     {
-        float ll = v * v;
+        float ll = v.dot(v);
         if (ll != 0)
         {
-            float mag = this * v;
+            float mag = dot(v);
             rsl.x = mag * v.x / ll;
             rsl.y = mag * v.y / ll;
             rsl.z = mag * v.z / ll;
@@ -433,33 +358,33 @@ class Vector3
         return rsl;
     }
 
-    public float opMul_1_Vector3(Vector3 v)
+    public float dot(Vector3 v)
     {
         return x * v.x + y * v.y + z * v.z;
     }
 
-    public void opAddAssign_1_Vector3(Vector3 v)
+    public void add(Vector3 v)
     {
         x += v.x;
         y += v.y;
         z += v.z;
     }
 
-    public void opSubAssign_1_Vector3(Vector3 v)
+    public void sub(Vector3 v)
     {
         x -= v.x;
         y -= v.y;
         z -= v.z;
     }
 
-    public void opMulAssign(float a)
+    public void mul(float a)
     {
         x *= a;
         y *= a;
         z *= a;
     }
 
-    public void opDivAssign(float a)
+    public void div(float a)
     {
         x /= a;
         y /= a;

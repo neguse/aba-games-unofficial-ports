@@ -8,22 +8,18 @@ class Collision
 
 class World
 {
-    // TODO(tcs): give world a value
-    public static OdeHandle world;
-    // TODO(tcs): give contactGroup a value
-    public static OdeHandle contactGroup;
-    public static Dictionary<OdeHandle, OdeActor> actor = [];
-    // TODO(tcs): give staticActor a value
-    public static OdeActor staticActor;
-    // TODO(tcs): give space a value
-    public OdeHandle space;
+    public static OdeHandle world = OdeHandle.None;
+    public static OdeHandle contactGroup = OdeHandle.None;
+    // body の持ち主。
+    static Dictionary<OdeHandle, OdeActor> actor = [];
+    public OdeHandle space = OdeHandle.None;
     public bool initialized = false;
     public void init_0()
     {
-        world = McdPhysics.WorldCreate();
-        McdPhysics.WorldConfigure(world);
-        space = McdPhysics.SpaceCreate();
-        contactGroup = McdPhysics.GroupCreate();
+        world = Ode.WorldCreate();
+        Ode.WorldConfigure(world);
+        space = Ode.SpaceCreate();
+        contactGroup = Ode.GroupCreate();
         actor = [];
         initialized = true;
     }
@@ -32,79 +28,79 @@ class World
     {
         if (!(initialized))
             return;
-        McdPhysics.GroupDestroy(contactGroup);
-        McdPhysics.SpaceDestroy(space);
-        McdPhysics.WorldDestroy(world);
+        Ode.GroupDestroy(contactGroup);
+        Ode.SpaceDestroy(space);
+        Ode.WorldDestroy(world);
         initialized = false;
     }
 
     public void move_1(float step)
     {
-        McdPhysics.Collide(space, nearCallback);
-        McdPhysics.WorldStep(world);
+        _ = Ode.Collide(space, (a, b) => nearCallback(a, b));
+        Ode.WorldStep(world);
     }
 
     public void resetJointFeedback()
     {
-        McdPhysics.ResetFeedback();
+        Ode.ResetFeedback();
     }
 
     public void removeAllContactJoints()
     {
-        McdPhysics.GroupEmpty(contactGroup);
+        Ode.GroupEmpty(contactGroup);
     }
 
     public void setGravity(float x, float y, float z)
     {
-        McdPhysics.WorldGravity(world, x, y, z);
+        Ode.WorldGravity(world, x, y, z);
     }
 
     public void createPlane(float a, float b, float c, float d)
     {
-        _ = McdPhysics.Plane(space, a, b, c, d);
+        _ = Ode.Plane(space, a, b, c, d);
     }
 
     public OdeHandle bodyCreate(OdeActor a)
     {
-        var id = McdPhysics.BodyCreate(world);
-        storeOdeActor(id, a);
+        var id = Ode.BodyCreate(world);
+        actor[id] = a;
         return id;
-    }
-
-    public void storeOdeActor(OdeHandle id, OdeActor a)
-    {
-        if (id == null)
-            staticActor = a;
-        else
-            actor[id] = a;
     }
 
     public void bodyDestroy(OdeHandle id)
     {
         actor.Remove(id);
-        McdPhysics.BodyDestroy(id);
+        Ode.BodyDestroy(id);
     }
 
-    public static void nearCallback(OdeHandle o1, OdeHandle o2)
+    // body の無い geom は床のもの。
+    static OdeActor actorOf(OdeHandle body)
     {
-        var b1 = McdPhysics.GetBody(o1);
-        var b2 = McdPhysics.GetBody(o2);
-        if (McdPhysics.Same(b1, b2))
-            return;
-        var a1 = b1 == null ? staticActor : actor[b1];
-        var a2 = b2 == null ? staticActor : actor[b2];
+        return body == OdeHandle.None ? Game.manager.field.floorWall : actor[body];
+    }
+
+    public static bool nearCallback(OdeHandle o1, OdeHandle o2)
+    {
+        var b1 = Ode.GetBody(o1);
+        var b2 = Ode.GetBody(o2);
+        if (b1 == b2)
+            return true;
+        var a1 = actorOf(b1);
+        var a2 = actorOf(b2);
         var f1 = new Collision { };
         var f2 = new Collision { };
         a1.collide_2(a2, f1);
         a2.collide_2(a1, f2);
         if (!(f1.hit) && !(f2.hit))
-            return;
-        foreach (var c in McdPhysics.Contacts(world, contactGroup, o1, o2, f1.feedback || f2.feedback))
+            return true;
+        foreach (var c in Ode.Contacts(world, contactGroup, o1, o2, f1.feedback || f2.feedback))
         {
             if (f1.feedback)
-                a1.getOde().addContactJoint(c.X, c.Y, c.Z, c.Joint, 1);
+                a1.getOde().addContactJoint(c, 1);
             if (f2.feedback)
-                a2.getOde().addContactJoint(c.X, c.Y, c.Z, c.Joint, 2);
+                a2.getOde().addContactJoint(c, 2);
         }
+
+        return true;
     }
 }

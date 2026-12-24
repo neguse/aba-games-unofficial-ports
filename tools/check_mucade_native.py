@@ -1,72 +1,65 @@
 #!/usr/bin/env python3
-"""Check the native bridge against the existing web physics golden fixtures.
+"""Check Ode.so in lub itself, against the numbers that the original ODE gave.
 
-Builds a temporary SDK project under build/ with no packages or engine. The
-fixture body and reference numbers come directly from BrowserHooks.cs, so web
-and .NET exercise precisely the same ODE scenarios and tolerance. No game
-source is edited or replaced, apart from choosing the native API implementation.
+Builds Ode.so and a small project under build/native-physics, whose reference scenes come from tests/mu-cade/BrowserHooks.cs, so that the web and the
+native library run the same ones, and runs it with `lub --virtual`.
 """
 import argparse
-import os
-import re
 from pathlib import Path
+import re
+import shutil
 import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+PROJECT = '''<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <LubRoot>{lub}</LubRoot>
+  </PropertyGroup>
+  <Import Project="$(LubRoot)/dotnet/Lub/Game.props" />
+</Project>
+'''
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--dotnet', default=os.environ.get('DOTNET', 'dotnet'))
+    parser.add_argument('--lub', type=Path, required=True, help='a lub checkout')
+    parser.add_argument('--program', type=Path, help='the lub to run (default: build-release-linux/lub of the checkout)')
     parser.add_argument('--skip-native-build', action='store_true')
     args = parser.parse_args()
-    pattern = r'public static ([\w<>\[\], ]+) (\w+)\(([^)]*)\)'
-    def api(path):
-        return {name: (result, [p.strip().rsplit(' ', 1)[0] for p in arguments.split(',')] if arguments else [])
-                for result, name, arguments in re.findall(pattern, path.read_text())}
-    required = api(ROOT / 'games/mu-cade/OdeApi.cs')
-    actual = api(ROOT / 'native/MucadePhysics.cs')
-    for name, signature in required.items():
-        if actual.get(name) != signature:
-            raise AssertionError(f'Native ODE API mismatch: {name}')
-    print(f'PASS: native bridge retains all {len(required)} OdeApi methods', flush=True)
+    lub = args.lub.resolve()
+    program = (args.program or lub / 'build-release-linux/lub').resolve()
     output = ROOT / 'build/native-physics'
     output.mkdir(parents=True, exist_ok=True)
-    suffix = 'dylib' if sys.platform == 'darwin' else 'so'
-    library = output / ('libmucade_physics.' + suffix)
+    declared = re.findall(r'public static partial [^;(]+ (\w+)\(', (ROOT / 'games/mu-cade/Ode.ref.cs').read_text())
+    written = re.findall(r'^LUB_NATIVE\(Ode_(\w+)\)', (ROOT / 'games/mu-cade/ode_host.c').read_text(), re.M)
+    if sorted(declared) != sorted(written):
+        raise AssertionError(f'Ode.ref.cs and ode_host.c differ: {set(declared) ^ set(written)}')
+    print(f'PASS: ode_host.c has all {len(declared)} functions of Ode.ref.cs', flush=True)
     if not args.skip_native_build:
-        subprocess.run([sys.executable, str(ROOT / 'tools/build_mucade_native.py'), '--output', str(library)], check=True)
-    source = (ROOT / 'tests/mu-cade/BrowserHooks.cs').read_text()
-    references = source.split('    static string failure;', 1)[1].split('    public static void Command(', 1)[0]
-    methods = source[source.index('    static void Near('):]
-    methods = methods.replace('static void RunPhysics(GameManager g)', 'static void RunPhysics()')
-    methods = methods.replace('        g.clearAll();\n', '').replace('        g.startTitle();\n', '')
-    fixture = ('using System;\npublic static class ReferencePhysics\n{\n    static string failure;\n'
-               + references + '\n    public static void Run() { failure = null; RunPhysics(); if (failure != null) throw new Exception(failure); }\n' + methods)
-    (output / 'ReferencePhysics.cs').write_text(fixture)
+        library = output / ('Ode.dylib' if sys.platform == 'darwin' else 'Ode.so')
+        subprocess.run([sys.executable, str(ROOT / 'tools/build_mucade_native.py'), '--lub', str(lub), '--output', str(library)], check=True)
+    hooks = (ROOT / 'tests/mu-cade/BrowserHooks.cs').read_text()
+    (output / 'OdeReference.cs').write_text('using Lub;\n\n' + hooks[hooks.index('static class OdeReference'):])
+    shutil.copyfile(ROOT / 'games/mu-cade/Ode.ref.cs', output / 'Ode.ref.cs')
+    shutil.copyfile(ROOT / 'tests/native-physics/MucadePhysicsTests.cs', output / 'MucadePhysicsTests.cs')
     project = output / 'PhysicsTests.csproj'
-    project.write_text(f'''<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <OutputType>Exe</OutputType><TargetFramework>net11.0</TargetFramework>
-    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <Nullable>disable</Nullable><CheckForOverflowUnderflow>false</CheckForOverflowUnderflow>
-  </PropertyGroup>
-  <ItemGroup>
-    <Compile Include="{ROOT / 'native/MucadePhysics.cs'}" />
-    <Compile Include="{ROOT / 'tests/native-physics/MucadePhysicsTests.cs'}" />
-    <Compile Include="ReferencePhysics.cs" />
-    <None Include="{library}" Link="{library.name}" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-</Project>
-''')
-    env = os.environ.copy()
-    env.setdefault('DOTNET_CLI_HOME', str(ROOT / '.cache/dotnet-home'))
-    env.setdefault('NUGET_PACKAGES', str(ROOT / '.cache/nuget'))
-    env.setdefault('DOTNET_SKIP_FIRST_TIME_EXPERIENCE', '1')
-    env.setdefault('DOTNET_CLI_TELEMETRY_OPTOUT', '1')
-    env.setdefault('DOTNET_GENERATE_ASPNET_CERTIFICATE', 'false')
-    subprocess.run([args.dotnet, 'run', '--project', str(project), '--configuration', 'Release'], check=True, env=env)
+    project.write_text(PROJECT.format(lub=lub))
+
+    def run(*words):
+        commands = '{"cmd":"run","frames":2}\n{"cmd":"quit"}\n'
+        result = subprocess.run([str(program), str(project), '--virtual', '--', *words], input=commands,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60)
+        print(result.stdout, end='', flush=True)
+        return result
+    result = run()
+    if result.returncode != 0 or 'PASS Mu-cade native ODE' not in result.stdout:
+        raise SystemExit('The native ODE failed')
+    # A bug in the C# that ODE calls stops the game with its place, and lub goes on.
+    result = run('bug')
+    if 'MucadePhysicsTests.cs' not in result.stdout or 'FAIL' in result.stdout:
+        raise SystemExit('A bug in a callback did not stop the game')
+    print('PASS: a bug in a callback of ODE stops the game with its place')
 
 
 if __name__ == '__main__':

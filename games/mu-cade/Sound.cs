@@ -13,7 +13,7 @@ static class SoundManager
         "shipdestroyed.wav",
         "extend.wav"
     ];
-    static List<bool> marked = McdArrays.Make(9, () => false);
+    static List<bool> marked = Lists.Repeat(false, 9);
     static Rand rand = new Rand { };
     static int current = 0;
     static int step = 0;
@@ -22,10 +22,6 @@ static class SoundManager
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
-    }
-
-    public static void loadSounds()
-    {
     }
 
     public static void playBgm()

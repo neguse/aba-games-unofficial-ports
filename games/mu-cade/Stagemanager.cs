@@ -3,29 +3,21 @@
 class StageManager
 {
     public const int MAX_BLOCKS_NUM = 16;
-    public required Field field;
-    public required BulletPool bullets;
-    public required EnemyPool enemies;
-    public required Rand rand;
+    public Rand rand = new Rand { };
     public float rank = 0;
     public float trgRank = 0;
-    // TODO(tcs): this is no TinyC#: default
-    public List<Appearance> appearances = McdArrays.Make<Appearance>(32, () => default);
+    public List<Appearance> appearances = [];
     public int appearanceIdx = 0;
     public int appearanceNextIdx = 0;
     public float appearanceCnt = 0;
-    // TODO(tcs): give _blockSpec a value
-    public EnemySpec _blockSpec;
+    public EnemySpec _blockSpec = new Block { };
     public int cnt = 0;
     public int rankDownCnt = 0;
     public bool idle = false;
-    public static StageManager Make(Field field, Ship ship, BulletPool bullets, World world, EnemyPool enemies)
+    public void init()
     {
-        var made = new StageManager { field = field, bullets = bullets, enemies = enemies, rand = new Rand { } };
-        for (int idx_a = 0; idx_a < 32; idx_a++)
-            made.appearances[idx_a] = Appearance.Make(field, ship, bullets, world, made);
-        made._blockSpec = Block.Make(field, ship, bullets, world);
-        return made;
+        for (int i = 0; i < 32; i++)
+            appearances.Add(new Appearance { });
     }
 
     public void start_1(int randSeed)
@@ -44,7 +36,7 @@ class StageManager
         TailParticle.setRandSeed(randSeed);
         Field.setRandSeed(randSeed);
         SoundManager.setRandSeed(randSeed);
-        McdPhysics.Seed(randSeed);
+        Ode.Seed(randSeed);
         clearAppearances();
         cnt = 0;
         rankDownCnt = 0;
@@ -65,6 +57,7 @@ class StageManager
 
     public void move_0()
     {
+        var enemies = Game.manager.enemies;
         if (idle)
             return;
         cnt++;
@@ -166,6 +159,8 @@ class StageManager
                     addAppearance(rank, AppearanceEnemyType.CHASE, 1, 2, 250);
                     appearanceCnt += 2000;
                     break;
+                default:
+                  break;
             }
         }
 
@@ -199,6 +194,8 @@ class StageManager
 
     public void downRank()
     {
+        var bullets = Game.manager.bullets;
+        var enemies = Game.manager.enemies;
         if (rankDownCnt % 2 == 0)
         {
             rank *= 0.5f;
@@ -222,33 +219,20 @@ class StageManager
         appearanceNextIdx++;
         if (appearanceNextIdx >= appearances.Count)
             appearanceNextIdx = 0;
-        a.set_5_Single_Int32_Int32_Int32_Int32(rank, type, size, num, interval);
+        a.setUp(rank, type, size, num, interval);
     }
 
-    public Enemy set_9_EnemySpec_Single_Single_Single_Single_Single_Single_Single_Single(EnemySpec es, float x, float y, float z, float deg, float sx = 1, float sy = 1, float sz = 1, float massScale = 1)
+    // 敵を 1 つ出す。敵の数が足りないか、block が多すぎれば null。
+    public Enemy? addEnemy(EnemySpec es, float x, float y, float z, float deg, float sx = 1, float sy = 1, float sz = 1, float massScale = 1)
     {
-        // TODO(tcs): this is no TinyC#: DefaultExpression
-        Enemy e = default(Enemy);
-        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
-        if ((((es is Block ? (Block)es : null))) != null && enemies.countBlocks() > MAX_BLOCKS_NUM)
+        var enemies = Game.manager.enemies;
+        if (es is Block && enemies.countBlocks() > MAX_BLOCKS_NUM)
             return null;
-        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
-        if ((((es is CentHead ? (JointedEnemySpec)es : null))) != null)
-        {
-            // TODO(tcs): this may not be there: take it out with is { } or is not { }
-            // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
-            e = (((es is CentHead ? (JointedEnemySpec)es : null))).setJointedEnemies_5(enemies, x, y, z, deg);
-        }
-        else
-        {
-            e = enemies.getInstance();
-            if (!((e) != null))
-                return null;
-            if (!(e.set_10(es, x, y, z, deg, sx, sy, sz, massScale)))
-                return null;
-        }
-
-        return e;
+        if (es is CentHead head)
+            return head.setJointedEnemies_5(x, y, z, deg);
+        if (enemies.getInstance() is not { } e)
+            return null;
+        return e.setUp(es, x, y, z, deg, sx, sy, sz, massScale) ? e : null;
     }
 
     public EnemySpec blockSpec()
@@ -259,45 +243,28 @@ class StageManager
 
 class Appearance
 {
-    public required Field field;
-    public required Ship ship;
-    public required BulletPool bullets;
-    public required World world;
-    public required StageManager stageManager;
-    // TODO(tcs): give spec a value
-    public EnemySpec spec;
-    public required Vector blockAppPos;
+    public EnemySpec spec = new Block { };
+    public Vector blockAppPos = new Vector { };
     public float cnt = 0;
-    public required int num;
+    public int num = 0;
     public int interval = 0;
     public int appType = 0;
-    public static Appearance Make(Field field, Ship ship, BulletPool bullets, World world, StageManager stageManager)
-    {
-        return new Appearance
-        {
-            field = field,
-            ship = ship,
-            bullets = bullets,
-            world = world,
-            stageManager = stageManager,
-            blockAppPos = new Vector { },
-            num = 0,
-        };
-    }
 
-    public void set_5_Single_Int32_Int32_Int32_Int32(float rank, int type, int size, int num, int interval)
+    public void setUp(float rank, int type, int size, int num, int interval)
     {
+        var field = Game.manager.field;
+        var stageManager = Game.manager.stageManager;
         appType = AppearanceAppearanceType.NORMAL;
         switch (type)
         {
             case AppearanceEnemyType.TO_AND_FROM:
-                spec = CentHeadToAndFrom.create(field, ship, bullets, world, rank, size);
+                spec = CentHeadToAndFrom.create(rank, size);
                 break;
             case AppearanceEnemyType.CHASE:
-                spec = CentHeadChase.create(field, ship, bullets, world, rank, size);
+                spec = CentHeadChase.create(rank, size);
                 break;
             case AppearanceEnemyType.ROLL:
-                spec = CentHeadRoll.create(field, ship, bullets, world, rank, size);
+                spec = CentHeadRoll.create(rank, size);
                 break;
             case AppearanceEnemyType.BLOCK:
                 spec = stageManager.blockSpec();
@@ -305,6 +272,8 @@ class Appearance
                 blockAppPos.x = field.size().x * 2;
                 blockAppPos.y = field.size().y * 2;
                 break;
+            default:
+              break;
         }
 
         this.num = num;
@@ -314,6 +283,8 @@ class Appearance
 
     public bool move_3(Rand rand, float cntInc, bool forced)
     {
+        var field = Game.manager.field;
+        var stageManager = Game.manager.stageManager;
         if (num <= 0)
             return false;
         if (forced)
@@ -329,7 +300,7 @@ class Appearance
             switch (appType)
             {
                 case AppearanceAppearanceType.NORMAL:
-                    _ = stageManager.set_9_EnemySpec_Single_Single_Single_Single_Single_Single_Single_Single(spec, rand.nextSignedFloat(field.size().x * 0.5f), rand.nextSignedFloat(field.size().y * 0.5f), 10, rand.nextSignedFloat(Math.PI));
+                    _ = stageManager.addEnemy(spec, rand.nextSignedFloat(field.size().x * 0.5f), rand.nextSignedFloat(field.size().y * 0.5f), 10, rand.nextSignedFloat(Math.PI));
                     break;
                 case AppearanceAppearanceType.BLOCK:
                     float xs = 1 + rand.nextFloat(1);
@@ -348,6 +319,8 @@ class Appearance
                             case 2:
                                 zs *= (2 + rand.nextFloat(2));
                                 break;
+                            default:
+                              break;
                         }
                     }
 
@@ -355,10 +328,12 @@ class Appearance
                         blockAppPos.x = rand.nextSignedFloat(field.size().x * 0.5f);
                     if (GameMath.fabs(blockAppPos.y) >= field.size().y)
                         blockAppPos.y = rand.nextSignedFloat(field.size().y * 0.5f);
-                    _ = stageManager.set_9_EnemySpec_Single_Single_Single_Single_Single_Single_Single_Single(spec, blockAppPos.x, blockAppPos.y, 10, rand.nextSignedFloat(Math.PI), xs, ys, zs, xs * ys * zs);
+                    _ = stageManager.addEnemy(spec, blockAppPos.x, blockAppPos.y, 10, rand.nextSignedFloat(Math.PI), xs, ys, zs, xs * ys * zs);
                     blockAppPos.x += rand.nextSignedFloat(0.5f);
                     blockAppPos.y += rand.nextSignedFloat(0.5f);
                     break;
+                default:
+                  break;
             }
 
             num--;
