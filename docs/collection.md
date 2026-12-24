@@ -11,8 +11,9 @@ not add a pause state or change the game's rules. Escape and the original pause
 buttons keep their original in-game meanings. From the list, Escape or B exits.
 
 GearToyGear, Torus Trooper and Mazer Mayhem retain their existing VR views.
-The other ten games appear on an anchored 2D screen. R recenters the selector.
-The desktop window and OpenXR session remain alive while switching.
+The other ten games appear on an anchored 2D screen and take the VR controllers
+as a gamepad. R recenters the selector. The desktop window and OpenXR session
+remain alive while switching.
 
 The collection is itself a lub game (`native/Collection.cs`). Its C# and that of
 the thirteen games are each turned to C and linked with lub into one program,
