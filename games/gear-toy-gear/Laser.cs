@@ -1,26 +1,32 @@
 // Copyright 2009 Kenta Cho. Some rights reserved.
-using System;
 
-public class LaserPool
+class LaserPool
 {
-    private ActorPool<Laser> pool;
-    public Laser[] Actors;
-    private GtgFrame frame;
-    private Field field;
-    private Shape edgeShape;
-    public LaserPool(int n, GtgFrame frame, Field field)
+    // TODO(tcs): give pool a value
+    ActorPool<Laser> pool;
+    // TODO(tcs): give Actors a value
+    public List<Laser> Actors;
+    // TODO(tcs): give frame a value
+    GtgFrame frame;
+    // TODO(tcs): give field a value
+    Field field;
+    // TODO(tcs): give edgeShape a value
+    Shape edgeShape;
+    public static LaserPool Make(int n, GtgFrame frame, Field field)
     {
-        pool = new ActorPool<Laser>(n, () => new Laser(), a => UpdateT(a), a => DrawT(a), i => pool.Remove(i));
-        Actors = pool.Actors;
-        this.frame = frame;
-        this.field = field;
-        pool.shape = CubeShape.Create(frame, 0.33f, 0.33f, 1);
-        edgeShape = CubeEdgeShape.Create(frame, 0.33f, 0.33f, 1);
+        var laserPool = new LaserPool { };
+        laserPool.pool = ActorPool<Laser>.Make(n, () => new Laser { }, a => laserPool.UpdateT(a), a => laserPool.DrawT(a), i => laserPool.pool.Remove(i));
+        laserPool.Actors = laserPool.pool.Actors;
+        laserPool.frame = frame;
+        laserPool.field = field;
+        laserPool.pool.shape = CubeShape.Create(frame, 0.33f, 0.33f, 1);
+        laserPool.edgeShape = CubeEdgeShape.Create(frame, 0.33f, 0.33f, 1);
+        return laserPool;
     }
 
     public void AddVector3Vector3float(Vector3 p, Vector3 v, float length)
     {
-        Laser a = new Laser();
+        Laser a = new Laser { };
         a.Pos = (p).Copy();
         a.Scale = length;
         a.Orientation.X = -v.Y;
@@ -34,12 +40,12 @@ public class LaserPool
         a.Color.W = 0.75f;
         a.Ticks = 1;
         a.SingleStep = true;
-        pool.AddT(a);
+        _ = pool.AddT(a);
     }
 
     public void AddVector3Vector3floatint(Vector3 p, Vector3 v, float length, int ticks)
     {
-        Laser a = new Laser();
+        Laser a = new Laser { };
         a.Pos = (p).Copy();
         a.Scale = length;
         a.Orientation.X = -v.Y;
@@ -53,12 +59,12 @@ public class LaserPool
         a.Color.W = 0.9f;
         a.Ticks = ticks;
         a.Vel = (v).Copy();
-        pool.AddT(a);
+        _ = pool.AddT(a);
     }
 
     public void AddPlayer(Vector3 p, Vector3 v, float length, int ticks)
     {
-        Laser a = new Laser();
+        Laser a = new Laser { };
         a.Pos = (p).Copy();
         a.Scale = length;
         a.Orientation.X = -v.Y;
@@ -72,7 +78,7 @@ public class LaserPool
         a.Color.W = 0.7f;
         a.Ticks = ticks;
         a.Vel = (v).Copy();
-        pool.AddT(a);
+        _ = pool.AddT(a);
     }
 
     public bool UpdateT(Laser a)
@@ -111,15 +117,15 @@ public class LaserPool
     }
 }
 
-public class Laser : ActorCopy<Laser>
+class Laser : ActorCopy<Laser>
 {
-    public Vector3 Pos = new Vector3();
-    public float Scale;
-    public Quaternion Orientation = new Quaternion();
-    public Vector4 Color = new Vector4();
-    public float Ticks;
-    public bool SingleStep;
-    public Vector3 Vel = new Vector3();
+    public Vector3 Pos = new Vector3 { };
+    public float Scale = 0;
+    public Quaternion Orientation = new Quaternion { };
+    public Vector4 Color = new Vector4 { };
+    public float Ticks = 0;
+    public bool SingleStep = false;
+    public Vector3 Vel = new Vector3 { };
     public Laser Copy()
     {
         return new Laser

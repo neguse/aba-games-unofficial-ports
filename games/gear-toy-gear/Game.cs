@@ -1,39 +1,43 @@
-using System;
 using Lub;
 
-public static class Game
+class Game : IGame
 {
+    // TODO(tcs): give frame a value
     public static GtgFrame frame;
-    static readonly XrView desktop = new();
-    static readonly bool profile = Environment.GetEnvironmentVariable("LUB_PROFILE") == "1";
-    public static void OnInit()
+    XrView desktop = new XrView(new TextureRef {  }, 0, 0, new Vec3 {  }, new Quat {  }, new Mat4 {  });
+    bool profile = Args.Value("profile") == "1";
+    public void Init()
     {
-        frame = new GtgFrame();
+        frame = new GtgFrame { };
         frame.LoadContent();
         FrameHost.Load();
     }
 
-    public static void OnFrame(float dt)
-        => DrawInput(dt, Xr.Input(0), Xr.Input(1), Xr.Focused());
+    // TODO(tcs): read here what the engine told by calling: if (App.Quitting()) OnQuit();
+    public void Frame(float dt)
+        => DrawInput(dt, Xr.Input(XrHand.Left), Xr.Input(XrHand.Right), Xr.Focused());
 
-    public static void DrawInput(float dt, XrInput leftHand, XrInput rightHand, bool focused)
+    public void DrawInput(float dt, XrInput leftHand, XrInput rightHand, bool focused)
     {
         FrameHost.Begin();
-        var left = Xr.View(0, .05f, 100);
-        var right = Xr.View(1, .05f, 100);
+        var leftOrNull = Xr.View(XrEye.Left, 0.05f, 100);
+        var right = Xr.View(XrEye.Right, 0.05f, 100);
         bool immersive = Xr.Active();
         if (immersive)
         {
-            if (left == null || right == null) return;
-            Pad.Read(leftHand, rightHand, frame.IsInGame && frame.PauseTicks >= 0);
+            if (leftOrNull == null || right == null) return;
+            Pad.Read(leftHand, rightHand, frame.IsInGame() && frame.PauseTicks() >= 0);
         }
         else
         {
-            Gfx.Size(out int width, out int height);
-            desktop.Width = width; desktop.Height = height;
-            left = desktop; right = null; focused = true;
+            var (width, height) = Gfx.Size();
+            // TODO(tcs): this is no TinyC#: part of a value set
+            desktop.Width = width; // TODO(tcs): this is no TinyC#: part of a value set
+            desktop.Height = height;
+            leftOrNull = desktop; right = null; focused = true;
             Pad.ReadDesktop();
         }
+        var left = leftOrNull ?? throw new Exception("no left");
         if (focused)
         {
             if (profile) Profiler.BeginScope("gtg.update");
@@ -42,12 +46,13 @@ public static class Game
         }
         GtgRender.Immersive = immersive;
         frame.Draw();
-        GtgRender.Present(left, right);
+        // TODO(tcs): nothing shows that right is there
+        GtgRender.Present(left, right ?? throw new Exception("no right"));
         FrameHost.End(focused);
     }
 
-    public static void OnEvent(EventData e) { }
-    public static void OnQuit()
+    // TODO(tcs): this runs in the last frame now, before anything is drawn
+    public void OnQuit()
     {
         frame.SaveScores();
     }

@@ -1,19 +1,17 @@
 // Copyright 2009 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
 
-public class Shape
+class Shape
 {
-    static int nextId;
-    public int Id;
-    public List<float> Geometry = new List<float>();
+    static int nextId = 0;
+    public required int Id;
+    public List<float> Geometry = [];
     public const int MaxInstanceCount = 72;
     public const int MaxInstanceBytes = 4800;
-    private static Vector4[] params0 = GtgArrays.Make(MaxInstanceCount, () => new Vector4());
-    private static Vector4[] params1 = GtgArrays.Make(MaxInstanceCount, () => new Vector4());
-    private static Vector4[] params2 = GtgArrays.Make(MaxInstanceCount, () => new Vector4());
-    private static int instanceCount;
-    private GtgFrame frame;
+    static List<Vector4> params0 = GtgArrays.Make(MaxInstanceCount, () => new Vector4 { });
+    static List<Vector4> params1 = GtgArrays.Make(MaxInstanceCount, () => new Vector4 { });
+    static List<Vector4> params2 = GtgArrays.Make(MaxInstanceCount, () => new Vector4 { });
+    static int instanceCount = 0;
+    public required GtgFrame Frame;
     public static void Initialize(GtgFrame frame)
     {
     }
@@ -40,21 +38,19 @@ public class Shape
         instanceCount++;
     }
 
-    public VertexPositionColor[] verts;
-    public int vertCount;
+    public required List<VertexPositionColor> verts;
+    public required int vertCount;
     public int index = 0;
-    public int[] indices;
-    public int primitiveCount;
-    public Shape(GtgFrame frame, int vc, int pc)
+    // TODO(tcs): give indices a value
+    public List<int> indices;
+    public required int primitiveCount;
+    public static Shape Make(GtgFrame frame, int vc, int pc)
     {
-        this.frame = frame;
-        Id = nextId;
         nextId++;
-        verts = GtgArrays.Make(vc, () => new VertexPositionColor());
-        vertCount = vc;
+        var itsVerts = GtgArrays.Make(vc, () => VertexPositionColor.Make());
         for (int i = 0; i < vc; i++)
-            verts[(i)] = new VertexPositionColor((Vector3.Zero).Copy(), new Color(255, 255, 255, 255));
-        primitiveCount = pc;
+            itsVerts[(i)] = VertexPositionColor.Make((Vector3.Zero()).Copy(), new Color { R = 255, G = 255, B = 255, A = 255 });
+        return new Shape { Frame = frame, Id = nextId, verts = itsVerts, vertCount = vc, primitiveCount = pc };
     }
 
     public void CreateIndexBuffer()
@@ -70,7 +66,7 @@ public class Shape
         verts[(index)].Position.X = x;
         verts[(index)].Position.Y = y;
         verts[(index)].Position.Z = z;
-        verts[(index)].Color = new Color(r, g, b, a);
+        verts[(index)].Color = new Color { R = r, G = g, B = b, A = a };
         index++;
     }
 
@@ -81,15 +77,15 @@ public class Shape
     public void Draw()
     {
         if (instanceCount > 0)
-            GtgRender.Submit(this, frame, verts, indices, vertCount, primitiveCount, params0, params1, params2, instanceCount);
+            GtgRender.Submit(this, Frame, verts, indices, vertCount, primitiveCount, params0, params1, params2, instanceCount);
     }
 }
 
-public static class TriangleListShape
+static class TriangleListShape
 {
     public static Shape Create(GtgFrame frame, int tc)
     {
-        var s = new Shape(frame, tc * 3, tc);
+        var s = Shape.Make(frame, tc * 3, tc);
         s.indices = GtgArrays.Make(s.vertCount * Shape.MaxInstanceCount, () => 0);
         for (int i = 0; i < s.vertCount * Shape.MaxInstanceCount; i++)
             s.indices[(i)] = (int)i;
@@ -99,20 +95,19 @@ public static class TriangleListShape
     }
 }
 
-public static class QuadListShape
+static class QuadListShape
 {
-    private static int[] quadIndices = new int[]
-    {
+    static readonly List<int> quadIndices = [
         0,
         1,
         3,
         1,
         2,
         3
-    };
+    ];
     public static Shape Create(GtgFrame frame, int qc)
     {
-        var s = new Shape(frame, qc * 4, qc * 2);
+        var s = Shape.Make(frame, qc * 4, qc * 2);
         s.indices = GtgArrays.Make(qc * 6 * Shape.MaxInstanceCount, () => 0);
         for (int i = 0; i < qc * Shape.MaxInstanceCount; i++)
             for (int j = 0; j < 6; j++)
@@ -123,19 +118,17 @@ public static class QuadListShape
     }
 }
 
-public static class CubeShape
+static class CubeShape
 {
-    private static int[] quadIndices = new int[]
-    {
+    static readonly List<int> quadIndices = [
         0,
         1,
         3,
         1,
         2,
         3
-    };
-    private static int[] cubeIndices = new int[]
-    {
+    ];
+    static readonly List<int> cubeIndices = [
         0,
         1,
         2,
@@ -160,61 +153,52 @@ public static class CubeShape
         6,
         5,
         4
-    };
-    private static float[][] cubeOffsets = new float[][]
-    {
-        new float[]
-        {
+    ];
+    static readonly List<List<float>> cubeOffsets = [
+        [
             -1,
             -1,
             -1
-        },
-        new float[]
-        {
+        ],
+        [
             1,
             -1,
             -1
-        },
-        new float[]
-        {
+        ],
+        [
             1,
             1,
             -1
-        },
-        new float[]
-        {
+        ],
+        [
             -1,
             1,
             -1
-        },
-        new float[]
-        {
+        ],
+        [
             -1,
             -1,
             1
-        },
-        new float[]
-        {
+        ],
+        [
             1,
             -1,
             1
-        },
-        new float[]
-        {
+        ],
+        [
             1,
             1,
             1
-        },
-        new float[]
-        {
+        ],
+        [
             -1,
             1,
             1
-        }
-    };
+        ]
+    ];
     public static Shape Create(GtgFrame frame, float x, float y, float z)
     {
-        var s = new Shape(frame, 8, 12);
+        var s = Shape.Make(frame, 8, 12);
         for (int i = 0; i < 8; i++)
         {
             s.Add(cubeOffsets[(i)][(0)] * x, cubeOffsets[(i)][(1)] * y, cubeOffsets[(i)][(2)] * z, 0, 0, 0, 0);

@@ -1,10 +1,8 @@
-using System.Collections.Generic;
-
-public class Replay
+class Replay
 {
-    public int RandomSeed;
-    List<ReplayData> data = new List<ReplayData>();
-    int cursor;
+    public int RandomSeed = 0;
+    List<ReplayData> data = [];
+    int cursor = 0;
     public float NextStep() => cursor < data.Count ? data[cursor].Step : 1;
     public void StartRecord()
     {
@@ -34,20 +32,18 @@ public class Replay
         return (value).Copy();
     }
 
-    public bool IsAvailable
+    public bool IsAvailable()
     {
-        get
-        {
-            return data.Count > 0;
-        }
+        return data.Count > 0;
     }
 }
 
-public class ReplayData : ActorCopy<ReplayData>
+class ReplayData : ActorCopy<ReplayData>
 {
     public float Step = 1;
-    public Vector2 Stick = new Vector2();
-    public float LeftTrigger, RightTrigger;
+    public Vector2 Stick = new Vector2 { };
+    public float LeftTrigger = 0;
+    public float RightTrigger = 0;
     public ReplayData Copy()
     {
         return new ReplayData

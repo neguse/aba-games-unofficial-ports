@@ -1,19 +1,24 @@
 // Copyright 2009 Kenta Cho. Some rights reserved.
-using System;
 
-public class PlatePool
+class PlatePool
 {
-    private ActorPool<Plate> pool;
-    public Plate[] Actors;
-    private GtgFrame frame;
-    private Field field;
-    private int count;
-    public PlatePool(int n, GtgFrame frame, Field field)
+    // TODO(tcs): give pool a value
+    ActorPool<Plate> pool;
+    // TODO(tcs): give Actors a value
+    public List<Plate> Actors;
+    // TODO(tcs): give frame a value
+    GtgFrame frame;
+    // TODO(tcs): give field a value
+    Field field;
+    int count = 0;
+    public static PlatePool Make(int n, GtgFrame frame, Field field)
     {
-        pool = new ActorPool<Plate>(n, () => new Plate(), a => UpdateT(a), a => DrawT(a), i => pool.Remove(i));
-        Actors = pool.Actors;
-        this.frame = frame;
-        this.field = field;
+        var platePool = new PlatePool { };
+        platePool.pool = ActorPool<Plate>.Make(n, () => new Plate { }, a => platePool.UpdateT(a), a => platePool.DrawT(a), i => platePool.pool.Remove(i));
+        platePool.Actors = platePool.pool.Actors;
+        platePool.frame = frame;
+        platePool.field = field;
+        return platePool;
     }
 
     public void Clear()
@@ -24,7 +29,7 @@ public class PlatePool
 
     public void Add(float radius, float angle, float z, int number, float scale)
     {
-        Plate a = new Plate();
+        Plate a = new Plate { };
         a.Radius = radius;
         a.TargetRadius = Tube.Radius * (0.9f + (count * 13 % 7) * 0.02f);
         a.Angle = angle;
@@ -35,7 +40,7 @@ public class PlatePool
         a.TargetNumber = number;
         a.Alpha = 0;
         a.Scale = scale;
-        pool.AddT(a);
+        _ = pool.AddT(a);
         count++;
     }
 
@@ -47,7 +52,7 @@ public class PlatePool
         if (a.Ticks >= 100)
         {
             a.Alpha += (1 - a.Alpha) * SimulationTime.Blend(0.1f);
-            if (SimulationTime.Emit) a.Number += GameMath.integer((float)(((a.TargetNumber - a.Number) * 0.1f)));
+            if (SimulationTime.Emit) a.Number += GameMath.integer((a.TargetNumber - a.Number) * 0.1f);
             if (a.Ticks - SimulationTime.Step < 100)
                 a.Number = a.TargetNumber;
         }
@@ -64,6 +69,7 @@ public class PlatePool
 
     public void Draw()
     {
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
         pool.ForEach((Plate a) =>
         {
             DrawT(a);
@@ -74,13 +80,13 @@ public class PlatePool
     {
         int n = a.Number;
         float ang = a.Angle;
-        Vector3 p = new Vector3();
+        Vector3 p = new Vector3 { };
         p.Z = a.Z;
-        for (;;)
+        while (true)
         {
-            p.X = (float)Math.Sin(ang) * a.Radius;
-            p.Y = (float)Math.Cos(ang) * a.Radius;
-            Letter.AddintVector3floatQuaternionfloat(n % 10, (p).Copy(), a.Scale, (Quaternion.CreateFromYawPitchRoll(0, 0, (float)Math.PI - ang)).Copy(), a.Alpha);
+            p.X = Math.Sin(ang) * a.Radius;
+            p.Y = Math.Cos(ang) * a.Radius;
+            _ = Letter.AddintVector3floatQuaternionfloat(n % 10, (p).Copy(), a.Scale, (Quaternion.CreateFromYawPitchRoll(0, 0, Math.PI - ang)).Copy(), a.Alpha);
             n /= 10;
             if (n <= 0)
                 break;
@@ -94,15 +100,18 @@ public class PlatePool
     }
 }
 
-public class Plate : ActorCopy<Plate>
+class Plate : ActorCopy<Plate>
 {
-    public float Radius, TargetRadius;
-    public float Angle;
-    public float Z, TargetZ;
-    public float Ticks;
-    public int Number, TargetNumber;
-    public float Alpha;
-    public float Scale;
+    public float Radius = 0;
+    public float TargetRadius = 0;
+    public float Angle = 0;
+    public float Z = 0;
+    public float TargetZ = 0;
+    public float Ticks = 0;
+    public int Number = 0;
+    public int TargetNumber = 0;
+    public float Alpha = 0;
+    public float Scale = 0;
     public Plate Copy()
     {
         return new Plate

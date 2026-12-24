@@ -1,20 +1,24 @@
-using System;
-
-public class ActorPool<T>
+// TODO(tcs): this is no TinyC#: where
+class ActorPool<T>
     where T : class, ActorCopy<T>
 {
-    public T[] Actors;
-    private int actorCount;
+    public required List<T> Actors;
+    int actorCount = 0;
+    // TODO(tcs): give shape a value
     public Shape shape;
-    private Func<T, bool> onUpdate;
-    private Action<T> onDraw;
-    private Action<int> onRemove;
-    public ActorPool(int n, Func<T> factory, Func<T, bool> updateT, Action<T> drawT, Action<int> remove)
+    // TODO(tcs): a function cannot be kept: an enum with a switch, or an interface
+    public required Func<T, bool> OnUpdate;
+    public required Action<T> OnDraw;
+    public required Action<int> OnRemove;
+    public static ActorPool<T> Make(int n, Func<T> factory, Func<T, bool> updateT, Action<T> drawT, Action<int> remove)
     {
-        Actors = GtgArrays.Make(n, factory);
-        this.onUpdate = updateT;
-        this.onDraw = drawT;
-        this.onRemove = remove;
+        return new ActorPool<T>
+        {
+            Actors = GtgArrays.Make(n, factory),
+            OnUpdate = updateT,
+            OnDraw = drawT,
+            OnRemove = remove,
+        };
     }
 
     public void Clear()
@@ -24,7 +28,7 @@ public class ActorPool<T>
 
     public int AddT(T a)
     {
-        if (actorCount >= Actors.Length)
+        if (actorCount >= Actors.Count)
             return -1;
         Actors[(actorCount)] = a.CopyActor();
         actorCount++;
@@ -39,12 +43,13 @@ public class ActorPool<T>
 
     public void Update()
     {
-        for (int i = 0; i < actorCount;)
+        int i = 0;
+        while (i < actorCount)
         {
-            if (onUpdate(Actors[(i)]))
+            if (OnUpdate(Actors[(i)]))
                 i++;
             else
-                onRemove(i);
+                OnRemove(i);
         }
     }
 
@@ -57,14 +62,18 @@ public class ActorPool<T>
     {
         if (actorCount <= 0)
             return;
-        for (int i = 0; i < actorCount;)
+        int i = 0;
+        while (i < actorCount)
         {
             Shape.BeginAddInstance();
             int limit = i + Shape.MaxInstanceCount;
             if (limit > actorCount)
                 limit = actorCount;
-            for (; i < limit; i++)
-                onDraw(Actors[(i)]);
+            while (i < limit)
+            {
+                OnDraw(Actors[(i)]);
+                i++;
+            }
             s.Draw();
         }
     }
@@ -74,28 +83,19 @@ public class ActorPool<T>
         return Actors[(i)].CopyActor();
     }
 
-    public int Count
+    public int Count()
     {
-        get
-        {
-            return actorCount;
-        }
+        return actorCount;
     }
 
-    public bool IsAbleToAdd
+    public bool IsAbleToAdd()
     {
-        get
-        {
-            return actorCount < Actors.Length;
-        }
+        return actorCount < Actors.Count;
     }
 
-    public int RemainingActorCount
+    public int RemainingActorCount()
     {
-        get
-        {
-            return Actors.Length - actorCount;
-        }
+        return Actors.Count - actorCount;
     }
 
     public void ForEach(Action<T> action)
@@ -105,7 +105,7 @@ public class ActorPool<T>
     }
 }
 
-public interface ActorCopy<T>
+interface ActorCopy<T>
 {
     T CopyActor();
 }

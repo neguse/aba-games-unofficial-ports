@@ -1,32 +1,44 @@
 // Copyright 2009 Kenta Cho. Some rights reserved.
-using System;
 
-public class HomingLaserPool
+class HomingLaserPool
 {
-    private ActorPool<HomingLaser> pool;
-    public HomingLaser[] Actors;
-    private GtgFrame frame;
-    private Field field;
-    private LaserPool lasers;
-    private Player player;
-    private PillarPool pillars;
-    private ParticlePool particles;
-    private Sound sound;
-    public HomingLaserPool(int n, GtgFrame frame, Field field, LaserPool lasers, Player player, PillarPool pillars, ParticlePool particles, Sound sound)
+    // TODO(tcs): give pool a value
+    ActorPool<HomingLaser> pool;
+    // TODO(tcs): give Actors a value
+    public List<HomingLaser> Actors;
+    // TODO(tcs): give frame a value
+    GtgFrame frame;
+    // TODO(tcs): give field a value
+    Field field;
+    // TODO(tcs): give lasers a value
+    LaserPool lasers;
+    // TODO(tcs): give player a value
+    Player player;
+    // TODO(tcs): give pillars a value
+    PillarPool pillars;
+    // TODO(tcs): give particles a value
+    ParticlePool particles;
+    // TODO(tcs): give sound a value
+    Sound sound;
+    public static HomingLaserPool Make(int n, GtgFrame frame, Field field, LaserPool lasers, Player player, PillarPool pillars, ParticlePool particles, Sound sound)
     {
-        pool = new ActorPool<HomingLaser>(n, () => new HomingLaser(), a => UpdateT(a), a => { }, i => Remove(i));
-        Actors = pool.Actors;
-        this.frame = frame;
-        this.field = field;
-        this.lasers = lasers;
-        this.player = player;
-        this.pillars = pillars;
-        this.particles = particles;
-        this.sound = sound;
+        var homingLaserPool = new HomingLaserPool { };
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
+        homingLaserPool.pool = ActorPool<HomingLaser>.Make(n, () => new HomingLaser { }, a => homingLaserPool.UpdateT(a), a => { }, i => homingLaserPool.Remove(i));
+        homingLaserPool.Actors = homingLaserPool.pool.Actors;
+        homingLaserPool.frame = frame;
+        homingLaserPool.field = field;
+        homingLaserPool.lasers = lasers;
+        homingLaserPool.player = player;
+        homingLaserPool.pillars = pillars;
+        homingLaserPool.particles = particles;
+        homingLaserPool.sound = sound;
+        return homingLaserPool;
     }
 
     public void Clear()
     {
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
         pool.ForEach((HomingLaser a) =>
         {
             if (a.Cue != null)
@@ -37,12 +49,12 @@ public class HomingLaserPool
 
     public void Add(Vector3 from, Vector3 to, float speed)
     {
-        HomingLaser a = new HomingLaser();
+        HomingLaser a = new HomingLaser { };
         a.Pos = (from).Copy();
         a.Vel = (to - from).Copy();
         a.Vel.Normalize();
         a.Vel *= speed;
-        pool.AddT(a);
+        _ = pool.AddT(a);
     }
 
     public bool UpdateT(HomingLaser a)
@@ -71,8 +83,8 @@ public class HomingLaserPool
         if (a.Cue == null)
         {
             a.Cue = sound.GetCue("HomingLaser");
-            a.Listener = new AudioListener();
-            a.Emitter = new AudioEmitter();
+            a.Listener = new AudioListener { };
+            a.Emitter = new AudioEmitter { };
             a.Cue.Apply3D(a.Listener, a.Emitter);
             a.Cue.Play();
         }
@@ -101,12 +113,15 @@ public class HomingLaserPool
     }
 }
 
-public class HomingLaser : ActorCopy<HomingLaser>
+class HomingLaser : ActorCopy<HomingLaser>
 {
-    public Vector3 Pos = new Vector3();
-    public Vector3 Vel = new Vector3();
+    public Vector3 Pos = new Vector3 { };
+    public Vector3 Vel = new Vector3 { };
+    // TODO(tcs): give Cue a value
     public Cue Cue;
+    // TODO(tcs): give Listener a value
     public AudioListener Listener;
+    // TODO(tcs): give Emitter a value
     public AudioEmitter Emitter;
     public HomingLaser Copy()
     {

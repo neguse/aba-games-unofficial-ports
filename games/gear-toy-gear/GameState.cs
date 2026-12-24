@@ -1,39 +1,33 @@
 // Copyright 2009 Kenta Cho. Some rights reserved.
-using System;
 
-public class GameState
+class GameState
 {
-    private const int firstExtendScore = 1000000;
-    private const int maxLeft = 9;
-    private const int gameOverTicksBase = 300;
-    private GtgFrame frame;
-    private Pad pad;
-    private Record record;
-    private Sound sound;
-    private PlatePool plates;
-    public int score;
-    private int storedMultiplier;
-    private int extendScore, nextExtendScoreOffset;
-    public int left;
-    private bool storedIsInGameOver;
-    public float gameOverTicks;
-    private bool isButtonPressed;
-    private float ticks;
-    private bool isAccelPressed;
-    private int bgmIndex, bgmIndexChange;
-    private Random random;
-    public GameState(GtgFrame frame, Pad pad, Record record, Sound sound, PlatePool plates)
-    {
-        this.frame = frame;
-        this.pad = pad;
-        this.record = record;
-        this.sound = sound;
-        this.plates = plates;
-    }
+    const int firstExtendScore = 1000000;
+    const int maxLeft = 9;
+    const int gameOverTicksBase = 300;
+    public required GtgFrame Frame;
+    public required Pad Pad;
+    public required Record Entry;
+    public required Sound Sound;
+    public required PlatePool Plates;
+    public int score = 0;
+    int storedMultiplier = 0;
+    int extendScore = 0;
+    int nextExtendScoreOffset = 0;
+    public int left = 0;
+    bool storedIsInGameOver = false;
+    public float gameOverTicks = 0;
+    bool isButtonPressed = false;
+    float ticks = 0;
+    bool isAccelPressed = false;
+    int bgmIndex = 0;
+    int bgmIndexChange = 0;
+    // TODO(tcs): give random a value
+    Random random;
 
     public void SetRandomSeed(int seed)
     {
-        random = new Random(seed);
+        random = Random.Make(seed);
     }
 
     public void Initialize()
@@ -49,31 +43,30 @@ public class GameState
         ticks = 0;
         storedIsInGameOver = false;
         isAccelPressed = false;
-        bgmIndex = random.Nextint(bgmNames.Length);
+        bgmIndex = random.Nextint(bgmNames.Count);
         bgmIndexChange = random.Nextint(2) * 2 - 1;
     }
 
-    private string[] bgmNames = new string[]
-    {
+    List<string> bgmNames = [
         "Gtg1",
         "Gtg2",
         "Gtg3"
-    };
+    ];
     public void StartBgm()
     {
-        if (!frame.IsInGame)
+        if (!Frame.IsInGame())
             return;
-        sound.PlayBgm(bgmNames[(bgmIndex)]);
+        Sound.PlayBgm(bgmNames[(bgmIndex)]);
         bgmIndex += bgmIndexChange;
-        if (bgmIndex >= bgmNames.Length)
+        if (bgmIndex >= bgmNames.Count)
             bgmIndex = 0;
         else if (bgmIndex < 0)
-            bgmIndex = bgmNames.Length - 1;
+            bgmIndex = bgmNames.Count - 1;
     }
 
     public void FadeoutBgm()
     {
-        sound.FadeoutBgm();
+        Sound.FadeoutBgm();
     }
 
     public void AddScoreint(int s)
@@ -85,7 +78,7 @@ public class GameState
         {
             if (left < maxLeft)
             {
-                sound.PlaySe("Extend");
+                Sound.PlaySe("Extend");
                 left++;
             }
 
@@ -98,7 +91,7 @@ public class GameState
     {
         if (storedIsInGameOver)
             return;
-        plates.Add((float)Math.Sqrt(p.X * p.X + p.Y * p.Y), (float)Math.Atan2(p.X, p.Y), p.Z, s * storedMultiplier, scale);
+        Plates.Add(Math.Sqrt(p.X * p.X + p.Y * p.Y), Math.Atan2(p.X, p.Y), p.Z, s * storedMultiplier, scale);
         AddScoreint(s);
     }
 
@@ -107,12 +100,12 @@ public class GameState
         left--;
         if (left < 0)
         {
-            frame.StartGameOver();
+            Frame.StartGameOver();
             storedIsInGameOver = true;
             gameOverTicks = gameOverTicksBase;
             isButtonPressed = true;
-            if (frame.IsInGame)
-                record.RecordScore(score);
+            if (Frame.IsInGame())
+                Entry.RecordScore(score);
         }
     }
 
@@ -123,18 +116,18 @@ public class GameState
             isAccelPressed = true;
         if (!storedIsInGameOver)
             return;
-        if (pad.ButtonAny)
+        if (Pad.ButtonAny())
         {
             if (!isButtonPressed)
             {
-                if (frame.IsInGame)
+                if (Frame.IsInGame())
                 {
                     if (gameOverTicks < gameOverTicksBase - 30)
-                        frame.StartGame();
+                        Frame.StartGame();
                 }
                 else
                 {
-                    frame.StartGame();
+                    Frame.StartGame();
                 }
 
                 isButtonPressed = true;
@@ -147,7 +140,7 @@ public class GameState
 
         gameOverTicks -= SimulationTime.Step;
         if (gameOverTicks <= 0)
-            frame.StartTitle();
+            Frame.StartTitle();
     }
 
     public void OnAccelPressed()
@@ -157,27 +150,33 @@ public class GameState
 
     public void Draw()
     {
-        frame.LookAt(new Vector3(0, 0, 25), (Vector3.Zero).Copy(), new Vector3(0, 1, 0));
-        Vector3 p = (Letter.AddintVector3floatQuaternionfloat((int)storedMultiplier, new Vector3(28, 20, 0), 0.7f, (Quaternion.Identity).Copy(), 1)).Copy();
+        Frame.LookAt(new Vector3 { X = 0, Y = 0, Z = 25 }, (Vector3.Zero()).Copy(), new Vector3 { X = 0, Y = 1, Z = 0 });
+        Vector3 p = (Letter.AddintVector3floatQuaternionfloat((int)storedMultiplier, new Vector3 { X = 28, Y = 20, Z = 0 }, 0.7f, (Quaternion.Identity()).Copy(), 1)).Copy();
         p.Y += 0.2f;
-        Letter.AddstringVector3floatQuaternionfloat("X", (p).Copy(), 0.5f, (Quaternion.Identity).Copy(), 1);
-        Letter.AddintVector3floatQuaternionfloat(score, new Vector3(28, -20, 0), 1, (Quaternion.Identity).Copy(), 1);
-        Letter.AddintVector3floatQuaternionfloat(extendScore, new Vector3(28.5f, -17.5f, 0), 0.4f, (Quaternion.Identity).Copy(), 1);
+        _ = Letter.AddstringVector3floatQuaternionfloat("X", (p).Copy(), 0.5f, (Quaternion.Identity()).Copy(), 1);
+        _ = Letter.AddintVector3floatQuaternionfloat(score, new Vector3 { X = 28, Y = -20, Z = 0 }, 1, (Quaternion.Identity()).Copy(), 1);
+        _ = Letter.AddintVector3floatQuaternionfloat(extendScore, new Vector3 { X = 28.5f, Y = -17.5f, Z = 0 }, 0.4f, (Quaternion.Identity()).Copy(), 1);
         if (storedIsInGameOver)
-            Letter.AddstringVector3floatQuaternionfloat("GAME OVER", new Vector3(-12, 0, 0), 1.5f - gameOverTicks * 0.001f, (Quaternion.Identity).Copy(), 1);
+            _ = Letter.AddstringVector3floatQuaternionfloat("GAME OVER", new Vector3 { X = -12, Y = 0, Z = 0 }, 1.5f - gameOverTicks * 0.001f, (Quaternion.Identity()).Copy(), 1);
         else
-            Letter.AddintVector3floatQuaternionfloat(left, new Vector3(-28, -20, 0), 1, (Quaternion.Identity).Copy(), 1);
+            _ = Letter.AddintVector3floatQuaternionfloat(left, new Vector3 { X = -28, Y = -20, Z = 0 }, 1, (Quaternion.Identity()).Copy(), 1);
         if (!isAccelPressed && ticks > 300)
-            Letter.AddstringVector3floatQuaternionfloat("PRESS RT TO SPEED UP. LT TO BREAK.", new Vector3(-15, 8, 0), 0.5f, (Quaternion.Identity).Copy(), 1);
+            _ = Letter.AddstringVector3floatQuaternionfloat("PRESS RT TO SPEED UP. LT TO BREAK.", new Vector3
+            {
+                X = -15,
+                Y = 8,
+                Z = 0,
+            }, 0.5f, (Quaternion.Identity()).Copy(), 1);
     }
 
     public void DrawLastScore()
     {
-        frame.LookAt(new Vector3(0, 0, 25), (Vector3.Zero).Copy(), new Vector3(0, 1, 0));
-        Letter.AddintVector3floatQuaternionfloat(record.LastScore, new Vector3(28, -20, 0), 1, (Quaternion.Identity).Copy(), 1);
+        Frame.LookAt(new Vector3 { X = 0, Y = 0, Z = 25 }, (Vector3.Zero()).Copy(), new Vector3 { X = 0, Y = 1, Z = 0 });
+        _ = Letter.AddintVector3floatQuaternionfloat(Entry.LastScore(), new Vector3 { X = 28, Y = -20, Z = 0 }, 1, (Quaternion.Identity()).Copy(), 1);
     }
 
-    public int Multiplier
+    // TODO(tcs): make this property two methods, or a field
+    public int Multiplier()
     {
         set
         {
@@ -185,11 +184,8 @@ public class GameState
         }
     }
 
-    public bool IsInGameOver
+    public bool IsInGameOver()
     {
-        get
-        {
-            return storedIsInGameOver;
-        }
+        return storedIsInGameOver;
     }
 }

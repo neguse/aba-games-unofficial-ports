@@ -1,30 +1,42 @@
 // Copyright 2009 Kenta Cho. Some rights reserved.
-using System;
 
-public class TurretPool
+class TurretPool
 {
-    private ActorPool<Turret> pool;
-    public Turret[] Actors;
-    private const float LaserBaseLength = 7.0f;
-    private GtgFrame frame;
-    private Field field;
-    private LaserPool lasers;
-    private PillarPool pillars;
-    private Player player;
-    private ParticlePool particles;
-    private Sound sound;
-    private MiddleEnemyPool enemies;
-    public TurretPool(int n, GtgFrame frame, Field field, LaserPool lasers, PillarPool pillars, Player player, ParticlePool particles, Sound sound)
+    // TODO(tcs): give pool a value
+    ActorPool<Turret> pool;
+    // TODO(tcs): give Actors a value
+    public List<Turret> Actors;
+    const float LaserBaseLength = 7.0f;
+    // TODO(tcs): give frame a value
+    GtgFrame frame;
+    // TODO(tcs): give field a value
+    Field field;
+    // TODO(tcs): give lasers a value
+    LaserPool lasers;
+    // TODO(tcs): give pillars a value
+    PillarPool pillars;
+    // TODO(tcs): give player a value
+    Player player;
+    // TODO(tcs): give particles a value
+    ParticlePool particles;
+    // TODO(tcs): give sound a value
+    Sound sound;
+    // TODO(tcs): give enemies a value
+    MiddleEnemyPool enemies;
+    public static TurretPool Make(int n, GtgFrame frame, Field field, LaserPool lasers, PillarPool pillars, Player player, ParticlePool particles, Sound sound)
     {
-        pool = new ActorPool<Turret>(n, () => new Turret(), a => UpdateT(a), a => { }, i => Remove(i));
-        Actors = pool.Actors;
-        this.frame = frame;
-        this.field = field;
-        this.lasers = lasers;
-        this.pillars = pillars;
-        this.player = player;
-        this.particles = particles;
-        this.sound = sound;
+        var turretPool = new TurretPool { };
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
+        turretPool.pool = ActorPool<Turret>.Make(n, () => new Turret { }, a => turretPool.UpdateT(a), a => { }, i => turretPool.Remove(i));
+        turretPool.Actors = turretPool.pool.Actors;
+        turretPool.frame = frame;
+        turretPool.field = field;
+        turretPool.lasers = lasers;
+        turretPool.pillars = pillars;
+        turretPool.player = player;
+        turretPool.particles = particles;
+        turretPool.sound = sound;
+        return turretPool;
     }
 
     public void SetParams(MiddleEnemyPool enemies)
@@ -34,6 +46,7 @@ public class TurretPool
 
     public void Clear()
     {
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
         pool.ForEach((Turret a) =>
         {
             if (a.Cue != null)
@@ -44,7 +57,7 @@ public class TurretPool
 
     public int Add(Vector3 pos, Vector3 vel, bool hasLaser)
     {
-        Turret a = new Turret();
+        Turret a = new Turret { };
         a.Pos = (pos).Copy();
         a.TargetVel = (vel).Copy();
         a.Vel = (vel * 14).Copy();
@@ -81,8 +94,8 @@ public class TurretPool
         if (a.Cue == null)
         {
             a.Cue = sound.GetCue("Laser");
-            a.Listener = new AudioListener();
-            a.Emitter = new AudioEmitter();
+            a.Listener = new AudioListener { };
+            a.Emitter = new AudioEmitter { };
             a.Cue.Apply3D(a.Listener, a.Emitter);
             a.Listener.Position = (sound.ListenerPos).Copy();
             a.Cue.Play();
@@ -95,8 +108,8 @@ public class TurretPool
         float l = a.LaserLength % LaserBaseLength;
         p += v * l;
         v *= LaserBaseLength;
-        int i = GameMath.integer((float)(a.LaserLength));
-        for (;; l += LaserBaseLength)
+        int i = GameMath.integer(a.LaserLength);
+        while (true)
         {
             if (p.X * p.X + p.Y * p.Y > Tube.Radius * Tube.Radius || pillars.CheckHit((p).Copy()))
             {
@@ -121,6 +134,7 @@ public class TurretPool
                 a.Emitter.Position = (p).Copy();
                 break;
             }
+            l += LaserBaseLength;
         }
 
         a.Listener.Position = (sound.ListenerPos).Copy();
@@ -146,18 +160,21 @@ public class TurretPool
     }
 }
 
-public class Turret : ActorCopy<Turret>
+class Turret : ActorCopy<Turret>
 {
-    public Vector3 Pos = new Vector3();
-    public Vector3 TargetVel = new Vector3();
-    public Vector3 Vel = new Vector3();
-    public bool IsInTube;
-    public bool HasLaser;
-    public float LaserLength;
-    public float LaserSpeed;
-    public Vector3 SourcePos = new Vector3();
+    public Vector3 Pos = new Vector3 { };
+    public Vector3 TargetVel = new Vector3 { };
+    public Vector3 Vel = new Vector3 { };
+    public bool IsInTube = false;
+    public bool HasLaser = false;
+    public float LaserLength = 0;
+    public float LaserSpeed = 0;
+    public Vector3 SourcePos = new Vector3 { };
+    // TODO(tcs): give Cue a value
     public Cue Cue;
+    // TODO(tcs): give Listener a value
     public AudioListener Listener;
+    // TODO(tcs): give Emitter a value
     public AudioEmitter Emitter;
     public Turret Copy()
     {

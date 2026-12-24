@@ -1,39 +1,60 @@
 // Copyright 2009 Kenta Cho. Some rights reserved.
-using System;
 
-public class MiddleEnemyPool
+class MiddleEnemyPool
 {
-    private ActorPool<MiddleEnemy> pool;
-    public MiddleEnemy[] Actors;
-    private Random random;
-    private GtgFrame frame;
-    private GameState gameState;
-    private Field field;
-    private BulletPool bullets;
-    private TurretPool turrets;
-    private HomingLaserPool homingLasers;
-    private Player player;
-    private ParticlePool particles;
-    private Sound sound;
-    private PlayerHomingLaserPool playerHomingLasers;
-    private Shape edgeShape;
-    private Quaternion rollQuaternion = new Quaternion();
-    public MiddleEnemyPool(int n, GtgFrame frame, GameState gameState, Field field, TurretPool turrets, HomingLaserPool homingLasers, BulletPool bullets, Player player, ParticlePool particles, Sound sound)
+    // TODO(tcs): give pool a value
+    ActorPool<MiddleEnemy> pool;
+    // TODO(tcs): give Actors a value
+    public List<MiddleEnemy> Actors;
+    // TODO(tcs): give random a value
+    Random random;
+    // TODO(tcs): give frame a value
+    GtgFrame frame;
+    // TODO(tcs): give gameState a value
+    GameState gameState;
+    // TODO(tcs): give field a value
+    Field field;
+    // TODO(tcs): give bullets a value
+    BulletPool bullets;
+    // TODO(tcs): give turrets a value
+    TurretPool turrets;
+    // TODO(tcs): give homingLasers a value
+    HomingLaserPool homingLasers;
+    // TODO(tcs): give player a value
+    Player player;
+    // TODO(tcs): give particles a value
+    ParticlePool particles;
+    // TODO(tcs): give sound a value
+    Sound sound;
+    // TODO(tcs): give playerHomingLasers a value
+    PlayerHomingLaserPool playerHomingLasers;
+    // TODO(tcs): give edgeShape a value
+    Shape edgeShape;
+    Quaternion rollQuaternion = new Quaternion { };
+    public static MiddleEnemyPool Make(int n, GtgFrame frame, GameState gameState, Field field, TurretPool turrets, HomingLaserPool homingLasers, BulletPool bullets, Player player, ParticlePool particles, Sound sound)
     {
-        pool = new ActorPool<MiddleEnemy>(n, () => new MiddleEnemy(), a => UpdateT(a), a => DrawT(a), i => Remove(i));
-        Actors = pool.Actors;
-        this.frame = frame;
-        this.gameState = gameState;
-        this.field = field;
-        this.bullets = bullets;
-        this.turrets = turrets;
-        this.homingLasers = homingLasers;
-        this.player = player;
-        this.particles = particles;
-        this.sound = sound;
-        pool.shape = GearShape.Create(frame, 1, 0.25f, 0.75f, new Color(250, 100, 50, 200), new Color(0, 0, 0, 200), true);
-        edgeShape = GearEdgeShape.Create(frame, 1, 0.5f, 0.5f, 0.3f);
-        rollQuaternion = (Quaternion.CreateFromYawPitchRoll(0, 0, 0.2f)).Copy();
+        var middleEnemyPool = new MiddleEnemyPool { };
+        middleEnemyPool.pool = ActorPool<MiddleEnemy>.Make(n, () => new MiddleEnemy { }, a => middleEnemyPool.UpdateT(a), a => middleEnemyPool.DrawT(a), i => middleEnemyPool.Remove(i));
+        middleEnemyPool.Actors = middleEnemyPool.pool.Actors;
+        middleEnemyPool.frame = frame;
+        middleEnemyPool.gameState = gameState;
+        middleEnemyPool.field = field;
+        middleEnemyPool.bullets = bullets;
+        middleEnemyPool.turrets = turrets;
+        middleEnemyPool.homingLasers = homingLasers;
+        middleEnemyPool.player = player;
+        middleEnemyPool.particles = particles;
+        middleEnemyPool.sound = sound;
+        middleEnemyPool.pool.shape = GearShape.Create(frame, 1, 0.25f, 0.75f, new Color { R = 250, G = 100, B = 50, A = 200 }, new Color
+        {
+            R = 0,
+            G = 0,
+            B = 0,
+            A = 200,
+        }, true);
+        middleEnemyPool.edgeShape = GearEdgeShape.Create(frame, 1, 0.5f, 0.5f, 0.3f);
+        middleEnemyPool.rollQuaternion = (Quaternion.CreateFromYawPitchRoll(0, 0, 0.2f)).Copy();
+        return middleEnemyPool;
     }
 
     public void SetParams(PlayerHomingLaserPool playerHomingLasers)
@@ -43,19 +64,19 @@ public class MiddleEnemyPool
 
     public void SetRandomSeed(int seed)
     {
-        random = new Random(seed);
+        random = Random.Make(seed);
     }
 
     public void Add(float radius, float angle, float angleRate, MiddleEnemyWeaponType weaponType, float fireInterval)
     {
-        MiddleEnemy a = new MiddleEnemy();
+        MiddleEnemy a = new MiddleEnemy { };
         {
-            a.Pos.X = (float)Math.Sin(angle) * radius;
+            a.Pos.X = Math.Sin(angle) * radius;
             a.BasePos.X = a.Pos.X;
         }
 
         {
-            a.Pos.Y = (float)Math.Cos(angle) * radius;
+            a.Pos.Y = Math.Cos(angle) * radius;
             a.BasePos.Y = a.Pos.Y;
         }
 
@@ -65,7 +86,7 @@ public class MiddleEnemyPool
         }
 
         a.Scale = 10;
-        a.Orientation = (Quaternion.Identity).Copy();
+        a.Orientation = (Quaternion.Identity()).Copy();
         a.Color.X = 1;
         a.Color.Y = 0.25f;
         if (weaponType == MiddleEnemyWeaponType.Laser)
@@ -88,19 +109,19 @@ public class MiddleEnemyPool
         }
 
         a.HasTargetZ = false;
-        pool.AddT(a);
+        _ = pool.AddT(a);
     }
 
     public void AddBoss(float radius, float angle, float angleRate, MiddleEnemyWeaponType weaponType, float fireInterval, float targetZ, float fireTicksRatio)
     {
-        MiddleEnemy a = new MiddleEnemy();
+        MiddleEnemy a = new MiddleEnemy { };
         {
-            a.Pos.X = (float)Math.Sin(angle) * radius;
+            a.Pos.X = Math.Sin(angle) * radius;
             a.BasePos.X = a.Pos.X;
         }
 
         {
-            a.Pos.Y = (float)Math.Cos(angle) * radius;
+            a.Pos.Y = Math.Cos(angle) * radius;
             a.BasePos.Y = a.Pos.Y;
         }
 
@@ -110,7 +131,7 @@ public class MiddleEnemyPool
         }
 
         a.Scale = 15;
-        a.Orientation = (Quaternion.Identity).Copy();
+        a.Orientation = (Quaternion.Identity()).Copy();
         a.Color.X = 1;
         a.Color.Y = 0.5f;
         if (weaponType == MiddleEnemyWeaponType.Laser)
@@ -132,7 +153,7 @@ public class MiddleEnemyPool
         a.HasTargetZ = true;
         a.TargetZ = targetZ;
         a.IsFireInvervalAffectedWithCount = true;
-        pool.AddT(a);
+        _ = pool.AddT(a);
     }
 
     public bool UpdateT(MiddleEnemy a)
@@ -141,8 +162,8 @@ public class MiddleEnemyPool
         {
             a.Orientation *= GameMath.Rotation(rollQuaternion);
             a.Angle += (a.AngleRate * Stage.GameSpeedSqrt) * SimulationTime.Step;
-            a.BasePos.X = (float)Math.Sin(a.Angle) * a.Radius;
-            a.BasePos.Y = (float)Math.Cos(a.Angle) * a.Radius;
+            a.BasePos.X = Math.Sin(a.Angle) * a.Radius;
+            a.BasePos.Y = Math.Cos(a.Angle) * a.Radius;
         }
 
         if (!a.HasTargetZ)
@@ -151,7 +172,7 @@ public class MiddleEnemyPool
         }
         else
         {
-            a.BasePos.Z += (a.TargetZ + (float)Math.Sin(a.Ticks * 0.1f) * 50.0f - a.BasePos.Z) * SimulationTime.Blend(0.02f);
+            a.BasePos.Z += (a.TargetZ + Math.Sin(a.Ticks * 0.1f) * 50.0f - a.BasePos.Z) * SimulationTime.Blend(0.02f);
         }
 
         a.Ticks += SimulationTime.Step;
@@ -161,7 +182,7 @@ public class MiddleEnemyPool
             a.FireTicks -= Stage.GameSpeed * SimulationTime.Step;
         if (a.FireTicks <= 0)
         {
-            Vector3 tp = new Vector3(a.BasePos.X, a.BasePos.Y, 0);
+            Vector3 tp = new Vector3 { X = a.BasePos.X, Y = a.BasePos.Y, Z = 0 };
             tp.Normalize();
             if (a.Weapon == MiddleEnemyWeaponType.HomingLaser)
             {
@@ -179,7 +200,7 @@ public class MiddleEnemyPool
                 if (ti >= 0)
                 {
                     {
-                        int[] tip = a.TurretIndexes;
+                        List<int> tip = a.TurretIndexes;
                         tip[(a.TurretCount)] = ti;
                     }
 
@@ -187,7 +208,7 @@ public class MiddleEnemyPool
                 }
             }
 
-            a.FireTicks = SimulationTime.Repeat(a.FireTicks, a.FireInterval * (a.IsFireInvervalAffectedWithCount ? pool.Count : 1));
+            a.FireTicks = SimulationTime.Repeat(a.FireTicks, a.FireInterval * (a.IsFireInvervalAffectedWithCount ? pool.Count() : 1));
         }
 
         switch (a.Weapon)
@@ -196,7 +217,7 @@ public class MiddleEnemyPool
                 for (int i = 0; i < a.TurretCount; i++)
                 {
                     {
-                        int[] tip = a.TurretIndexes;
+                        List<int> tip = a.TurretIndexes;
                         turrets.Actors[(tip[(i)])].SourcePos = (a.Pos).Copy();
                     }
                 }
@@ -210,7 +231,7 @@ public class MiddleEnemyPool
     public bool CheckHit(Vector3 pos)
     {
         bool isHit = false;
-        for (int i = 0; i < pool.Count; i++)
+        for (int i = 0; i < pool.Count(); i++)
         {
             if (Vector3.Distance((Actors[(i)].Pos).Copy(), (pos).Copy()) < Actors[(i)].Scale * 1.5f)
             {
@@ -237,17 +258,24 @@ public class MiddleEnemyPool
         }
         else
         {
-            particles.AddintVector3Vector3floatfloatfloatfloatfloatfloat(5, (Actors[(i)].Pos).Copy(), new Vector3(0, 0, 10), 0.75f, Actors[(i)].Scale, 1, 1, 0, 0.5f);
-            Actors[(i)].ShakeOffset.X = (float)random.NextDouble() * 5 - 2.5f;
-            Actors[(i)].ShakeOffset.Y = (float)random.NextDouble() * 5 - 2.5f;
+            particles.AddintVector3Vector3floatfloatfloatfloatfloatfloat(5, (Actors[(i)].Pos).Copy(), new Vector3
+            {
+                X = 0,
+                Y = 0,
+                Z = 10,
+            }, 0.75f, Actors[(i)].Scale, 1, 1, 0, 0.5f);
+            Actors[(i)].ShakeOffset.X = random.NextDouble() * 5 - 2.5f;
+            Actors[(i)].ShakeOffset.Y = random.NextDouble() * 5 - 2.5f;
             return false;
         }
     }
 
     public int GetNearest(float x, float y, float distance)
     {
-        int ri = -1, i = 0;
+        int ri = -1;
+        int i = 0;
         float md = distance;
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
         pool.ForEach((MiddleEnemy a) =>
         {
             float d = Math.Abs(a.Pos.X - x) + Math.Abs(a.Pos.Y - y);
@@ -264,7 +292,7 @@ public class MiddleEnemyPool
 
     public void FinishBossStage()
     {
-        for (int i = 0; i < pool.Count; i++)
+        for (int i = 0; i < pool.Count(); i++)
         {
             Actors[(i)].TargetZ = Field.FrontDepth * 5;
         }
@@ -285,7 +313,7 @@ public class MiddleEnemyPool
         while (Actors[(ri)].TurretCount > 0)
         {
             {
-                int[] tip = Actors[(ri)].TurretIndexes;
+                List<int> tip = Actors[(ri)].TurretIndexes;
                 turrets.Remove(tip[(0)]);
             }
         }
@@ -296,16 +324,17 @@ public class MiddleEnemyPool
 
     public void OnTurretRemovedint(int rti)
     {
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
         pool.ForEach((MiddleEnemy a) =>
         {
             OnTurretRemovedMiddleEnemyint(a, rti);
         });
     }
 
-    private void OnTurretRemovedMiddleEnemyint(MiddleEnemy a, int rti)
+    void OnTurretRemovedMiddleEnemyint(MiddleEnemy a, int rti)
     {
         {
-            int[] tip = a.TurretIndexes;
+            List<int> tip = a.TurretIndexes;
             for (int i = 0; i < a.TurretCount; i++)
             {
                 int ti = tip[(i)];
@@ -338,12 +367,9 @@ public class MiddleEnemyPool
         pool.Draw();
     }
 
-    public int Count
+    public int Count()
     {
-        get
-        {
-            return pool.Count;
-        }
+        return pool.Count();
     }
 
     public MiddleEnemy Get(int i)
@@ -352,32 +378,30 @@ public class MiddleEnemyPool
     }
 }
 
-public class MiddleEnemy : ActorCopy<MiddleEnemy>
+class MiddleEnemy : ActorCopy<MiddleEnemy>
 {
-    public MiddleEnemy()
-    {
-    }
-
     public const int TurretMaxCount = 8;
-    public Vector3 Pos = new Vector3();
-    public float Scale;
-    public Quaternion Orientation = new Quaternion();
-    public Vector4 Color = new Vector4();
-    public float Ticks;
-    public int[] TurretIndexes = GtgArrays.Make(TurretMaxCount, () => 0);
-    public int TurretCount;
-    public int Shield;
-    public MiddleEnemyWeaponType Weapon;
-    public Quaternion Roll = new Quaternion();
-    public float Radius;
-    public float Angle;
-    public float AngleRate;
-    public float FireInterval;
-    public float FireTicks;
-    public bool HasTargetZ;
-    public float TargetZ, VelZ;
-    public Vector3 BasePos = new Vector3(), ShakeOffset = new Vector3();
-    public bool IsFireInvervalAffectedWithCount;
+    public Vector3 Pos = new Vector3 { };
+    public float Scale = 0;
+    public Quaternion Orientation = new Quaternion { };
+    public Vector4 Color = new Vector4 { };
+    public float Ticks = 0;
+    public List<int> TurretIndexes = GtgArrays.Make(TurretMaxCount, () => 0);
+    public int TurretCount = 0;
+    public int Shield = 0;
+    public MiddleEnemyWeaponType Weapon = MiddleEnemyWeaponType.Laser;
+    public Quaternion Roll = new Quaternion { };
+    public float Radius = 0;
+    public float Angle = 0;
+    public float AngleRate = 0;
+    public float FireInterval = 0;
+    public float FireTicks = 0;
+    public bool HasTargetZ = false;
+    public float TargetZ = 0;
+    public float VelZ = 0;
+    public Vector3 BasePos = new Vector3 { };
+    public Vector3 ShakeOffset = new Vector3 { };
+    public bool IsFireInvervalAffectedWithCount = false;
     public MiddleEnemy Copy()
     {
         return new MiddleEnemy
@@ -402,7 +426,7 @@ public class MiddleEnemy : ActorCopy<MiddleEnemy>
             VelZ = VelZ,
             BasePos = BasePos.Copy(),
             ShakeOffset = ShakeOffset.Copy(),
-            IsFireInvervalAffectedWithCount = IsFireInvervalAffectedWithCount
+            IsFireInvervalAffectedWithCount = IsFireInvervalAffectedWithCount,
         };
     }
 
@@ -412,8 +436,18 @@ public class MiddleEnemy : ActorCopy<MiddleEnemy>
     }
 }
 
-public enum MiddleEnemyWeaponType
+enum MiddleEnemyWeaponType
 {
     Laser,
     HomingLaser
 };
+
+static class MiddleEnemyWeaponTypeNumbers
+{
+    public static MiddleEnemyWeaponType Of(int number) => number switch
+    {
+        0 => MiddleEnemyWeaponType.Laser,
+        1 => MiddleEnemyWeaponType.HomingLaser,
+        _ => throw new Exception($"no MiddleEnemyWeaponType has the number {number}"),
+    };
+}

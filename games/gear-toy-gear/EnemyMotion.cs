@@ -1,14 +1,13 @@
 // Copyright 2009 Kenta Cho. Some rights reserved.
-using System;
 
-public class EnemyMotion : ActorCopy<EnemyMotion>
+class EnemyMotion : ActorCopy<EnemyMotion>
 {
-    public float Angle;
-    public Vector3 TargetPos = new Vector3();
-    public Vector3 Pos = new Vector3();
-    public float VelZ;
-    public float Ticks;
-    public EnemyMotionType Type = new EnemyMotionType();
+    public float Angle = 0;
+    public Vector3 TargetPos = new Vector3 { };
+    public Vector3 Pos = new Vector3 { };
+    public float VelZ = 0;
+    public float Ticks = 0;
+    public EnemyMotionType Type = new EnemyMotionType { };
     public void Initialize()
     {
         if (Type.IsAppearingFromFront)
@@ -30,8 +29,8 @@ public class EnemyMotion : ActorCopy<EnemyMotion>
     {
         Angle += Type.AngleSpeed.GetValue(Ticks) * SimulationTime.Step;
         float r = Type.Radius.GetValue(Ticks);
-        TargetPos.X = (float)Math.Sin(Angle) * r;
-        TargetPos.Y = (float)Math.Cos(Angle) * r;
+        TargetPos.X = Math.Sin(Angle) * r;
+        TargetPos.Y = Math.Cos(Angle) * r;
         Pos.X += (TargetPos.X - Pos.X) * SimulationTime.Blend(Type.TargetVelRatio);
         Pos.Y += (TargetPos.Y - Pos.Y) * SimulationTime.Blend(Type.TargetVelRatio);
         if (Type.TargetZ > Pos.Z)
@@ -62,26 +61,26 @@ public class EnemyMotion : ActorCopy<EnemyMotion>
     }
 }
 
-public class EnemyMotionType : ActorCopy<EnemyMotionType>
+class EnemyMotionType : ActorCopy<EnemyMotionType>
 {
-    public SinValue AngleSpeed = new SinValue();
-    public SinValue Radius = new SinValue();
-    public float TargetVelRatio;
-    public float TargetZ;
-    public float VelZSpeed;
-    public float VelZSpeedDecayRate;
-    public float AppearingAngle;
-    public bool IsAppearingFromFront;
+    public SinValue AngleSpeed = new SinValue { };
+    public SinValue Radius = new SinValue { };
+    public float TargetVelRatio = 0;
+    public float TargetZ = 0;
+    public float VelZSpeed = 0;
+    public float VelZSpeedDecayRate = 0;
+    public float AppearingAngle = 0;
+    public bool IsAppearingFromFront = false;
     public void InitializeForEnemy1()
     {
-        float asr = (float)(Stage.Random.NextDouble() * 0.5f + 0.5f) * (Stage.Random.Nextint(2) * 2 - 1);
+        float asr = (Stage.Random.NextDouble() * 0.5f + 0.5f) * (Stage.Random.Nextint(2) * 2 - 1);
         AngleSpeed.Center = 0.05f * asr;
         AngleSpeed.Amplitude = 0.025f * asr;
         AngleSpeed.CycleSpeed = 0.1f;
         Radius.Center = 0.6f * Tube.Radius;
         Radius.Amplitude = 0.3f * Tube.Radius;
         Radius.CycleSpeed = 0.1f;
-        AppearingAngle = (float)(Stage.Random.NextDouble() * Math.PI * 2);
+        AppearingAngle = Stage.Random.NextDouble() * Math.PI * 2;
         IsAppearingFromFront = false;
         TargetVelRatio = 0.2f;
         TargetZ = Field.FireBoundaryDepth * 2;
@@ -97,13 +96,13 @@ public class EnemyMotionType : ActorCopy<EnemyMotionType>
             AngleSpeed.Center = AngleSpeed.Amplitude;
         }
 
-        Radius.Center = ((float)Stage.Random.NextDouble() * 0.9f) * Tube.Radius;
+        Radius.Center = (Stage.Random.NextDouble() * 0.9f) * Tube.Radius;
         {
             Radius.CycleSpeed = 0;
             Radius.Amplitude = Radius.CycleSpeed;
         }
 
-        AppearingAngle = (float)(Stage.Random.NextDouble() * Math.PI * 2);
+        AppearingAngle = Stage.Random.NextDouble() * Math.PI * 2;
         IsAppearingFromFront = false;
         TargetVelRatio = 1;
         TargetZ = Field.FrontDepth;
@@ -120,13 +119,13 @@ public class EnemyMotionType : ActorCopy<EnemyMotionType>
             AngleSpeed.Amplitude = AngleSpeed.CycleSpeed;
         }
 
-        Radius.Center = ((float)Stage.Random.NextDouble() * 0.3f + 0.6f) * Tube.Radius;
+        Radius.Center = (Stage.Random.NextDouble() * 0.3f + 0.6f) * Tube.Radius;
         {
             Radius.CycleSpeed = 0;
             Radius.Amplitude = Radius.CycleSpeed;
         }
 
-        AppearingAngle = (float)(Stage.Random.NextDouble() * Math.PI * 2);
+        AppearingAngle = Stage.Random.NextDouble() * Math.PI * 2;
         IsAppearingFromFront = false;
         TargetVelRatio = 0.1f;
         TargetZ = Field.FrontDepth;
@@ -145,12 +144,12 @@ public class EnemyMotionType : ActorCopy<EnemyMotionType>
 
         Radius.Center = 0.5f * Tube.Radius;
         Radius.Amplitude = 0.4f * rr * Tube.Radius;
-        Radius.CycleSpeed = (float)(Stage.Random.NextDouble() * 0.5f);
-        AppearingAngle = (float)(Stage.Random.NextDouble() * Math.PI * 2);
+        Radius.CycleSpeed = Stage.Random.NextDouble() * 0.5f;
+        AppearingAngle = Stage.Random.NextDouble() * Math.PI * 2;
         IsAppearingFromFront = false;
         TargetVelRatio = 0.04f;
         TargetZ = Field.BackDepth;
-        VelZSpeed = 0.3f + (float)(Stage.Random.NextDouble() * 0.4f);
+        VelZSpeed = 0.3f + Stage.Random.NextDouble() * 0.4f;
         VelZSpeedDecayRate = 0.9f;
     }
 
@@ -175,14 +174,14 @@ public class EnemyMotionType : ActorCopy<EnemyMotionType>
     }
 }
 
-public class SinValue : ActorCopy<SinValue>
+class SinValue : ActorCopy<SinValue>
 {
-    public float Center;
-    public float Amplitude;
-    public float CycleSpeed;
+    public float Center = 0;
+    public float Amplitude = 0;
+    public float CycleSpeed = 0;
     public float GetValue(float t)
     {
-        return Center + (float)Math.Sin(t * CycleSpeed) * Amplitude;
+        return Center + Math.Sin(t * CycleSpeed) * Amplitude;
     }
 
     public SinValue Copy()

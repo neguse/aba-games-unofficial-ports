@@ -1,50 +1,66 @@
 // Copyright 2009 Kenta Cho. Some rights reserved.
-using System;
 
-public class Field
+class Field
 {
-    public const float FrontDepth = 16, BackDepth = -512, FireBoundaryDepth = -120;
+    public const float FrontDepth = 16;
+    public const float BackDepth = -512;
+    public const float FireBoundaryDepth = -120;
     public const int TubeCount = 16;
-    private GtgFrame frame;
-    private Tube[] tubes;
-    private Shape tubeShape;
-    public Field(GtgFrame frame)
+    public required GtgFrame Frame;
+    public required List<Tube> Tubes;
+    public required Shape TubeShape;
+    public static Field Make(GtgFrame frame)
     {
-        this.frame = frame;
-        tubes = GtgArrays.Make(TubeCount, () => new Tube());
-        tubeShape = GearShape.Create(frame, Tube.Radius * 1.2f, Tube.Radius, Tube.Height, new Color(100, 200, 255, 200), new Color(100, 150, 200, 200), false);
+        return new Field
+        {
+            Frame = frame,
+            Tubes = GtgArrays.Make(TubeCount, () => new Tube { }),
+            TubeShape = GearShape.Create(frame, Tube.Radius * 1.2f, Tube.Radius, Tube.Height, new Color
+        {
+            R = 100,
+            G = 200,
+            B = 255,
+            A = 200,
+        }, new Color
+        {
+            R = 100,
+            G = 150,
+            B = 200,
+            A = 200,
+        }, false),
+        };
     }
 
     public void Initialize()
     {
-        for (int i = 0; i < tubes.Length; i++)
-            tubes[(i)].Initialize(i);
+        for (int i = 0; i < Tubes.Count; i++)
+            Tubes[(i)].Initialize(i);
     }
 
     public void Update()
     {
         for (int i = 0; i < TubeCount; i++)
-            tubes[(i)].Update();
+            Tubes[(i)].Update();
     }
 
     public void Draw()
     {
         Shape.BeginAddInstance();
         for (int i = 0; i < TubeCount; i++)
-            tubes[(i)].Draw();
-        tubeShape.Draw();
+            Tubes[(i)].Draw();
+        TubeShape.Draw();
     }
 }
 
-public class Tube : ActorCopy<Tube>
+class Tube : ActorCopy<Tube>
 {
     public const float Radius = 100;
     public const float Height = 15;
-    private Vector3 pos = new Vector3();
-    private float scale;
-    private Quaternion orientation = new Quaternion();
-    private Vector4 color = new Vector4();
-    private Quaternion roll = new Quaternion();
+    Vector3 pos = new Vector3 { };
+    float scale = 0;
+    Quaternion orientation = new Quaternion { };
+    Vector4 color = new Vector4 { };
+    Quaternion roll = new Quaternion { };
     public void Initialize(int i)
     {
         {
@@ -54,7 +70,7 @@ public class Tube : ActorCopy<Tube>
 
         pos.Z = -i * Height * 2 * 1.1f;
         scale = 1.0f;
-        orientation = (Quaternion.Identity).Copy();
+        orientation = (Quaternion.Identity()).Copy();
         {
             color.W = 0;
             color.Z = color.W;

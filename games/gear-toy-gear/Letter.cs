@@ -1,16 +1,15 @@
 // Copyright 2009 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using TinySystem.Text;
 
-public class Letter
+class Letter
 {
-    private static LetterData[] letters;
-    private static BarPool bars;
+    // TODO(tcs): give letters a value
+    static List<LetterData> letters;
+    // TODO(tcs): give bars a value
+    static BarPool bars;
     public static void Initialize(GtgFrame frame)
     {
         letters = GtgData.Letters();
-        bars = new BarPool(640, frame);
+        bars = BarPool.Make(640, frame);
     }
 
     public static void Draw()
@@ -21,10 +20,10 @@ public class Letter
 
     public static Vector3 AddstringVector3floatQuaternionfloat(string s, Vector3 p, float scale, Quaternion orientation, float alpha)
     {
-        Vector3 nl = new Vector3(scale * 2, 0, 0);
+        Vector3 nl = new Vector3 { X = scale * 2, Y = 0, Z = 0 };
         nl = (Vector3.TransformVector3Quaternion((nl).Copy(), (orientation).Copy())).Copy();
-        var sBytes = new Utf8Bytes(s);
-        for (int index = 0; index < sBytes.Length; index++)
+        var sBytes = s;
+        for (int index = 0; index < sBytes.ByteCount(); index++)
         {
             string c = AsciiText.At(sBytes, index);
             if (c != " ")
@@ -41,9 +40,9 @@ public class Letter
 
     public static Vector3 AddintVector3floatQuaternionfloat(int n, Vector3 p, float scale, Quaternion orientation, float alpha)
     {
-        Vector3 nl = new Vector3(-scale * 2, 0, 0);
+        Vector3 nl = new Vector3 { X = -scale * 2, Y = 0, Z = 0 };
         nl = (Vector3.TransformVector3Quaternion((nl).Copy(), (orientation).Copy())).Copy();
-        for (;;)
+        while (true)
         {
             letters[(n % 10)].Draw(bars, (p).Copy(), scale, (orientation).Copy(), alpha);
             p += nl;
@@ -57,7 +56,7 @@ public class Letter
 
     public static Vector3 AddintintVector3floatQuaternionfloat(int n, int digit, Vector3 p, float scale, Quaternion orientation, float alpha)
     {
-        Vector3 nl = new Vector3(-scale * 2, 0, 0);
+        Vector3 nl = new Vector3 { X = -scale * 2, Y = 0, Z = 0 };
         nl = (Vector3.TransformVector3Quaternion((nl).Copy(), (orientation).Copy())).Copy();
         for (int i = 0; i < digit; i++)
         {
@@ -69,7 +68,7 @@ public class Letter
         return (p).Copy();
     }
 
-    private static int ConvertCharToInt(string c)
+    static int ConvertCharToInt(string c)
     {
         int index = AsciiText.IndexOf("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ._-+??!/", c);
         if (index < 0)
@@ -78,17 +77,13 @@ public class Letter
     }
 }
 
-public class LetterData : ActorCopy<LetterData>
+class LetterData : ActorCopy<LetterData>
 {
-    private BarData[] data;
-    public LetterData(BarData[] bars = null)
-    {
-        data = bars;
-    }
+    public List<BarData> Data = null;
 
     public void Draw(BarPool bars, Vector3 p, float scale, Quaternion orientation, float alpha)
     {
-        foreach (BarData d in data)
+        foreach (var d in Data)
         {
             bars.Add((p + Vector3.TransformVector3Quaternion((d.Offset).Copy(), (orientation).Copy()) * scale).Copy(), (Quaternion.Concatenate((d.Orientation).Copy(), (orientation).Copy())).Copy(), d.Scale * scale * 0.1f, alpha);
         }
@@ -96,10 +91,7 @@ public class LetterData : ActorCopy<LetterData>
 
     public LetterData Copy()
     {
-        return new LetterData
-        {
-            data = data
-        };
+        return new LetterData { Data = Data };
     }
 
     public LetterData CopyActor()
@@ -108,11 +100,11 @@ public class LetterData : ActorCopy<LetterData>
     }
 }
 
-public class BarData : ActorCopy<BarData>
+class BarData : ActorCopy<BarData>
 {
-    public Vector3 Offset = new Vector3();
-    public float Scale;
-    public Quaternion Orientation = new Quaternion();
+    public Vector3 Offset = new Vector3 { };
+    public required float Scale;
+    public Quaternion Orientation = new Quaternion { };
     public BarData Copy()
     {
         return new BarData
@@ -129,20 +121,24 @@ public class BarData : ActorCopy<BarData>
     }
 }
 
-public class BarPool
+class BarPool
 {
-    private ActorPool<Bar> pool;
-    public Bar[] Actors;
-    public BarPool(int n, GtgFrame frame)
+    // TODO(tcs): give pool a value
+    ActorPool<Bar> pool;
+    // TODO(tcs): give Actors a value
+    public List<Bar> Actors;
+    public static BarPool Make(int n, GtgFrame frame)
     {
-        pool = new ActorPool<Bar>(n, () => new Bar(), a => true, a => DrawT(a), i => pool.Remove(i));
-        Actors = pool.Actors;
-        pool.shape = CubeShape.Create(frame, 6, 1, 1);
+        var barPool = new BarPool { };
+        barPool.pool = ActorPool<Bar>.Make(n, () => new Bar { }, a => true, a => barPool.DrawT(a), i => barPool.pool.Remove(i));
+        barPool.Actors = barPool.pool.Actors;
+        barPool.pool.shape = CubeShape.Create(frame, 6, 1, 1);
+        return barPool;
     }
 
     public void Add(Vector3 p, Quaternion o, float scale, float alpha)
     {
-        Bar a = new Bar();
+        Bar a = new Bar { };
         a.Pos = (p).Copy();
         a.Scale = scale;
         a.Orientation = (o).Copy();
@@ -150,7 +146,7 @@ public class BarPool
         a.Color.Y = 1;
         a.Color.Z = 1;
         a.Color.W = alpha;
-        pool.AddT(a);
+        _ = pool.AddT(a);
     }
 
     public void DrawT(Bar a)
@@ -174,12 +170,12 @@ public class BarPool
     }
 }
 
-public class Bar : ActorCopy<Bar>
+class Bar : ActorCopy<Bar>
 {
-    public Vector3 Pos = new Vector3();
-    public float Scale;
-    public Quaternion Orientation = new Quaternion();
-    public Vector4 Color = new Vector4();
+    public Vector3 Pos = new Vector3 { };
+    public float Scale = 0;
+    public Quaternion Orientation = new Quaternion { };
+    public Vector4 Color = new Vector4 { };
     public Bar Copy()
     {
         return new Bar

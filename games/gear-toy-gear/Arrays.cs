@@ -1,18 +1,17 @@
-using System;
-
-public static class GtgArrays
+static class GtgArrays
 {
-    public static int[] CopyInts(int[] a)
+    public static List<int> CopyInts(List<int> a)
     {
-        int[] b = Make(a.Length, () => 0);
-        for (int i = 0; i < a.Length; i++)
+        List<int> b = Make(a.Count, () => 0);
+        for (int i = 0; i < a.Count; i++)
             b[i] = a[i];
         return b;
     }
 
-    public static T[] Make<T>(int n, Func<T> create)
+    public static List<T> Make<T>(int n, Func<T> create)
     {
-        var a = new T[n];
+        // TODO(tcs): fill this list: every item needs a value
+        var a = [];
         for (int i = 0; i < n; i++)
             a[(i)] = create();
         return a;
