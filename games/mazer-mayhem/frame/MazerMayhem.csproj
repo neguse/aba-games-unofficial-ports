@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <LubRoot Condition="'$(LubRoot)' == ''">../../../.cache/lub</LubRoot>
-    <!-- 配布物は、置かれた folder のデータを読む。空でない値にすると、作った機械の path を覚えない -->
+    <!-- 配布物は、置かれた folder のデータを読む。無い file を指すと、作った機械の上でも、この project の folder のデータは読まない -->
     <LubProject>none</LubProject>
     <!-- Game.props が、下の Compile のほかに、この folder の *.cs を読まないようにする -->
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
