@@ -55,7 +55,7 @@ class Canvas
                 new Binding("tint", tint),
                 new Binding("place", new Vec4(width, height, z, 0)),
             ],
-            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = Blends.Alpha });
+            new DrawOptions { Depth = false, Cull = GfxCull.None });
     }
 
     public void Recenter() { anchor.Reset(); }

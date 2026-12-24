@@ -13,5 +13,6 @@ Output vs_main(uint id : LUB_VERTEX_ID) {
 }
 [shader("fragment")]
 float4 fs_main(Output i) : SV_Target {
-    return LUB_SAMPLE(screen, i.uv) * u.tint;
+    // The alpha that a game leaves in its picture has no meaning here.
+    return float4(LUB_SAMPLE(screen, i.uv).rgb * u.tint.rgb, 1);
 }
