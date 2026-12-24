@@ -1,29 +1,31 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using System;
 using static GameMath;
 using Lub;
-public class Particle: Actor {
-  public bool isExist;
+class Particle: Actor {
+  public bool isExist = false;
   public bool getExist() { return isExist; }
   public void setExist(bool value) { isExist = value; }
 
-  public static Rand rand = new Rand();
+  // TODO(tcs): a field cannot start with a call: set it in Init(), or let Rand be made with new
+  public static Rand rand = Rand.Make();
+  // TODO(tcs): give pos a value
   public Vector pos;
+  // TODO(tcs): give vel a value
   public Vector vel;
-  public float alpha;
-  public float size;
-  public int type;
-  public int cnt;
+  public float alpha = 0;
+  public float size = 0;
+  public int type = 0;
+  public int cnt = 0;
 
 
 
   public Actor newActor() {
-    return new Particle();
+    return new Particle { };
   }
 
   public void init(ActorInitializer ini) {
-    pos = new Vector();
-    vel = new Vector();
+    pos = new Vector { };
+    vel = new Vector { };
   }
 
   public void set(Vector p, float deg, float od, float speed, float s, int t) {
@@ -60,17 +62,17 @@ public class Particle: Actor {
     }
   }
 
-  public void draw(float[] model, float[] tint, Blend? blend, Mesh target = null) {
+  public void draw(List<float> model, List<float> tint, Blend? blend, Mesh target = null) {
     Mesh mesh = target;
     switch (type) {
     case ParticleType.SMOKE:
-      tint = new float[] { 0.8f, 0.8f, 0.8f, alpha };
+      tint = [0.8f, 0.8f, 0.8f, alpha];
       break;
     case ParticleType.SPARK:
       if ((cnt & 1) == 0)
-	tint = new float[] { 1, 0.4f, 0.2f, alpha };
+	tint = [1, 0.4f, 0.2f, alpha];
       else
-	tint = new float[] { 1, 1, 0.1f, alpha };
+	tint = [1, 1, 0.1f, alpha];
       break;
     }
     mesh.Vertex(pos.x - size, pos.y - size, 0, tint);
@@ -80,21 +82,22 @@ public class Particle: Actor {
   }
 }
 
-public class ParticleInitializer: ActorInitializer {
+class ParticleInitializer: ActorInitializer {
 }
 
-public class ParticlePool {
-  ActorPool pool;
-  public Actor[] actor;
+class ParticlePool {
+  public required ActorPool Pool;
+  public required List<Actor> actor;
 
-  public ParticlePool(int n, ActorInitializer ini) {
-    pool = new ActorPool(n, new Particle(), ini);
-    actor = pool.actor;
+  public static ParticlePool Make(int n, ActorInitializer ini)
+  {
+      var pool = ActorPool.Make(n, new Particle { }, ini);
+      return new ParticlePool { Pool = pool, actor = pool.actor };
   }
-  public Actor getInstanceForced() { return pool.getInstanceForced(); }
-  public void move() { pool.move(); }
-  public void draw(float[] model, float[] color, Blend? blend, Mesh target = null) { pool.draw(model, color, blend, target); }
-  public void clear() { pool.clear(); }
+  public Actor getInstanceForced() { return Pool.getInstanceForced(); }
+  public void move() { Pool.move(); }
+  public void draw(List<float> model, List<float> color, Blend? blend, Mesh target = null) { Pool.draw(model, color, blend, target); }
+  public void clear() { Pool.clear(); }
 
   public void add(int n, Vector pos, float deg, float degWdt, float speed, float size, int type) {
     for (int i = 0; i < n; i++) {
@@ -104,4 +107,4 @@ public class ParticlePool {
   }
 }
 
-  public static class ParticleType { public const int SMOKE = 0; public const int SPARK = 1; }
+  static class ParticleType { public const int SMOKE = 0; public const int SPARK = 1; }

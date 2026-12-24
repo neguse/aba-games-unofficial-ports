@@ -1,6 +1,6 @@
 using Lub;
 
-public static class BrowserHooks
+static class BrowserHooks
 {
     public static void Command(int command, float value)
     {
@@ -26,7 +26,6 @@ public static class BrowserHooks
     public static void Report()
     {
         var g = Game.manager;
-        Host.Send("test.state", g.state + "," + g.stage + "," + g.score + "," + g.ship.pos.x + "," + g.ship.pos.y + ","
-            + g.ship.stuckEnemies.pullInCnt + "," + g.cnt + "," + g.prefManager.ranking[0].score);
+        Host.Send("test.state", $"{g.state},{g.stage},{g.score},{g.ship.pos.x},{g.ship.pos.y},{g.ship.stuckEnemies.pullInCnt},{g.cnt},{g.prefManager.ranking[0].score}");
     }
 }

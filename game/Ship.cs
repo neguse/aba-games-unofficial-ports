@@ -1,48 +1,63 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using System;
 using static GameMath;
 using Lub;
-public class Ship: BulletTarget {
+class Ship: BulletTarget {
 
+  // TODO(tcs): give pos a value
   public Vector pos;
-  public float deg;
+  public float deg = 0;
   public const float SIZE = 0.3f;
-  public bool restart;
+  public bool restart = false;
   public const int RESTART_CNT = 300;
   public const int INVINCIBLE_CNT = 228;
   public const int RESPAWN_CNT = 250;
   public const float RESPAWN_MOVE = 0.8f;
   public const int NOBULLET_CNT = 150;
-  public int cnt;
+  public int cnt = 0;
   public const float TARGET_DISTANCE = 20;
+  // TODO(tcs): give stuckEnemies a value
   public StuckEnemyPool stuckEnemies;
 
-  public static Rand rand = new Rand();
+  // TODO(tcs): a field cannot start with a call: set it in Init(), or let Rand be made with new
+  public static Rand rand = Rand.Make();
+  // TODO(tcs): give pad a value
   public Pad pad;
+  // TODO(tcs): give field a value
   public Field field;
+  // TODO(tcs): give bullets a value
   public BulletActorPool bullets;
+  // TODO(tcs): give particles a value
   public ParticlePool particles;
+  // TODO(tcs): give fragments a value
   public ActorPool fragments;
+  // TODO(tcs): give manager a value
   public GameManager manager;
   public const float BASE_SPEED = 0.4f;
   public const float SLOW_SPEED = 0.33f;
-  public float speed;
+  public float speed = 0;
+  // TODO(tcs): give vel a value
   public Vector vel;
   public const float BANK_BASE = 1.5f;
-  public int fireCnt;
+  public int fireCnt = 0;
   public const float FIELD_SPACE = 1.5f;
-  public float fieldLimitX, fieldLimitY;
+  public float fieldLimitX = 0;
+  public float fieldLimitY = 0;
+  // TODO(tcs): give tumikiSet a value
   public TumikiSet tumikiSet;
+  // TODO(tcs): give target a value
   public VirtualBulletTarget target;
   public const int FIRE_INTERVAL = 2;
-  public EnemyTopBullet[] etb = new EnemyTopBullet[1];
-  public float groundY;
-  public int startCnt;
-  public int endCnt;
-  public float smx, smy;
-  public Vector[] friendPos = new Vector[8];
-  public bool btnPrsd;
-  public bool pullIn;
+  // TODO(tcs): fill this list: every item needs a value
+  public List<EnemyTopBullet> etb = [];
+  public float groundY = 0;
+  public int startCnt = 0;
+  public int endCnt = 0;
+  public float smx = 0;
+  public float smy = 0;
+  // TODO(tcs): fill this list: every item needs a value
+  public List<Vector> friendPos = [];
+  public bool btnPrsd = false;
+  public bool pullIn = false;
 
 
 
@@ -53,15 +68,15 @@ public class Ship: BulletTarget {
     this.particles = particles;
     this.fragments = fragments;
     this.manager = manager;
-    pos = new Vector();
-    vel = new Vector();
+    pos = new Vector { };
+    vel = new Vector { };
     fieldLimitX = field.size.x - FIELD_SPACE;
     fieldLimitY = field.size.y - FIELD_SPACE;
-    target = new VirtualBulletTarget();
-    etb[0] = new EnemyTopBullet();
+    target = new VirtualBulletTarget { };
+    etb[0] = new EnemyTopBullet { };
     createTumiki();
     for (int _i = 0; _i < 8; _i++) {
-      friendPos[_i] = new Vector();
+      friendPos[_i] = new Vector { };
      }
   }
 
@@ -75,8 +90,16 @@ public class Ship: BulletTarget {
 
   public void initStuckEnemies(SplinterPool splinters) {
     StuckEnemyInitializer sei =
-      new StuckEnemyInitializer(this, field, bullets, fragments, splinters, manager);
-    stuckEnemies = new StuckEnemyPool(128, sei);
+      new StuckEnemyInitializer
+      {
+          ship = this,
+          field = field,
+          bullets = bullets,
+          fragments = fragments,
+          splinters = splinters,
+          manager = manager,
+      };
+    stuckEnemies = StuckEnemyPool.Make(128, sei);
     stuckEnemies.init();
     setMyShipAsStuckEnemy();
   }
@@ -109,7 +132,7 @@ public class Ship: BulletTarget {
     cnt = 0;
     smy = 0; smx = smy;
     rand.setSeed(0);
-    foreach (Vector fp in friendPos) {
+    foreach (var fp in friendPos) {
       fp.x = -rand.nextFloat(field.size.x * 3) + field.size.x * 1.5f;
       fp.y = pos.y + rand.nextFloat(field.size.y);
     }
@@ -120,7 +143,7 @@ public class Ship: BulletTarget {
     smx = -0.05f;
     smy = 0;
     rand.setSeed(0);
-    foreach (Vector fp in friendPos) {
+    foreach (var fp in friendPos) {
       fp.x = -rand.nextFloat(field.size.x * 3) + field.size.x * 1.5f;
       fp.y = field.size.y + rand.nextFloat(field.size.y / 2);
     }
@@ -247,7 +270,7 @@ public class Ship: BulletTarget {
       }
     }
     startCnt++;
-    foreach (Vector fp in friendPos) {
+    foreach (var fp in friendPos) {
       fp.y += 0.15f;
     }
   }
@@ -287,15 +310,15 @@ public class Ship: BulletTarget {
       return;
     } else if (endCnt > 620) {
       endMove();
-      foreach (Vector fp in friendPos)
+      foreach (var fp in friendPos)
 	fp.x += BASE_SPEED * 2;
     }
     endCnt++;
     if (endCnt < 220) {
-      foreach (Vector fp in friendPos)
+      foreach (var fp in friendPos)
 	fp.y -= 0.05f;
     } else if (endCnt < 330) {
-      foreach (Vector fp in friendPos)
+      foreach (var fp in friendPos)
 	fp.y -= 0.02f;
     }
   }
@@ -304,30 +327,30 @@ public class Ship: BulletTarget {
     return pos;
   }
 
-  public void draw(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width) {
+  public void draw(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width) {
     stuckEnemies.draw(model, tint, blend);
     if (cnt < -RESPAWN_CNT || (cnt < 0 && (-cnt % 32) < 16))
       return;
     tumikiSet.drawRotated(model, tint, blend, depth, cull, width, pos, 0, deg);
   }
 
-  public void drawFriendly(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width) {
+  public void drawFriendly(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width) {
     float z = -3;
-    foreach (Vector fp in friendPos) {
+    foreach (var fp in friendPos) {
       tumikiSet.drawShadeRotated(model, tint, blend, depth, cull, width, fp, z, 1, 0.2f);
       z -= 1;
     }
   }
 
-  public void drawFriendlyBack(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width) {
+  public void drawFriendlyBack(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width) {
     float z = -3;
-    foreach (Vector fp in friendPos) {
+    foreach (var fp in friendPos) {
       tumikiSet.drawShadeRotated(model, tint, blend, depth, cull, width, fp, z, 1, 0);
       z -= 1;
     }
   }
 
-  public void drawLeft(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width, float x, float y, float z) {
+  public void drawLeft(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width, float x, float y, float z) {
     tumikiSet.drawAt(model, tint, blend, depth, cull, width, x, y, z, false, false);
   }
 }

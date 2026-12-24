@@ -1,25 +1,44 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using System;
 using static GameMath;
 using Lub;
-public class TumikiSet {
-  public Tumiki[] tumiki;
-  public int score, fireScore, fireScoreInterval;
-  public float sizeXm, sizeXp, sizeYm, sizeYp, size;
-  public TumikiSet(int score, int fireScore, int fireScoreInterval, Tumiki[] tumiki) {
-    this.score = score; this.fireScore = fireScore; this.fireScoreInterval = fireScoreInterval; this.tumiki = tumiki;
-    sizeYm = float.MaxValue; sizeXm = sizeYm; sizeYp = 1.17549435e-38f; sizeXp = sizeYp;
-    foreach (Tumiki t in tumiki) {
-      sizeXm = Math.Min(sizeXm, t.ofs.x - t.size.x); sizeXp = Math.Max(sizeXp, t.ofs.x + t.size.x);
-      sizeYm = Math.Min(sizeYm, t.ofs.y - t.size.y); sizeYp = Math.Max(sizeYp, t.ofs.y + t.size.y);
+class TumikiSet {
+  public required List<Tumiki> tumiki;
+  public required int score;
+  public required int fireScore;
+  public required int fireScoreInterval;
+  public required float sizeXm;
+  public required float sizeXp;
+  public required float sizeYm;
+  public required float sizeYp;
+  public required float size;
+  public static TumikiSet Make(int score, int fireScore, int fireScoreInterval, List<Tumiki> tumiki)
+  {
+      var itsSizeYm = float.MaxValue;
+      var itsSizeXm = itsSizeYm;
+      var itsSizeYp = 1.17549435e-38f;
+      var itsSizeXp = itsSizeYp;
+      foreach (var t in tumiki) {
+      .sizeXm = Math.Min(itsSizeXm, t.ofs.x - t.size.x); .sizeXp = Math.Max(itsSizeXp, t.ofs.x + t.size.x);
+      .sizeYm = Math.Min(itsSizeYm, t.ofs.y - t.size.y); .sizeYp = Math.Max(itsSizeYp, t.ofs.y + t.size.y);
     }
-    size = -sizeXm + sizeXp - sizeYm + sizeYp;
+      return new TumikiSet
+      {
+          score = score,
+          fireScore = fireScore,
+          fireScoreInterval = fireScoreInterval,
+          tumiki = tumiki,
+          sizeYm = itsSizeYm,
+          sizeXm = itsSizeXm,
+          sizeYp = itsSizeYp,
+          sizeXp = itsSizeXp,
+          size = -itsSizeXm + itsSizeXp - itsSizeYm + itsSizeYp,
+      };
   }
   public static TumikiSet getInstance(string name) { return GameData.Find_tumiki(name); }
-public int addTopBullets(int barragePtnIdx, BulletActorPool bullets, EnemyTopBullet[] etb,
+public int addTopBullets(int barragePtnIdx, BulletActorPool bullets, List<EnemyTopBullet> etb,
 			   BulletTarget target, int type) {
     int etbIdx = 0;
-    foreach (Tumiki t in tumiki) {
+    foreach (var t in tumiki) {
       BulletActor ba = t.addTopBullet(barragePtnIdx, bullets, target, type);
       if (ba != null) {
 	etb[etbIdx].actor = ba;
@@ -32,7 +51,7 @@ public int addTopBullets(int barragePtnIdx, BulletActorPool bullets, EnemyTopBul
   }
 
   public void breakIntoFragmentsAt(ActorPool fragments, float x, float y, float d) {
-    foreach (Tumiki t in tumiki) {
+    foreach (var t in tumiki) {
       float ox = t.ofs.x * cos(d) - t.ofs.y * sin(d);
       float oy = t.ofs.x * sin(d) + t.ofs.y * cos(d);
       Fragment fr = (Fragment) fragments.getInstanceForced();
@@ -44,38 +63,38 @@ public int addTopBullets(int barragePtnIdx, BulletActorPool bullets, EnemyTopBul
     breakIntoFragmentsAt(fragments, pos.x, pos.y, d);
   }
 
-  public void drawRotated(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width, Vector pos, float z, float deg) {
-    foreach (Tumiki t in tumiki)
+  public void drawRotated(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width, Vector pos, float z, float deg) {
+    foreach (var t in tumiki)
       t.drawRotated(model, tint, blend, depth, cull, width, pos, z, 0, deg);
   }
 
-  public void drawShadeRotated(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width, Vector pos, float z, int shade, float deg) {
-    foreach (Tumiki t in tumiki)
+  public void drawShadeRotated(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width, Vector pos, float z, int shade, float deg) {
+    foreach (var t in tumiki)
       t.drawRotated(model, tint, blend, depth, cull, width, pos, z, shade, deg);
   }
 
-  public void drawShadeScaled(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width, Vector pos, float z, int shade, float deg, float size) {
-    foreach (Tumiki t in tumiki)
+  public void drawShadeScaled(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width, Vector pos, float z, int shade, float deg, float size) {
+    foreach (var t in tumiki)
       t.drawScaled(model, tint, blend, depth, cull, width, pos, z, shade, deg, size);
   }
 
-  public void draw(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width, Vector pos, float z) {
-    foreach (Tumiki t in tumiki)
+  public void draw(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width, Vector pos, float z) {
+    foreach (var t in tumiki)
       t.draw(model, tint, blend, depth, cull, width, pos, z, 0);
   }
 
-  public void drawShade(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width, Vector pos, float z, int shade) {
-    foreach (Tumiki t in tumiki)
+  public void drawShade(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width, Vector pos, float z, int shade) {
+    foreach (var t in tumiki)
       t.draw(model, tint, blend, depth, cull, width, pos, z, shade);
   }
 
-  public void drawAt(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width, float x, float y, float z, bool damaged, bool wounded) {
-    foreach (Tumiki t in tumiki)
+  public void drawAt(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width, float x, float y, float z, bool damaged, bool wounded) {
+    foreach (var t in tumiki)
       t.drawAt(model, tint, blend, depth, cull, width, x, y, z, 0, damaged, wounded);
   }
 
   public bool checkHit(Vector p, float x, float y) {
-    foreach (Tumiki t in tumiki)
+    foreach (var t in tumiki)
       if (t.checkHit(p, x, y))
 	return true;
     return false;

@@ -1,11 +1,9 @@
-using System;
-
-public static class GameVerification
+static class GameVerification
 {
-    static int failures;
+    static int failures = 0;
     static void Check(bool value, string name)
     {
-        if (!value) { Console.WriteLine("FAIL " + name); failures++; }
+        if (!value) { Console.WriteLine($"FAIL {name}"); failures++; }
     }
     static void CheckAttachments(GameManager game)
     {
@@ -20,7 +18,7 @@ public static class GameVerification
         splinter.set(0.6f, 0, shape, 0, false);
         splinter.move();
         StuckEnemy attached = null;
-        foreach (Actor actor in pool.actor)
+        foreach (var actor in pool.actor)
             if (actor.getExist() && !((StuckEnemy)actor).isMyShip) attached = (StuckEnemy)actor;
         Check(!splinter.isExist && attached != null, "collect and attach a falling part");
         if (attached == null) return;
@@ -48,13 +46,13 @@ public static class GameVerification
         for (int i = 0; i < 65; i++)
         {
             game.bullets.move();
-            foreach (Actor actor in game.bullets.actor)
+            foreach (var actor in game.bullets.actor)
                 if (actor.getExist() && ((BulletActor)actor).isVisible && ((BulletActor)actor).bullet.type == BulletType.SHIP) fired = true;
         }
         Check(fired, "captured part fires player bullets");
         pool.removeAllEnemies();
         StuckEnemy root = null;
-        foreach (Actor actor in pool.actor)
+        foreach (var actor in pool.actor)
             if (actor.getExist() && ((StuckEnemy)actor).isMyShip) root = (StuckEnemy)actor;
         var bridge = (StuckEnemy)pool.getInstance();
         bridge.tumikiSet = shape; bridge.setColSize();
@@ -74,17 +72,17 @@ public static class GameVerification
     {
         game.startInGameFirst();
         var enemy = (Enemy)game.enemies.getInstance();
-        enemy.set(0, 0, GameData.Find_enemy("middle/b1.enm"), new PointsMovePattern(), false);
+        enemy.set(0, 0, GameData.Find_enemy("middle/b1.enm"), new PointsMovePattern { }, false);
         enemy.mv.reachFirstPointFirst = true;
         enemy.addTopBullets();
         int score = game.score;
-        Check(enemy.checkHit(new Vector(-6, 3), 15), "hit upper enemy part");
+        Check(enemy.checkHit(new Vector { x = -6, y = 3 }, 15), "hit upper enemy part");
         Check(enemy.isExist && enemy.parts[1].shield < 0 && enemy.parts[2].shield == 15, "partial enemy destruction");
         Check(enemy.parts[0].shield == 15 && game.score == score + 400, "part damage transferred to body and score");
         int fallen = 0;
-        foreach (Actor actor in game.splinters.actor) if (actor.getExist()) fallen++;
+        foreach (var actor in game.splinters.actor) if (actor.getExist()) fallen++;
         Check(fallen == 1, "destroyed part becomes collectible");
-        Check(enemy.checkHit(new Vector(-6, -3), 15) && !enemy.isExist, "remaining part destroys body");
+        Check(enemy.checkHit(new Vector { x = -6, y = -3 }, 15) && !enemy.isExist, "remaining part destroys body");
     }
     static void CheckContinue(GameManager game)
     {
@@ -106,7 +104,7 @@ public static class GameVerification
     }
     public static void Main()
     {
-        var random = new Rand();
+        var random = Rand.Make();
         random.setSeed(5489);
         Check(random.nextBits() == -795755684, "MT first output");
         Check(random.nextBits() == 581869302, "MT second output");
@@ -119,10 +117,10 @@ public static class GameVerification
             if (value < 0 || value > 1) inRange = false;
         }
         Check(inRange, "MT real range");
-        var game = new GameManager();
+        var game = new GameManager { };
         game.init(); game.start(); game.draw();
-        Check(GameData.stage.Length == 5 && GameData.enemy.Length == 33 && GameData.tumiki.Length == 99, "original data");
-        Check(game.state == GameState.TITLE && Tumiki.meshes[0].count > 0 && LetterRender.meshes[0].count > 0, "title");
+        Check(GameData.stage.Count == 5 && GameData.enemy.Count == 33 && GameData.tumiki.Count == 99, "original data");
+        Check(game.state == GameState.TITLE && Tumiki.meshes[0].count() > 0 && LetterRender.meshes[0].count() > 0, "title");
         for (int i = 0; i < 18; i++) game.move();
         game.pad.buttons = Pad.PAD_BUTTON1; game.move();
         Check(game.state == GameState.START_GAME, "start input");
@@ -147,7 +145,8 @@ public static class GameVerification
         CheckContinue(game);
         game.startInGameFirst();
         game.pad.buttons = Pad.PAD_BUTTON1;
-        int previousStage = -1, frames = 0;
+        int previousStage = -1;
+        int frames = 0;
         while (frames < 65000 && game.state != GameState.END_GAME)
         {
             game.ship.cnt = -1;

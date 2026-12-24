@@ -1,38 +1,52 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using System;
 using static GameMath;
 using Lub;
-public class Enemy: Actor {
-  public bool isExist;
+class Enemy: Actor {
+  public bool isExist = false;
   public bool getExist() { return isExist; }
   public void setExist(bool value) { isExist = value; }
 
-  public static int totalNum;
+  public static int totalNum = 0;
 
+  // TODO(tcs): give manager a value
   public GameManager manager;
+  // TODO(tcs): give field a value
   public Field field;
+  // TODO(tcs): give bullets a value
   public BulletActorPool bullets;
+  // TODO(tcs): give ship a value
   public Ship ship;
+  // TODO(tcs): give splinters a value
   public SplinterPool splinters;
+  // TODO(tcs): give particles a value
   public ParticlePool particles;
+  // TODO(tcs): give fragments a value
   public ActorPool fragments;
+  // TODO(tcs): give gauge a value
   public DamageGauge gauge;
+  // TODO(tcs): give spec a value
   public EnemySpec spec;
   public const int PARTS_MAX_NUM = 8;
-  public EnemyPart[] parts = new EnemyPart[PARTS_MAX_NUM];
-  public int partsNum;
-  public int fireCnt, attackFormIdx, attackPtnIdx, barragePtnIdx;
+  // TODO(tcs): fill this list: every item needs a value
+  public List<EnemyPart> parts = [];
+  public int partsNum = 0;
+  public int fireCnt = 0;
+  public int attackFormIdx = 0;
+  public int attackPtnIdx = 0;
+  public int barragePtnIdx = 0;
+  // TODO(tcs): give pos a value
   public Vector pos;
-  public int cnt;
+  public int cnt = 0;
+  // TODO(tcs): give mv a value
   public EnemyMovement mv;
-  public bool isBoss;
+  public bool isBoss = false;
 
   public static void resetTotalNum() {
     totalNum = 0;
   }
 
   public Actor newActor() {
-    return new Enemy();
+    return new Enemy { };
   }
 
   public void init(ActorInitializer ini) {
@@ -45,9 +59,9 @@ public class Enemy: Actor {
     particles = ei.particles;
     fragments = ei.fragments;
     gauge = ei.gauge;
-    pos = new Vector();
-    mv = new EnemyMovement();
-    for (int _i = 0; _i < PARTS_MAX_NUM; _i++) { parts[_i] = new EnemyPart(ship, bullets, fragments); }
+    pos = new Vector { };
+    mv = EnemyMovement.Make();
+    for (int _i = 0; _i < PARTS_MAX_NUM; _i++) { parts[_i] = EnemyPart.Make(ship, bullets, fragments); }
   }
 
   public void set(float x, float y, EnemySpec spec, EnemyMovePattern mp, bool isBoss) {
@@ -56,7 +70,7 @@ public class Enemy: Actor {
     this.spec = spec;
     this.isBoss = isBoss;
     partsNum = 0;
-    foreach (EnemyPartSpec eps in spec.parts) {
+    foreach (var eps in spec.parts) {
       parts[partsNum].set(eps);
       partsNum++;
     }
@@ -69,8 +83,6 @@ public class Enemy: Actor {
     barragePtnIdx = 0;
     if (mp is BulletMLMovePattern bm) {
       mv.moveBullet = bullets.addMoveBullet(bm.parser, bm.speed, x, y, bm.deg, ship);
-      if (mv.moveBullet == null)
-	return;
     } else {
       mv.moveBullet = null;
       PointsMovePattern pm = (PointsMovePattern) mp;
@@ -92,8 +104,7 @@ public class Enemy: Actor {
       EnemyPart p = parts[i];
       p.remove();
     }
-    if (mv.moveBullet != null)
-      mv.moveBullet.removeForced();
+    mv.moveBullet.removeForced();
     isExist = false;
   }
 
@@ -114,18 +125,20 @@ public class Enemy: Actor {
 
   public void movePointsMove() {
     Vector aim = null;
-    float ax, ay;
+    float ax = 0;
+    float ay = 0;
     float speed = 0;
-    Vector[] pt = new Vector[0];
+    // TODO(tcs): fill this list: every item needs a value
+    List<Vector> pt = [];
     if (!mv.withdraw) {
-      MoveRoute route = mv.pattern.route(barragePtnIdx) ?? mv.pattern.route(PointsMovePattern.BASIC_PATTERN_IDX);
+      MoveRoute route = mv.pattern.route(barragePtnIdx);
       pt = route.point;
       speed = route.speed;
       if (!mv.reachFirstPointFirst)
 	speed *= 3;
       else if (!mv.reachFirstPoint)
 	speed *= 2;
-      if (mv.movePointIdx >= pt.Length)
+      if (mv.movePointIdx >= pt.Count)
 	mv.movePointIdx = 0;
       aim = pt[mv.movePointIdx];
       if (cnt >= mv.pattern.withdrawCnt) {
@@ -176,7 +189,7 @@ public class Enemy: Actor {
 	mv.reachFirstPointFirst = true; mv.reachFirstPoint = mv.reachFirstPointFirst;
 	mv.onRoute = false;
 	mv.movePointIdx++;
-	if (mv.movePointIdx >= pt.Length)
+	if (mv.movePointIdx >= pt.Count)
 	  mv.movePointIdx = 0;
       }
     }
@@ -218,7 +231,8 @@ public class Enemy: Actor {
   }
 
   public void move() {
-    if (mv.moveBullet != null) {
+    // TODO(tcs): this is always true now
+    if (true) {
       pos.x = mv.moveBullet.bullet.pos.x;
       pos.y = mv.moveBullet.bullet.pos.y;
       if (field.checkHitBounds(pos,
@@ -241,12 +255,8 @@ public class Enemy: Actor {
       barragePtnIdx = af.barragePtnStartIdx + attackPtnIdx;
       addTopBullets();
       attackPtnIdx++;
-      if (attackPtnIdx >= af.attackPeriod.Length)
+      if (attackPtnIdx >= af.attackPeriod.Count)
 	attackPtnIdx = 0;
-      if (mv.moveBullet == null) {
-	if (mv.pattern.route(barragePtnIdx) != null)
-	  movePatternChanged();
-      }
     } else if (fireCnt < af.breakPeriod[attackPtnIdx]) {
       removeTopBullets();
     }
@@ -256,8 +266,8 @@ public class Enemy: Actor {
     totalNum++;
   }
 
-  public void draw(float[] model, float[] tint, Blend? blend, Mesh target = null) {
-    bool depth = true; Gfx.Cull cull = Gfx.Cull.Front; float width = 1;
+  public void draw(List<float> model, List<float> tint, Blend? blend, Mesh target = null) {
+    bool depth = true; GfxCull cull = GfxCull.Front; float width = 1;
     float z = -0.5f;
     for (int i = 0 ; i < partsNum; i++) {
       EnemyPart p = parts[i];
@@ -272,13 +282,13 @@ public class Enemy: Actor {
 
   public void checkAttackFormChange() {
     int ai = attackFormIdx + 1;
-    if (ai >= spec.attackForm.Length)
+    if (ai >= spec.attackForm.Count)
       return;
     if (spec.attackForm[ai].shield < parts[0].shield)
       return;
     attackFormIdx++;
     removeTopBullets();
-    foreach (EnemyPart ep in parts) {
+    foreach (var ep in parts) {
       if (ep.shield > 0)
 	if (ep.spec.destroyedFormIdx >= 0 && attackFormIdx >= ep.spec.destroyedFormIdx) {
 	  ep.breakIntoFragments(pos);
@@ -294,8 +304,6 @@ public class Enemy: Actor {
 
   public bool checkHit(Vector p, float damage) {
     float dm = damage;
-    if (mv.moveBullet == null && !mv.reachFirstPointFirst)
-      dm = 0;
     for (int i = 0 ; i < partsNum; i++) {
       EnemyPart ep = parts[i];
       if (ep.checkHit(p, dm, pos)) {
@@ -343,46 +351,34 @@ public class Enemy: Actor {
   }
 }
 
-public class EnemyInitializer: ActorInitializer {
+class EnemyInitializer: ActorInitializer {
 
-  public GameManager manager;
-  public Field field;
-  public BulletActorPool bullets;
-  public Ship ship;
-  public SplinterPool splinters;
-  public ActorPool fragments;
-  public ParticlePool particles;
-  public DamageGauge gauge;
-
-  public EnemyInitializer(GameManager manager, Field field, BulletActorPool bullets, Ship ship,
-	      SplinterPool splinters, ParticlePool particles, ActorPool fragments,
-	      DamageGauge gauge) {
-    this.manager = manager;
-    this.field = field;
-    this.bullets = bullets;
-    this.ship = ship;
-    this.splinters = splinters;
-    this.particles = particles;
-    this.fragments = fragments;
-    this.gauge = gauge;
-  }
+  public required GameManager manager;
+  public required Field field;
+  public required BulletActorPool bullets;
+  public required Ship ship;
+  public required SplinterPool splinters;
+  public required ActorPool fragments;
+  public required ParticlePool particles;
+  public required DamageGauge gauge;
 }
 
-public class EnemyPool {
-  ActorPool pool;
-  public Actor[] actor;
+class EnemyPool {
+  public required ActorPool Pool;
+  public required List<Actor> actor;
 
-  public EnemyPool(int n, ActorInitializer ini) {
-    pool = new ActorPool(n, new Enemy(), ini);
-    actor = pool.actor;
+  public static EnemyPool Make(int n, ActorInitializer ini)
+  {
+      var pool = ActorPool.Make(n, new Enemy { }, ini);
+      return new EnemyPool { Pool = pool, actor = pool.actor };
   }
-  public Actor getInstance() { return pool.getInstance(); }
-  public void move() { pool.move(); }
-  public void draw(float[] model, float[] color, Blend? blend, Mesh target = null) { pool.draw(model, color, blend, target); }
-  public void clear() { pool.clear(); }
+  public Actor getInstance() { return Pool.getInstance(); }
+  public void move() { Pool.move(); }
+  public void draw(List<float> model, List<float> color, Blend? blend, Mesh target = null) { Pool.draw(model, color, blend, target); }
+  public void clear() { Pool.clear(); }
 
   public bool checkHit(Vector pos, float damage) {
-    foreach (Actor ac in actor) {
+    foreach (var ac in actor) {
       if (ac.getExist()) {
 	Enemy en = (Enemy) ac;
 	if (en.checkHit(pos, damage))
@@ -394,28 +390,31 @@ public class EnemyPool {
 
 }
 
-public class EnemyPart {
+class EnemyPart {
 
   public const int TOP_BULLET_MAX = 16;
-  public EnemyTopBullet[] topBullet = new EnemyTopBullet[TOP_BULLET_MAX];
-  public int topBulletNum;
-  public float shield;
-  public float firstShield;
-  public bool damaged;
-  public bool wounded;
+  // TODO(tcs): fill this list: every item needs a value
+  public List<EnemyTopBullet> topBullet = [];
+  public int topBulletNum = 0;
+  public float shield = 0;
+  public float firstShield = 0;
+  public bool damaged = false;
+  public bool wounded = false;
+  // TODO(tcs): give spec a value
   public EnemyPartSpec spec;
 
-  public EnemyPart[] coverParts = new EnemyPart[Enemy.PARTS_MAX_NUM];
-  public int coverPartsNum;
-  public BulletTarget target;
-  public BulletActorPool bullets;
-  public ActorPool fragments;
+  // TODO(tcs): fill this list: every item needs a value
+  public List<EnemyPart> coverParts = [];
+  public int coverPartsNum = 0;
+  public required BulletTarget target;
+  public required BulletActorPool bullets;
+  public required ActorPool fragments;
 
-  public EnemyPart(BulletTarget target, BulletActorPool bullets, ActorPool fragments) {
-    this.target = target;
-    this.bullets = bullets;
-    this.fragments = fragments;
-    for (int _i = 0; _i < TOP_BULLET_MAX; _i++) { topBullet[_i] = new EnemyTopBullet(); }
+  public static EnemyPart Make(BulletTarget target, BulletActorPool bullets, ActorPool fragments)
+  {
+      var enemyPart = new EnemyPart { target = target, bullets = bullets, fragments = fragments };
+      for (int _i = 0; _i < TOP_BULLET_MAX; _i++) { enemyPart.topBullet[_i] = new EnemyTopBullet { }; }
+      return enemyPart;
   }
 
   public void set(EnemyPartSpec s) {
@@ -456,8 +455,9 @@ public class EnemyPart {
   }
 
   public void removeTopBullets() {
+    // TODO(tcs): this is always true now
     for (int i = 0 ; i < topBulletNum; i++)
-      if (topBullet[i].actor != null) {
+      if (true) {
 	topBullet[i].actor.removeForced();
 	topBullet[i].actor = null;
       }
@@ -468,7 +468,8 @@ public class EnemyPart {
       return;
     for (int i = 0 ; i < topBulletNum; i++) {
       EnemyTopBullet etb = topBullet[i];
-      if (etb.actor != null) {
+      // TODO(tcs): this is always true now
+      if (true) {
 	float ofsx = spec.ofs.x + etb.tumiki.ofs.x;
 	float ofsy = spec.ofs.y + etb.tumiki.ofs.y;
 	etb.actor.bullet.pos.x = x + ofsx;
@@ -506,7 +507,7 @@ public class EnemyPart {
   public bool checkHit(Vector pos, float damage, Vector pPos) {
     if (shield <= 0)
       return false;
-    bool f;
+    bool f = false;
     f = spec.tumikiSet.checkHit(pos, pPos.x + spec.ofs.x, pPos.y + spec.ofs.y);
     if (f && damage > 0) {
       shield -= damage;
@@ -520,33 +521,36 @@ public class EnemyPart {
     spec.tumikiSet.breakIntoFragmentsAt(fragments, pos.x + spec.ofs.x, pos.y + spec.ofs.y, 0);
   }
 
-  public void draw(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width, Vector pos, float z) {
+  public void draw(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width, Vector pos, float z) {
     spec.tumikiSet.drawAt(model, tint, blend, depth, cull, width, pos.x + spec.ofs.x, pos.y + spec.ofs.y, z, damaged, wounded);
     damaged = false;
   }
 }
 
-public class EnemyTopBullet {
+class EnemyTopBullet {
 
+  // TODO(tcs): give actor a value
   public BulletActor actor;
+  // TODO(tcs): give tumiki a value
   public Tumiki tumiki;
-  public bool deactivated;
-  public bool coverChecked;
+  public bool deactivated = false;
+  public bool coverChecked = false;
 }
 
-public class EnemyMovement {
+class EnemyMovement {
 
+  // TODO(tcs): give moveBullet a value
   public BulletActor moveBullet;
+  // TODO(tcs): give pattern a value
   public PointsMovePattern pattern;
-  public int movePointIdx;
-  public float deg;
-  public bool onRoute;
-  public bool reachFirstPoint;
-  public bool reachFirstPointFirst;
-  public bool withdraw;
-  public Vector withdrawPos;
+  public int movePointIdx = 0;
+  public float deg = 0;
+  public bool onRoute = false;
+  public bool reachFirstPoint = false;
+  public bool reachFirstPointFirst = false;
+  public bool withdraw = false;
+  public required Vector withdrawPos;
 
-  public EnemyMovement() {
-    withdrawPos = new Vector();
-  }
+  public static EnemyMovement Make() =>
+      new EnemyMovement { withdrawPos = new Vector { } };
 }

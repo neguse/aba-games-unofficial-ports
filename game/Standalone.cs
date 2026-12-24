@@ -3,44 +3,35 @@ using Lub;
 // ゲームを 1 本だけ載せるアプリ (web と Frame)。
 // window は 640x480 で、ゲームは window に描く。
 // ゲームが Scene.End を呼んだら、page があれば一覧に戻るよう頼み (quit)、無ければ終わる。
-public static class Standalone
+class Standalone : IGame
 {
-    static bool ending;
+    Game game = new Game { };
+    bool ending = false;
 
-    public static void OnInit()
+    public void Init()
     {
-        App.Config(new ConfigOpts { Width = 640, Height = 480 });
-        Game.OnInit();
+        App.Config(new ConfigOptions { Width = 640, Height = 480 });
+        game.Init();
     }
 
-    public static void OnFrame(float dt)
+    public void Frame(float dt)
     {
         Scene.Target = Gfx.MainTex;
-        Gfx.Size(out int width, out int height);
+        var (width, height) = Gfx.Size();
         Scene.ViewWidth = width;
         Scene.ViewHeight = height;
-        Game.OnFrame(dt);
+        game.Frame(dt);
         EndIfRequested();
     }
 
-    public static void OnEvent(EventData e)
-    {
-        Game.OnEvent(e);
-    }
-
-    public static void EndIfRequested()
+    public void EndIfRequested()
     {
         if (!Scene.Ended || ending)
             return;
         ending = true;
-        if (Lub.Host.Available())
-            Lub.Host.Send("quit", "");
+        if (Host.Available())
+            Host.Send("quit", "");
         else
             App.Quit();
-    }
-
-    public static void OnQuit()
-    {
-        Game.OnQuit();
     }
 }

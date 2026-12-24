@@ -1,34 +1,37 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using System;
 using static GameMath;
-public class StageManager {
+class StageManager {
 
   public const int STAGE_NUM = 5;
-  public float rank, speedRank;
+  public float rank = 0;
+  public float speedRank = 0;
 
   public const int APPEARANCE_MAX = 8;
-  public GameManager manager;
-  public EnemyPool enemies;
-  public Field field;
-  public StagePattern[] stage = new StagePattern[STAGE_NUM];
-  public EnemyAppearancePattern[] current;
-  public int patternIndex;
+  public required GameManager manager;
+  public required EnemyPool enemies;
+  public required Field field;
+  // TODO(tcs): fill this list: every item needs a value
+  public List<StagePattern> stage = [];
+  // TODO(tcs): give current a value
+  public List<EnemyAppearancePattern> current;
+  public int patternIndex = 0;
+  // TODO(tcs): give nextApp a value
   public EnemyAppearancePattern nextApp;
-  public int cnt;
-  public EnemyAppearance[] appearance = new EnemyAppearance[APPEARANCE_MAX];
-  public int eaIdx;
-  public Rand rand;
-  public int warningCnt;
-  public bool bossComing;
+  public int cnt = 0;
+  // TODO(tcs): fill this list: every item needs a value
+  public List<EnemyAppearance> appearance = [];
+  public int eaIdx = 0;
+  public required Rand rand;
+  public int warningCnt = 0;
+  public bool bossComing = false;
 
-  public StageManager(GameManager manager, EnemyPool enemies, Field field) {
-    this.manager = manager;
-    this.enemies = enemies;
-    this.field = field;
-    rand = new Rand();
-    for (int _i = 0; _i < APPEARANCE_MAX; _i++) { appearance[_i] = new EnemyAppearance(); }
-    eaIdx = appearance.Length;
-    stage = GameData.stage;
+  public static StageManager Make(GameManager manager, EnemyPool enemies, Field field)
+  {
+      var stageManager = new StageManager { manager = manager, enemies = enemies, field = field, rand = Rand.Make() };
+      for (int _i = 0; _i < APPEARANCE_MAX; _i++) { stageManager.appearance[_i] = new EnemyAppearance { }; }
+      stageManager.eaIdx = stageManager.appearance.Count;
+      stageManager.stage = GameData.stage;
+      return stageManager;
   }
 
   public void start(int sn) {
@@ -43,14 +46,14 @@ public class StageManager {
     bossComing = false;
     rank = 0;
     speedRank = 1;
-    foreach (EnemyAppearance ea in appearance)
+    foreach (var ea in appearance)
       ea.cnt = -1;
   }
 
   public void setAppearance(EnemyAppearancePattern eap, bool isBoss) {
     eaIdx--;
     if (eaIdx < 0)
-      eaIdx = appearance.Length - 1;
+      eaIdx = appearance.Count - 1;
     EnemyAppearance ea = appearance[eaIdx];
     ea.pattern = eap;
     ea.cnt = 0;
@@ -64,7 +67,7 @@ public class StageManager {
 	setAppearance(nextApp, bossComing);
 	if (bossComing)
 	  bossComing = false;
-	if (patternIndex >= current.Length) {
+	if (patternIndex >= current.Count) {
 	  nextApp = null;
 	  break;
 	}
@@ -86,14 +89,15 @@ public class StageManager {
       else
 	SoundManager.playBgm(Bgm.BOSS);
     }
-    foreach (EnemyAppearance ea in appearance) {
+    foreach (var ea in appearance) {
       if (ea.cnt < 0)
 	continue;
       if (ea.wait && Enemy.totalNum <= 0)
 	ea.wait = false;
       if ((ea.cnt % ea.pattern.interval) == 0) {
 	EnemyAppearancePattern p = ea.pattern;
-	float x = 0, y = 0;
+	float x = 0;
+	float y = 0;
 	switch (p.posType) {
 	case AppearancePos.FRONT:
 	  x = field.size.x - p.spec.sizeXm * 1.1f;
@@ -127,10 +131,11 @@ public class StageManager {
   }
 }
 
-public class EnemyAppearance {
+class EnemyAppearance {
 
+  // TODO(tcs): give pattern a value
   public EnemyAppearancePattern pattern;
-  public int cnt;
-  public bool wait;
-  public bool isBoss;
+  public int cnt = 0;
+  public bool wait = false;
+  public bool isBoss = false;
 }

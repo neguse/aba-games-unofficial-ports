@@ -1,44 +1,53 @@
-using System;
 using Lub;
 
 // gamepad と XR の controller を合わせた状態 (Y は上が +)。
-public class PadInput
+class PadInput
 {
-    public float LeftX, LeftY, RightX, RightY, LeftTrigger, RightTrigger;
-    public bool Up, Down, Left, Right, Primary, Secondary, West, North, Start, Back, LeftShoulder, RightShoulder;
+    public float LeftX = 0;
+    public float LeftY = 0;
+    public float RightX = 0;
+    public float RightY = 0;
+    public float LeftTrigger = 0;
+    public float RightTrigger = 0;
+    public bool Up = false;
+    public bool Down = false;
+    public bool Left = false;
+    public bool Right = false;
+    public bool Primary = false;
+    public bool Secondary = false;
+    public bool West = false;
+    public bool North = false;
+    public bool Start = false;
+    public bool Back = false;
+    public bool LeftShoulder = false;
+    public bool RightShoulder = false;
 
     public static int DirectionMask(float x, float y, bool up, bool down, bool left, bool right)
     {
         return (up || y > .35f ? 1 : 0) | (down || y < -.35f ? 2 : 0) | (left || x < -.35f ? 4 : 0) | (right || x > .35f ? 8 : 0);
     }
 
-    public int LeftMask { get { return DirectionMask(LeftX, LeftY, Up, Down, Left, Right); } }
-    public int RightMask { get { return DirectionMask(RightX, RightY, false, false, false, false); } }
-    public bool A { get { return Primary || RightTrigger > .35f; } }
-    public bool B { get { return Secondary || LeftTrigger > .35f; } }
+    public int LeftMask() { return DirectionMask(LeftX, LeftY, Up, Down, Left, Right); }
+    public int RightMask() { return DirectionMask(RightX, RightY, false, false, false, false); }
+    public bool A() { return Primary || RightTrigger > .35f; }
+    public bool B() { return Secondary || LeftTrigger > .35f; }
 }
 
 // lub のキー名 (Lub.Input.KeyDown に渡す名前) と、押したときに立てる mask の bit。
-public class KeyBinding
+class KeyBinding
 {
-    public string Key;
-    public int Mask;
-
-    public KeyBinding(string key, int mask)
-    {
-        Key = key;
-        Mask = mask;
-    }
+    public required string Key;
+    public required int Mask;
 }
 
 // キーと pad を、ゲームの入力の mask にする。
 // キーの割り当ては GameProfile.Controls (lub のキー名と mask の組)、pad の割り当ては GameProfile.PadMask。
 // 入力のフォーカスが無いときは何も押していないことにする。
-public static class GameInput
+static class GameInput
 {
     public static bool Focused()
     {
-        return Lub.Xr.Active() ? Lub.Xr.Focused() : Lub.Input.Focused();
+        return Xr.Active() ? Xr.Focused() : Input.Focused();
     }
 
     public static int Mask()
@@ -46,8 +55,9 @@ public static class GameInput
         if (!Focused())
             return 0;
         int mask = 0;
-        for (int i = 0; i < GameProfile.Controls.Length; i++)
-            if (Lub.Input.KeyDown(GameProfile.Controls[i].Key))
+        // TODO(tcs): a key is one of the enum Key now
+        for (int i = 0; i < GameProfile.Controls.Count; i++)
+            if (Input.KeyDown(GameProfile.Controls[i].Key))
                 mask |= GameProfile.Controls[i].Mask;
         return mask | GameProfile.PadMask(Pad());
     }
@@ -59,45 +69,45 @@ public static class GameInput
 
     public static PadInput Pad()
     {
-        var state = new PadInput();
+        var state = new PadInput { };
         for (int player = 0; player < 4; player++)
         {
-            if (!Lub.Input.GamepadConnected(player))
+            if (!Input.GamepadConnected(player))
                 continue;
-            state.LeftX = Stronger(state.LeftX, Lub.Input.GamepadAxis(player, Lub.Input.PadAxis.LeftX));
-            state.LeftY = Stronger(state.LeftY, -Lub.Input.GamepadAxis(player, Lub.Input.PadAxis.LeftY));
-            state.RightX = Stronger(state.RightX, Lub.Input.GamepadAxis(player, Lub.Input.PadAxis.RightX));
-            state.RightY = Stronger(state.RightY, -Lub.Input.GamepadAxis(player, Lub.Input.PadAxis.RightY));
-            state.LeftTrigger = Math.Max(state.LeftTrigger, Lub.Input.GamepadAxis(player, Lub.Input.PadAxis.LeftTrigger));
-            state.RightTrigger = Math.Max(state.RightTrigger, Lub.Input.GamepadAxis(player, Lub.Input.PadAxis.RightTrigger));
-            state.Up = state.Up || Lub.Input.GamepadDown(player, Lub.Input.PadButton.DpadUp);
-            state.Down = state.Down || Lub.Input.GamepadDown(player, Lub.Input.PadButton.DpadDown);
-            state.Left = state.Left || Lub.Input.GamepadDown(player, Lub.Input.PadButton.DpadLeft);
-            state.Right = state.Right || Lub.Input.GamepadDown(player, Lub.Input.PadButton.DpadRight);
-            state.Primary = state.Primary || Lub.Input.GamepadDown(player, Lub.Input.PadButton.South);
-            state.Secondary = state.Secondary || Lub.Input.GamepadDown(player, Lub.Input.PadButton.East);
-            state.West = state.West || Lub.Input.GamepadDown(player, Lub.Input.PadButton.West);
-            state.North = state.North || Lub.Input.GamepadDown(player, Lub.Input.PadButton.North);
-            state.Start = state.Start || Lub.Input.GamepadDown(player, Lub.Input.PadButton.Start);
-            state.Back = state.Back || Lub.Input.GamepadDown(player, Lub.Input.PadButton.Back);
-            state.LeftShoulder = state.LeftShoulder || Lub.Input.GamepadDown(player, Lub.Input.PadButton.LeftShoulder);
-            state.RightShoulder = state.RightShoulder || Lub.Input.GamepadDown(player, Lub.Input.PadButton.RightShoulder);
+            state.LeftX = Stronger(state.LeftX, Input.GamepadAxis(player, InputPadAxis.LeftX));
+            state.LeftY = Stronger(state.LeftY, -Input.GamepadAxis(player, InputPadAxis.LeftY));
+            state.RightX = Stronger(state.RightX, Input.GamepadAxis(player, InputPadAxis.RightX));
+            state.RightY = Stronger(state.RightY, -Input.GamepadAxis(player, InputPadAxis.RightY));
+            state.LeftTrigger = Math.Max(state.LeftTrigger, Input.GamepadAxis(player, InputPadAxis.LeftTrigger));
+            state.RightTrigger = Math.Max(state.RightTrigger, Input.GamepadAxis(player, InputPadAxis.RightTrigger));
+            state.Up = state.Up || Input.GamepadDown(player, InputPadButton.DpadUp);
+            state.Down = state.Down || Input.GamepadDown(player, InputPadButton.DpadDown);
+            state.Left = state.Left || Input.GamepadDown(player, InputPadButton.DpadLeft);
+            state.Right = state.Right || Input.GamepadDown(player, InputPadButton.DpadRight);
+            state.Primary = state.Primary || Input.GamepadDown(player, InputPadButton.South);
+            state.Secondary = state.Secondary || Input.GamepadDown(player, InputPadButton.East);
+            state.West = state.West || Input.GamepadDown(player, InputPadButton.West);
+            state.North = state.North || Input.GamepadDown(player, InputPadButton.North);
+            state.Start = state.Start || Input.GamepadDown(player, InputPadButton.Start);
+            state.Back = state.Back || Input.GamepadDown(player, InputPadButton.Back);
+            state.LeftShoulder = state.LeftShoulder || Input.GamepadDown(player, InputPadButton.LeftShoulder);
+            state.RightShoulder = state.RightShoulder || Input.GamepadDown(player, InputPadButton.RightShoulder);
         }
         // 平面のゲームを XR の中で見せているときも、XR の controller で操作できる
-        var l = Lub.Xr.Input(0);
-        var r = Lub.Xr.Input(1);
-        if (l != null && l.Active)
+        var lOrNull = Xr.Input(XrHand.Left);
+        var rOrNull = Xr.Input(XrHand.Right);
+        if (lOrNull is { } l && l.Active)
         {
-            state.LeftX = Stronger(state.LeftX, l.StickX);
-            state.LeftY = Stronger(state.LeftY, l.StickY);
+            state.LeftX = Stronger(state.LeftX, l.Stick.X);
+            state.LeftY = Stronger(state.LeftY, l.Stick.Y);
             state.LeftTrigger = Math.Max(state.LeftTrigger, l.Trigger);
             state.Start = state.Start || l.Menu || l.Primary;
             state.Back = state.Back || l.Secondary;
         }
-        if (r != null && r.Active)
+        if (rOrNull is { } r && r.Active)
         {
-            state.RightX = Stronger(state.RightX, r.StickX);
-            state.RightY = Stronger(state.RightY, r.StickY);
+            state.RightX = Stronger(state.RightX, r.Stick.X);
+            state.RightY = Stronger(state.RightY, r.Stick.Y);
             state.RightTrigger = Math.Max(state.RightTrigger, r.Trigger);
             state.Primary = state.Primary || r.Primary;
             state.Secondary = state.Secondary || r.Secondary;
@@ -109,13 +119,13 @@ public static class GameInput
     // マウスの位置を、ゲームの 640x480 の座標にする (Scene.View* は Target を映している window の矩形)。
     public static float PointerX()
     {
-        Lub.Input.MousePos(out float mx, out _);
+        var mx = Input.MousePos().X;
         return (mx - Scene.ViewX) * 640 / Math.Max(1, Scene.ViewWidth);
     }
 
     public static float PointerY()
     {
-        Lub.Input.MousePos(out _, out float my);
+        var my = Input.MousePos().Y;
         return (my - Scene.ViewY) * 480 / Math.Max(1, Scene.ViewHeight);
     }
 }

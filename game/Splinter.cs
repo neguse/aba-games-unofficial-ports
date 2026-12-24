@@ -1,27 +1,37 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using System;
 using static GameMath;
 using Lub;
-public class Splinter: Actor {
-  public bool isExist;
+class Splinter: Actor {
+  public bool isExist = false;
   public bool getExist() { return isExist; }
   public void setExist(bool value) { isExist = value; }
 
-  public static int signNum;
-  public static Rand rand = new Rand();
+  public static int signNum = 0;
+  // TODO(tcs): a field cannot start with a call: set it in Init(), or let Rand be made with new
+  public static Rand rand = Rand.Make();
+  // TODO(tcs): give tumikiSet a value
   public TumikiSet tumikiSet;
-  public Vector pos, vel;
-  public float deg, md;
-  public int barragePtnIdx;
+  // TODO(tcs): give pos a value
+  public Vector pos;
+  // TODO(tcs): give vel a value
+  public Vector vel;
+  public float deg = 0;
+  public float md = 0;
+  public int barragePtnIdx = 0;
+  // TODO(tcs): give ship a value
   public Ship ship;
+  // TODO(tcs): give field a value
   public Field field;
+  // TODO(tcs): give particles a value
   public ParticlePool particles;
+  // TODO(tcs): give manager a value
   public GameManager manager;
-  public Vector[] colDatums = new Vector[16];
-  public bool hasSign;
-  public int cnt;
-  public bool isBoss;
-  public bool flyin;
+  // TODO(tcs): fill this list: every item needs a value
+  public List<Vector> colDatums = [];
+  public bool hasSign = false;
+  public int cnt = 0;
+  public bool isBoss = false;
+  public bool flyin = false;
 
 
 
@@ -30,7 +40,7 @@ public class Splinter: Actor {
   }
 
   public Actor newActor() {
-    return new Splinter();
+    return new Splinter { };
   }
 
   public void init(ActorInitializer ini) {
@@ -39,9 +49,9 @@ public class Splinter: Actor {
     field = si.field;
     particles = si.particles;
     manager = si.manager;
-    pos = new Vector();
-    vel = new Vector();
-    for (int _i = 0; _i < 16; _i++) { colDatums[_i] = new Vector(); }
+    pos = new Vector { };
+    vel = new Vector { };
+    for (int _i = 0; _i < 16; _i++) { colDatums[_i] = new Vector { }; }
   }
 
   public const float MOVE_DEG_DEFAULT = 0.05f;
@@ -103,7 +113,8 @@ public class Splinter: Actor {
 	isExist = false;
 	return;
       }
-      float sd = sin(deg) * COLLISION_RATIO, cd = cos(deg) * COLLISION_RATIO;
+      float sd = sin(deg) * COLLISION_RATIO;
+      float cd = cos(deg) * COLLISION_RATIO;
       colDatums[0].x = pos.x + tumikiSet.sizeXm * cd;
       colDatums[0].y = pos.y + tumikiSet.sizeXm * sd;
       colDatums[1].x = pos.x - tumikiSet.sizeYm * sd;
@@ -112,7 +123,8 @@ public class Splinter: Actor {
       colDatums[2].y = pos.y + tumikiSet.sizeXp * sd;
       colDatums[3].x = pos.x - tumikiSet.sizeYp * sd;
       colDatums[3].y = pos.y + tumikiSet.sizeYp * cd;
-      int di1 = 0, di2 = 1;
+      int di1 = 0;
+      int di2 = 1;
       int idx = 4;
       for (int i = 0; i < 4; i++) {
 	float ox = (colDatums[di2].x - colDatums[di1].x) / 4;
@@ -133,11 +145,12 @@ public class Splinter: Actor {
       }
       if (ship.cnt < -Ship.INVINCIBLE_CNT)
 	return;
-      foreach (Vector point in colDatums) {
+      foreach (var point in colDatums) {
 	if (ship.stuckEnemies.checkHit(point)) {
 	  StuckEnemy se = (StuckEnemy) ship.stuckEnemies.getInstance();
 	  if (se != null) {
-	    float ox = pos.x - ship.pos.x, oy = pos.y - ship.pos.y;
+	    float ox = pos.x - ship.pos.x;
+	    float oy = pos.y - ship.pos.y;
 	    float sx = ox * cos(-ship.deg) - oy * sin(-ship.deg);
 	    float sy = ox * sin(-ship.deg) + oy * cos(-ship.deg);
 	    if (!se.set(sx, sy, deg - ship.deg, tumikiSet, barragePtnIdx))
@@ -170,8 +183,8 @@ public class Splinter: Actor {
     }
   }
 
-  public void draw(float[] model, float[] tint, Blend? blend, Mesh target = null) {
-    bool depth = true; Gfx.Cull cull = Gfx.Cull.Front; float width = 1;
+  public void draw(List<float> model, List<float> tint, Blend? blend, Mesh target = null) {
+    bool depth = true; GfxCull cull = GfxCull.Front; float width = 1;
     tumikiSet.drawShadeRotated(model, tint, blend, depth, cull, width, pos, -0.7f, 1, deg);
     if (hasSign && (cnt & 31) < 24) {
       LetterRender.drawStringFacing(model, tint, blend, depth, cull, width, "CATCH ME!", pos.x - 6, pos.y + 2.7f, 0.6f, LetterDirection.TO_RIGHT, 3, true);
@@ -189,36 +202,30 @@ public class Splinter: Actor {
   }
 }
 
-public class SplinterInitializer: ActorInitializer {
+class SplinterInitializer: ActorInitializer {
 
-  public Ship ship;
-  public Field field;
-  public ParticlePool particles;
-  public GameManager manager;
-
-  public SplinterInitializer(Ship ship, Field field, ParticlePool particles, GameManager manager) {
-    this.ship = ship;
-    this.field = field;
-    this.particles = particles;
-    this.manager = manager;
-  }
+  public required Ship ship;
+  public required Field field;
+  public required ParticlePool particles;
+  public required GameManager manager;
 }
 
-public class SplinterPool {
-  ActorPool pool;
-  public Actor[] actor;
+class SplinterPool {
+  public required ActorPool Pool;
+  public required List<Actor> actor;
 
-  public SplinterPool(int n, ActorInitializer ini) {
-    pool = new ActorPool(n, new Splinter(), ini);
-    actor = pool.actor;
+  public static SplinterPool Make(int n, ActorInitializer ini)
+  {
+      var pool = ActorPool.Make(n, new Splinter { }, ini);
+      return new SplinterPool { Pool = pool, actor = pool.actor };
   }
-  public Actor getInstance() { return pool.getInstance(); }
-  public void move() { pool.move(); }
-  public void draw(float[] model, float[] color, Blend? blend, Mesh target = null) { pool.draw(model, color, blend, target); }
-  public void clear() { pool.clear(); }
+  public Actor getInstance() { return Pool.getInstance(); }
+  public void move() { Pool.move(); }
+  public void draw(List<float> model, List<float> color, Blend? blend, Mesh target = null) { Pool.draw(model, color, blend, target); }
+  public void clear() { Pool.clear(); }
 
   public bool checkHit(Vector pos) {
-    foreach (Actor ac in actor) {
+    foreach (var ac in actor) {
       if (ac.getExist()) {
 	Splinter sp = (Splinter) ac;
 	if (sp.checkHit(pos))

@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
-
-public interface PatternBody
+interface PatternBody
 {
     float GetDirection();
     void SetDirection(float value);
@@ -15,21 +12,21 @@ public interface PatternBody
     float GetRank();
 }
 
-public interface PatternWorld
+interface PatternWorld
 {
     float GetTurn();
     float RandomValue();
-    void Fire(PatternBody parent, float direction, float speed, int program, float[] args);
+    void Fire(PatternBody parent, float direction, float speed, int program, List<float> args);
     void Vanish(PatternBody body);
 }
 
-public static class PatternRunner
+static class PatternRunner
 {
     public static void Start(List<PatternState> scripts, int pattern)
     {
         scripts.Clear();
-        foreach (int program in BarrageCode.Roots(pattern))
-            scripts.Add(BarrageCode.Create(program, new float[BarrageCode.ParameterCount]));
+        foreach (var program in BarrageCode.Roots(pattern))
+            scripts.Add(BarrageCode.Create(program, Lists.Repeat(0.0f, BarrageCode.ParameterCount)));
     }
 
     public static void Run(List<PatternState> scripts, PatternBody body, PatternWorld world)
@@ -44,11 +41,14 @@ public static class PatternRunner
     }
 }
 
-public class PatternTween
+class PatternTween
 {
-    public bool Active;
-    public float Start, End;
-    public float First, Last, Slope;
+    public bool Active = false;
+    public float Start = 0;
+    public float End = 0;
+    public float First = 0;
+    public float Last = 0;
+    public float Slope = 0;
 
     public void Set(float start, int term, float first, float last)
     {
@@ -64,22 +64,30 @@ public class PatternTween
     }
 }
 
-public class PatternState
+class PatternState
 {
-    public int Program, Pc, Term;
-    public float Resume;
+    public int Program = 0;
+    public int Pc = 0;
+    public int Term = 0;
+    public float Resume = 0;
     public float Wake = -1;
-    public bool Done;
-    public float[] Args = new float[2];
-    public float[] Values = new float[2];
-    public int[] Counts = new int[0];
-    public int[] Limits = new int[0];
-    public PatternTween DirTween = new PatternTween();
-    public PatternTween SpeedTween = new PatternTween();
-    public PatternTween XTween = new PatternTween();
-    public PatternTween YTween = new PatternTween();
-    float previousDirection, previousSpeed, shotAngle, shotVelocity;
-    bool hasPreviousDirection, hasPreviousSpeed, hasShotDirection, hasShotSpeed;
+    public bool Done = false;
+    public List<float> Args = Lists.Repeat(0.0f, 2);
+    public List<float> Values = Lists.Repeat(0.0f, 2);
+    public List<int> Counts = Lists.Repeat(0, 0);
+    public List<int> Limits = Lists.Repeat(0, 0);
+    public PatternTween DirTween = new PatternTween { };
+    public PatternTween SpeedTween = new PatternTween { };
+    public PatternTween XTween = new PatternTween { };
+    public PatternTween YTween = new PatternTween { };
+    float previousDirection = 0;
+    float previousSpeed = 0;
+    float shotAngle = 0;
+    float shotVelocity = 0;
+    bool hasPreviousDirection = false;
+    bool hasPreviousSpeed = false;
+    bool hasShotDirection = false;
+    bool hasShotSpeed = false;
 
     public void Tick(PatternBody b, PatternWorld w)
     {
@@ -125,7 +133,7 @@ public class PatternState
     {
         shotVelocity = ResolveSpeed(b, value, mode); hasShotSpeed = true;
     }
-    public void Fire(PatternWorld w, PatternBody b, int program, float[] args)
+    public void Fire(PatternWorld w, PatternBody b, int program, List<float> args)
     {
         if (!hasShotSpeed) { shotVelocity = 1; previousSpeed = 1; hasPreviousSpeed = true; }
         if (!hasShotDirection) { shotAngle = b.GetAim(); previousDirection = b.GetAim(); hasPreviousDirection = true; }
@@ -133,7 +141,7 @@ public class PatternState
     }
     public void ChangeDirection(PatternBody b, float value, int mode)
     {
-        float distance;
+        float distance = 0;
         if (mode == 3) distance = value * Term;
         else
         {

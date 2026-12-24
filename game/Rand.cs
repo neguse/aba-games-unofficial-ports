@@ -1,11 +1,16 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
 // Copyright 1997-2002 Makoto Matsumoto and Takuji Nishimura; 2003 Andrew C. Edwards.
-public class Rand
+class Rand
 {
-    int[] state = new int[624];
+    List<int> state = Lists.Repeat(0, 624);
     int index = 624;
 
-    public Rand() { setSeed(5489); }
+    public static Rand Make()
+    {
+        var rand = new Rand { };
+        rand.setSeed(5489);
+        return rand;
+    }
     public void setSeed(int seed)
     {
         state[0] = seed;
