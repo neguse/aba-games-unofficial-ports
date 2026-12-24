@@ -6,7 +6,8 @@ class SimulationClock
     float phase = 0;
     float remaining = 0;
     float replayTime = 0;
-    public void Reset() { phase = 0; remaining = 0; replayTime = 0; }
+    // 動かしている途中に呼んでも、そのフレームの残りの step は続けて動く。
+    public void Reset() { phase = 0; replayTime = 0; }
     public void Begin(float seconds, float tickSeconds)
     {
         remaining = seconds > 0 ? Math.Min(seconds, 0.1f) / tickSeconds : 0;
