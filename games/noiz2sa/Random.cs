@@ -1,4 +1,4 @@
-public static class NrRandom {
+static class NrRandom {
     public static int visualSeed=1;
     public static int rand(){visualSeed=visualSeed*214013+2531011;return (visualSeed>>16)&32767;}
     public static int randN(int n){return rand()%n;}

@@ -1,100 +1,70 @@
 // Copyright 2002 Kenta Cho. All rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
-using static NrCore;
-using static NrAttract;
-using static NrShip;
-using static NrShot;
-using static NrFrag;
-using static NrBonus;
-using static NrBackground;
-using static NrFoe;
-using static NrBarrage;
-using static NrLetter;
-using static NrConstants;
-using static NrArrays;
-using static NrRandom;
-using static NrScreen;
-using static NrSound;
-using static NrPreference;
-using static NrAngles;
-using static NrVector;
 
-public static class NrShip
+static class NrShip
 {
-    public static Ship ship = new Ship();
+    public static Ship ship = new Ship { };
     public static void initShip()
     {
-        ship.pos.x = (SCAN_WIDTH / 2) << 8;
-        ship.pos.y = (SCAN_HEIGHT / 5 * 4) << 8;
+        ship.pos.x = (NrConstants.SCAN_WIDTH / 2) << 8;
+        ship.pos.y = (NrConstants.SCAN_HEIGHT / 5 * 4) << 8;
         ship.cnt = 0;
         ship.shotCnt = -1;
-        ship.speed = SHIP_SPEED;
-        ship.invCnt = SHIP_INVINCIBLE_CNT_BASE * (100 - scene) / 100;
+        ship.speed = NrConstants.SHIP_SPEED;
+        ship.invCnt = NrConstants.SHIP_INVINCIBLE_CNT_BASE * (100 - NrBarrage.scene) / 100;
         if (ship.invCnt < 0)
             ship.invCnt = 0;
     }
 
-    public static int[][] shipMv = new int[][]
-    {
-        new int[]
-        {
+    public static List<List<int>> shipMv = [
+        [
             0,
             -256
-        },
-        new int[]
-        {
+        ],
+        [
             181,
             -181
-        },
-        new int[]
-        {
+        ],
+        [
             256,
             0
-        },
-        new int[]
-        {
+        ],
+        [
             181,
             181
-        },
-        new int[]
-        {
+        ],
+        [
             0,
             256
-        },
-        new int[]
-        {
+        ],
+        [
             -181,
             181
-        },
-        new int[]
-        {
+        ],
+        [
             -256,
             0
-        },
-        new int[]
-        {
+        ],
+        [
             -181,
             -181
-        },
-    };
+        ],
+    ];
     public static void moveShip()
     {
-        int pad = getPadState();
-        int btn = getButtonState();
+        int pad = NrScreen.getPadState();
+        int btn = NrScreen.getButtonState();
         int sd = -1;
-        if (((pad & PAD_RIGHT) != 0))
+        if (((pad & NrConstants.PAD_RIGHT) != 0))
         {
             sd = 2;
         }
 
-        if (((pad & PAD_LEFT) != 0))
+        if (((pad & NrConstants.PAD_LEFT) != 0))
         {
             sd = 6;
         }
 
-        if (((pad & PAD_DOWN) != 0))
+        if (((pad & NrConstants.PAD_DOWN) != 0))
         {
             switch (sd)
             {
@@ -110,7 +80,7 @@ public static class NrShip
             }
         }
 
-        if (((pad & PAD_UP) != 0))
+        if (((pad & NrConstants.PAD_UP) != 0))
         {
             switch (sd)
             {
@@ -126,28 +96,28 @@ public static class NrShip
             }
         }
 
-        if (((btn & PAD_BUTTON1) != 0))
+        if (((btn & NrConstants.PAD_BUTTON1) != 0))
         {
-            if ((ship.shotCnt < 0) && (status == IN_GAME))
+            if ((ship.shotCnt < 0) && (NrCore.status == NrConstants.IN_GAME))
             {
-                addShot((ship.pos));
-                ship.shotCnt = SHOT_INTERVAL;
+                NrShot.addShot((ship.pos));
+                ship.shotCnt = NrConstants.SHOT_INTERVAL;
             }
         }
 
         ship.shotCnt--;
-        if (((btn & PAD_BUTTON2) != 0))
+        if (((btn & NrConstants.PAD_BUTTON2) != 0))
         {
-            if (ship.speed > SHIP_SLOW_SPEED)
+            if (ship.speed > NrConstants.SHIP_SLOW_SPEED)
             {
-                ship.speed = ship.speed - (SHIP_SLOW_DOWN);
+                ship.speed = ship.speed - (NrConstants.SHIP_SLOW_DOWN);
             }
         }
         else
         {
-            if (ship.speed < SHIP_SPEED)
+            if (ship.speed < NrConstants.SHIP_SPEED)
             {
-                ship.speed = ship.speed + (SHIP_SLOW_DOWN);
+                ship.speed = ship.speed + (NrConstants.SHIP_SLOW_DOWN);
             }
         }
 
@@ -155,22 +125,22 @@ public static class NrShip
         {
             ship.pos.x = ship.pos.x + (GameMath.signedShift((ship.speed * shipMv[(sd)][(0)]), 8));
             ship.pos.y = ship.pos.y + (GameMath.signedShift((ship.speed * shipMv[(sd)][(1)]), 8));
-            if (ship.pos.x < SHIP_SCAN_WIDTH * SHIP_SCREEN_EDGE_WIDTH)
+            if (ship.pos.x < NrConstants.SHIP_SCAN_WIDTH * NrConstants.SHIP_SCREEN_EDGE_WIDTH)
             {
-                ship.pos.x = SHIP_SCAN_WIDTH * SHIP_SCREEN_EDGE_WIDTH;
+                ship.pos.x = NrConstants.SHIP_SCAN_WIDTH * NrConstants.SHIP_SCREEN_EDGE_WIDTH;
             }
-            else if (ship.pos.x > SCAN_WIDTH_8 - SHIP_SCAN_WIDTH * SHIP_SCREEN_EDGE_WIDTH)
+            else if (ship.pos.x > NrConstants.SCAN_WIDTH_8 - NrConstants.SHIP_SCAN_WIDTH * NrConstants.SHIP_SCREEN_EDGE_WIDTH)
             {
-                ship.pos.x = SCAN_WIDTH_8 - SHIP_SCAN_WIDTH * SHIP_SCREEN_EDGE_WIDTH;
+                ship.pos.x = NrConstants.SCAN_WIDTH_8 - NrConstants.SHIP_SCAN_WIDTH * NrConstants.SHIP_SCREEN_EDGE_WIDTH;
             }
 
-            if (ship.pos.y < SHIP_SCAN_WIDTH * SHIP_SCREEN_EDGE_WIDTH)
+            if (ship.pos.y < NrConstants.SHIP_SCAN_WIDTH * NrConstants.SHIP_SCREEN_EDGE_WIDTH)
             {
-                ship.pos.y = SHIP_SCAN_WIDTH * SHIP_SCREEN_EDGE_WIDTH;
+                ship.pos.y = NrConstants.SHIP_SCAN_WIDTH * NrConstants.SHIP_SCREEN_EDGE_WIDTH;
             }
-            else if (ship.pos.y > SCAN_HEIGHT_8 - SHIP_SCAN_WIDTH * SHIP_SCREEN_EDGE_WIDTH)
+            else if (ship.pos.y > NrConstants.SCAN_HEIGHT_8 - NrConstants.SHIP_SCAN_WIDTH * NrConstants.SHIP_SCREEN_EDGE_WIDTH)
             {
-                ship.pos.y = SCAN_HEIGHT_8 - SHIP_SCAN_WIDTH * SHIP_SCREEN_EDGE_WIDTH;
+                ship.pos.y = NrConstants.SCAN_HEIGHT_8 - NrConstants.SHIP_SCAN_WIDTH * NrConstants.SHIP_SCREEN_EDGE_WIDTH;
             }
         }
 
@@ -181,64 +151,59 @@ public static class NrShip
 
     public static void drawShip()
     {
-        int x = 0, y = 0, d = 0;
-        int i = 0;
+        int x = 0;
+        int y = 0;
+        int d = 0;
         int ic = 0;
-        x = GameMath.signedShift((ship.pos.x / SCAN_WIDTH * LAYER_WIDTH), 8);
-        y = GameMath.signedShift((ship.pos.y / SCAN_HEIGHT * LAYER_HEIGHT), 8);
-        d = (ship.cnt * 8) & (DIV / 8 - 1);
-        d = d - (DIV / 4);
+        x = GameMath.signedShift((ship.pos.x / NrConstants.SCAN_WIDTH * NrConstants.LAYER_WIDTH), 8);
+        y = GameMath.signedShift((ship.pos.y / NrConstants.SCAN_HEIGHT * NrConstants.LAYER_HEIGHT), 8);
+        d = (ship.cnt * 8) & (NrConstants.DIV / 8 - 1);
+        d = d - (NrConstants.DIV / 4);
         ic = ship.invCnt & 31;
         if ((ic > 0) && (ic < 16))
         {
-            drawBox(x, y, SHIP_DRAW_WIDTH, SHIP_DRAW_WIDTH, 16 * 2 - 1, 16 * 4 - 5, buf);
+            NrScreen.drawBox(x, y, NrConstants.SHIP_DRAW_WIDTH, NrConstants.SHIP_DRAW_WIDTH, 16 * 2 - 1, 16 * 4 - 5, NrScreen.buf);
             return;
         }
 
+        for (int i = 0; i < 4; i++)
         {
-            i = 0;
-            for (; i < 4; i++)
-            {
-                d = d & ((DIV - 1));
-                drawBox(x + (GameMath.signedShift((sctbl[(d)] * SHIP_DRUM_WIDTH), 8)), y - (GameMath.signedShift((sctbl[(d + DIV / 4)] * SHIP_DRUM_WIDTH), 10)), SHIP_DRUM_SIZE, SHIP_DRUM_WIDTH * 2, 16 * 3 - 10, 16 * 3 - 12, buf);
-                d = d + (DIV / 8);
-            }
+            d = d & ((NrConstants.DIV - 1));
+            NrScreen.drawBox(x + (GameMath.signedShift((NrAngles.sctbl[(d)] * NrConstants.SHIP_DRUM_WIDTH), 8)), y - (GameMath.signedShift((NrAngles.sctbl[(d + NrConstants.DIV / 4)] * NrConstants.SHIP_DRUM_WIDTH), 10)), NrConstants.SHIP_DRUM_SIZE, NrConstants.SHIP_DRUM_WIDTH * 2, 16 * 3 - 10, 16 * 3 - 12, NrScreen.buf);
+            d = d + (NrConstants.DIV / 8);
         }
 
-        drawBox(x, y, SHIP_DRAW_WIDTH, SHIP_DRAW_WIDTH, 16 * 2 - 1, 16 * 4 - 5, buf);
+        NrScreen.drawBox(x, y, NrConstants.SHIP_DRAW_WIDTH, NrConstants.SHIP_DRAW_WIDTH, 16 * 2 - 1, 16 * 4 - 5, NrScreen.buf);
+        for (int i = 0; i < 4; i++)
         {
-            i = 0;
-            for (; i < 4; i++)
-            {
-                d = d & ((DIV - 1));
-                drawBox(x + (GameMath.signedShift((sctbl[(d)] * SHIP_DRUM_WIDTH), 8)), y - (GameMath.signedShift((sctbl[(d + DIV / 4)] * SHIP_DRUM_WIDTH), 10)), SHIP_DRUM_SIZE, SHIP_DRUM_WIDTH * 2, 16 * 3 - 7, 16 * 4 - 11, buf);
-                d = d + (DIV / 8);
-            }
+            d = d & ((NrConstants.DIV - 1));
+            NrScreen.drawBox(x + (GameMath.signedShift((NrAngles.sctbl[(d)] * NrConstants.SHIP_DRUM_WIDTH), 8)), y - (GameMath.signedShift((NrAngles.sctbl[(d + NrConstants.DIV / 4)] * NrConstants.SHIP_DRUM_WIDTH), 10)), NrConstants.SHIP_DRUM_SIZE, NrConstants.SHIP_DRUM_WIDTH * 2, 16 * 3 - 7, 16 * 4 - 11, NrScreen.buf);
+            d = d + (NrConstants.DIV / 8);
         }
     }
 
     public static void destroyShip()
     {
-        if ((status != IN_GAME) || (ship.invCnt > 0))
+        if ((NrCore.status != NrConstants.IN_GAME) || (ship.invCnt > 0))
             return;
-        addShipFrag((ship.pos));
-        playChunk(4);
-        resetBonusScore();
-        if (((decrementShip()) != 0))
+        NrFrag.addShipFrag((ship.pos));
+        NrSound.playChunk(4);
+        NrBonus.resetBonusScore();
+        if (((NrAttract.decrementShip()) != 0))
         {
-            initGameover();
+            NrCore.initGameover();
         }
         else
         {
-            ship.invCnt = SHIP_INVINCIBLE_CNT_BASE * (100 - scene) / 100;
+            ship.invCnt = NrConstants.SHIP_INVINCIBLE_CNT_BASE * (100 - NrBarrage.scene) / 100;
             if (ship.invCnt < 0)
                 ship.invCnt = 0;
-            clearFoesZako();
+            NrFoe.clearFoesZako();
         }
     }
 
     public static int getPlayerDeg(int x, int y)
     {
-        return getDeg(ship.pos.x - x, ship.pos.y - y);
+        return NrAngles.getDeg(ship.pos.x - x, ship.pos.y - y);
     }
 }
