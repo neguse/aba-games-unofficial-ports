@@ -1,4 +1,4 @@
-public static class WkConstants {
+static class WkConstants {
 public const int RANK_BASE = 20000;
 public const int TITLE = 0;
 public const int IN_GAME = 1;

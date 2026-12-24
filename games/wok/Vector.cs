@@ -1,20 +1,6 @@
 // Copyright 2001 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
-using static WkCore;
-using static WkAttract;
-using static WkBall;
-using static WkBoard;
-using static WkGenerator;
-using static WkPan;
-using static WkVector;
-using static WkConstants;
-using static WkArrays;
-using static WkRandom;
-using static WkScreen;
-using static WkSound;
 
-public static class WkVector
+static class WkVector
 {
     public static float vctInnerProduct(Vector v1, Vector v2)
     {
@@ -23,7 +9,7 @@ public static class WkVector
 
     public static Vector vctGetElement(Vector v1, Vector v2)
     {
-        Vector ans = new Vector();
+        Vector ans = new Vector { };
         float ll = v2.x * v2.x + v2.y * v2.y;
         if (ll != 0)
         {
@@ -68,7 +54,8 @@ public static class WkVector
 
     public static float vctCheckSide(Vector checkPos, Vector pos1, Vector pos2)
     {
-        float xo = pos2.x - pos1.x, yo = pos2.y - pos1.y;
+        float xo = pos2.x - pos1.x;
+        float yo = pos2.y - pos1.y;
         if (xo == 0)
         {
             if (yo == 0)
@@ -94,6 +81,6 @@ public static class WkVector
 
     public static float vctSize(Vector v)
     {
-        return sqrt(v.x * v.x + v.y * v.y);
+        return GameMath.sqrt(v.x * v.x + v.y * v.y);
     }
 }

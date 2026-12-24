@@ -1,6 +1,6 @@
 using Lub;
 
-public static class BrowserHooks
+static class BrowserHooks
 {
     public static void Command(int command, float value)
     {
@@ -27,14 +27,13 @@ public static class BrowserHooks
     public static void Report()
     {
         int active = 0;
-        for (int i = 0; i < WkGenerator.generator.Length; i++)
+        for (int i = 0; i < WkGenerator.generator.Count; i++)
         {
             if (WkGenerator.generator[i].cnt > 0)
             {
                 active++;
             }
         }
-        Host.Send("test.state", WkCore.status + "," + WkPan.pan.pos.x + "," + WkPan.pan.pos.y + "," + WkPan.pan.deg + "," + WkCore.score + ","
-            + WkCore.hiScore + "," + active + "," + WkSound.playingMusicIdx);
+        Host.Send("test.state", $"{WkCore.status},{WkPan.pan.pos.x},{WkPan.pan.pos.y},{WkPan.pan.deg},{WkCore.score},{WkCore.hiScore},{active},{WkSound.playingMusicIdx}");
     }
 }
