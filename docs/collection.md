@@ -81,8 +81,7 @@ without a window and on a device that draws with the CPU: it opens every game,
 returns to the list, opens one again, and reads what they saved.
 
 Desktop builds use Vulkan, on Wayland or X11. VR needs an active OpenXR runtime
-and uses the existing dummy-window OpenXR path. Neither a Steam Deck nor a Steam
-Frame was used to check this package.
+and uses the existing dummy-window OpenXR path.
 
 ## Web
 
