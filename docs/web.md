@@ -194,7 +194,7 @@ Titanionは`http://127.0.0.1:8765/titanion/`を開く。同じビルドで全作
 `--game tumiki`のように作品を指定すると、その作品だけをビルドする。続けて何度も書ける。
 展開済みの原作を使う場合は、TUMIKI Fightersだけ`--original /path/to/tf`で指定できる。
 
-lubは`390013e19962d267f20f5265074917da2be54cb6`に固定する。tcsはlubに含まれるものを使う。
+lubは`31ca0eb8444ba08692cb41a074ffabddf3f12aef`に固定する。tcsはlubに含まれるものを使う。
 全作品をtcsでCへ変換し、lubとリンクしたWasmを作品ごとの`wasm/`へ配置する。
 画像は`build/<作品>/images/`にPNGで書き出し、`assets.json`に列挙して実行時に`Png.Load`で読む。
 Torus Trooper・GearToyGear・Mazer Mayhemはネイティブ版と同じC#・描画・操作・シェーダーを使う。

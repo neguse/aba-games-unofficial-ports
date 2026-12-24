@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-revision=390013e19962d267f20f5265074917da2be54cb6
+revision=31ca0eb8444ba08692cb41a074ffabddf3f12aef
 directory=.cache/lub
 mkdir -p .cache
 if [[ ! -d "$directory/.git" ]]; then

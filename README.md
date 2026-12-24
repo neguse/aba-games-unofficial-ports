@@ -68,7 +68,7 @@ Mazer Mayhem は倍率をためて両トリガーを同時に引くとハイパ�
 
 | 依存 | 使用コミット／バージョン |
 | --- | --- |
-| Lub | [`390013e19962d267f20f5265074917da2be54cb6`](https://github.com/neguse/lub/tree/390013e19962d267f20f5265074917da2be54cb6)（tcs を含む） |
+| Lub | [`31ca0eb8444ba08692cb41a074ffabddf3f12aef`](https://github.com/neguse/lub/tree/31ca0eb8444ba08692cb41a074ffabddf3f12aef)（tcs を含む） |
 | .NET SDK | 11 |
 | Slang | 2026.24.2 Linux ARM64 公式バイナリ |
 
@@ -83,7 +83,7 @@ CMake、Ninja、Rust（rustc と cargo）、Vulkan 開発ライブラリ、zip �
 
 ```sh
 git clone https://github.com/neguse/lub.git ../lub-frame
-git -C ../lub-frame checkout --detach 390013e19962d267f20f5265074917da2be54cb6
+git -C ../lub-frame checkout --detach 31ca0eb8444ba08692cb41a074ffabddf3f12aef
 git -C ../lub-frame submodule update --init --recursive
 (cd ../lub-frame && timeout 7200 bash scripts/build-release.sh --target lub_shared)
 

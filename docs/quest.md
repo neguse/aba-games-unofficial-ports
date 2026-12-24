@@ -4,7 +4,7 @@ GearToyGear・Torus Trooper・Mazer Mayhemを、Meta Quest（Quest 2以降）の
 ゲーム・描画・操作のC#とシェーダーはweb版・Steam Frame版と同じものを使う。
 C#をtcsでCへ変換し、lubのAndroidのplayer（OpenXRとVulkan）とリンクしたAPKを作品ごとに作る。
 
-lubのAndroid対応は[lubのdocs/develop.md](https://github.com/neguse/lub/blob/390013e19962d267f20f5265074917da2be54cb6/docs/develop.md)を参照。
+lubのAndroid対応は[lubのdocs/develop.md](https://github.com/neguse/lub/blob/31ca0eb8444ba08692cb41a074ffabddf3f12aef/docs/develop.md)を参照。
 Quest版はリリース条件（web版とSteam Frame版）に含まれない。
 
 ## 操作
