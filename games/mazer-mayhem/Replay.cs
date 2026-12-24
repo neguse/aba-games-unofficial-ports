@@ -1,15 +1,13 @@
-using System.Collections.Generic;
-
-public class Replay
+class Replay
 {
-    public bool IsAvailable;
-    public int RandomSeed;
-    int playbackIndex;
+    public bool IsAvailable = false;
+    public int RandomSeed = 0;
+    int playbackIndex = 0;
     public float NextStep() => playbackIndex < data.Count ? data[playbackIndex].Step : 1;
     public bool NextEmit() => playbackIndex < data.Count ? data[playbackIndex].Emit : true;
     public float NextSeconds() => playbackIndex < data.Count ? data[playbackIndex].Seconds : 1f / 60;
     public void SetPlaybackIndex(int value) { playbackIndex = value; }
-    public List<ReplayData> data = new List<ReplayData>();
+    public List<ReplayData> data = [];
     public void StartRecord()
     {
         IsAvailable = true;
@@ -24,42 +22,37 @@ public class Replay
     public ReplayCursor GetEnumerator()
     {
         playbackIndex = 0;
-        return new ReplayCursor(this);
+        return new ReplayCursor { Replay = this };
     }
 }
 
-public class ReplayCursor
+class ReplayCursor
 {
-    Replay replay;
+    public required Replay Replay;
     int index = -1;
-    public ReplayCursor(Replay replay)
-    {
-        this.replay = replay;
-    }
 
     public bool MoveNext()
     {
         index++;
-        replay.SetPlaybackIndex(index + 1);
-        return index < replay.data.Count;
+        Replay.SetPlaybackIndex(index + 1);
+        return index < Replay.data.Count;
     }
 
-    public ReplayData Current
+    public ReplayData Current()
     {
-        get
-        {
-            return replay.data[index].Copy();
-        }
+        return Replay.data[index].Copy();
     }
 }
 
-public class ReplayData
+class ReplayData
 {
-    public float Step = 1, Seconds = 1f / 60;
+    public float Step = 1;
+    public float Seconds = 1f / 60;
     public bool Emit = true;
-    public Vector2 Stick = new Vector2();
-    public float LeftTrigger, RightTrigger;
-    public bool ButtonA;
+    public Vector2 Stick = new Vector2 { };
+    public float LeftTrigger = 0;
+    public float RightTrigger = 0;
+    public bool ButtonA = false;
     public void Clear()
     {
         Stick.X = 0;

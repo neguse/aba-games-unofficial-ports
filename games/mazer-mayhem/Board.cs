@@ -1,16 +1,16 @@
 // Copyright 2008 Kenta Cho. Some rights reserved.
-using System;
 
-public class BoardPool
+class BoardPool
 {
-    public ActorPool<Board> pool;
-    public Board[] actors;
-    public BoardPool(int n, MmFrame frame)
+    public required ActorPool<Board> pool;
+    public required List<Board> actors;
+    public static BoardPool Make(int n, MmFrame frame)
     {
-        pool = new ActorPool<Board>(n, () => new Board(), null);
-        actors = pool.actors;
-        for (int i = 0; i < actors.Length; i++)
-            actors[(i)].Initialize(frame);
+        var itsPool = ActorPool<Board>.Make(n, () => new Board { }, null);
+        var itsActors = itsPool.actors;
+        for (int i = 0; i < itsActors.Count; i++)
+            itsActors[(i)].Initialize(frame);
+        return new BoardPool { pool = itsPool, actors = itsActors };
     }
 
     public int AddForced(Board a)
@@ -20,6 +20,7 @@ public class BoardPool
 
     public void Update()
     {
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
         pool.ForEach((Board a) =>
         {
             UpdateT(a);
@@ -28,6 +29,7 @@ public class BoardPool
 
     public void Draw()
     {
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
         pool.ForEach((Board a) =>
         {
             DrawT(a);
@@ -82,29 +84,27 @@ public class BoardPool
     public void ClearAll()
     {
         pool.Clear();
-        for (int i = 0; i < actors.Length; i++)
+        for (int i = 0; i < actors.Count; i++)
             actors[(i)].Clear();
     }
 
-    public int NextId
+    public int NextId()
     {
-        get
-        {
-            if (pool.actorNum < actors.Length)
-                return pool.actorNum;
-            else
-                return pool.actorIdx;
-        }
+        if (pool.actorNum < actors.Count)
+            return pool.actorNum;
+        else
+            return pool.actorIdx;
     }
 }
 
-public class Board : Actor<Board>
+class Board : Actor<Board>
 {
-    public Vector3 Pos = new Vector3();
-    public Vector3 Vel = new Vector3();
-    public float Cnt;
+    public Vector3 Pos = new Vector3 { };
+    public Vector3 Vel = new Vector3 { };
+    public float Cnt = 0;
+    // TODO(tcs): give Shape a value
     public QuadListShape Shape;
-    private int storedId;
+    int storedId = 0;
     public void Clear()
     {
         {
@@ -125,7 +125,7 @@ public class Board : Actor<Board>
 
     public void Initialize(MmFrame frame)
     {
-        Shape = new QuadListShape(frame);
+        Shape = QuadListShape.Make(frame);
         Shape.Initializeintbytebytebytebyte(48, 10, 10, 10, 150);
     }
 

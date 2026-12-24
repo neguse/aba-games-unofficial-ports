@@ -1,32 +1,37 @@
 // Copyright 2008 Kenta Cho. Some rights reserved.
-using System;
 
-public class GrenadePool
+class GrenadePool
 {
-    private MmFrame frame;
-    private BallPool balls;
-    private ParticlePool particles;
-    private BulletPool bullets;
-    private Sound sound;
-    private BlurNormalTextureCubeListShape shape;
-    private QuadListShape burstShape;
-    private Quaternion dirVel = new Quaternion();
-    private Vector4 bv = new Vector4();
-    public ActorPool<Grenade> pool;
-    public Grenade[] actors;
-    public GrenadePool(int n, MmFrame frame, BallPool balls, ParticlePool particles, BulletPool bullets, Sound sound)
+    public required MmFrame Frame;
+    public required BallPool Balls;
+    public required ParticlePool Particles;
+    public required BulletPool Bullets;
+    public required Sound Sound;
+    public required BlurNormalTextureCubeListShape Shape;
+    public required QuadListShape BurstShape;
+    Quaternion dirVel = new Quaternion { };
+    Vector4 bv = new Vector4 { };
+    public required ActorPool<Grenade> pool;
+    public required List<Grenade> actors;
+    public static GrenadePool Make(int n, MmFrame frame, BallPool balls, ParticlePool particles, BulletPool bullets, Sound sound)
     {
-        pool = new ActorPool<Grenade>(n, () => new Grenade(), null);
-        actors = pool.actors;
-        this.frame = frame;
-        this.balls = balls;
-        this.particles = particles;
-        this.bullets = bullets;
-        this.sound = sound;
-        shape = BallShape.CreateShape(frame);
-        burstShape = new QuadListShape(frame);
+        var itsPool = ActorPool<Grenade>.Make(n, () => new Grenade { }, null);
+        var shape = BallShape.CreateShape(frame);
+        var burstShape = QuadListShape.Make(frame);
         burstShape.Initializeintbytebytebytebyte(n * 4 * 24, 200, 50, 0, 0);
-        dirVel = (Quaternion.CreateFromYawPitchRoll(0.025f, 0.05f, -0.0125f)).Copy();
+        return new GrenadePool
+        {
+            pool = itsPool,
+            actors = itsPool.actors,
+            Frame = frame,
+            Balls = balls,
+            Particles = particles,
+            Bullets = bullets,
+            Sound = sound,
+            Shape = shape,
+            BurstShape = burstShape,
+            dirVel = (Quaternion.CreateFromYawPitchRoll(0.025f, 0.05f, -0.0125f)).Copy(),
+        };
     }
 
     public int Add(Grenade a)
@@ -46,6 +51,7 @@ public class GrenadePool
 
     public void Draw()
     {
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
         pool.ForEach((Grenade a) =>
         {
             DrawT(a);
@@ -54,12 +60,13 @@ public class GrenadePool
 
     public void Update()
     {
-        burstShape.BeginAdd();
+        BurstShape.BeginAdd();
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
         pool.ForEach((Grenade a) =>
         {
             UpdateT(a);
         });
-        burstShape.EndAdd();
+        BurstShape.EndAdd();
     }
 
     public void UpdateT(Grenade a)
@@ -73,10 +80,10 @@ public class GrenadePool
                 return;
             }
 
-            if (SimulationTime.Emit) balls.CheckHitGrenade((a.Pos2).Copy(), 6.0f + a.BurstCnt * 0.5f);
-            DrawBurstVector2floatintfloat((a.Pos2).Copy(), 4.0f, 6, (float)a.BurstCnt / 10.0f);
-            DrawBurstVector2floatintfloat((a.Pos2).Copy(), 8.0f, 8, (float)(a.BurstCnt - 5) / 10.0f);
-            DrawBurstVector2floatintfloat((a.Pos2).Copy(), 12.0f, 10, (float)(a.BurstCnt - 10) / 10.0f);
+            if (SimulationTime.Emit) Balls.CheckHitGrenade((a.Pos2).Copy(), 6.0f + a.BurstCnt * 0.5f);
+            DrawBurstVector2floatintfloat((a.Pos2).Copy(), 4.0f, 6, a.BurstCnt / 10.0f);
+            DrawBurstVector2floatintfloat((a.Pos2).Copy(), 8.0f, 8, (a.BurstCnt - 5) / 10.0f);
+            DrawBurstVector2floatintfloat((a.Pos2).Copy(), 12.0f, 10, (a.BurstCnt - 10) / 10.0f);
         }
         else
         {
@@ -88,8 +95,8 @@ public class GrenadePool
                 a.Pos.Z = 0;
                 a.Pos2.X = a.Pos.X;
                 a.Pos2.Y = a.Pos.Y;
-                bullets.ChangeToBonusInRange((a.Pos).Copy(), 12.5f);
-                sound.PlaySe("Grenade");
+                Bullets.ChangeToBonusInRange((a.Pos).Copy(), 12.5f);
+                Sound.PlaySe("Grenade");
                 return;
             }
 
@@ -99,9 +106,9 @@ public class GrenadePool
         }
     }
 
-    private void DrawBurstVector2floatintfloat(Vector2 p, float r, int n, float c)
+    void DrawBurstVector2floatintfloat(Vector2 p, float r, int n, float c)
     {
-        float h;
+        float h = 0;
         if (c <= 0 || c >= 1)
             return;
         else if (c < 0.5f)
@@ -110,23 +117,23 @@ public class GrenadePool
             h = 2 - c * 2;
         float d = 0;
         h *= 3.0f;
-        Particle pt = new Particle();
-        Vector3 p3 = new Vector3();
+        Particle pt = new Particle { };
+        Vector3 p3 = new Vector3 { };
         for (int i = 0; i < n; i++)
         {
-            p3.X = p.X + (float)Math.Sin(d) * r;
-            p3.Y = p.Y + (float)Math.Cos(d) * r;
+            p3.X = p.X + Math.Sin(d) * r;
+            p3.Y = p.Y + Math.Cos(d) * r;
             DrawPillar(p3.X, p3.Y, h);
             if (SimulationTime.Emit)
             {
                 pt.Set((p3).Copy(), (Quaternion.CreateFromYawPitchRoll(0, 0.5f, -d)).Copy(), 2, 20, 50, 0, 0, 250, 150, 50, 0.5f);
-                particles.Add(pt);
+                _ = Particles.Add(pt);
             }
-            d += (float)Math.PI * 2 / n;
+            d += Math.PI * 2 / n;
         }
     }
 
-    private void DrawPillar(float x, float y, float h)
+    void DrawPillar(float x, float y, float h)
     {
         DrawSquare(x - h, y - h, x + h, y - h, h * 3);
         DrawSquare(x + h, y - h, x + h, y + h, h * 3);
@@ -134,12 +141,12 @@ public class GrenadePool
         DrawSquare(x - h, y + h, x - h, y - h, h * 3);
     }
 
-    private void DrawSquare(float x1, float y1, float x2, float y2, float z)
+    void DrawSquare(float x1, float y1, float x2, float y2, float z)
     {
-        burstShape.Addfloatfloatfloatfloat(x1, y1, 0, 1);
-        burstShape.Addfloatfloatfloatfloat(x2, y2, 0, 1);
-        burstShape.Addfloatfloatfloatfloat(x2, y2, z, 0);
-        burstShape.Addfloatfloatfloatfloat(x1, y1, z, 0);
+        BurstShape.Addfloatfloatfloatfloat(x1, y1, 0, 1);
+        BurstShape.Addfloatfloatfloatfloat(x2, y2, 0, 1);
+        BurstShape.Addfloatfloatfloatfloat(x2, y2, z, 0);
+        BurstShape.Addfloatfloatfloatfloat(x1, y1, z, 0);
     }
 
     public void DrawT(Grenade a)
@@ -149,32 +156,33 @@ public class GrenadePool
         bv.X = a.BlurVel.X;
         bv.Y = a.BlurVel.Y;
         bv.Z = a.BlurVel.Z;
-        frame.Velocity = (bv * 3).Copy();
-        shape.DrawVector3Quaternion((a.Pos).Copy(), (a.Dir).Copy());
+        // TODO(tcs): Velocity is a method now: set it with a method of its own
+        Frame.Velocity() = (bv * 3).Copy();
+        Shape.DrawVector3Quaternion((a.Pos).Copy(), (a.Dir).Copy());
     }
 
     public void DrawBurst()
     {
-        burstShape.Draw();
+        BurstShape.Draw();
     }
 
     public void ClearAll()
     {
         pool.Clear();
-        for (int i = 0; i < actors.Length; i++)
+        for (int i = 0; i < actors.Count; i++)
             actors[(i)].Clear();
     }
 }
 
-public class Grenade : Actor<Grenade>
+class Grenade : Actor<Grenade>
 {
-    public Vector3 Pos = new Vector3();
-    public Vector2 Pos2 = new Vector2();
-    public Vector3 Vel = new Vector3();
-    public Quaternion Dir = new Quaternion();
-    public Vector3 BlurVel = new Vector3();
-    public float BurstCnt;
-    private int storedId;
+    public Vector3 Pos = new Vector3 { };
+    public Vector2 Pos2 = new Vector2 { };
+    public Vector3 Vel = new Vector3 { };
+    public Quaternion Dir = new Quaternion { };
+    public Vector3 BlurVel = new Vector3 { };
+    public float BurstCnt = 0;
+    int storedId = 0;
     public void Clear()
     {
         {
@@ -194,7 +202,7 @@ public class Grenade : Actor<Grenade>
             Vel.X = Vel.Y;
         }
 
-        Dir = (Quaternion.Identity).Copy();
+        Dir = (Quaternion.Identity()).Copy();
         {
             BlurVel.Z = 0;
             BlurVel.Y = BlurVel.Z;
@@ -208,10 +216,10 @@ public class Grenade : Actor<Grenade>
     public void Set(Vector3 p, Vector2 v, float deg)
     {
         Pos = (p).Copy();
-        Vel.X = v.X * 3.5f + (float)Math.Sin(deg) * 1.5f;
-        Vel.Y = v.Y * 3.5f + (float)Math.Cos(deg) * 1.5f;
+        Vel.X = v.X * 3.5f + Math.Sin(deg) * 1.5f;
+        Vel.Y = v.Y * 3.5f + Math.Cos(deg) * 1.5f;
         Vel.Z = 1.0f;
-        Dir = (Quaternion.Identity).Copy();
+        Dir = (Quaternion.Identity()).Copy();
         {
             BlurVel.Z = 0;
             BlurVel.Y = BlurVel.Z;

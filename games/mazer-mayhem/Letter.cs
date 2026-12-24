@@ -1,11 +1,9 @@
 // Copyright 2008 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using TinySystem.Text;
 
-public class Letter
+class Letter
 {
-    private static LetterData[] letters;
+    // TODO(tcs): give letters a value
+    static List<LetterData> letters;
     public static void Load()
     {
         letters = MmData.Letters();
@@ -14,8 +12,8 @@ public class Letter
     public static float DrawQuadListShapestringfloatfloatfloat(QuadListShape shape, string s, float x, float y, float sz)
     {
         float lsz = 0;
-        var sBytes = new Utf8Bytes(s);
-        for (int letterIndex = 0; letterIndex < sBytes.Length; letterIndex++)
+        var sBytes = s;
+        for (int letterIndex = 0; letterIndex < sBytes.ByteCount(); letterIndex++)
         {
             if (AsciiText.At(sBytes, letterIndex) != " ")
             {
@@ -40,7 +38,7 @@ public class Letter
     public static float DrawQuadListShapeintfloatfloatfloat(QuadListShape shape, int n, float x, float y, float sz)
     {
         float s = 0;
-        for (;;)
+        while (true)
         {
             int ln = n % 10;
             s = 0.5f;
@@ -93,43 +91,33 @@ public class Letter
 
     public static int ConvertCharToInt(string c)
     {
-        int index = AsciiText.IndexOf("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ._-+??!/", c.ToUpper());
+        int index = AsciiText.IndexOf("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ._-+??!/", c.ToUpperAscii());
         return index < 0 ? 0 : index;
     }
 }
 
-public class LetterData
+class LetterData
 {
-    private float[] points;
-    public LetterData(float[] data = null)
-    {
-        points = data;
-    }
+    public List<float> Points = null;
 
     public void Draw(QuadListShape shape, float x, float y, float sz)
     {
-        for (int i = 0; i < points.Length / 8; i++)
+        for (int i = 0; i < Points.Count / 8; i++)
         {
-            shape.Addfloatfloatfloat(x + points[(i * 8 + 0)] * sz, y + points[(i * 8 + 1)] * sz, 0);
-            shape.Addfloatfloatfloat(x + points[(i * 8 + 2)] * sz, y + points[(i * 8 + 3)] * sz, 0);
-            shape.Addfloatfloatfloat(x + points[(i * 8 + 4)] * sz, y + points[(i * 8 + 5)] * sz, 0);
-            shape.Addfloatfloatfloat(x + points[(i * 8 + 6)] * sz, y + points[(i * 8 + 7)] * sz, 0);
+            shape.Addfloatfloatfloat(x + Points[(i * 8 + 0)] * sz, y + Points[(i * 8 + 1)] * sz, 0);
+            shape.Addfloatfloatfloat(x + Points[(i * 8 + 2)] * sz, y + Points[(i * 8 + 3)] * sz, 0);
+            shape.Addfloatfloatfloat(x + Points[(i * 8 + 4)] * sz, y + Points[(i * 8 + 5)] * sz, 0);
+            shape.Addfloatfloatfloat(x + Points[(i * 8 + 6)] * sz, y + Points[(i * 8 + 7)] * sz, 0);
         }
     }
 
-    public int BarNum
+    public int BarNum()
     {
-        get
-        {
-            return points.Length / 8;
-        }
+        return Points.Count / 8;
     }
 
     public LetterData Copy()
     {
-        return new LetterData
-        {
-            points = points
-        };
+        return new LetterData { Points = Points };
     }
 }

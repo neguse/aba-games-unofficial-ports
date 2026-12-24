@@ -1,31 +1,33 @@
-public class Random
+class Random
 {
-    int[] seed = MmArrays.Make(56, () => 0);
-    int storedNext, nextp = 21;
-    public Random(int value = 1)
+    List<int> seed = MmArrays.Make(56, () => 0);
+    int storedNext = 0;
+    int nextp = 21;
+    public static Random Make(int value = 1)
     {
         if (value < 0)
             value = -value;
         int mj = 161803398 - value;
-        seed[55] = mj;
+        var random = new Random { };
+        random.seed[55] = mj;
         int mk = 1;
         for (int i = 1; i < 55; i++)
         {
             int ii = (21 * i) % 55;
-            seed[ii] = mk;
+            random.seed[ii] = mk;
             mk = mj - mk;
             if (mk < 0)
                 mk += 2147483647;
-            mj = seed[ii];
+            mj = random.seed[ii];
         }
-
         for (int k = 1; k < 5; k++)
             for (int i = 1; i < 56; i++)
             {
-                seed[i] -= seed[1 + (i + 30) % 55];
-                if (seed[i] < 0)
-                    seed[i] += 2147483647;
+                random.seed[i] -= random.seed[1 + (i + 30) % 55];
+                if (random.seed[i] < 0)
+                    random.seed[i] += 2147483647;
             }
+        return random;
     }
 
     public int Next()
@@ -54,9 +56,13 @@ public class Random
     {
         // Keep the integer boundary from System.Random's double-precision scaling.
         int sample = Next();
-        var value = PatternNumber.Add(new PatternNumber(((sample >> 16) / 1f) * 65536f, 0), new PatternNumber(sample & 65535, 0));
-        var ratio = PatternNumber.Divide(value, new PatternNumber(2147483648f, -1));
-        return PatternNumber.Integer(PatternNumber.Multiply(ratio, new PatternNumber(max, 0)));
+        var value = PatternNumber.Add(new PatternNumber { High = ((sample >> 16) / 1f) * 65536f, Low = 0 }, new PatternNumber
+        {
+            High = sample & 65535,
+            Low = 0,
+        });
+        var ratio = PatternNumber.Divide(value, new PatternNumber { High = 2147483648f, Low = -1 });
+        return PatternNumber.Integer(PatternNumber.Multiply(ratio, new PatternNumber { High = max, Low = 0 }));
     }
 
     public int Nextintint(int min, int max)

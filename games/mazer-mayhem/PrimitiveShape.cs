@@ -1,49 +1,49 @@
 // Copyright 2008 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
 
-public interface IShapeDraw
+interface IShapeDraw
 {
     void Draw();
 }
 
-public class Shape
+class Shape
 {
-    static int nextId;
-    public int id, meshVersion = -1;
-    public List<float> data = new List<float>();
-    private MmFrame frame;
-    private IShapeDraw owner;
-    private Matrix m = new Matrix();
-    public Shape(MmFrame frame, IShapeDraw owner)
+    static int nextId = 0;
+    public required int id;
+    public int meshVersion = -1;
+    public List<float> data = [];
+    public required MmFrame Frame;
+    public required IShapeDraw Owner;
+    Matrix m = new Matrix { };
+    public static Shape Make(MmFrame frame, IShapeDraw owner)
     {
-        id = nextId;
         nextId++;
-        this.frame = frame;
-        this.owner = owner;
+        return new Shape { id = nextId, Frame = frame, Owner = owner };
     }
 
     public void DrawVector3(Vector3 pos)
     {
         m = Matrix.CreateTranslationVector3(pos);
-        frame.WorldMatrix = m;
-        owner.Draw();
+        // TODO(tcs): WorldMatrix is a method now: set it with a method of its own
+        Frame.WorldMatrix() = m;
+        Owner.Draw();
     }
 
     public void DrawVector3Quaternion(Vector3 pos, Quaternion dir)
     {
         m = Matrix.CreateFromQuaternion(dir);
         m *= Matrix.CreateTranslationVector3(pos);
-        frame.WorldMatrix = m;
-        owner.Draw();
+        // TODO(tcs): WorldMatrix is a method now: set it with a method of its own
+        Frame.WorldMatrix() = m;
+        Owner.Draw();
     }
 
     public void DrawVector3float(Vector3 pos, float size)
     {
         m = Matrix.CreateScalefloat(size);
         m *= Matrix.CreateTranslationVector3(pos);
-        frame.WorldMatrix = m;
-        owner.Draw();
+        // TODO(tcs): WorldMatrix is a method now: set it with a method of its own
+        Frame.WorldMatrix() = m;
+        Owner.Draw();
     }
 
     public void DrawVector3Quaternionfloat(Vector3 pos, Quaternion dir, float size)
@@ -51,8 +51,9 @@ public class Shape
         m = Matrix.CreateScalefloat(size);
         m *= Matrix.CreateFromQuaternion(dir);
         m *= Matrix.CreateTranslationVector3(pos);
-        frame.WorldMatrix = m;
-        owner.Draw();
+        // TODO(tcs): WorldMatrix is a method now: set it with a method of its own
+        Frame.WorldMatrix() = m;
+        Owner.Draw();
     }
 
     public void DrawVector3Quaternionfloatfloatfloat(Vector3 pos, Quaternion dir, float xs, float ys, float zs)
@@ -60,22 +61,25 @@ public class Shape
         m = Matrix.CreateScalefloatfloatfloat(xs, ys, zs);
         m *= Matrix.CreateFromQuaternion(dir);
         m *= Matrix.CreateTranslationVector3(pos);
-        frame.WorldMatrix = m;
-        owner.Draw();
+        // TODO(tcs): WorldMatrix is a method now: set it with a method of its own
+        Frame.WorldMatrix() = m;
+        Owner.Draw();
     }
 }
 
-public class PrimitiveListShape
+class PrimitiveListShape
 {
-    public VertexPositionColor[] Verts;
-    public int index;
-    public int version;
-    public int[] indices;
+    // TODO(tcs): give Verts a value
+    public List<VertexPositionColor> Verts;
+    public int index = 0;
+    public int version = 0;
+    // TODO(tcs): give indices a value
+    public List<int> indices;
     public void Initializeintbytebytebytebyte(int n, int r, int g, int b, int a)
     {
-        Verts = MmArrays.Make(n, () => new VertexPositionColor());
+        Verts = MmArrays.Make(n, () => VertexPositionColor.Make());
         for (int i = 0; i < n; i++)
-            Verts[(i)] = new VertexPositionColor((Vector3.Zero).Copy(), new Color(r, g, b, a));
+            Verts[(i)] = VertexPositionColor.Make((Vector3.Zero()).Copy(), new Color { R = r, G = g, B = b, A = a });
         BeginAdd();
     }
 
@@ -114,7 +118,13 @@ public class PrimitiveListShape
         Verts[(index)].Position.X = x;
         Verts[(index)].Position.Y = y;
         Verts[(index)].Position.Z = z;
-        Verts[(index)].Color = new Color(Verts[(index)].Color.R, Verts[(index)].Color.G, Verts[(index)].Color.B, (int)(a * 255));
+        Verts[(index)].Color = new Color
+        {
+            R = Verts[(index)].Color.R,
+            G = Verts[(index)].Color.G,
+            B = Verts[(index)].Color.B,
+            A = (int)(a * 255),
+        };
         index++;
     }
 
@@ -126,15 +136,17 @@ public class PrimitiveListShape
     }
 }
 
-public class TriangleListShape : IShapeDraw
+class TriangleListShape : IShapeDraw
 {
-    private MmFrame frame;
-    private Shape shape;
-    private PrimitiveListShape list = new PrimitiveListShape();
-    public TriangleListShape(MmFrame frame)
+    public required MmFrame Frame;
+    // TODO(tcs): give shape a value
+    Shape shape;
+    PrimitiveListShape list = new PrimitiveListShape { };
+    public static TriangleListShape Make(MmFrame frame)
     {
-        this.frame = frame;
-        shape = new Shape(frame, this);
+        var triangleListShape = new TriangleListShape { Frame = frame };
+        triangleListShape.shape = Shape.Make(frame, triangleListShape);
+        return triangleListShape;
     }
 
     public void Initializeint(int n)
@@ -179,28 +191,29 @@ public class TriangleListShape : IShapeDraw
     {
         if (list.index <= 0)
             return;
-        MmRender.DrawShapeMmFrameVertexPositionColorArrayintArrayintint(shape, frame, list.Verts, list.indices, list.index, list.version);
+        MmRender.DrawShapeMmFrameVertexPositionColorArrayintArrayintint(shape, Frame, list.Verts, list.indices, list.index, list.version);
     }
 }
 
-public class QuadListShape : IShapeDraw
+class QuadListShape : IShapeDraw
 {
-    private MmFrame frame;
-    private Shape shape;
-    private PrimitiveListShape list = new PrimitiveListShape();
-    private static int[] QuadIndices = new int[]
-    {
+    public required MmFrame Frame;
+    // TODO(tcs): give shape a value
+    Shape shape;
+    PrimitiveListShape list = new PrimitiveListShape { };
+    static readonly List<int> QuadIndices = [
         0,
         1,
         3,
         1,
         2,
         3
-    };
-    public QuadListShape(MmFrame frame)
+    ];
+    public static QuadListShape Make(MmFrame frame)
     {
-        this.frame = frame;
-        shape = new Shape(frame, this);
+        var quadListShape = new QuadListShape { Frame = frame };
+        quadListShape.shape = Shape.Make(frame, quadListShape);
+        return quadListShape;
     }
 
     public void Initializeintbytebytebytebyte(int n, int r, int g, int b, int a)
@@ -246,6 +259,6 @@ public class QuadListShape : IShapeDraw
     {
         if (list.index <= 0)
             return;
-        MmRender.DrawShapeMmFrameVertexPositionColorArrayintArrayintint(shape, frame, list.Verts, list.indices, list.index / 4 * 6, list.version);
+        MmRender.DrawShapeMmFrameVertexPositionColorArrayintArrayintint(shape, Frame, list.Verts, list.indices, list.index / 4 * 6, list.version);
     }
 }

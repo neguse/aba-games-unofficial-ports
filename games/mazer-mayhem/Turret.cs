@@ -1,19 +1,23 @@
 // Copyright 2008 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
 
-public class TurretPool : IActorIdListener
+class TurretPool : IActorIdListener
 {
-    private const int maxTurretLinkedNum = 10;
-    private BulletPool bullets;
-    private BallPool balls;
+    const int maxTurretLinkedNum = 10;
+    // TODO(tcs): give bullets a value
+    BulletPool bullets;
+    // TODO(tcs): give balls a value
+    BallPool balls;
+    // TODO(tcs): give pool a value
     public ActorPool<Turret> pool;
-    public Turret[] actors;
-    public TurretPool(int n, BulletPool bullets)
+    // TODO(tcs): give actors a value
+    public List<Turret> actors;
+    public static TurretPool Make(int n, BulletPool bullets)
     {
-        pool = new ActorPool<Turret>(n, () => new Turret(), this);
-        actors = pool.actors;
-        this.bullets = bullets;
+        var turretPool = new TurretPool { };
+        turretPool.pool = ActorPool<Turret>.Make(n, () => new Turret { }, turretPool);
+        turretPool.actors = turretPool.pool.actors;
+        turretPool.bullets = bullets;
+        return turretPool;
     }
 
     public int Add(Turret a)
@@ -21,12 +25,9 @@ public class TurretPool : IActorIdListener
         return pool.Add(a);
     }
 
-    public bool IsAbleToAdd
+    public bool IsAbleToAdd()
     {
-        get
-        {
-            return pool.IsAbleToAdd;
-        }
+        return pool.IsAbleToAdd();
     }
 
     public void Gc()
@@ -109,6 +110,7 @@ public class TurretPool : IActorIdListener
 
     public void ChangeBulletId(int before, int after)
     {
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
         pool.ForEach((Turret a) =>
         {
             if (a.BulletId == before)
@@ -119,8 +121,9 @@ public class TurretPool : IActorIdListener
         });
     }
 
-    private void ChangeTurretId(int before, int after)
+    void ChangeTurretId(int before, int after)
     {
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
         pool.ForEach((Turret a) =>
         {
             if (a.NextId == before)
@@ -134,22 +137,22 @@ public class TurretPool : IActorIdListener
     public void ClearAll()
     {
         pool.Clear();
-        for (int i = 0; i < actors.Length; i++)
+        for (int i = 0; i < actors.Count; i++)
             actors[(i)].Clear();
     }
 }
 
-public class Turret : Actor<Turret>
+class Turret : Actor<Turret>
 {
-    public TurretTurretType Type;
-    public int BulletId;
-    public int NextId;
-    public float Deg;
-    public float DegVel;
-    public float FiringDeg;
-    public float DegOfs;
-    public int NextBallId;
-    private int storedId;
+    public TurretTurretType Type = TurretTurretType.Aim;
+    public int BulletId = 0;
+    public int NextId = 0;
+    public float Deg = 0;
+    public float DegVel = 0;
+    public float FiringDeg = 0;
+    public float DegOfs = 0;
+    public int NextBallId = 0;
+    int storedId = 0;
     public void Clear()
     {
         Type = TurretTurretType.Aim;
@@ -173,22 +176,22 @@ public class Turret : Actor<Turret>
             case TurretTurretType.Aim:
                 if (BulletId >= 0 && !bullets.IsInFiringInterval(BulletId))
                     Deg = d;
-                p.X += (float)Math.Sin(Deg + DegOfs) * r;
-                p.Y += (float)Math.Cos(Deg + DegOfs) * r;
+                p.X += Math.Sin(Deg + DegOfs) * r;
+                p.Y += Math.Cos(Deg + DegOfs) * r;
                 if (BulletId >= 0)
                     bullets.UpdateTopBullet(BulletId, (p).Copy(), Deg + FiringDeg, vz);
                 break;
             case TurretTurretType.Roll:
-                p.X += (float)Math.Sin(Deg) * r;
-                p.Y += (float)Math.Cos(Deg) * r;
+                p.X += Math.Sin(Deg) * r;
+                p.Y += Math.Cos(Deg) * r;
                 if (BulletId >= 0)
                     bullets.UpdateTopBullet(BulletId, (p).Copy(), Deg + FiringDeg, vz);
                 Deg += DegVel * SimulationTime.Step;
                 break;
             case TurretTurretType.AimRoll:
                 Deg = d + DegOfs;
-                p.X += (float)Math.Sin(Deg) * r;
-                p.Y += (float)Math.Cos(Deg) * r;
+                p.X += Math.Sin(Deg) * r;
+                p.Y += Math.Cos(Deg) * r;
                 if (BulletId >= 0)
                     bullets.UpdateTopBullet(BulletId, (p).Copy(), Deg + FiringDeg, vz);
                 break;
@@ -223,7 +226,7 @@ public void SetId(int value){storedId=value;}
     }
 }
 
-public enum TurretTurretType
+enum TurretTurretType
 {
     Aim,
     Roll,

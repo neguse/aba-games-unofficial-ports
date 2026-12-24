@@ -1,42 +1,45 @@
 // Copyright 2008 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using TinySystem.Text;
 
-public class Stage
+class Stage
 {
+    // TODO(tcs): give Random a value
     public static Random Random;
     public const float AreaSize = 90.0f;
     public const int AreaWidth = 3;
     public const int AreaCenterOffset = 1;
-    private MmFrame frame;
-    private WallPool walls;
-    private Sound sound;
-    private Player player;
-    private BallPool balls;
-    private TurretPool turrets;
-    private BulletPool bullets;
-    private Area[][] areas;
-    private int stageAreaWidth, stageAreaHeight;
-    private int playerStartAreaX, playerStartAreaY;
-    private QuadListShape floorShape;
-    private float appearanceCnt;
-    public float appearanceCntDec;
-    public float appearanceWaitCnt;
-    private int bgmIndex;
-    private int bgmIndexOfs;
+    public required MmFrame Frame;
+    public required WallPool Walls;
+    public required Sound Sound;
+    // TODO(tcs): give player a value
+    Player player;
+    // TODO(tcs): give balls a value
+    BallPool balls;
+    // TODO(tcs): give turrets a value
+    TurretPool turrets;
+    // TODO(tcs): give bullets a value
+    BulletPool bullets;
+    // TODO(tcs): give areas a value
+    List<List<Area>> areas;
+    int stageAreaWidth = 0;
+    int stageAreaHeight = 0;
+    int playerStartAreaX = 0;
+    int playerStartAreaY = 0;
+    public required QuadListShape FloorShape;
+    float appearanceCnt = 0;
+    public float appearanceCntDec = 0;
+    public float appearanceWaitCnt = 0;
+    int bgmIndex = 0;
+    int bgmIndexOfs = 0;
     public static void SetRandomSeed(Int32 s)
     {
-        Random = new Random(s);
+        Random = Random.Make(s);
     }
 
-    public Stage(MmFrame frame, WallPool walls, Sound sound)
+    public static Stage Make(MmFrame frame, WallPool walls, Sound sound)
     {
-        this.frame = frame;
-        this.walls = walls;
-        this.sound = sound;
-        floorShape = new QuadListShape(frame);
+        var floorShape = QuadListShape.Make(frame);
         floorShape.Initializeintbytebytebytebyte(AreaWidth * AreaWidth * 9, 100, 100, 0, 100);
+        return new Stage { Frame = frame, Walls = walls, Sound = sound, FloorShape = floorShape };
     }
 
     public void SetParams(Player player, BallPool balls, TurretPool turrets, BulletPool bullets)
@@ -49,20 +52,19 @@ public class Stage
 
     public void SetFloorShape(int x, int y)
     {
-        floorShape.BeginAdd();
+        FloorShape.BeginAdd();
         for (int bx = x - AreaCenterOffset; bx <= x + AreaCenterOffset; bx++)
             for (int by = y - AreaCenterOffset; by <= y + AreaCenterOffset; by++)
                 if (areas[(bx)][(by)].HasFloor)
-                    areas[(bx)][(by)].AddFloorQuadListShape(floorShape);
-        floorShape.EndAdd();
+                    areas[(bx)][(by)].AddFloorQuadListShape(FloorShape);
+        FloorShape.EndAdd();
     }
 
-    private string[] bgmNames = new string[]
-    {
+    List<string> bgmNames = [
         "Mm1",
         "Mm2",
         "Mm3"
-    };
+    ];
     public void Update()
     {
         if (appearanceWaitCnt > 0)
@@ -70,13 +72,13 @@ public class Stage
             appearanceWaitCnt -= SimulationTime.Step;
             if (appearanceWaitCnt <= 0)
             {
-                if (!player.IsInGameover && frame.IsInGame)
-                    sound.PlayBgm(bgmNames[(bgmIndex)]);
+                if (!player.IsInGameover() && Frame.IsInGame())
+                    Sound.PlayBgm(bgmNames[(bgmIndex)]);
                 bgmIndex += bgmIndexOfs;
-                if (bgmIndex >= bgmNames.Length)
+                if (bgmIndex >= bgmNames.Count)
                     bgmIndex = 0;
                 else if (bgmIndex < 0)
-                    bgmIndex = bgmNames.Length - 1;
+                    bgmIndex = bgmNames.Count - 1;
             }
 
             return;
@@ -102,7 +104,7 @@ public class Stage
         balls.DestroyAll();
         bullets.ChangeToBonusAll();
         player.EndHyperMode();
-        sound.FadeoutBgm();
+        Sound.FadeoutBgm();
         appearanceWaitCnt = 180;
         appearanceCnt = 0.0f;
         appearanceCntDec = 10.0f;
@@ -110,7 +112,7 @@ public class Stage
 
     public void Draw()
     {
-        floorShape.Draw();
+        FloorShape.Draw();
     }
 
     public void AddAreas(int sx, int sy, int w, int h)
@@ -127,67 +129,61 @@ public class Stage
                 areas[(x)][(y)].Remove();
     }
 
-    private int[][] degOfs = new int[][]
-    {
-        new int[]
-        {
+    List<List<int>> degOfs = [
+        [
             0,
             -1
-        },
-        new int[]
-        {
+        ],
+        [
             1,
             0
-        },
-        new int[]
-        {
+        ],
+        [
             0,
             1
-        },
-        new int[]
-        {
+        ],
+        [
             -1,
             0
-        },
-        new int[]
-        {
+        ],
+        [
             1,
             -1
-        },
-        new int[]
-        {
+        ],
+        [
             1,
             1
-        },
-        new int[]
-        {
+        ],
+        [
             -1,
             1
-        },
-        new int[]
-        {
+        ],
+        [
             -1,
             -1
-        }
-    };
+        ]
+    ];
     public void CreateMaze(List<string> data)
     {
-        int w, h;
-        w = (new Utf8Bytes(data[(0)]).Length - 1) / 2 + 2;
+        int w = 0;
+        int h = 0;
+        w = (data[(0)].ByteCount() - 1) / 2 + 2;
         h = (data.Count - 1) / 2 + 2;
         stageAreaWidth = w;
         stageAreaHeight = h;
         areas = MmArrays.Make(w, () => MmArrays.Make(h, () => (Area)null));
         for (int x = 0; x < w; x++)
             for (int y = 0; y < h; y++)
-                areas[(x)][(y)] = new Area(this, balls, turrets, bullets, walls, player, x * AreaSize * 2, y * AreaSize * 2);
-        int[][] mazeBlocks = MmArrays.Make(w * 2 + 1, () => MmArrays.Make(h * 2 + 1, () => 0));
+                areas[(x)][(y)] = Area.Make(this, balls, turrets, bullets, Walls, player, x * AreaSize * 2, y * AreaSize * 2);
+        List<List<int>> mazeBlocks = MmArrays.Make(w * 2 + 1, () => MmArrays.Make(h * 2 + 1, () => 0));
         for (int y = 0; y < h * 2 - 3; y++)
         {
-            var l = new Utf8Bytes(data[(y)]);
+            var l = data[(y)];
             for (int x = 0; x < w * 2 - 3; x++)
             {
-                switch ((char)l[(x)])
+                // TODO(tcs): there is no char: a character is a string (s.Chars()), its number an int (s.CodeAt(at))
+                // TODO(tcs): 'x' is a number now: compare it with s.ByteAt(at) or s.CodeAt(at), or write "x"
+                switch ((char)l.ByteAt((x)))
                 {
                     case '0':
                         mazeBlocks[(x)][(y)] = 0;
@@ -240,7 +236,7 @@ public class Stage
         }
 
         player.SetStartPos(playerStartAreaX, playerStartAreaY);
-        bgmIndex = Random.Nextint(bgmNames.Length);
+        bgmIndex = Random.Nextint(bgmNames.Count);
         bgmIndexOfs = Random.Nextint(2) * 2 - 1;
         appearanceWaitCnt = 1;
         appearanceCnt = 0.0f;
@@ -253,50 +249,54 @@ public class Stage
     }
 }
 
-public class Area
+class Area
 {
-    private static BallAppearance noBallAppearance;
+    // TODO(tcs): give noBallAppearance a value
+    static BallAppearance noBallAppearance;
     public const float WallWidth = 0.15f;
-    public bool[] HasWalls = MmArrays.Make(8, () => false);
-    public bool HasFloor;
-    public AreaAreaType Type;
-    public float Rank;
-    private Stage stage;
-    private BallPool balls;
-    private TurretPool turrets;
-    private BulletPool bullets;
-    private WallPool walls;
-    private Player player;
-    private Vector2 pos = new Vector2();
-    private Vector3 pos3 = new Vector3();
-    private Appearance[] appearances = MmArrays.Make(16, () => new Appearance());
-    private int appearancesNum;
-    private AppearanceWall[] appearanceWalls = MmArrays.Make(32, () => new AppearanceWall());
-    private int appearanceWallsNum;
-    public Area(Stage stage, BallPool balls, TurretPool turrets, BulletPool bullets, WallPool walls, Player player, float x, float y)
+    public List<bool> HasWalls = MmArrays.Make(8, () => false);
+    public bool HasFloor = false;
+    public AreaAreaType Type = AreaAreaType.Small;
+    public float Rank = 0;
+    public required Stage Stage;
+    public required BallPool Balls;
+    public required TurretPool Turrets;
+    public required BulletPool Bullets;
+    public required WallPool Walls;
+    public required Player Player;
+    Vector2 pos = new Vector2 { };
+    Vector3 pos3 = new Vector3 { };
+    List<Appearance> appearances = MmArrays.Make(16, () => new Appearance { });
+    int appearancesNum = 0;
+    List<AppearanceWall> appearanceWalls = MmArrays.Make(32, () => new AppearanceWall { });
+    int appearanceWallsNum = 0;
+    public static Area Make(Stage stage, BallPool balls, TurretPool turrets, BulletPool bullets, WallPool walls, Player player, float x, float y)
     {
-if(noBallAppearance==null)noBallAppearance=new BallAppearance();
-        this.stage = stage;
-        this.balls = balls;
-        this.turrets = turrets;
-        this.bullets = bullets;
-        this.walls = walls;
-        this.player = player;
-        Clear();
+        if(noBallAppearance==null)noBallAppearance=new BallAppearance { };
+        var area = new Area
         {
-            pos3.X = x;
-            pos.X = pos3.X;
-        }
-
+            Stage = stage,
+            Balls = balls,
+            Turrets = turrets,
+            Bullets = bullets,
+            Walls = walls,
+            Player = player,
+        };
+        area.Clear();
         {
-            pos3.Y = y;
-            pos.Y = pos3.Y;
+            area.pos3.X = x;
+            area.pos.X = area.pos3.X;
         }
+        {
+            area.pos3.Y = y;
+            area.pos.Y = area.pos3.Y;
+        }
+        return area;
     }
 
-    private void Clear()
+    void Clear()
     {
-        for (int i = 0; i < HasWalls.Length; i++)
+        for (int i = 0; i < HasWalls.Count; i++)
             HasWalls[(i)] = false;
         HasFloor = false;
         Type = AreaAreaType.Small;
@@ -312,65 +312,55 @@ if(noBallAppearance==null)noBallAppearance=new BallAppearance();
             pos3.X = pos3.Y;
         }
 
-        for (int i = 0; i < appearances.Length; i++)
+        for (int i = 0; i < appearances.Count; i++)
             appearances[(i)].Clear();
         appearancesNum = 0;
-        for (int i = 0; i < appearanceWalls.Length; i++)
+        for (int i = 0; i < appearanceWalls.Count; i++)
             appearanceWalls[(i)].Clear();
         appearanceWallsNum = 0;
     }
 
-    private float[] floorPoints = new float[]
-    {
+    List<float> floorPoints = [
         -1,
         -1 + WallWidth * 2.5f,
         1 - WallWidth * 2.5f,
         1
-    };
-    private int[][] floorWallParams = new int[][]
-    {
-        new int[]
-        {
+    ];
+    List<List<int>> floorWallParams = [
+        [
             1,
             2
-        },
-        new int[]
-        {
+        ],
+        [
             7,
             11
-        },
-        new int[]
-        {
+        ],
+        [
             13,
             14
-        },
-        new int[]
-        {
+        ],
+        [
             4,
             8
-        },
-        new int[]
-        {
+        ],
+        [
             3,
             3
-        },
-        new int[]
-        {
+        ],
+        [
             15,
             15
-        },
-        new int[]
-        {
+        ],
+        [
             12,
             12
-        },
-        new int[]
-        {
+        ],
+        [
             0,
             0
-        }
-    };
-    private float[] pointsAlpha = MmArrays.Make(16, () => 0f);
+        ]
+    ];
+    List<float> pointsAlpha = MmArrays.Make(16, () => 0f);
     public void AddFloorQuadListShape(QuadListShape shape)
     {
         for (int i = 0; i < 16; i++)
@@ -388,7 +378,7 @@ if(noBallAppearance==null)noBallAppearance=new BallAppearance();
             AddFloorQuadListShapeint(shape, (i % 3) + GameMath.integer((i / 3)) * 4);
     }
 
-    private void AddFloorQuadListShapeint(QuadListShape shape, int idx)
+    void AddFloorQuadListShapeint(QuadListShape shape, int idx)
     {
         AddPoint(shape, idx);
         AddPoint(shape, idx + 1);
@@ -396,44 +386,39 @@ if(noBallAppearance==null)noBallAppearance=new BallAppearance();
         AddPoint(shape, idx + 4);
     }
 
-    private void AddPoint(QuadListShape shape, int idx)
+    void AddPoint(QuadListShape shape, int idx)
     {
         int xi = idx % 4;
         int yi = GameMath.integer((idx / 4));
         shape.Addfloatfloatfloatfloat(pos.X + Stage.AreaSize * floorPoints[(xi)], pos.Y + Stage.AreaSize * floorPoints[(yi)], -0.1f, pointsAlpha[(idx)]);
     }
 
-    private float[][] wallParams = new float[][]
-    {
-        new float[]
-        {
+    List<List<float>> wallParams = [
+        [
             -1.0f,
             -1.0f,
             2,
             0
-        },
-        new float[]
-        {
+        ],
+        [
             1.0f,
             -1.0f,
             0,
             2
-        },
-        new float[]
-        {
+        ],
+        [
             -1.0f,
             1.0f,
             2,
             0
-        },
-        new float[]
-        {
+        ],
+        [
             -1.0f,
             -1.0f,
             0,
             2
-        }
-    };
+        ]
+    ];
     public void SetWalls(int d)
     {
         int bn = 3 + Stage.Random.Nextint(3);
@@ -446,10 +431,15 @@ if(noBallAppearance==null)noBallAppearance=new BallAppearance();
         y += vy / 2;
         for (int i = 0; i < bn; i++)
         {
-            AppearanceWall aw = new AppearanceWall();
-            aw.Radius = br * Stage.AreaSize * ((float)Stage.Random.NextDouble() * 0.5f + 0.75f);
-            aw.Pos = new Vector3((x + ((float)Stage.Random.NextDouble() - 0.5f) * br) * Stage.AreaSize, (y + ((float)Stage.Random.NextDouble() - 0.5f) * br) * Stage.AreaSize, -(float)Stage.Random.NextDouble() * aw.Radius * 0.5f);
-            aw.Dir = (Quaternion.CreateFromYawPitchRoll((float)(Stage.Random.NextDouble() * Math.PI), (float)(Stage.Random.NextDouble() * Math.PI), (float)(Stage.Random.NextDouble() * Math.PI))).Copy();
+            AppearanceWall aw = new AppearanceWall { };
+            aw.Radius = br * Stage.AreaSize * (Stage.Random.NextDouble() * 0.5f + 0.75f);
+            aw.Pos = new Vector3
+            {
+                X = (x + (Stage.Random.NextDouble() - 0.5f) * br) * Stage.AreaSize,
+                Y = (y + (Stage.Random.NextDouble() - 0.5f) * br) * Stage.AreaSize,
+                Z = -Stage.Random.NextDouble() * aw.Radius * 0.5f,
+            };
+            aw.Dir = (Quaternion.CreateFromYawPitchRoll(Stage.Random.NextDouble() * Math.PI, Stage.Random.NextDouble() * Math.PI, Stage.Random.NextDouble() * Math.PI)).Copy();
             appearanceWalls[(appearanceWallsNum)] = (aw).Copy();
             appearanceWallsNum++;
             x += vx;
@@ -461,10 +451,15 @@ if(noBallAppearance==null)noBallAppearance=new BallAppearance();
     {
         for (int i = 0; i < Stage.Random.Nextint(10); i++)
         {
-            AppearanceWall aw = new AppearanceWall();
-            aw.Radius = (float)((Stage.Random.NextDouble() + 0.5f) * 6);
-            aw.Pos = new Vector3((float)((Stage.Random.NextDouble() - 0.5f) * Stage.AreaSize), (float)((Stage.Random.NextDouble() - 0.5f) * Stage.AreaSize), -(float)Stage.Random.NextDouble() * aw.Radius * 0.5f);
-            aw.Dir = (Quaternion.CreateFromYawPitchRoll((float)(Stage.Random.NextDouble() * Math.PI), (float)(Stage.Random.NextDouble() * Math.PI), (float)(Stage.Random.NextDouble() * Math.PI))).Copy();
+            AppearanceWall aw = new AppearanceWall { };
+            aw.Radius = (Stage.Random.NextDouble() + 0.5f) * 6;
+            aw.Pos = new Vector3
+            {
+                X = (Stage.Random.NextDouble() - 0.5f) * Stage.AreaSize,
+                Y = (Stage.Random.NextDouble() - 0.5f) * Stage.AreaSize,
+                Z = -Stage.Random.NextDouble() * aw.Radius * 0.5f,
+            };
+            aw.Dir = (Quaternion.CreateFromYawPitchRoll(Stage.Random.NextDouble() * Math.PI, Stage.Random.NextDouble() * Math.PI, Stage.Random.NextDouble() * Math.PI)).Copy();
             appearanceWalls[(appearanceWallsNum)] = (aw).Copy();
             appearanceWallsNum++;
         }
@@ -490,7 +485,7 @@ if(noBallAppearance==null)noBallAppearance=new BallAppearance();
     public void Add()
     {
         for (int i = 0; i < appearanceWallsNum; i++)
-            appearanceWalls[(i)].Add((pos).Copy(), walls);
+            appearanceWalls[(i)].Add((pos).Copy(), Walls);
     }
 
     public void AddBalls()
@@ -502,7 +497,7 @@ if(noBallAppearance==null)noBallAppearance=new BallAppearance();
         }
 
         for (int i = 0; i < appearancesNum; i++)
-            appearances[(i)].Add((pos3).Copy(), balls, turrets, bullets, -1);
+            appearances[(i)].Add((pos3).Copy(), Balls, Turrets, Bullets, -1);
         appearancesNum = 0;
     }
 
@@ -515,33 +510,34 @@ if(noBallAppearance==null)noBallAppearance=new BallAppearance();
         }
 
         for (int i = 0; i < appearancesNum; i++)
-            appearances[(i)].Add((pos3).Copy(), balls, turrets, bullets, -1);
+            appearances[(i)].Add((pos3).Copy(), Balls, Turrets, Bullets, -1);
         appearancesNum = 0;
     }
 
     public void Remove()
     {
-        balls.ForEach((Ball a) =>
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
+        Balls.ForEach((Ball a) =>
         {
             if (MathUtil.ContainsVector2Vector2float((a.Pos2).Copy(), (pos).Copy(), Stage.AreaSize))
             {
-                balls.RemoveT(a);
+                Balls.RemoveT(a);
             }
         });
-        walls.ForEach((Wall a) =>
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
+        Walls.ForEach((Wall a) =>
         {
             if (MathUtil.ContainsVector2Vector2float((a.Pos2).Copy(), (pos).Copy(), Stage.AreaSize))
-                walls.RemoveT(a);
+                Walls.RemoveT(a);
         });
     }
 
-    private void SetRank()
+    void SetRank()
     {
-        Rank = player.Rank;
+        Rank = Player.Rank();
         switch (Stage.Random.Nextint(4))
         {
-            case 0:
-            case 1:
+            case 0 or 1:
                 Type = AreaAreaType.Small;
                 break;
             case 2:
@@ -553,13 +549,13 @@ if(noBallAppearance==null)noBallAppearance=new BallAppearance();
         }
     }
 
-    private void SetBossRank()
+    void SetBossRank()
     {
-        Rank = player.Rank;
+        Rank = Player.Rank();
         Type = AreaAreaType.Big;
     }
 
-    private void SetAppearances()
+    void SetAppearances()
     {
         appearancesNum = 0;
         int sn = 0;
@@ -588,35 +584,35 @@ if(noBallAppearance==null)noBallAppearance=new BallAppearance();
         }
     }
 
-    private void AddSmallAppearances(float rank, int n)
+    void AddSmallAppearances(float rank, int n)
     {
-        Firing firing = new Firing();
-        Firing nextFiring = new Firing();
-        Firing subFiring = new Firing();
-        Firing subNextFiring = new Firing();
-        BallMovement bm = new BallMovement();
+        Firing firing = new Firing { };
+        Firing nextFiring = new Firing { };
+        Firing subFiring = new Firing { };
+        Firing subNextFiring = new Firing { };
+        BallMovement bm = new BallMovement { };
         firing.Setfloatfloatintintfloatfloatfloat(rank / 3, 1.0f, 2, Stage.Random.Nextint(2) - 1, 0.75f, 1.5f, 0.3f);
         firing.IsValid = true;
         firing.IsMorphed = false;
         firing.IsFiringNear = false;
         nextFiring.IsValid = false;
         bm.Mode = BallMovementMovementMode.Approach;
-        bm.Speed = 0.5f + (float)Stage.Random.NextDouble() * (float)Stage.Random.NextDouble() * 2.5f;
-        bm.Range = (float)Stage.Random.NextDouble() * 36.0f;
+        bm.Speed = 0.5f + Stage.Random.NextDouble() * Stage.Random.NextDouble() * 2.5f;
+        bm.Range = Stage.Random.NextDouble() * 36.0f;
         bm.StayDuration = Stage.Random.Nextint(180);
         BallAppearance ba = (CreateBallAppearance(1.5f, 0.25f, BallAppearanceTurretsType.Aim, 1, (firing).Copy(), (nextFiring).Copy(), (subFiring).Copy(), (subNextFiring).Copy(), (bm).Copy(), 100)).Copy();
         for (int i = 0; i < n; i++)
             SetAppearance(ba);
     }
 
-    private void AddMiddleAppearances(float rank, int n)
+    void AddMiddleAppearances(float rank, int n)
     {
         BallAppearance ba = (CreateMiddleBallAppearances(rank, true, 500, 2.5f, 5.0f, 1)).Copy();
         for (int i = 0; i < n; i++)
             SetAppearance(ba);
     }
 
-    private void AddChainedMiddleAppearances(float rank, int n)
+    void AddChainedMiddleAppearances(float rank, int n)
     {
         BallAppearance ba1 = (CreateMiddleBallAppearances(rank * 1.2f, true, 500, 1.5f, 10.0f, 4)).Copy();
         BallAppearance ba2 = (CreateMiddleBallAppearances(rank * 0.7f, false, 0, 1.5f, 10.0f, 0)).Copy();
@@ -624,19 +620,19 @@ if(noBallAppearance==null)noBallAppearance=new BallAppearance();
             SetAppearanceChained(ba1, ba2);
     }
 
-    private BallAppearance CreateMiddleBallAppearances(float rank, bool isMoving, int score, float radius, float hardness, float speedRatio)
+    BallAppearance CreateMiddleBallAppearances(float rank, bool isMoving, int score, float radius, float hardness, float speedRatio)
     {
-        Firing firing = new Firing();
-        Firing nextFiring = new Firing();
-        Firing subFiring = new Firing();
-        Firing subNextFiring = new Firing();
-        BallMovement bm = new BallMovement();
+        Firing firing = new Firing { };
+        Firing nextFiring = new Firing { };
+        Firing subFiring = new Firing { };
+        Firing subNextFiring = new Firing { };
+        BallMovement bm = new BallMovement { };
         if (isMoving)
             bm.Mode = BallMovementMovementMode.Approach;
         else
             bm.Mode = BallMovementMovementMode.None;
-        bm.Speed = (0.1f + (float)Stage.Random.NextDouble() * 0.5f) * speedRatio;
-        bm.Range = (float)Stage.Random.NextDouble() * 36.0f;
+        bm.Speed = (0.1f + Stage.Random.NextDouble() * 0.5f) * speedRatio;
+        bm.Range = Stage.Random.NextDouble() * 36.0f;
         bm.StayDuration = 180 + Stage.Random.Nextint(360);
         BallAppearanceTurretsType type = BallAppearanceTurretsType.Aim;
         int turretNum = 0;
@@ -727,25 +723,25 @@ if(noBallAppearance==null)noBallAppearance=new BallAppearance();
         return (CreateBallAppearance(radius, hardness, type, turretNum, (firing).Copy(), (nextFiring).Copy(), (subFiring).Copy(), (subNextFiring).Copy(), (bm).Copy(), score)).Copy();
     }
 
-    private void AddBigAppearances(float rank)
+    void AddBigAppearances(float rank)
     {
-        Firing firing = new Firing();
-        Firing nextFiring = new Firing();
-        Firing subFiring = new Firing();
-        Firing subNextFiring = new Firing();
-        BallMovement bm = new BallMovement();
+        Firing firing = new Firing { };
+        Firing nextFiring = new Firing { };
+        Firing subFiring = new Firing { };
+        Firing subNextFiring = new Firing { };
+        BallMovement bm = new BallMovement { };
         bm.Mode = BallMovementMovementMode.Approach;
-        bm.Speed = 0.05f + (float)Stage.Random.NextDouble() * 0.2f;
-        bm.Range = (float)Stage.Random.NextDouble() * 36.0f;
+        bm.Speed = 0.05f + Stage.Random.NextDouble() * 0.2f;
+        bm.Range = Stage.Random.NextDouble() * 36.0f;
         bm.StayDuration = 180 + Stage.Random.Nextint(360);
         bm.StayCnt = 0;
         BallAppearanceTurretsType type = BallAppearanceTurretsType.Aim;
         int turretNum = 0;
-        BallAppearance ba = new BallAppearance();
-        BallAppearance sba = new BallAppearance();
+        BallAppearance ba = new BallAppearance { };
+        BallAppearance sba = new BallAppearance { };
         int ballFireingType = Stage.Random.Nextint(3);
         int ballNum = 1;
-        float ir = (float)Stage.Random.NextDouble();
+        float ir = Stage.Random.NextDouble();
         switch (ballFireingType)
         {
             case 0:
@@ -822,13 +818,13 @@ if(noBallAppearance==null)noBallAppearance=new BallAppearance();
         switch (ballFireingType)
         {
             case 0:
-                bm.Range = 24.0f + (float)Stage.Random.NextDouble() * 8.0f;
+                bm.Range = 24.0f + Stage.Random.NextDouble() * 8.0f;
                 break;
             case 1:
-                bm.Range = 8.0f + (float)Stage.Random.NextDouble() * 3.0f;
+                bm.Range = 8.0f + Stage.Random.NextDouble() * 3.0f;
                 break;
             case 2:
-                bm.Range = -24.0f - (float)Stage.Random.NextDouble() * 8.0f;
+                bm.Range = -24.0f - Stage.Random.NextDouble() * 8.0f;
                 break;
         }
 
@@ -837,9 +833,9 @@ if(noBallAppearance==null)noBallAppearance=new BallAppearance();
         SetAppearanceBoss(ba, sba);
     }
 
-    private void SetAppearance(BallAppearance ba)
+    void SetAppearance(BallAppearance ba)
     {
-        Appearance a = new Appearance();
+        Appearance a = new Appearance { };
         a.Pos = (GetAppearancePos()).Copy();
         a.BallAppearance = (ba).Copy();
         a.SubBallAppearance = (noBallAppearance).Copy();
@@ -848,10 +844,10 @@ if(noBallAppearance==null)noBallAppearance=new BallAppearance();
         appearancesNum++;
     }
 
-    private void SetAppearanceBoss(BallAppearance ba, BallAppearance sba)
+    void SetAppearanceBoss(BallAppearance ba, BallAppearance sba)
     {
-        Appearance a = new Appearance();
-        a.Pos = new Vector3(0, 0, 24.0f);
+        Appearance a = new Appearance { };
+        a.Pos = new Vector3 { X = 0, Y = 0, Z = 24.0f };
         a.BallAppearance = (ba).Copy();
         a.SubBallAppearance = (sba).Copy();
         a.Type = AppearanceAppearanceType.Normal;
@@ -859,9 +855,9 @@ if(noBallAppearance==null)noBallAppearance=new BallAppearance();
         appearancesNum++;
     }
 
-    private void SetAppearanceChained(BallAppearance ba, BallAppearance cba)
+    void SetAppearanceChained(BallAppearance ba, BallAppearance cba)
     {
-        Appearance a = new Appearance();
+        Appearance a = new Appearance { };
         a.Pos = (GetAppearancePos()).Copy();
         a.BallAppearance = (ba).Copy();
         a.SubBallAppearance = (noBallAppearance).Copy();
@@ -871,14 +867,19 @@ if(noBallAppearance==null)noBallAppearance=new BallAppearance();
         appearancesNum++;
     }
 
-    private Vector3 GetAppearancePos()
+    Vector3 GetAppearancePos()
     {
-        return new Vector3((-0.8f + (float)Stage.Random.NextDouble() * 1.6f) * Stage.AreaSize, (-0.8f + (float)Stage.Random.NextDouble() * 1.6f) * Stage.AreaSize, 24.0f + (float)Stage.Random.NextDouble() * 16.0f);
+        return new Vector3
+        {
+            X = (-0.8f + Stage.Random.NextDouble() * 1.6f) * Stage.AreaSize,
+            Y = (-0.8f + Stage.Random.NextDouble() * 1.6f) * Stage.AreaSize,
+            Z = 24.0f + Stage.Random.NextDouble() * 16.0f,
+        };
     }
 
-    private BallAppearance CreateBallAppearance(float r, float h, BallAppearanceTurretsType type, int turretNum, Firing firing, Firing nextFiring, Firing subFiring, Firing subNextFiring, BallMovement movement, int score)
+    BallAppearance CreateBallAppearance(float r, float h, BallAppearanceTurretsType type, int turretNum, Firing firing, Firing nextFiring, Firing subFiring, Firing subNextFiring, BallMovement movement, int score)
     {
-        BallAppearance ba = new BallAppearance();
+        BallAppearance ba = new BallAppearance { };
         ba.Radius = r;
         ba.Hardness = h;
         ba.Type = type;
@@ -893,13 +894,13 @@ if(noBallAppearance==null)noBallAppearance=new BallAppearance();
     }
 }
 
-public class Appearance
+class Appearance
 {
-    public AppearanceAppearanceType Type;
-    public Vector3 Pos = new Vector3();
-    public BallAppearance BallAppearance = new BallAppearance();
-    public BallAppearance SubBallAppearance = new BallAppearance();
-    public BallAppearance ChainedBallAppearance = new BallAppearance();
+    public AppearanceAppearanceType Type = AppearanceAppearanceType.Normal;
+    public Vector3 Pos = new Vector3 { };
+    public BallAppearance BallAppearance = new BallAppearance { };
+    public BallAppearance SubBallAppearance = new BallAppearance { };
+    public BallAppearance ChainedBallAppearance = new BallAppearance { };
     public void Clear()
     {
         Type = AppearanceAppearanceType.Normal;
@@ -920,17 +921,17 @@ public class Appearance
         {
             case AppearanceAppearanceType.Normal:
             {
-                if (!balls.IsAbleToAdd)
+                if (!balls.IsAbleToAdd())
                     return;
                 Ball b = (BallAppearance.CreateBall((p + Pos).Copy(), balls, turrets, bullets, bid, SubBallAppearance)).Copy();
                 b.Appearance = (this).Copy();
-                balls.Add(b);
+                _ = balls.Add(b);
             }
 
                 break;
             case AppearanceAppearanceType.Chained:
             {
-                if (balls.RemainingActorNum < 3)
+                if (balls.RemainingActorNum() < 3)
                     return;
                 Ball b1 = (BallAppearance.CreateBall((p + Pos).Copy(), balls, turrets, bullets, bid, SubBallAppearance)).Copy();
                 b1.Appearance = (this).Copy();
@@ -973,18 +974,18 @@ public class Appearance
     }
 }
 
-public class BallAppearance
+class BallAppearance
 {
-    public float Radius;
-    public float Hardness;
-    public BallAppearanceTurretsType Type;
-    public int TurretNum;
-    public Firing Firing = new Firing();
-    public Firing NextFiring = new Firing();
-    public Firing SubFiring = new Firing();
-    public Firing SubNextFiring = new Firing();
-    public BallMovement Movement = new BallMovement();
-    public int Score;
+    public float Radius = 0;
+    public float Hardness = 0;
+    public BallAppearanceTurretsType Type = BallAppearanceTurretsType.Aim;
+    public int TurretNum = 0;
+    public Firing Firing = new Firing { };
+    public Firing NextFiring = new Firing { };
+    public Firing SubFiring = new Firing { };
+    public Firing SubNextFiring = new Firing { };
+    public BallMovement Movement = new BallMovement { };
+    public int Score = 0;
     public void Clear()
     {
         Radius = 1.0f;
@@ -1001,16 +1002,16 @@ public class BallAppearance
 
     public Ball CreateBall(Vector3 p, BallPool balls, TurretPool turrets, BulletPool bullets, int bid, BallAppearance subBallAppearance)
     {
-        Turret t = new Turret();
+        Turret t = new Turret { };
         t.NextBallId = -1;
         int tid = -1;
         float d = 0;
-        float od = (float)Math.PI * 2 / TurretNum;
-        float dv = ((float)Stage.Random.NextDouble() + 0.5f) * 0.01f;
+        float od = Math.PI * 2 / TurretNum;
+        float dv = (Stage.Random.NextDouble() + 0.5f) * 0.01f;
         if (Stage.Random.Nextint(2) == 1)
             dv *= -1;
-        float fd = (float)(Stage.Random.NextDouble() * Math.PI * 2);
-        int bnid = balls.NextId;
+        float fd = Stage.Random.NextDouble() * Math.PI * 2;
+        int bnid = balls.NextId();
         if (bid >= 0)
             bnid = bid;
         switch (Type)
@@ -1018,7 +1019,7 @@ public class BallAppearance
             case BallAppearanceTurretsType.Aim:
                 for (int i = 0; i < TurretNum; i++)
                 {
-                    if (!turrets.IsAbleToAdd)
+                    if (!turrets.IsAbleToAdd())
                         break;
                     if (i == 0)
                         t.BulletId = AddBullet(bullets, bnid, subBallAppearance);
@@ -1040,7 +1041,7 @@ public class BallAppearance
             case BallAppearanceTurretsType.BallAim:
                 for (int i = 0; i < TurretNum; i++)
                 {
-                    if (!turrets.IsAbleToAdd)
+                    if (!turrets.IsAbleToAdd())
                         break;
                     t.BulletId = AddBullet(bullets, bnid, subBallAppearance);
                     {
@@ -1056,11 +1057,10 @@ public class BallAppearance
                 }
 
                 break;
-            case BallAppearanceTurretsType.Roll:
-            case BallAppearanceTurretsType.BallRoll:
+            case BallAppearanceTurretsType.Roll or BallAppearanceTurretsType.BallRoll:
                 for (int i = 0; i < TurretNum; i++)
                 {
-                    if (!turrets.IsAbleToAdd)
+                    if (!turrets.IsAbleToAdd())
                         break;
                     t.BulletId = AddBullet(bullets, bnid, subBallAppearance);
                     t.Deg = d;
@@ -1077,11 +1077,11 @@ public class BallAppearance
 
                 break;
             case BallAppearanceTurretsType.BallTwin:
-                od /= (1.5f + (float)Stage.Random.NextDouble());
+                od /= (1.5f + Stage.Random.NextDouble());
                 d = -od / 2;
                 for (int i = 0; i < TurretNum; i++)
                 {
-                    if (!turrets.IsAbleToAdd)
+                    if (!turrets.IsAbleToAdd())
                         break;
                     Firing.SetIntervalRatio((i % 2) * 0.5f);
                     t.BulletId = AddBullet(bullets, bnid, subBallAppearance);
@@ -1104,7 +1104,7 @@ public class BallAppearance
                     d = 0;
                     for (int i = 0; i < TurretNum; i++)
                     {
-                        if (!turrets.IsAbleToAdd)
+                        if (!turrets.IsAbleToAdd())
                             break;
                         if (j == 0)
                             t.BulletId = AddBullet(bullets, bnid, subBallAppearance);
@@ -1119,7 +1119,7 @@ public class BallAppearance
                         d += od;
                     }
 
-                    if (!turrets.IsAbleToAdd)
+                    if (!turrets.IsAbleToAdd())
                         break;
                     od *= -1;
                     fd *= -1;
@@ -1133,7 +1133,7 @@ public class BallAppearance
                     d = 0;
                     for (int i = 0; i < TurretNum; i++)
                     {
-                        if (!turrets.IsAbleToAdd)
+                        if (!turrets.IsAbleToAdd())
                             break;
                         if (j == 0)
                             t.BulletId = AddBullet(bullets, bnid, subBallAppearance);
@@ -1148,7 +1148,7 @@ public class BallAppearance
                         d += od;
                     }
 
-                    if (!turrets.IsAbleToAdd)
+                    if (!turrets.IsAbleToAdd())
                         break;
                     dv *= 2;
                 }
@@ -1156,7 +1156,7 @@ public class BallAppearance
                 break;
         }
 
-        if (turrets.IsAbleToAdd && (Type == BallAppearanceTurretsType.BallAim || Type == BallAppearanceTurretsType.BallRoll || Type == BallAppearanceTurretsType.BallTwin))
+        if (turrets.IsAbleToAdd() && (Type == BallAppearanceTurretsType.BallAim || Type == BallAppearanceTurretsType.BallRoll || Type == BallAppearanceTurretsType.BallTwin))
         {
             t.BulletId = AddBulletSub(bullets, bnid, subBallAppearance);
             {
@@ -1170,7 +1170,7 @@ public class BallAppearance
             tid = turrets.Add(t);
         }
 
-        Ball b = new Ball();
+        Ball b = new Ball { };
         b.Set((p).Copy(), Radius, Radius * 2.0f, Hardness, bid);
         b.TurretId = tid;
         b.Movement = (Movement).Copy();
@@ -1178,10 +1178,10 @@ public class BallAppearance
         return (b).Copy();
     }
 
-    private int AddBullet(BulletPool bullets, int bid, BallAppearance subBallAppearance)
+    int AddBullet(BulletPool bullets, int bid, BallAppearance subBallAppearance)
     {
-        Bullet b = new Bullet();
-        b.Set((Vector3.Zero).Copy(), 0, 0, 0, bid, 0, 0, 0);
+        Bullet b = new Bullet { };
+        b.Set((Vector3.Zero()).Copy(), 0, 0, 0, bid, 0, 0, 0);
         b.Firing = (Firing).Copy();
         b.NextFiring = (NextFiring).Copy();
         b.SubBallAppearance = (subBallAppearance).Copy();
@@ -1189,10 +1189,10 @@ public class BallAppearance
         return bullets.Add(b);
     }
 
-    private int AddBulletSub(BulletPool bullets, int bid, BallAppearance subBallAppearance)
+    int AddBulletSub(BulletPool bullets, int bid, BallAppearance subBallAppearance)
     {
-        Bullet b = new Bullet();
-        b.Set((Vector3.Zero).Copy(), 0, 0, 0, bid, 0, 0, 0);
+        Bullet b = new Bullet { };
+        b.Set((Vector3.Zero()).Copy(), 0, 0, 0, bid, 0, 0, 0);
         b.Firing = (SubFiring).Copy();
         b.NextFiring = (SubNextFiring).Copy();
         SubFiring.IntervalCnt++;
@@ -1220,11 +1220,11 @@ public class BallAppearance
     }
 }
 
-public class AppearanceWall
+class AppearanceWall
 {
-    public Vector3 Pos = new Vector3();
-    public float Radius;
-    public Quaternion Dir = new Quaternion();
+    public Vector3 Pos = new Vector3 { };
+    public float Radius = 0;
+    public Quaternion Dir = new Quaternion { };
     public void Clear()
     {
         {
@@ -1234,14 +1234,14 @@ public class AppearanceWall
         }
 
         Radius = 1.0f;
-        Dir = (Quaternion.Identity).Copy();
+        Dir = (Quaternion.Identity()).Copy();
     }
 
     public void Add(Vector2 p, WallPool walls)
     {
-        Wall w = new Wall();
-        w.Set(new Vector3(p.X + Pos.X, p.Y + Pos.Y, Pos.Z), Radius, (Dir).Copy());
-        walls.Add(w);
+        Wall w = new Wall { };
+        w.Set(new Vector3 { X = p.X + Pos.X, Y = p.Y + Pos.Y, Z = Pos.Z }, Radius, (Dir).Copy());
+        _ = walls.Add(w);
     }
 
     public AppearanceWall Copy()
@@ -1255,7 +1255,7 @@ public class AppearanceWall
     }
 }
 
-public enum AreaAreaType
+enum AreaAreaType
 {
     Small,
     Middle1,
@@ -1264,13 +1264,13 @@ public enum AreaAreaType
     Big,
 }
 
-public enum AppearanceAppearanceType
+enum AppearanceAppearanceType
 {
     Normal,
     Chained,
 }
 
-public enum BallAppearanceTurretsType
+enum BallAppearanceTurretsType
 {
     Aim,
     Roll,

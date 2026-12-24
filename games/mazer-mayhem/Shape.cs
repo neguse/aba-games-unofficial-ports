@@ -1,20 +1,23 @@
 // Copyright 2008 Kenta Cho. Some rights reserved.
-using System;
 
-public class BlurNormalTextureCubeListShape : IShapeDraw
+class BlurNormalTextureCubeListShape : IShapeDraw
 {
-    private MmFrame frame;
-    private Shape shape;
-    public VertexPositionNormalTexture[] Verts;
-    private int index;
-    public int version;
-    private int primitiveCnt;
-    private int[] indices;
-    private Quaternion dir = new Quaternion();
-    public BlurNormalTextureCubeListShape(MmFrame frame)
+    public required MmFrame Frame;
+    // TODO(tcs): give shape a value
+    Shape shape;
+    // TODO(tcs): give Verts a value
+    public List<VertexPositionNormalTexture> Verts;
+    int index = 0;
+    public int version = 0;
+    int primitiveCnt = 0;
+    // TODO(tcs): give indices a value
+    List<int> indices;
+    Quaternion dir = new Quaternion { };
+    public static BlurNormalTextureCubeListShape Make(MmFrame frame)
     {
-        this.frame = frame;
-        shape = new Shape(frame, this);
+        var blurNormalTextureCubeListShape = new BlurNormalTextureCubeListShape { Frame = frame };
+        blurNormalTextureCubeListShape.shape = Shape.Make(frame, blurNormalTextureCubeListShape);
+        return blurNormalTextureCubeListShape;
     }
 
     public void DrawVector3Quaternion(Vector3 pos, Quaternion dir)
@@ -35,9 +38,9 @@ public class BlurNormalTextureCubeListShape : IShapeDraw
     public void BeginAdd(int nn)
     {
         int n = nn * 24;
-        Verts = MmArrays.Make(n, () => new VertexPositionNormalTexture());
+        Verts = MmArrays.Make(n, () => VertexPositionNormalTexture.Make());
         for (int i = 0; i < n; i++)
-            Verts[(i)] = new VertexPositionNormalTexture((Vector3.Zero).Copy(), (Vector3.Up).Copy(), (Vector2.Zero).Copy());
+            Verts[(i)] = VertexPositionNormalTexture.Make((Vector3.Zero()).Copy(), (Vector3.Up()).Copy(), (Vector2.Zero()).Copy());
         indices = MmArrays.Make(n * 180, () => 0);
         Clear();
     }
@@ -48,17 +51,15 @@ public class BlurNormalTextureCubeListShape : IShapeDraw
         primitiveCnt = 0;
     }
 
-    static int[] quadIndices = new int[]
-    {
+    static readonly List<int> quadIndices = [
         0,
         1,
         3,
         1,
         2,
         3
-    };
-    static int[] cubeIndices = new int[]
-    {
+    ];
+    static readonly List<int> cubeIndices = [
         0,
         1,
         2,
@@ -83,61 +84,52 @@ public class BlurNormalTextureCubeListShape : IShapeDraw
         6,
         5,
         4
-    };
-    static float[][] cubeOffsets = new float[][]
-    {
-        new float[]
-        {
+    ];
+    static readonly List<List<float>> cubeOffsets = [
+        [
             -1,
             -1,
             -1
-        },
-        new float[]
-        {
+        ],
+        [
             1,
             -1,
             -1
-        },
-        new float[]
-        {
+        ],
+        [
             1,
             1,
             -1
-        },
-        new float[]
-        {
+        ],
+        [
             -1,
             1,
             -1
-        },
-        new float[]
-        {
+        ],
+        [
             -1,
             -1,
             1
-        },
-        new float[]
-        {
+        ],
+        [
             1,
             -1,
             1
-        },
-        new float[]
-        {
+        ],
+        [
             1,
             1,
             1
-        },
-        new float[]
-        {
+        ],
+        [
             -1,
             1,
             1
-        }
-    };
+        ]
+    ];
     public void AddVector3Vector3float(Vector3 p, Vector3 cp, float size)
     {
-        AddVector3Vector3floatQuaternion((p).Copy(), (cp).Copy(), size, (Quaternion.Identity).Copy());
+        AddVector3Vector3floatQuaternion((p).Copy(), (cp).Copy(), size, (Quaternion.Identity()).Copy());
     }
 
     public void AddVector3Vector3floatQuaternion(Vector3 p, Vector3 cp, float size, Quaternion dir)
@@ -157,13 +149,12 @@ public class BlurNormalTextureCubeListShape : IShapeDraw
             primitiveCnt += 2;
             for (int k = 0; k < 4; k++)
             {
-                int[] sideCubeIndices = new int[]
-                {
+                List<int> sideCubeIndices = [
                     cubeIndices[(i * 4 + k)] * 3 + 1,
                     cubeIndices[(i * 4 + (k + 1) % 4)] * 3 + 1,
                     cubeIndices[(i * 4 + (k + 1) % 4)] * 3 + 2,
                     cubeIndices[(i * 4 + k)] * 3 + 2
-                };
+                ];
                 for (int j = 0; j < 6; j++)
                 {
                     indices[(ii)] = (int)(ci + sideCubeIndices[(quadIndices[(j)])]);
@@ -175,23 +166,23 @@ public class BlurNormalTextureCubeListShape : IShapeDraw
         }
     }
 
-    private void AddVertex(Vector3 p, Vector3 cp, float ox, float oy, float oz, Quaternion dir)
+    void AddVertex(Vector3 p, Vector3 cp, float ox, float oy, float oz, Quaternion dir)
     {
-        Vector3 o = new Vector3(ox, oy, oz);
+        Vector3 o = new Vector3 { X = ox, Y = oy, Z = oz };
         Vector3 n = (cp - p).Copy();
         o = (Vector3.TransformVector3Quaternion((o).Copy(), (dir).Copy())).Copy();
         p += o;
         Verts[(index)].Position = (p).Copy();
         Verts[(index)].Normal = (n).Copy();
-        Verts[(index)].TextureCoordinate = new Vector2(0, 0);
+        Verts[(index)].TextureCoordinate = new Vector2 { X = 0, Y = 0 };
         index++;
         Verts[(index)].Position = (p).Copy();
         Verts[(index)].Normal = (n).Copy();
-        Verts[(index)].TextureCoordinate = new Vector2(0, 1);
+        Verts[(index)].TextureCoordinate = new Vector2 { X = 0, Y = 1 };
         index++;
         Verts[(index)].Position = (p).Copy();
         Verts[(index)].Normal = (n).Copy();
-        Verts[(index)].TextureCoordinate = new Vector2(1, 1);
+        Verts[(index)].TextureCoordinate = new Vector2 { X = 1, Y = 1 };
         index++;
     }
 
@@ -202,7 +193,7 @@ public class BlurNormalTextureCubeListShape : IShapeDraw
 
     public void Draw()
     {
-        MmRender.DrawShapeMmFrameVertexPositionNormalTextureArrayintArrayintint(shape, frame, Verts, indices, primitiveCnt * 3, version);
+        MmRender.DrawShapeMmFrameVertexPositionNormalTextureArrayintArrayintint(shape, Frame, Verts, indices, primitiveCnt * 3, version);
     }
 
     public void DrawDeg(Vector3 pos, float d)
@@ -212,36 +203,36 @@ public class BlurNormalTextureCubeListShape : IShapeDraw
     }
 }
 
-public class BallShape
+class BallShape
 {
     public const int DotNum = 18;
-    private static Vector3[] dotPoss = MmArrays.Make(DotNum, () => new Vector3());
-    private static int dotIdx;
+    static List<Vector3> dotPoss = MmArrays.Make(DotNum, () => new Vector3 { });
+    static int dotIdx = 0;
     public static void Init()
     {
         dotIdx = 0;
-        AddDotPos((Quaternion.Identity).Copy());
+        AddDotPos((Quaternion.Identity()).Copy());
         for (int i = 0; i < 4; i++)
-            AddDotPos((Quaternion.CreateFromYawPitchRoll(i * (float)Math.PI / 2, (float)Math.PI / 4, 0)).Copy());
+            AddDotPos((Quaternion.CreateFromYawPitchRoll(i * Math.PI / 2, Math.PI / 4, 0)).Copy());
         for (int i = 0; i < 8; i++)
-            AddDotPos((Quaternion.CreateFromYawPitchRoll(i * (float)Math.PI / 4, (float)Math.PI / 2, 0)).Copy());
+            AddDotPos((Quaternion.CreateFromYawPitchRoll(i * Math.PI / 4, Math.PI / 2, 0)).Copy());
         for (int i = 0; i < 4; i++)
-            AddDotPos((Quaternion.CreateFromYawPitchRoll(i * (float)Math.PI / 2, (float)Math.PI / 4 * 3, 0)).Copy());
-        AddDotPos((Quaternion.CreateFromYawPitchRoll(0, (float)Math.PI, 0)).Copy());
+            AddDotPos((Quaternion.CreateFromYawPitchRoll(i * Math.PI / 2, Math.PI / 4 * 3, 0)).Copy());
+        AddDotPos((Quaternion.CreateFromYawPitchRoll(0, Math.PI, 0)).Copy());
     }
 
-    private static void AddDotPos(Quaternion dir)
+    static void AddDotPos(Quaternion dir)
     {
-        Vector3 r = new Vector3(0, 0.8f, 0);
+        Vector3 r = new Vector3 { X = 0, Y = 0.8f, Z = 0 };
         dotPoss[(dotIdx)] = (Vector3.TransformVector3Quaternion((r).Copy(), (dir).Copy())).Copy();
         dotIdx++;
     }
 
     public static void AddShadow(MmFrame frame, QuadListShape shape, Vector3 p, Quaternion dir, float size)
     {
-        Vector3 p3 = new Vector3();
-        Vector2 p2 = new Vector2();
-        Vector4 lv = (frame.LightVector).Copy();
+        Vector3 p3 = new Vector3 { };
+        Vector2 p2 = new Vector2 { };
+        Vector4 lv = (frame.LightVector()).Copy();
         float lr = p.Z / lv.Z;
         float wr = 1 + lr * 0.1f;
         for (int i = 0; i < DotNum; i++)
@@ -259,35 +250,35 @@ public class BallShape
 
     public static BlurNormalTextureCubeListShape CreateShape(MmFrame frame)
     {
-        BlurNormalTextureCubeListShape shape = new BlurNormalTextureCubeListShape(frame);
+        BlurNormalTextureCubeListShape shape = BlurNormalTextureCubeListShape.Make(frame);
         shape.BeginAdd(DotNum);
-        AddDot(shape, (Quaternion.Identity).Copy());
+        AddDot(shape, (Quaternion.Identity()).Copy());
         for (int i = 0; i < 4; i++)
-            AddDot(shape, (Quaternion.CreateFromYawPitchRoll(i * (float)Math.PI / 2, (float)Math.PI / 4, 0)).Copy());
+            AddDot(shape, (Quaternion.CreateFromYawPitchRoll(i * Math.PI / 2, Math.PI / 4, 0)).Copy());
         for (int i = 0; i < 8; i++)
-            AddDot(shape, (Quaternion.CreateFromYawPitchRoll(i * (float)Math.PI / 4, (float)Math.PI / 2, 0)).Copy());
+            AddDot(shape, (Quaternion.CreateFromYawPitchRoll(i * Math.PI / 4, Math.PI / 2, 0)).Copy());
         for (int i = 0; i < 4; i++)
-            AddDot(shape, (Quaternion.CreateFromYawPitchRoll(i * (float)Math.PI / 2, (float)Math.PI / 4 * 3, 0)).Copy());
-        AddDot(shape, (Quaternion.CreateFromYawPitchRoll(0, (float)Math.PI, 0)).Copy());
+            AddDot(shape, (Quaternion.CreateFromYawPitchRoll(i * Math.PI / 2, Math.PI / 4 * 3, 0)).Copy());
+        AddDot(shape, (Quaternion.CreateFromYawPitchRoll(0, Math.PI, 0)).Copy());
         shape.EndAdd();
         return shape;
     }
 
-    private static void AddDot(BlurNormalTextureCubeListShape shape, Quaternion dir)
+    static void AddDot(BlurNormalTextureCubeListShape shape, Quaternion dir)
     {
-        Vector3 c = new Vector3(0, 0, 0);
-        Vector3 r = new Vector3(0, 0.8f, 0);
+        Vector3 c = new Vector3 { X = 0, Y = 0, Z = 0 };
+        Vector3 r = new Vector3 { X = 0, Y = 0.8f, Z = 0 };
         r = (Vector3.TransformVector3Quaternion((r).Copy(), (dir).Copy())).Copy();
         shape.AddVector3Vector3floatQuaternion((r).Copy(), (c).Copy(), 0.3f, (dir).Copy());
     }
 }
 
-public class ShadowShape
+class ShadowShape
 {
     public static void AddShadow(QuadListShape shadowShape, Vector3 p3, float size, MmFrame frame)
     {
-        Vector2 p = new Vector2();
-        Vector4 lv = (frame.LightVector).Copy();
+        Vector2 p = new Vector2 { };
+        Vector4 lv = (frame.LightVector()).Copy();
         float lr = p3.Z / lv.Z;
         p.X = p3.X - lv.X * lr;
         p.Y = p3.Y - lv.Y * lr;

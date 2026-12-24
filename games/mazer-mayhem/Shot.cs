@@ -1,36 +1,40 @@
 // Copyright 2008 Kenta Cho. Some rights reserved.
-using System;
 
-public class ShotPool
+class ShotPool
 {
-    private const float WIDTH = 0.3f;
-    private MmFrame frame;
-    private Field field;
-    private BallPool balls;
-    private WallPool walls;
-    private ParticlePool particles;
-    private BonusPool bonuses;
-    private Player player;
-    private Sound sound;
-    private TriangleListShape shape;
-    private Matrix vertexRotate = new Matrix();
-    public ActorPool<Shot> pool;
-    public Shot[] actors;
-    public ShotPool(int n, MmFrame frame, Field field, BallPool balls, WallPool walls, ParticlePool particles, BonusPool bonuses, Player player, Sound sound)
+    const float WIDTH = 0.3f;
+    public required MmFrame Frame;
+    public required Field Field;
+    public required BallPool Balls;
+    public required WallPool Walls;
+    public required ParticlePool Particles;
+    public required BonusPool Bonuses;
+    public required Player Player;
+    public required Sound Sound;
+    public required TriangleListShape Shape;
+    Matrix vertexRotate = new Matrix { };
+    public required ActorPool<Shot> pool;
+    public required List<Shot> actors;
+    public static ShotPool Make(int n, MmFrame frame, Field field, BallPool balls, WallPool walls, ParticlePool particles, BonusPool bonuses, Player player, Sound sound)
     {
-        pool = new ActorPool<Shot>(n, () => new Shot(), null);
-        actors = pool.actors;
-        this.frame = frame;
-        this.field = field;
-        this.balls = balls;
-        this.walls = walls;
-        this.particles = particles;
-        this.bonuses = bonuses;
-        this.player = player;
-        this.sound = sound;
-        shape = new TriangleListShape(frame);
+        var itsPool = ActorPool<Shot>.Make(n, () => new Shot { }, null);
+        var shape = TriangleListShape.Make(frame);
         shape.Initializeint(n * 8);
-        vertexRotate = (Matrix.CreateFromAxisAngle(new Vector3(0, 1, 0), (float)Math.PI * 2 / 4)).Copy();
+        return new ShotPool
+        {
+            pool = itsPool,
+            actors = itsPool.actors,
+            Frame = frame,
+            Field = field,
+            Balls = balls,
+            Walls = walls,
+            Particles = particles,
+            Bonuses = bonuses,
+            Player = player,
+            Sound = sound,
+            Shape = shape,
+            vertexRotate = (Matrix.CreateFromAxisAngle(new Vector3 { X = 0, Y = 1, Z = 0 }, Math.PI * 2 / 4)).Copy(),
+        };
     }
 
     public int Add(Shot a)
@@ -50,12 +54,13 @@ public class ShotPool
 
     public void Update()
     {
-        shape.BeginAdd();
+        Shape.BeginAdd();
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
         pool.ForEach((Shot a) =>
         {
             UpdateT(a);
         });
-        shape.EndAdd();
+        Shape.EndAdd();
     }
 
     public void UpdateT(Shot a)
@@ -63,45 +68,45 @@ public class ShotPool
         a.Pos += a.Vel * SimulationTime.Step;
         a.Pos2.X = a.Pos.X;
         a.Pos2.Y = a.Pos.Y;
-        if (!field.ContainsInner((a.Pos2).Copy()))
+        if (!Field.ContainsInner((a.Pos2).Copy()))
         {
             pool.RemoveT(a);
             return;
         }
 
-        if (walls.CheckHit((a.Pos).Copy()))
+        if (Walls.CheckHit((a.Pos).Copy()))
         {
-            Particle p = new Particle();
-            float d = (float)Math.Atan2(a.Pos.X - walls.HitPos.X, a.Pos.Y - walls.HitPos.Y);
-            d = MathUtil.NormalizeDeg((a.Deg + (float)Math.PI) - d) / 2 + d;
-            Quaternion qd = (Quaternion.CreateFromAxisAngle(new Vector3(0, 0, -1), d)).Copy();
+            Particle p = new Particle { };
+            float d = Math.Atan2(a.Pos.X - Walls.HitPos().X, a.Pos.Y - Walls.HitPos().Y);
+            d = MathUtil.NormalizeDeg((a.Deg + Math.PI) - d) / 2 + d;
+            Quaternion qd = (Quaternion.CreateFromAxisAngle(new Vector3 { X = 0, Y = 0, Z = -1 }, d)).Copy();
             p.Set((a.Pos).Copy(), (qd).Copy(), a.Speed * 0.5f, 30, 0, 0, 50, 50, 50, 200, 0.15f);
             for (int i = 0; i < 3; i++)
-                particles.Add(p);
+                _ = Particles.Add(p);
             pool.RemoveT(a);
             return;
         }
 
-        int bid = balls.CheckHitShot((a.Pos2).Copy(), 1.0f);
+        int bid = Balls.CheckHitShot((a.Pos2).Copy(), 1.0f);
         if (bid >= 0)
         {
-            Particle p = new Particle();
-            float d = (float)Math.Atan2(a.Pos.X - balls.Get(bid).Pos2.X, a.Pos.Y - balls.Get(bid).Pos2.Y);
-            d = MathUtil.NormalizeDeg((a.Deg + (float)Math.PI) - d) / 2 + d;
-            Quaternion qd = (Quaternion.CreateFromAxisAngle(new Vector3(0, 0, -1), d)).Copy();
+            Particle p = new Particle { };
+            float d = Math.Atan2(a.Pos.X - Balls.Get(bid).Pos2.X, a.Pos.Y - Balls.Get(bid).Pos2.Y);
+            d = MathUtil.NormalizeDeg((a.Deg + Math.PI) - d) / 2 + d;
+            Quaternion qd = (Quaternion.CreateFromAxisAngle(new Vector3 { X = 0, Y = 0, Z = -1 }, d)).Copy();
             p.Set((a.Pos).Copy(), (qd).Copy(), a.Speed, 40, 250, 150, 150, 250, 100, 100, 0.3f);
             for (int i = 0; i < 5; i++)
-                particles.Add(p);
-            if (player.IsInHyper)
+                _ = Particles.Add(p);
+            if (Player.IsInHyper())
             {
-                Bonus b = new Bonus();
+                Bonus b = new Bonus { };
                 b.Set((a.Pos).Copy(), (qd).Copy(), 0.5f, 60);
-                bonuses.Add(b);
+                _ = Bonuses.Add(b);
             }
 
-            balls.AddDamageintVector3float(bid, (a.Vel).Copy(), 1.0f);
-            player.AddScoreint(1);
-            sound.PlaySe("Hit");
+            Balls.AddDamageintVector3float(bid, (a.Vel).Copy(), 1.0f);
+            Player.AddScoreint(1);
+            Sound.PlaySe("Hit");
             pool.RemoveT(a);
             return;
         }
@@ -110,11 +115,13 @@ public class ShotPool
         AddShape(a);
     }
 
-    private void AddShape(Shot a)
+    void AddShape(Shot a)
     {
-        int r, g, b;
-        Vector3 bv = new Vector3(WIDTH, 0, 0);
-        if (player.IsInHyper)
+        int r = 0;
+        int g = 0;
+        int b = 0;
+        Vector3 bv = new Vector3 { X = WIDTH, Y = 0, Z = 0 };
+        if (Player.IsInHyper())
         {
             r = 255;
             g = 50;
@@ -130,9 +137,9 @@ public class ShotPool
             }
         }
 
-        Vector3 v1 = new Vector3();
-        Vector3 v2 = new Vector3();
-        Quaternion qd = (Quaternion.CreateFromAxisAngle(new Vector3(0, 0, 1), -a.Deg)).Copy();
+        Vector3 v1 = new Vector3 { };
+        Vector3 v2 = new Vector3 { };
+        Quaternion qd = (Quaternion.CreateFromAxisAngle(new Vector3 { X = 0, Y = 0, Z = 1 }, -a.Deg)).Copy();
         v2 = (Vector3.TransformVector3Quaternion((bv).Copy(), (qd).Copy())).Copy();
         Vector3 tp = (a.Pos - a.BlurVel * 10).Copy();
         for (int i = 0; i < 4; i++)
@@ -140,37 +147,37 @@ public class ShotPool
             v1 = (v2).Copy();
             bv = (Vector3.TransformVector3Matrix((bv).Copy(), (vertexRotate).Copy())).Copy();
             v2 = (Vector3.TransformVector3Quaternion((bv).Copy(), (qd).Copy())).Copy();
-            shape.AddVector3bytebytebytebyte((a.Pos + v1).Copy(), 200, 200, 200, 150);
-            shape.AddVector3bytebytebytebyte((a.Pos + v2).Copy(), 200, 200, 200, 150);
-            shape.AddVector3bytebytebytebyte((tp).Copy(), 200, 200, 200, 0);
-            shape.AddVector3bytebytebytebyte((a.Pos + v1 * 2).Copy(), r, g, b, 100);
-            shape.AddVector3bytebytebytebyte((a.Pos + v2 * 2).Copy(), r, g, b, 100);
-            shape.AddVector3bytebytebytebyte((tp).Copy(), r, g, b, 0);
+            Shape.AddVector3bytebytebytebyte((a.Pos + v1).Copy(), 200, 200, 200, 150);
+            Shape.AddVector3bytebytebytebyte((a.Pos + v2).Copy(), 200, 200, 200, 150);
+            Shape.AddVector3bytebytebytebyte((tp).Copy(), 200, 200, 200, 0);
+            Shape.AddVector3bytebytebytebyte((a.Pos + v1 * 2).Copy(), r, g, b, 100);
+            Shape.AddVector3bytebytebytebyte((a.Pos + v2 * 2).Copy(), r, g, b, 100);
+            Shape.AddVector3bytebytebytebyte((tp).Copy(), r, g, b, 0);
         }
     }
 
     public void Draw()
     {
-        shape.Draw();
+        Shape.Draw();
     }
 
     public void ClearAll()
     {
         pool.Clear();
-        for (int i = 0; i < actors.Length; i++)
+        for (int i = 0; i < actors.Count; i++)
             actors[(i)].Clear();
     }
 }
 
-public class Shot : Actor<Shot>
+class Shot : Actor<Shot>
 {
-    public Vector3 Pos = new Vector3();
-    public Vector2 Pos2 = new Vector2();
-    public Vector3 Vel = new Vector3();
-    public float Deg;
-    public float Speed;
-    public Vector3 BlurVel = new Vector3();
-    private int storedId;
+    public Vector3 Pos = new Vector3 { };
+    public Vector2 Pos2 = new Vector2 { };
+    public Vector3 Vel = new Vector3 { };
+    public float Deg = 0;
+    public float Speed = 0;
+    public Vector3 BlurVel = new Vector3 { };
+    int storedId = 0;
     public void Clear()
     {
         {
@@ -208,8 +215,8 @@ public class Shot : Actor<Shot>
         Pos2.Y = p.Y;
         Deg = d;
         Speed = s;
-        Vel.X = (float)Math.Sin(d) * s;
-        Vel.Y = (float)Math.Cos(d) * s;
+        Vel.X = Math.Sin(d) * s;
+        Vel.Y = Math.Cos(d) * s;
         {
             BlurVel.Z = 0;
             BlurVel.Y = BlurVel.Z;

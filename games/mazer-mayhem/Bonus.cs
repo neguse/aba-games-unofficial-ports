@@ -1,39 +1,42 @@
 // Copyright 2008 Kenta Cho. Some rights reserved.
-using System;
 
-public class BonusPool
+class BonusPool
 {
+    // TODO(tcs): give Random a value
     public static Random Random;
-    private MmFrame frame;
-    private Player player;
-    private BlurNormalTextureCubeListShape shape;
-    private Quaternion dirVel = new Quaternion();
-    private Vector4 bv = new Vector4();
+    // TODO(tcs): give frame a value
+    MmFrame frame;
+    // TODO(tcs): give player a value
+    Player player;
+    // TODO(tcs): give shape a value
+    BlurNormalTextureCubeListShape shape;
+    Quaternion dirVel = new Quaternion { };
+    Vector4 bv = new Vector4 { };
     public static void SetRandomSeed(Int32 s)
     {
-        Random = new Random(s);
+        Random = Random.Make(s);
     }
 
-    public ActorPool<Bonus> pool;
-    public Bonus[] actors;
-    public BonusPool(int n, MmFrame frame, Player player)
+    public required ActorPool<Bonus> pool;
+    public required List<Bonus> actors;
+    public static BonusPool Make(int n, MmFrame frame, Player player)
     {
-        pool = new ActorPool<Bonus>(n, () => new Bonus(), null);
-        actors = pool.actors;
+        var itsPool = ActorPool<Bonus>.Make(n, () => new Bonus { }, null);
+        var bonusPool = new BonusPool { pool = itsPool, actors = itsPool.actors };
         if (frame != null)
         {
-            this.frame = frame;
-            this.player = player;
-            shape = new BlurNormalTextureCubeListShape(frame);
-            shape.BeginAdd(4);
-            shape.AddVector3Vector3float(new Vector3(-1, -1, -1), (Vector3.Zero).Copy(), 1);
-            shape.AddVector3Vector3float(new Vector3(1, 1, -1), (Vector3.Zero).Copy(), 1);
-            shape.AddVector3Vector3float(new Vector3(-1, 1, 1), (Vector3.Zero).Copy(), 1);
-            shape.AddVector3Vector3float(new Vector3(1, -1, 1), (Vector3.Zero).Copy(), 1);
-            shape.EndAdd();
+            bonusPool.frame = frame;
+            bonusPool.player = player;
+            bonusPool.shape = BlurNormalTextureCubeListShape.Make(frame);
+            bonusPool.shape.BeginAdd(4);
+            bonusPool.shape.AddVector3Vector3float(new Vector3 { X = -1, Y = -1, Z = -1 }, (Vector3.Zero()).Copy(), 1);
+            bonusPool.shape.AddVector3Vector3float(new Vector3 { X = 1, Y = 1, Z = -1 }, (Vector3.Zero()).Copy(), 1);
+            bonusPool.shape.AddVector3Vector3float(new Vector3 { X = -1, Y = 1, Z = 1 }, (Vector3.Zero()).Copy(), 1);
+            bonusPool.shape.AddVector3Vector3float(new Vector3 { X = 1, Y = -1, Z = 1 }, (Vector3.Zero()).Copy(), 1);
+            bonusPool.shape.EndAdd();
         }
-
-        dirVel = (Quaternion.CreateFromYawPitchRoll(-0.0125f, 0.025f, -0.05f)).Copy();
+        bonusPool.dirVel = (Quaternion.CreateFromYawPitchRoll(-0.0125f, 0.025f, -0.05f)).Copy();
+        return bonusPool;
     }
 
     public int Add(Bonus a)
@@ -58,6 +61,7 @@ public class BonusPool
 
     public void Update()
     {
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
         pool.ForEach((Bonus a) =>
         {
             UpdateT(a);
@@ -66,6 +70,7 @@ public class BonusPool
 
     public void Draw()
     {
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
         pool.ForEach((Bonus a) =>
         {
             DrawT(a);
@@ -91,11 +96,11 @@ public class BonusPool
         a.Pos += a.Vel * SimulationTime.Step;
         if (a.Pos.Z < 1 && a.Vel.Z < 0)
             a.Vel.Z *= -1;
-        float d = Math.Abs(player.Pos.X - a.Pos.X) + Math.Abs(player.Pos.Y - a.Pos.Y) + 1.0f;
-        if (a.InhauledCnt > 0 && player.IsStarted)
+        float d = Math.Abs(player.Pos().X - a.Pos.X) + Math.Abs(player.Pos().Y - a.Pos.Y) + 1.0f;
+        if (a.InhauledCnt > 0 && player.IsStarted())
         {
             a.InhauledCnt += SimulationTime.Step;
-            a.Pos += (player.Pos - a.Pos) * MmTime.Follow(a.InhauledCnt * 0.01f);
+            a.Pos += (player.Pos() - a.Pos) * MmTime.Follow(a.InhauledCnt * 0.01f);
             if (d < 5.0f)
             {
                 player.GetBonus((a.Pos).Copy());
@@ -120,27 +125,28 @@ public class BonusPool
         bv.X = a.BlurVel.X;
         bv.Y = a.BlurVel.Y;
         bv.Z = a.BlurVel.Z;
-        frame.Velocity = (bv * 20).Copy();
+        // TODO(tcs): Velocity is a method now: set it with a method of its own
+        frame.Velocity() = (bv * 20).Copy();
         shape.DrawVector3Quaternionfloat((a.Pos).Copy(), (a.Dir).Copy(), sz);
     }
 
     public void ClearAll()
     {
         pool.Clear();
-        for (int i = 0; i < actors.Length; i++)
+        for (int i = 0; i < actors.Count; i++)
             actors[(i)].Clear();
     }
 }
 
-public class Bonus : Actor<Bonus>
+class Bonus : Actor<Bonus>
 {
-    public Vector3 Pos = new Vector3();
-    public Vector3 Vel = new Vector3();
-    public Quaternion Dir = new Quaternion();
-    public float Cnt;
-    public Vector3 BlurVel = new Vector3();
-    public float InhauledCnt;
-    private int storedId;
+    public Vector3 Pos = new Vector3 { };
+    public Vector3 Vel = new Vector3 { };
+    public Quaternion Dir = new Quaternion { };
+    public float Cnt = 0;
+    public Vector3 BlurVel = new Vector3 { };
+    public float InhauledCnt = 0;
+    int storedId = 0;
     public void Clear()
     {
         {
@@ -155,7 +161,7 @@ public class Bonus : Actor<Bonus>
             Vel.X = Vel.Y;
         }
 
-        Dir = (Quaternion.Identity).Copy();
+        Dir = (Quaternion.Identity()).Copy();
         Cnt = 0;
         {
             BlurVel.Z = 0;
@@ -170,11 +176,11 @@ public class Bonus : Actor<Bonus>
     public void Set(Vector3 p, Quaternion d, float s, int c)
     {
         Pos = (p).Copy();
-        Quaternion pd = (d * Quaternion.CreateFromYawPitchRoll((float)BonusPool.Random.NextDouble() * 0.2f - 0.1f, (float)BonusPool.Random.NextDouble() * 0.2f - 0.1f, (float)BonusPool.Random.NextDouble() * 0.2f - 0.1f)).Copy();
-        Vector3 speedVct = new Vector3(0, 1, 0);
+        Quaternion pd = (d * Quaternion.CreateFromYawPitchRoll(BonusPool.Random.NextDouble() * 0.2f - 0.1f, BonusPool.Random.NextDouble() * 0.2f - 0.1f, BonusPool.Random.NextDouble() * 0.2f - 0.1f)).Copy();
+        Vector3 speedVct = new Vector3 { X = 0, Y = 1, Z = 0 };
         Vel = (Vector3.TransformVector3Quaternion((speedVct).Copy(), (pd).Copy())).Copy();
         Vel *= s;
-        Dir = (Quaternion.Identity).Copy();
+        Dir = (Quaternion.Identity()).Copy();
         Cnt = c;
         {
             BlurVel.Z = 0;

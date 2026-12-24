@@ -1,26 +1,29 @@
 // Copyright 2008 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections;
-using System.Collections.Generic;
 
-public class ActorPool<T>
+// TODO(tcs): this is no TinyC#: where
+class ActorPool<T>
     where T : class, Actor<T>
 {
-    public T[] actors;
-    public int actorNum, actorIdx;
-    public bool[] isRemoved;
-    private IActorIdListener idListener;
-    public ActorPool(int n, Func<T> factory, IActorIdListener idListener)
+    public required List<T> actors;
+    public int actorNum = 0;
+    public int actorIdx = 0;
+    public required List<bool> isRemoved;
+    public required IActorIdListener IdListener;
+    public static ActorPool<T> Make(int n, Func<T> factory, IActorIdListener idListener)
     {
-        this.idListener = idListener;
-        actors = MmArrays.Make(n, factory);
-        isRemoved = MmArrays.Make(n, () => false);
-        Clear();
+        var actorPool = new ActorPool<T>
+        {
+            IdListener = idListener,
+            actors = MmArrays.Make(n, factory),
+            isRemoved = MmArrays.Make(n, () => false),
+        };
+        actorPool.Clear();
+        return actorPool;
     }
 
     public int Add(T a)
     {
-        if (actorNum >= actors.Length)
+        if (actorNum >= actors.Count)
             return -1;
         actors[(actorNum)] = a.CopyActor();
         actors[(actorNum)].SetId(actorNum);
@@ -39,25 +42,27 @@ public class ActorPool<T>
         actors[(id)].SetId(id);
         isRemoved[(id)] = false;
         actorIdx++;
-        if (actorIdx >= actors.Length)
+        if (actorIdx >= actors.Count)
             actorIdx = 0;
         return id;
     }
 
     public void AddTo(ActorPool<T> p)
     {
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
         ForEach((T a) =>
         {
-            p.Add(a);
+            _ = p.Add(a);
         });
         Clear();
     }
 
     public void AddToForced(ActorPool<T> p)
     {
+        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
         ForEach((T a) =>
         {
-            p.AddForced(a);
+            _ = p.AddForced(a);
         });
         Clear();
     }
@@ -89,8 +94,8 @@ public class ActorPool<T>
                 actors[(i)] = actors[(j)].CopyActor();
                 actors[(i)].SetId(i);
                 isRemoved[(i)] = false;
-                if (idListener != null)
-                    idListener.OnIdChanged(j, i);
+                if (IdListener != null)
+                    IdListener.OnIdChanged(j, i);
                 break;
             }
 
@@ -102,7 +107,7 @@ public class ActorPool<T>
     {
         actorNum = 0;
         actorIdx = 0;
-        for (int i = 0; i < actors.Length; i++)
+        for (int i = 0; i < actors.Count; i++)
             isRemoved[(i)] = false;
     }
 
@@ -116,20 +121,14 @@ public class ActorPool<T>
         return actorNum;
     }
 
-    public bool IsAbleToAdd
+    public bool IsAbleToAdd()
     {
-        get
-        {
-            return (actorNum < actors.Length);
-        }
+        return (actorNum < actors.Count);
     }
 
-    public int RemainingActorNum
+    public int RemainingActorNum()
     {
-        get
-        {
-            return actors.Length - actorNum;
-        }
+        return actors.Count - actorNum;
     }
 
     public void ForEach(Action<T> func)
@@ -140,12 +139,12 @@ public class ActorPool<T>
     }
 }
 
-public interface IActorIdListener
+interface IActorIdListener
 {
     void OnIdChanged(int before, int after);
 }
 
-public interface Actor<T>
+interface Actor<T>
 {
     T CopyActor();
     int GetId();
