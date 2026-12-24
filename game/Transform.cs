@@ -1,16 +1,10 @@
 static class Transform
 {
     public static List<float> Identity() { return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; }
-    public static List<float> Copy(List<float> src)
-    {
-        var dst = Lists.Repeat(0.0f, 16);
-        for (int i = 0; i < 16; i++) dst[i] = src[i];
-        return dst;
-    }
+    public static List<float> Copy(List<float> src) { return [.. src]; }
     public static List<float> Multiply(List<float> matrix, List<float> right)
     {
-        var result = Lists.Repeat(0.0f, 16);
-        for (int i = 0; i < 16; i++) result[i] = 0;
+        var result = Lists.Repeat(0f, 16);
         for (int column = 0; column < 4; column++)
             for (int row = 0; row < 4; row++)
                 for (int k = 0; k < 4; k++) result[column * 4 + row] += matrix[k * 4 + row] * right[column * 4 + k];
@@ -33,8 +27,8 @@ static class Transform
         float length = Math.Sqrt(x * x + y * y + z * z);
         if (length == 0) return matrix;
         x /= length; y /= length; z /= length;
-        float c = Math.Cos(degrees * (GameMath.PI / 180));
-        float s = Math.Sin(degrees * (GameMath.PI / 180));
+        float c = Math.Cos(degrees * (Math.PI / 180));
+        float s = Math.Sin(degrees * (Math.PI / 180));
         float t = 1 - c;
         return Multiply(matrix, [
             t*x*x+c, t*x*y+s*z, t*x*z-s*y, 0,

@@ -1,9 +1,7 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using static GameMath;
 using Lub;
 class LetterRender {
 
-  // TODO(tcs): fill this list: every item needs a value
   public static List<Mesh> meshes = [];
   public const float LETTER_WIDTH = 2.1f;
   public const float LETTER_HEIGHT = 3.0f;
@@ -11,8 +9,7 @@ class LetterRender {
 
   public const int LETTER_NUM = 43;
   public const int DISPLAY_LIST_NUM = LETTER_NUM * COLOR_NUM;
-  // TODO(tcs): give rand a value
-  public static Rand rand;
+  public static Rand rand = new Rand { };
 
   public static float getWidth(int n ,float s) {
     return n * s * LETTER_WIDTH;
@@ -22,7 +19,7 @@ class LetterRender {
     return s * LETTER_HEIGHT;
   }
 
-  public static void drawLetter(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width, int n, float x, float y, float s, float d, int c) {
+  public static void drawLetter(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width, int n, float x, float y, float s, float d, int c) {
     List<float> parent1 = model;
     model = Transform.Translate(model, x, y, 0);
     model = Transform.Scale(model, s, s, s);
@@ -35,13 +32,13 @@ class LetterRender {
       } else foreach (var range in shape2.ranges) {
         Gfx.Draw(Game.shader, range.count, shape2.Bindings(model, tint, width, range.first / 3),
             new DrawOptions { Depth = depth, DepthWrite = depth,
-            Cull = range.material == (int)GfxCull.None ? GfxCull.None : cull, Blend = blend });
+            Cull = range.cull == GfxCull.None ? GfxCull.None : cull, Blend = blend });
       }
     }
     model = parent1;
   }
 
-  public static void drawLetterRev(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width, int n, float x, float y, float s, float d, int c) {
+  public static void drawLetterRev(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width, int n, float x, float y, float s, float d, int c) {
     List<float> parent1 = model;
     model = Transform.Translate(model, x, y, 0);
     model = Transform.Scale(model, s, -s, s);
@@ -54,7 +51,7 @@ class LetterRender {
       } else foreach (var range in shape2.ranges) {
         Gfx.Draw(Game.shader, range.count, shape2.Bindings(model, tint, width, range.first / 3),
             new DrawOptions { Depth = depth, DepthWrite = depth,
-            Cull = range.material == (int)GfxCull.None ? GfxCull.None : cull, Blend = blend });
+            Cull = range.cull == GfxCull.None ? GfxCull.None : cull, Blend = blend });
       }
     }
     model = parent1;
@@ -66,7 +63,7 @@ class LetterRender {
     return index < 0 ? 0 : index;
   }
 
-  public static void drawStringFacing(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width, string str, float lx, float y, float s, int d, int cl,
+  public static void drawStringFacing(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width, string str, float lx, float y, float s, int d, int cl,
 				bool rev) {
     if (cl < 0)
       rand.setSeed(-cl);
@@ -88,10 +85,11 @@ class LetterRender {
     case LetterDirection.TO_UP:
       ld = 270;
       break;
+    default:
+      break;
     }
-    var strBytes = str;
-    for (int letterIndex = 0; letterIndex < strBytes.ByteCount(); letterIndex++) {
-      string c = AsciiText.At(strBytes, letterIndex);
+    for (int letterIndex = 0; letterIndex < str.ByteCount(); letterIndex++) {
+      string c = AsciiText.At(str, letterIndex);
       if (c != " ") {
 	idx = convertCharToInt(c);
 	if (cl >= 0) {
@@ -119,15 +117,17 @@ class LetterRender {
       case LetterDirection.TO_UP:
 	y -= s * LETTER_WIDTH;
 	break;
+      default:
+        break;
       }
     }
   }
 
-  public static void drawString(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width, string str, float lx, float y, float s, int d, int cl) {
+  public static void drawString(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width, string str, float lx, float y, float s, int d, int cl) {
     drawStringFacing(model, tint, blend, depth, cull, width, str, lx, y, s, d, cl, false);
   }
 
-  public static void drawNum(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width, int num, float lx, float y, float s, int d, int cl) {
+  public static void drawNum(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width, int num, float lx, float y, float s, int d, int cl) {
     lx += LETTER_WIDTH * s / 2;
     y += LETTER_HEIGHT * s / 2;
     int n = num;
@@ -146,6 +146,8 @@ class LetterRender {
     case LetterDirection.TO_UP:
       ld = 270;
       break;
+    default:
+      break;
     }
     while (true)
     {
@@ -163,13 +165,15 @@ class LetterRender {
       case LetterDirection.TO_UP:
 	y += s * LETTER_WIDTH;
 	break;
+      default:
+        break;
       }
       n /= 10;
       if (n <= 0) break;
     }
   }
 
-  public static void drawNumSign(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width, int num, float lx, float ly, float s, int cl) {
+  public static void drawNumSign(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width, int num, float lx, float ly, float s, int cl) {
     float dg = 0;
     if (num < 100)
       dg = 2;
@@ -191,7 +195,7 @@ class LetterRender {
     }
   }
 
-  public static void drawTime(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width, int time, float lx, float y, float s, int cl) {
+  public static void drawTime(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width, int time, float lx, float y, float s, int cl) {
     int n = time;
     float x = lx;
     for (int i = 0; i < 7; i++) {
@@ -223,7 +227,7 @@ class LetterRender {
 
   public const int LETTER_SHADE = 3;
 
-  public static void appendBox(Mesh mesh, List<float> model, List<float> tint, float x, float y, float width, float height, float deg, int col) {
+  public static void appendBox(Mesh mesh, List<float> model, List<float>? tint, float x, float y, float width, float height, float deg, int col) {
     List<float> parent1 = model;
     model = Transform.Translate(model, x - width / 2, y - height / 2, 0);
     model = Transform.Rotate(model, deg, 0, 0, 1);
@@ -234,7 +238,7 @@ class LetterRender {
     model = parent1;
   }
 
-  public static void buildLetter(Mesh mesh, List<float> model, List<float> tint, int idx, int c) {
+  public static void buildLetter(Mesh mesh, List<float> model, List<float>? tint, int idx, int c) {
     float x = 0;
     float y = 0;
     float length = 0;
@@ -262,7 +266,6 @@ class LetterRender {
 	length *= 1.1f;
       }
       x = -x;
-      y = y;
       deg %= 180;
       deg += rand.nextSignedFloat(16);
       appendBox(mesh, model, tint, x, y, size, length, deg, c);
@@ -271,13 +274,12 @@ class LetterRender {
   }
 
   public static void createMeshes() {
-    rand = Rand.Make();
     rand.setSeed(0);
-    List<float> model = Transform.Identity(); List<float> tint = null; Mesh mesh = null;
+    List<float> model = Transform.Identity(); List<float>? tint = null;
     int di = 0;
     for (int j = 0; j < COLOR_NUM; j++) {
       for (int i = 0; i < LETTER_NUM; i++) {
-	mesh = new Mesh { key = $"LetterRender-{di}" }; meshes[di] = mesh; model = Transform.Identity();
+	var mesh = new Mesh { key = $"LetterRender-{di}" }; meshes.Add(mesh); model = Transform.Identity();
 	buildLetter(mesh, model, tint, i, j);
 
 	di++;
@@ -286,8 +288,7 @@ class LetterRender {
   }
 
   public static void deleteMeshes() {
-    // TODO(tcs): fill this list: every item needs a value
-    meshes = [];
+    meshes.Clear();
   }
 
   public static List<List<List<float>>> spData =
@@ -534,4 +535,10 @@ class LetterRender {
     ]];
 }
 
-  static class LetterDirection { public const int TO_RIGHT = 0; public const int TO_DOWN = 1; public const int TO_LEFT = 2; public const int TO_UP = 3; }
+static class LetterDirection
+{
+    public const int TO_RIGHT = 0;
+    public const int TO_DOWN = 1;
+    public const int TO_LEFT = 2;
+    public const int TO_UP = 3;
+}

@@ -1,3 +1,5 @@
+using Lub;
+
 // このゲームのキーの割り当て、pad の割り当て、音の名前、保存の場所の名前。
 static class GameProfile
 {
@@ -7,24 +9,24 @@ static class GameProfile
     public static readonly List<string> Sounds = ["ship_shot", "stuck", "stuck_bonus", "stuck_destroyed", "ship_destroyed", "enemy_damaged", "small_enemy_destroyed", "enemy_destroyed", "boss_destroyed", "extend", "warning", "propeller", "stuck_bonus_pushin"];
     public static readonly List<int> Channels = [0, 1, 2, 3, 2, 4, 5, 6, 6, 7, 7, 7, 2];
     public static readonly List<KeyBinding> Controls = [
-        new KeyBinding { Key = "up", Mask = 1 },
-        new KeyBinding { Key = "w", Mask = 1 },
-        new KeyBinding { Key = "down", Mask = 2 },
-        new KeyBinding { Key = "s", Mask = 2 },
-        new KeyBinding { Key = "left", Mask = 4 },
-        new KeyBinding { Key = "a", Mask = 4 },
-        new KeyBinding { Key = "right", Mask = 8 },
-        new KeyBinding { Key = "d", Mask = 8 },
-        new KeyBinding { Key = "z", Mask = 16 },
-        new KeyBinding { Key = "left ctrl", Mask = 16 },
-        new KeyBinding { Key = ".", Mask = 16 },
-        new KeyBinding { Key = "x", Mask = 32 },
-        new KeyBinding { Key = "left alt", Mask = 32 },
-        new KeyBinding { Key = "left shift", Mask = 32 },
-        new KeyBinding { Key = "right shift", Mask = 32 },
-        new KeyBinding { Key = "/", Mask = 32 },
-        new KeyBinding { Key = "p", Mask = 64 },
-        new KeyBinding { Key = "escape", Mask = 128 }
+        new KeyBinding(Key.Up, 1),
+        new KeyBinding(Key.W, 1),
+        new KeyBinding(Key.Down, 2),
+        new KeyBinding(Key.S, 2),
+        new KeyBinding(Key.Left, 4),
+        new KeyBinding(Key.A, 4),
+        new KeyBinding(Key.Right, 8),
+        new KeyBinding(Key.D, 8),
+        new KeyBinding(Key.Z, 16),
+        new KeyBinding(Key.LeftCtrl, 16),
+        new KeyBinding(Key.Period, 16),
+        new KeyBinding(Key.X, 32),
+        new KeyBinding(Key.LeftAlt, 32),
+        new KeyBinding(Key.LeftShift, 32),
+        new KeyBinding(Key.RightShift, 32),
+        new KeyBinding(Key.Slash, 32),
+        new KeyBinding(Key.P, 64),
+        new KeyBinding(Key.Escape, 128)
     ];
 
     public static int PadMask(PadInput p)

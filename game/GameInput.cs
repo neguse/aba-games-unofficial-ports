@@ -24,24 +24,20 @@ class PadInput
 
     public static int DirectionMask(float x, float y, bool up, bool down, bool left, bool right)
     {
-        return (up || y > .35f ? 1 : 0) | (down || y < -.35f ? 2 : 0) | (left || x < -.35f ? 4 : 0) | (right || x > .35f ? 8 : 0);
+        return (up || y > 0.35f ? 1 : 0) | (down || y < -0.35f ? 2 : 0) | (left || x < -0.35f ? 4 : 0) | (right || x > 0.35f ? 8 : 0);
     }
 
     public int LeftMask() { return DirectionMask(LeftX, LeftY, Up, Down, Left, Right); }
     public int RightMask() { return DirectionMask(RightX, RightY, false, false, false, false); }
-    public bool A() { return Primary || RightTrigger > .35f; }
-    public bool B() { return Secondary || LeftTrigger > .35f; }
+    public bool A() { return Primary || RightTrigger > 0.35f; }
+    public bool B() { return Secondary || LeftTrigger > 0.35f; }
 }
 
-// lub のキー名 (Lub.Input.KeyDown に渡す名前) と、押したときに立てる mask の bit。
-class KeyBinding
-{
-    public required string Key;
-    public required int Mask;
-}
+// キーと、押したときに立てる mask の bit。
+record struct KeyBinding(Key Key, int Mask);
 
 // キーと pad を、ゲームの入力の mask にする。
-// キーの割り当ては GameProfile.Controls (lub のキー名と mask の組)、pad の割り当ては GameProfile.PadMask。
+// キーの割り当ては GameProfile.Controls、pad の割り当ては GameProfile.PadMask。
 // 入力のフォーカスが無いときは何も押していないことにする。
 static class GameInput
 {
@@ -55,10 +51,9 @@ static class GameInput
         if (!Focused())
             return 0;
         int mask = 0;
-        // TODO(tcs): a key is one of the enum Key now
-        for (int i = 0; i < GameProfile.Controls.Count; i++)
-            if (Input.KeyDown(GameProfile.Controls[i].Key))
-                mask |= GameProfile.Controls[i].Mask;
+        foreach (var control in GameProfile.Controls)
+            if (Input.KeyDown(control.Key))
+                mask |= control.Mask;
         return mask | GameProfile.PadMask(Pad());
     }
 
@@ -94,9 +89,7 @@ static class GameInput
             state.RightShoulder = state.RightShoulder || Input.GamepadDown(player, InputPadButton.RightShoulder);
         }
         // 平面のゲームを XR の中で見せているときも、XR の controller で操作できる
-        var lOrNull = Xr.Input(XrHand.Left);
-        var rOrNull = Xr.Input(XrHand.Right);
-        if (lOrNull is { } l && l.Active)
+        if (Xr.Input(XrHand.Left) is { } l && l.Active)
         {
             state.LeftX = Stronger(state.LeftX, l.Stick.X);
             state.LeftY = Stronger(state.LeftY, l.Stick.Y);
@@ -104,7 +97,7 @@ static class GameInput
             state.Start = state.Start || l.Menu || l.Primary;
             state.Back = state.Back || l.Secondary;
         }
-        if (rOrNull is { } r && r.Active)
+        if (Xr.Input(XrHand.Right) is { } r && r.Active)
         {
             state.RightX = Stronger(state.RightX, r.Stick.X);
             state.RightY = Stronger(state.RightY, r.Stick.Y);
@@ -119,13 +112,11 @@ static class GameInput
     // マウスの位置を、ゲームの 640x480 の座標にする (Scene.View* は Target を映している window の矩形)。
     public static float PointerX()
     {
-        var mx = Input.MousePos().X;
-        return (mx - Scene.ViewX) * 640 / Math.Max(1, Scene.ViewWidth);
+        return (Input.MousePos().X - Scene.ViewX) * 640 / Math.Max(1, Scene.ViewWidth);
     }
 
     public static float PointerY()
     {
-        var my = Input.MousePos().Y;
-        return (my - Scene.ViewY) * 480 / Math.Max(1, Scene.ViewHeight);
+        return (Input.MousePos().Y - Scene.ViewY) * 480 / Math.Max(1, Scene.ViewHeight);
     }
 }

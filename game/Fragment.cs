@@ -1,36 +1,17 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using static GameMath;
 using Lub;
-class Fragment: Actor {
+class Fragment {
   public bool isExist = false;
-  public bool getExist() { return isExist; }
-  public void setExist(bool value) { isExist = value; }
 
-  // TODO(tcs): a field cannot start with a call: set it in Init(), or let Rand be made with new
-  public static Rand rand = Rand.Make();
-  // TODO(tcs): give pos a value
-  public Vector pos;
-  // TODO(tcs): give vel a value
-  public Vector vel;
-  // TODO(tcs): give size a value
-  public Vector size;
+  public static Rand rand = new Rand { };
+  public Vector pos = new Vector { };
+  public Vector vel = new Vector { };
+  public Vector size = new Vector { };
   public float deg = 0;
   public float md = 0;
   public int shape = 0;
   public int color = 0;
   public int cnt = 0;
-
-
-
-  public Actor newActor() {
-    return new Fragment { };
-  }
-
-  public void init(ActorInitializer ini) {
-    pos = new Vector { };
-    vel = new Vector { };
-    size = new Vector { };
-  }
 
   public void set(int sh, int cl, float x, float y, Vector s) {
     shape = sh;
@@ -60,7 +41,7 @@ class Fragment: Actor {
     deg += md;
   }
 
-  public void draw(List<float> model, List<float> tint, Blend? blend, Mesh target = null) {
+  public void draw(List<float> model, List<float>? tint, Blend? blend) {
     bool depth = false; GfxCull cull = GfxCull.Front; float width = 1;
     if (cnt < 16) {
       if ((cnt & 1) == 1)
@@ -85,12 +66,19 @@ class Fragment: Actor {
       } else foreach (var range in shape2.ranges) {
         Gfx.Draw(Game.shader, range.count, shape2.Bindings(model, tint, width, range.first / 3),
             new DrawOptions { Depth = depth, DepthWrite = depth,
-            Cull = range.material == (int)GfxCull.None ? GfxCull.None : cull, Blend = blend });
+            Cull = range.cull == GfxCull.None ? GfxCull.None : cull, Blend = blend });
       }
     }
     model = parent1;
   }
 }
 
-class FragmentInitializer: ActorInitializer {
+class FragmentPool {
+  public ActorPool<Fragment> pool = new ActorPool<Fragment> { };
+
+  public void init(int n) { pool.fill(n, () => new Fragment { }); }
+  public Fragment getInstanceForced() { return pool.getInstanceForced(); }
+  public void move() { foreach (var a in pool.actor) if (a.isExist) a.move(); }
+  public void draw(List<float> model, List<float>? tint, Blend? blend) { foreach (var a in pool.actor) if (a.isExist) a.draw(model, tint, blend); }
+  public void clear() { foreach (var a in pool.actor) a.isExist = false; }
 }

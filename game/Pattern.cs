@@ -1,3 +1,4 @@
+// 弾幕のプログラムが動かすもの。
 interface PatternBody
 {
     float GetDirection();
@@ -10,14 +11,11 @@ interface PatternBody
     void SetAccelY(float value);
     float GetAim();
     float GetRank();
-}
-
-interface PatternWorld
-{
     float GetTurn();
     float RandomValue();
-    void Fire(PatternBody parent, float direction, float speed, int program, List<float> args);
-    void Vanish(PatternBody body);
+    // program が負なら、まっすぐ飛ぶ弾。
+    void Fire(float direction, float speed, int program, List<float> args);
+    void Vanish();
 }
 
 static class PatternRunner
@@ -25,13 +23,12 @@ static class PatternRunner
     public static void Start(List<PatternState> scripts, int pattern)
     {
         scripts.Clear();
-        foreach (var program in BarrageCode.Roots(pattern))
-            scripts.Add(BarrageCode.Create(program, Lists.Repeat(0.0f, BarrageCode.ParameterCount)));
+        foreach (var program in BarrageCode.Roots(pattern)) scripts.Add(BarrageCode.Create(program, Lists.Repeat(0f, BarrageCode.ParameterCount)));
     }
 
-    public static void Run(List<PatternState> scripts, PatternBody body, PatternWorld world)
+    public static void Run(List<PatternState> scripts, PatternBody body)
     {
-        foreach (var script in scripts) script.Tick(body, world);
+        foreach (var script in scripts) script.Tick(body);
     }
 
     public static bool Ended(List<PatternState> scripts)
@@ -66,16 +63,16 @@ class PatternTween
 
 class PatternState
 {
-    public int Program = 0;
+    public required int Program;
     public int Pc = 0;
     public int Term = 0;
     public float Resume = 0;
     public float Wake = -1;
     public bool Done = false;
-    public List<float> Args = Lists.Repeat(0.0f, 2);
-    public List<float> Values = Lists.Repeat(0.0f, 2);
-    public List<int> Counts = Lists.Repeat(0, 0);
-    public List<int> Limits = Lists.Repeat(0, 0);
+    public required List<float> Args;
+    public List<float> Values = [];
+    public List<int> Counts = [];
+    public List<int> Limits = [];
     public PatternTween DirTween = new PatternTween { };
     public PatternTween SpeedTween = new PatternTween { };
     public PatternTween XTween = new PatternTween { };
@@ -89,20 +86,20 @@ class PatternState
     bool hasShotDirection = false;
     bool hasShotSpeed = false;
 
-    public void Tick(PatternBody b, PatternWorld w)
+    public void Tick(PatternBody b)
     {
         if (Done) return;
-        if (DirTween.Active) b.SetDirection(DirTween.Value(w.GetTurn()));
-        if (SpeedTween.Active) b.SetSpeed(SpeedTween.Value(w.GetTurn()));
-        if (XTween.Active) b.SetAccelX(XTween.Value(w.GetTurn()));
-        if (YTween.Active) b.SetAccelY(YTween.Value(w.GetTurn()));
+        if (DirTween.Active) b.SetDirection(DirTween.Value(b.GetTurn()));
+        if (SpeedTween.Active) b.SetSpeed(SpeedTween.Value(b.GetTurn()));
+        if (XTween.Active) b.SetAccelX(XTween.Value(b.GetTurn()));
+        if (YTween.Active) b.SetAccelY(YTween.Value(b.GetTurn()));
         if (Pc < 0)
         {
-            if (Wake <= w.GetTurn() && !DirTween.Active && !SpeedTween.Active && !XTween.Active && !YTween.Active) Done = true;
+            if (Wake <= b.GetTurn() && !DirTween.Active && !SpeedTween.Active && !XTween.Active && !YTween.Active) Done = true;
             return;
         }
-        if (Wake < 0) Wake = w.GetTurn();
-        if (Resume <= w.GetTurn()) BarrageCode.Run(this, b, w);
+        if (Wake < 0) Wake = b.GetTurn();
+        if (Resume <= b.GetTurn()) BarrageCode.Run(this, b);
     }
 
     public float ResolveDirection(PatternBody b, float value, int mode, bool remember)
@@ -133,11 +130,11 @@ class PatternState
     {
         shotVelocity = ResolveSpeed(b, value, mode); hasShotSpeed = true;
     }
-    public void Fire(PatternWorld w, PatternBody b, int program, List<float> args)
+    public void Fire(PatternBody b, int program, List<float> args)
     {
         if (!hasShotSpeed) { shotVelocity = 1; previousSpeed = 1; hasPreviousSpeed = true; }
         if (!hasShotDirection) { shotAngle = b.GetAim(); previousDirection = b.GetAim(); hasPreviousDirection = true; }
-        w.Fire(b, shotAngle, shotVelocity, program, args);
+        b.Fire(shotAngle, shotVelocity, program, args);
     }
     public void ChangeDirection(PatternBody b, float value, int mode)
     {

@@ -1,10 +1,8 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using static GameMath;
 using Lub;
 class Ship: BulletTarget {
 
-  // TODO(tcs): give pos a value
-  public Vector pos;
+  public Vector pos = new Vector { };
   public float deg = 0;
   public const float SIZE = 0.3f;
   public bool restart = false;
@@ -15,104 +13,58 @@ class Ship: BulletTarget {
   public const int NOBULLET_CNT = 150;
   public int cnt = 0;
   public const float TARGET_DISTANCE = 20;
-  // TODO(tcs): give stuckEnemies a value
-  public StuckEnemyPool stuckEnemies;
 
-  // TODO(tcs): a field cannot start with a call: set it in Init(), or let Rand be made with new
-  public static Rand rand = Rand.Make();
-  // TODO(tcs): give pad a value
-  public Pad pad;
-  // TODO(tcs): give field a value
-  public Field field;
-  // TODO(tcs): give bullets a value
-  public BulletActorPool bullets;
-  // TODO(tcs): give particles a value
-  public ParticlePool particles;
-  // TODO(tcs): give fragments a value
-  public ActorPool fragments;
-  // TODO(tcs): give manager a value
-  public GameManager manager;
+  public StuckEnemyPool stuckEnemies = new StuckEnemyPool { };
+  public static Rand rand = new Rand { };
   public const float BASE_SPEED = 0.4f;
   public const float SLOW_SPEED = 0.33f;
   public float speed = 0;
-  // TODO(tcs): give vel a value
-  public Vector vel;
+  public Vector vel = new Vector { };
   public const float BANK_BASE = 1.5f;
   public int fireCnt = 0;
   public const float FIELD_SPACE = 1.5f;
   public float fieldLimitX = 0;
   public float fieldLimitY = 0;
-  // TODO(tcs): give tumikiSet a value
-  public TumikiSet tumikiSet;
-  // TODO(tcs): give target a value
-  public VirtualBulletTarget target;
+  public TumikiSet tumikiSet = new TumikiSet { };
+  public VirtualBulletTarget target = new VirtualBulletTarget { };
   public const int FIRE_INTERVAL = 2;
-  // TODO(tcs): fill this list: every item needs a value
   public List<EnemyTopBullet> etb = [];
   public float groundY = 0;
   public int startCnt = 0;
   public int endCnt = 0;
   public float smx = 0;
   public float smy = 0;
-  // TODO(tcs): fill this list: every item needs a value
   public List<Vector> friendPos = [];
   public bool btnPrsd = false;
   public bool pullIn = false;
 
-
-
-  public void init(Pad pad, Field field, ParticlePool particles, ActorPool fragments,
-		   GameManager manager) {
-    this.pad = pad;
-    this.field = field;
-    this.particles = particles;
-    this.fragments = fragments;
-    this.manager = manager;
-    pos = new Vector { };
-    vel = new Vector { };
+  public void init() {
+    var field = Game.manager.field;
     fieldLimitX = field.size.x - FIELD_SPACE;
     fieldLimitY = field.size.y - FIELD_SPACE;
-    target = new VirtualBulletTarget { };
-    etb[0] = new EnemyTopBullet { };
     createTumiki();
-    for (int _i = 0; _i < 8; _i++) {
-      friendPos[_i] = new Vector { };
-     }
+    friendPos = Vector.zeros(8);
   }
 
   public void createTumiki() {
     tumikiSet = TumikiSet.getInstance("myship/ship.tmk");
   }
 
-  public void setBulletActorPool(BulletActorPool bullets) {
-    this.bullets = bullets;
-  }
-
-  public void initStuckEnemies(SplinterPool splinters) {
-    StuckEnemyInitializer sei =
-      new StuckEnemyInitializer
-      {
-          ship = this,
-          field = field,
-          bullets = bullets,
-          fragments = fragments,
-          splinters = splinters,
-          manager = manager,
-      };
-    stuckEnemies = StuckEnemyPool.Make(128, sei);
-    stuckEnemies.init();
+  public void initStuckEnemies() {
+    stuckEnemies.init(128);
     setMyShipAsStuckEnemy();
   }
 
   public void setMyShipAsStuckEnemy() {
-    StuckEnemy se = (StuckEnemy) stuckEnemies.getInstance();
-    se.setAsMyShip(tumikiSet);
+    if (stuckEnemies.getInstance() is { } se)
+      se.setAsMyShip(tumikiSet);
   }
 
   public void start() {
+    var field = Game.manager.field;
     pos.x = -field.size.x / 2;
     pos.y = 0;
-    vel.y = 0; vel.x = vel.y;
+    vel.x = 0; vel.y = 0;
     speed = BASE_SPEED;
     restart = true;
     cnt = -INVINCIBLE_CNT;
@@ -122,6 +74,7 @@ class Ship: BulletTarget {
   }
 
   public void startStage() {
+    var field = Game.manager.field;
     start();
     pos.x = -field.size.x / 3 * 2;
     pos.y = -field.size.y / 5 * 4;
@@ -130,7 +83,7 @@ class Ship: BulletTarget {
     field.setGroundY(groundY);
     startCnt = 0;
     cnt = 0;
-    smy = 0; smx = smy;
+    smx = 0; smy = 0;
     rand.setSeed(0);
     foreach (var fp in friendPos) {
       fp.x = -rand.nextFloat(field.size.x * 3) + field.size.x * 1.5f;
@@ -139,6 +92,7 @@ class Ship: BulletTarget {
   }
 
   public void backToHome() {
+    var field = Game.manager.field;
     endCnt = 0;
     smx = -0.05f;
     smy = 0;
@@ -150,14 +104,17 @@ class Ship: BulletTarget {
   }
 
   public void destroyed() {
+    var manager = Game.manager;
+    var field = Game.manager.field;
+    var particles = Game.manager.particles;
     if (cnt <= 0)
       return;
     flyinStuckEnemies();
     SoundManager.playSe(Se.SHIP_DESTROYED);
     manager.shipDestroyed();
-    particles.add(15, pos, 0, PI * 2, 2, 1, ParticleType.SMOKE);
-    particles.add(20, pos, 0, PI * 2, 1, 0.6f, ParticleType.SPARK);
-    particles.add(8, pos, 0, PI * 2, 4, 0.3f, ParticleType.SPARK);
+    particles.add(15, pos, 0, Math.PI * 2, 2, 1, ParticleType.SMOKE);
+    particles.add(20, pos, 0, Math.PI * 2, 1, 0.6f, ParticleType.SPARK);
+    particles.add(8, pos, 0, Math.PI * 2, 4, 0.3f, ParticleType.SPARK);
     start();
     pos.x = -field.size.x;
     cnt = -RESTART_CNT;
@@ -176,6 +133,9 @@ class Ship: BulletTarget {
   }
 
   public void move() {
+    var pad = Game.manager.pad;
+    var manager = Game.manager;
+    var bullets = Game.manager.bullets;
     cnt++;
     if (cnt < -NOBULLET_CNT)
       bullets.clearVisibleEnemy();
@@ -188,7 +148,7 @@ class Ship: BulletTarget {
       restart = false;
     int btn = pad.getButtonState();
     int ps = pad.getPadState();
-    vel.y = 0; vel.x = vel.y;
+    vel.x = 0; vel.y = 0;
     if ((ps & Pad.PAD_UP) != 0)
       vel.y = speed;
     else if ((ps & Pad.PAD_DOWN) != 0)
@@ -211,17 +171,17 @@ class Ship: BulletTarget {
       pos.y = -fieldLimitY;
     else if (pos.y > fieldLimitY)
       pos.y = fieldLimitY;
-    target.pos.x = pos.x + cos(deg) * TARGET_DISTANCE;
-    target.pos.y = pos.y + sin(deg) * TARGET_DISTANCE;
+    target.pos.x = pos.x + Math.Cos(deg) * TARGET_DISTANCE;
+    target.pos.y = pos.y + Math.Sin(deg) * TARGET_DISTANCE;
     if ((btn & Pad.PAD_BUTTON1) != 0 && fireCnt <= 0) {
       fireCnt = FIRE_INTERVAL + 1;
-      int eidx = tumikiSet.addTopBullets(0, bullets, etb, target, BulletType.SHIP);
-      if (eidx > 0) {
-	etb[0].actor.unsetTop();
-	etb[0].actor.setMorphSeed();
-	etb[0].actor.bullet.pos.x = pos.x;
-	etb[0].actor.bullet.pos.y = pos.y;
-	etb[0].actor.bullet.deg = -deg - PI / 2;
+      tumikiSet.addTopBullets(0, bullets, etb, target, BulletType.SHIP);
+      if (etb.Count > 0 && etb[0].actor is { } actor) {
+	actor.unsetTop();
+	actor.setMorphSeed();
+	actor.bullet.pos.x = pos.x;
+	actor.bullet.pos.y = pos.y;
+	actor.bullet.deg = -deg - Math.PI / 2;
 	SoundManager.playSe(Se.SHIP_SHOT);
       }
     }
@@ -241,6 +201,9 @@ class Ship: BulletTarget {
   }
 
   public void startMove() {
+    var manager = Game.manager;
+    var field = Game.manager.field;
+    var particles = Game.manager.particles;
     if (startCnt < 120) {
       if (startCnt < 80)
 	smx += 0.003f;
@@ -248,7 +211,7 @@ class Ship: BulletTarget {
 	smx -= 0.006f;
       pos.x += smx;
       if (startCnt < 60)
-	particles.add(1, pos, PI / 2 + 0.2f, 0.4f, startCnt * 0.02f, 0.5f, ParticleType.SMOKE);
+	particles.add(1, pos, Math.PI / 2 + 0.2f, 0.4f, startCnt * 0.02f, 0.5f, ParticleType.SMOKE);
     }
     if (startCnt > 60 && startCnt < 180) {
       if (startCnt == 61)
@@ -281,6 +244,8 @@ class Ship: BulletTarget {
   }
 
   public void backToHomeMove() {
+    var manager = Game.manager;
+    var pad = Game.manager.pad;
     int ec = endCnt % 200;
     if (ec < 100)
       smx += 0.001f;
@@ -327,14 +292,14 @@ class Ship: BulletTarget {
     return pos;
   }
 
-  public void draw(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width) {
+  public void draw(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width) {
     stuckEnemies.draw(model, tint, blend);
     if (cnt < -RESPAWN_CNT || (cnt < 0 && (-cnt % 32) < 16))
       return;
     tumikiSet.drawRotated(model, tint, blend, depth, cull, width, pos, 0, deg);
   }
 
-  public void drawFriendly(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width) {
+  public void drawFriendly(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width) {
     float z = -3;
     foreach (var fp in friendPos) {
       tumikiSet.drawShadeRotated(model, tint, blend, depth, cull, width, fp, z, 1, 0.2f);
@@ -342,7 +307,7 @@ class Ship: BulletTarget {
     }
   }
 
-  public void drawFriendlyBack(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width) {
+  public void drawFriendlyBack(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width) {
     float z = -3;
     foreach (var fp in friendPos) {
       tumikiSet.drawShadeRotated(model, tint, blend, depth, cull, width, fp, z, 1, 0);
@@ -350,7 +315,7 @@ class Ship: BulletTarget {
     }
   }
 
-  public void drawLeft(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width, float x, float y, float z) {
+  public void drawLeft(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width, float x, float y, float z) {
     tumikiSet.drawAt(model, tint, blend, depth, cull, width, x, y, z, false, false);
   }
 }

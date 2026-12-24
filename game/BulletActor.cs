@@ -1,69 +1,25 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using static GameMath;
 using Lub;
-class BulletActor: Actor {
+class BulletActor {
   public bool isExist = false;
-  public bool getExist() { return isExist; }
-  public void setExist(bool value) { isExist = value; }
 
   public static float totalBulletsSpeed = 0;
-  // TODO(tcs): give bullet a value
-  public BulletInst bullet;
+  public BulletInst bullet = new BulletInst { };
 
   public const float FIELD_SPACE = 0.5f;
-  // TODO(tcs): give field a value
-  public Field field;
-  // TODO(tcs): give ship a value
-  public Ship ship;
-  // TODO(tcs): give particles a value
-  public ParticlePool particles;
-  // TODO(tcs): give splinters a value
-  public SplinterPool splinters;
-  // TODO(tcs): give enemies a value
-  public EnemyPool enemies;
-  public static int nextId = 0;
   public bool isSimple = false;
   public bool isTop = false;
   public bool isVisible = false;
-  // TODO(tcs): give ppos a value
-  public Vector ppos;
+  public Vector ppos = new Vector { };
   public const float SHIP_HIT_WIDTH = 0.4f;
   public int cnt = 0;
-  public bool shouldBeRemoved = false;
   public bool isWait = false;
   public int postWait = 0;
   public int waitCnt = 0;
   public bool isMorphSeed = false;
 
-  public static void resetIds() {
-    nextId = 0;
-  }
-
   public static void resetTotalBulletsSpeed() {
     totalBulletsSpeed = 0;
-  }
-
-  public Actor newActor() {
-    return new BulletActor { };
-  }
-
-  public void init(ActorInitializer ini) {
-    BulletActorInitializer bi = (BulletActorInitializer) ini;
-    field = bi.field;
-    ship = bi.ship;
-    particles = bi.particles;
-    splinters = bi.splinters;
-    bullet = new BulletInst { owner = this };
-    ppos = new Vector { };
-    nextId++;
-  }
-
-  public void setEnemies(EnemyPool enemies) {
-    this.enemies = enemies;
-  }
-
-  public void setStageManager(StageManager stageManager) {
-    bullet.setStageManager(stageManager);
   }
 
   public void start(float speedRank, int shape, int color, float size,
@@ -78,7 +34,6 @@ class BulletActor: Actor {
     ppos.y = bullet.pos.y;
     bullet.setParam(speedRank, shape, color, size, xReverse, yReverse, target, type);
     cnt = 0;
-    shouldBeRemoved = false;
   }
 
   public void setPattern(List<PatternState> runner,
@@ -136,10 +91,6 @@ class BulletActor: Actor {
     bullet.resetMorph();
   }
 
-  public void remove() {
-    shouldBeRemoved = true;
-  }
-
   public void removeForced() {
     if (!isSimple)
       bullet.remove();
@@ -147,6 +98,7 @@ class BulletActor: Actor {
   }
 
   public void removeForcedVisible() {
+    var particles = Game.manager.particles;
     if (isVisible) {
       particles.add(1, bullet.pos, bullet.deg, 0, bullet.velocity * bullet.speedRank(), 0.4f,
 		    ParticleType.SPARK);
@@ -155,6 +107,7 @@ class BulletActor: Actor {
   }
 
   public void removeForcedVisibleEnemy() {
+    var particles = Game.manager.particles;
     if (isVisible && bullet.type == BulletType.ENEMY) {
       particles.add(1, bullet.pos, bullet.deg, 0, bullet.velocity * bullet.speedRank(), 0.4f,
 		    ParticleType.SPARK);
@@ -163,6 +116,7 @@ class BulletActor: Actor {
   }
 
   public void checkShipHit() {
+    var ship = Game.manager.ship;
     float bmvx = 0;
     float bmvy = 0;
     float inaa = 0;
@@ -191,16 +145,21 @@ class BulletActor: Actor {
   }
 
   public void move() {
+    var field = Game.manager.field;
+    var ship = Game.manager.ship;
+    var particles = Game.manager.particles;
+    var splinters = Game.manager.splinters;
+    var enemies = Game.manager.enemies;
     Vector tpos = bullet.target.getTargetPos();
     ppos.x = bullet.pos.x;
     ppos.y = bullet.pos.y;
     if (isTop) {
-      bullet.deg = (atan2(tpos.x - bullet.pos.x, tpos.y - bullet.pos.y) * bullet.xReverse
-		    + PI / 2) * bullet.yReverse - PI / 2;
+      bullet.deg = (Math.Atan2(tpos.x - bullet.pos.x, tpos.y - bullet.pos.y) * bullet.xReverse
+		    + Math.PI / 2) * bullet.yReverse - Math.PI / 2;
     }
     if (isWait && waitCnt > 0) {
       waitCnt--;
-      if (shouldBeRemoved)
+      if (bullet.vanished)
 	removeForced();
       return;
     }
@@ -219,14 +178,14 @@ class BulletActor: Actor {
 	}
       }
     }
-    if (shouldBeRemoved) {
+    if (bullet.vanished) {
       removeForced();
       return;
     }
     bullet.pos.x +=
-      (sin(bullet.deg) * bullet.velocity + bullet.acc.x) * bullet.speedRank() * bullet.xReverse;
+      (Math.Sin(bullet.deg) * bullet.velocity + bullet.acc.x) * bullet.speedRank() * bullet.xReverse;
     bullet.pos.y +=
-      (cos(bullet.deg) * bullet.velocity - bullet.acc.y) * bullet.speedRank() * bullet.yReverse;
+      (Math.Cos(bullet.deg) * bullet.velocity - bullet.acc.y) * bullet.speedRank() * bullet.yReverse;
     if (isVisible) {
       switch (bullet.type) {
       case BulletType.ENEMY:
@@ -234,12 +193,11 @@ class BulletActor: Actor {
 	if (splinters.checkHit(bullet.pos)) {
 	  removeForcedVisible();
 	} else {
-	  StuckEnemy hse = ship.stuckEnemies.checkHitWithoutMyShip(bullet.pos);
-	  if (hse != null) {
+	  if (ship.stuckEnemies.checkHitWithoutMyShip(bullet.pos) is { } hse) {
 	    particles.add(3, bullet.pos, bullet.deg, 0.1f,
 			  bullet.velocity * bullet.speedRank() / 2, 0.6f,
 			  ParticleType.SMOKE);
-	    particles.add(20, bullet.pos, 0, PI * 2, 3, 0.4f, ParticleType.SPARK);
+	    particles.add(20, bullet.pos, 0, Math.PI * 2, 3, 0.4f, ParticleType.SPARK);
 	    SoundManager.playSe(Se.STUCK_DESTROYED);
 	    ship.hitStuckEnemiesPart(hse);
 	    removeForced();
@@ -252,11 +210,13 @@ class BulletActor: Actor {
 	if (enemies.checkHit(bullet.pos, 1)) {
 	  particles.add(3, bullet.pos, bullet.deg, 0.1f, bullet.velocity * bullet.speedRank() / 2, 0.5f,
 			ParticleType.SMOKE);
-	  particles.add(3, bullet.pos, bullet.deg + PI, 1, bullet.velocity * bullet.speedRank(), 0.3f,
+	  particles.add(3, bullet.pos, bullet.deg + Math.PI, 1, bullet.velocity * bullet.speedRank(), 0.3f,
 			ParticleType.SPARK);
 	  removeForced();
 	}
 	break;
+      default:
+        break;
       }
       if (field.checkHitInset(bullet.pos, FIELD_SPACE))
 	removeForced();
@@ -267,23 +227,23 @@ class BulletActor: Actor {
   public const int BULLET_COLOR = 8;
   public const int BULLET_SHADE = 3;
 
-  public void draw(List<float> model, List<float> tint, Blend? blend, Mesh target = null) {
+  public void draw(List<float> model, List<float>? tint, Blend? blend) {
     bool depth = false; GfxCull cull = GfxCull.Front; float width = bullet.type == BulletType.ENEMY ? 2 : 1;
     if (!isVisible)
       return;
     float d = 0;
-    d = (-bullet.deg * bullet.xReverse + PI / 2) * bullet.yReverse - PI / 2;
+    d = (-bullet.deg * bullet.xReverse + Math.PI / 2) * bullet.yReverse - Math.PI / 2;
     List<float> parent1 = model;
     model = Transform.Translate(model, bullet.pos.x, bullet.pos.y, 0);
     int s = 0;
     switch (bullet.shape) {
     case 0:
-      model = Transform.Rotate(model, rtod(d), 0, 0, 1);
+      model = Transform.Rotate(model, GameMath.rtod(d), 0, 0, 1);
       model = Transform.Scale(model, bullet.bulletSize * 0.2f, bullet.bulletSize * 0.5f, 0.3f);
       s = 0;
       break;
     case 1:
-      model = Transform.Rotate(model, rtod(d), 0, 0, 1);
+      model = Transform.Rotate(model, GameMath.rtod(d), 0, 0, 1);
       model = Transform.Scale(model, bullet.bulletSize * 0.2f, bullet.bulletSize * 0.5f, 0.3f);
       s = 5;
       break;
@@ -291,6 +251,8 @@ class BulletActor: Actor {
       model = Transform.Rotate(model, cnt * 11, 0, 0, 1);
       model = Transform.Scale(model, bullet.bulletSize * 0.4f, bullet.bulletSize * 0.4f, 0.3f);
       s = 0;
+      break;
+    default:
       break;
     }
     {
@@ -303,17 +265,10 @@ class BulletActor: Actor {
       } else foreach (var range in shape2.ranges) {
         Gfx.Draw(Game.shader, range.count, shape2.Bindings(model, tint, width, range.first / 3),
             new DrawOptions { Depth = depth, DepthWrite = depth,
-            Cull = range.material == (int)GfxCull.None ? GfxCull.None : cull, Blend = blend });
+            Cull = range.cull == GfxCull.None ? GfxCull.None : cull, Blend = blend });
       }
     }
     model = parent1;
   }
 }
 
-class BulletActorInitializer: ActorInitializer {
-
-  public required Field field;
-  public required Ship ship;
-  public required ParticlePool particles;
-  public required SplinterPool splinters;
-}

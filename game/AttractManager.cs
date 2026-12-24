@@ -1,11 +1,7 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using static GameMath;
 using Lub;
 class AttractManager {
 
-  public required Pad pad;
-  public required PrefManager prefManager;
-  public required GameManager gameManager;
   public int cnt = 0;
   public bool btnPrsd = false;
 
@@ -15,6 +11,8 @@ class AttractManager {
   }
 
   public void moveTitle() {
+    var gameManager = Game.manager;
+    var pad = Game.manager.pad;
     cnt++;
     if (cnt <= 16) {
       btnPrsd = true;
@@ -30,7 +28,8 @@ class AttractManager {
     }
   }
 
-  public void drawTitle(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width) {
+  public void drawTitle(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width) {
+    var prefManager = Game.manager.prefManager;
     if (cnt % 64 < 32)
       LetterRender.drawString(model, tint, blend, depth, cull, width, "PUSH SHOT BUTTON TO START", 250, 390, 7, LetterDirection.TO_RIGHT, 3);
     int c = cnt % 1200;
@@ -77,12 +76,12 @@ class AttractManager {
 
   public static List<List<int>> TITLE_PTN =
     [
-     [-4,-1,-1,-1,-1,-1,-1,-1,-1,-0,-0,-0,-0,-0],
-     [-0,-1,19,20,12, 8,10, 8,-1,-0,-0,-0,-0,-0],
-     [-0,-1,-1,-1,-1,-1,-1,-1,-1,-2,-0,-0,-0,-0],
-     [-0,-0,-4,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-0],
-     [-0,-0,-0,-1, 5, 8, 6, 7,19, 4,17,18,-1,-0],
-     [-0,-0,-0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-2],
+     [-4,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,0],
+     [0,-1,19,20,12, 8,10, 8,-1,0,0,0,0,0],
+     [0,-1,-1,-1,-1,-1,-1,-1,-1,-2,0,0,0,0],
+     [0,0,-4,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0],
+     [0,0,0,-1, 5, 8, 6, 7,19, 4,17,18,-1,0],
+     [0,0,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-2],
      ];
   public static List<List<int>> TITLE_CLR =
     [
@@ -94,7 +93,7 @@ class AttractManager {
      [-1,-1,-1, 1, 5, 0, 3, 1, 3, 4, 5, 2, 1, 3],
      ];
 
-  public void drawTitleBoard(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width, float x, float y, float s) {
+  public void drawTitleBoard(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width, float x, float y, float s) {
     List<float> parent1 = model;
     model = Transform.Translate(model, x, y, 0);
     model = Transform.Scale(model, s, s, s);
@@ -118,7 +117,7 @@ class AttractManager {
       } else foreach (var range in shape3.ranges) {
         Gfx.Draw(Game.shader, range.count, shape3.Bindings(model, tint, width, range.first / 3),
             new DrawOptions { Depth = depth, DepthWrite = depth,
-            Cull = range.material == (int)GfxCull.None ? GfxCull.None : cull, Blend = blend });
+            Cull = range.cull == GfxCull.None ? GfxCull.None : cull, Blend = blend });
       }
     }
 	} else if (tp > 0) {
@@ -132,7 +131,7 @@ class AttractManager {
       } else foreach (var range in shape4.ranges) {
         Gfx.Draw(Game.shader, range.count, shape4.Bindings(model, tint, width, range.first / 3),
             new DrawOptions { Depth = depth, DepthWrite = depth,
-            Cull = range.material == (int)GfxCull.None ? GfxCull.None : cull, Blend = blend });
+            Cull = range.cull == GfxCull.None ? GfxCull.None : cull, Blend = blend });
       }
     }
 	}

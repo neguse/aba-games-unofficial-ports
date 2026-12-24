@@ -1,18 +1,9 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using static GameMath;
 using Lub;
 class DamageGauge {
 
   public int cnt = 0;
-  // TODO(tcs): fill this list: every item needs a value
-  public List<DamageGaugeItem> item = [];
-
-  public static DamageGauge Make()
-  {
-      var damageGauge = new DamageGauge { };
-      for (int _i = 0; _i < 3; _i++) { damageGauge.item[_i] = new DamageGaugeItem { }; }
-      return damageGauge;
-  }
+  public List<DamageGaugeItem> item = [new DamageGaugeItem { }, new DamageGaugeItem { }, new DamageGaugeItem { }];
 
   public void init() {
     cnt = 0;
@@ -22,10 +13,9 @@ class DamageGauge {
 
   public void add(EnemyPart ep) {
     int mc = int.MaxValue;
-    DamageGaugeItem si = null;
+    var si = item[0];
     foreach (var dgi in item) {
-      // TODO(tcs): this is always true now
-      if (true) {
+      if (dgi.part != null) {
 	if (dgi.part == ep) {
 	  dgi.cnt = cnt;
 	  return;
@@ -45,20 +35,18 @@ class DamageGauge {
 
   public void move() {
     foreach (var dgi in item) {
-      if (dgi.part.shield <= 0) {
-	  dgi.part = null;
-	}
+      if (dgi.part is { } part && part.shield <= 0)
+	dgi.part = null;
     }
     cnt++;
   }
 
-  public void draw(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width) {
+  public void draw(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width) {
     float x = 18;
     float y = -13;
     foreach (var dgi in item) {
-      // TODO(tcs): this is always true now
-      if (true) {
-	TumikiSet ts = dgi.part.spec.tumikiSet;
+      if (dgi.part is { } part) {
+	TumikiSet ts = part.spec.tumikiSet;
 	float s = 1 / ts.size * 3;
 	float sx = x / s;
 	float sy = y / s;
@@ -66,7 +54,7 @@ class DamageGauge {
 	model = Transform.Scale(model, s, s, s);
 	ts.drawAt(model, tint, blend, depth, cull, width, sx, sy, 0.9f, false, false);
 	model = parent1;
-	float sl = dgi.part.shield;
+	float sl = part.shield;
 	int i = 0;
 	while (sl > 0)
 	{
@@ -87,7 +75,7 @@ class DamageGauge {
       } else foreach (var range in shape3.ranges) {
         Gfx.Draw(Game.shader, range.count, shape3.Bindings(model, tint, width, range.first / 3),
             new DrawOptions { Depth = depth, DepthWrite = depth,
-            Cull = range.material == (int)GfxCull.None ? GfxCull.None : cull, Blend = blend });
+            Cull = range.cull == GfxCull.None ? GfxCull.None : cull, Blend = blend });
       }
     }
 	  model = parent2;
@@ -103,8 +91,7 @@ class DamageGauge {
 
 class DamageGaugeItem {
 
-  // TODO(tcs): give part a value
-  public EnemyPart part;
+  public EnemyPart? part = null;
   public int cnt = 0;
   public int disapCnt = 0;
 }

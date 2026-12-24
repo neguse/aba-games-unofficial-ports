@@ -2,44 +2,36 @@
 
 class EnemySpec
 {
-    public required List<EnemyPartSpec> parts;
-    public required List<AttackForm> attackForm;
-    public required float sizeXm;
-    public required float sizeXp;
-    public required float sizeYm;
-    public required float sizeYp;
+    public List<EnemyPartSpec> parts = [];
+    public List<AttackForm> attackForm = [];
+    public float sizeXm = 0;
+    public float sizeXp = 0;
+    public float sizeYm = 0;
+    public float sizeYp = 0;
     public static EnemySpec Make(List<EnemyPartSpec> parts, List<AttackForm> forms)
     {
-        var itsSizeYm = float.MaxValue;
-        var itsSizeXm = itsSizeYm;
-        var itsSizeYp = 1.17549435e-38f;
-        var itsSizeXp = itsSizeYp;
+        float xm = float.MaxValue;
+        float xp = 1.17549435e-38f;
+        float ym = float.MaxValue;
+        float yp = 1.17549435e-38f;
         foreach (var p in parts)
         {
-            .sizeXm = Math.Min(itsSizeXm, p.ofs.x + p.tumikiSet.sizeXm);
-            .sizeXp = Math.Max(itsSizeXp, p.ofs.x + p.tumikiSet.sizeXp);
-            .sizeYm = Math.Min(itsSizeYm, p.ofs.y + p.tumikiSet.sizeYm);
-            .sizeYp = Math.Max(itsSizeYp, p.ofs.y + p.tumikiSet.sizeYp);
+            xm = Math.Min(xm, p.ofs.x + p.tumikiSet.sizeXm);
+            xp = Math.Max(xp, p.ofs.x + p.tumikiSet.sizeXp);
+            ym = Math.Min(ym, p.ofs.y + p.tumikiSet.sizeYm);
+            yp = Math.Max(yp, p.ofs.y + p.tumikiSet.sizeYp);
         }
-        return new EnemySpec
-        {
-            parts = parts,
-            attackForm = forms,
-            sizeYm = itsSizeYm,
-            sizeXm = itsSizeXm,
-            sizeYp = itsSizeYp,
-            sizeXp = itsSizeXp,
-        };
+        return new EnemySpec { parts = parts, attackForm = forms, sizeXm = xm, sizeXp = xp, sizeYm = ym, sizeYp = yp };
     }
 }
 
 class EnemyPartSpec
 {
-    public required TumikiSet tumikiSet;
-    public required Vector ofs;
-    public required float shield;
-    public required float damageToMainBody;
-    public required int destroyedFormIdx;
+    public TumikiSet tumikiSet = new TumikiSet { };
+    public Vector ofs = new Vector { };
+    public float shield = 0;
+    public float damageToMainBody = 0;
+    public int destroyedFormIdx = 0;
 }
 
 class AttackForm
@@ -70,21 +62,21 @@ class EnemyAppearancePattern
     public required EnemyMovePattern move;
 }
 
-interface EnemyMovePattern { }
-class BulletMLMovePattern : EnemyMovePattern { public required float deg; public required int parser; public required float speed; }
+union EnemyMovePattern(BulletMLMovePattern, PointsMovePattern);
+class BulletMLMovePattern { public required float deg; public required int parser; public required float speed; }
 class MoveRoute { public required int index; public required float speed; public required List<Vector> point; }
-class PointsMovePattern : EnemyMovePattern
+class PointsMovePattern
 {
     public float deg = 0;
     public const int BASIC_PATTERN_IDX = -1;
     public int withdrawCnt = 0;
-    // TODO(tcs): give routes a value
-    public List<MoveRoute> routes;
-    public MoveRoute route(int index)
+    public List<MoveRoute> routes = [];
+    public MoveRoute? route(int index)
     {
         foreach (var r in routes) if (r.index == index) return r;
         return null;
     }
+    public MoveRoute basicRoute() => route(BASIC_PATTERN_IDX) ?? throw new Exception("the enemy has no basic route");
 }
 
 class FieldPattern
@@ -113,5 +105,9 @@ class FieldLinePattern
     public int cnt = 0;
     public required bool onGround;
 }
-    static class AppearancePos { public const int FRONT = 0;
-    public const int TOP = 1; }
+
+static class AppearancePos
+{
+    public const int FRONT = 0;
+    public const int TOP = 1;
+}

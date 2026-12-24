@@ -1,20 +1,17 @@
 // A low component keeps frame and repeat counts on the original side of integer boundaries.
-class PatternNumber
+record struct PatternNumber(float High, float Low)
 {
-    public required float High;
-    public required float Low;
-
     public static PatternNumber Add(PatternNumber a, PatternNumber b)
     {
         float sum = a.High + b.High;
         float part = sum - a.High;
         float error = (a.High - (sum - part)) + (b.High - part) + a.Low + b.Low;
         float high = sum + error;
-        return new PatternNumber { High = high, Low = error - (high - sum) };
+        return new PatternNumber(high, error - (high - sum));
     }
 
-    public static PatternNumber Negate(PatternNumber a) { return new PatternNumber { High = -a.High, Low = -a.Low }; }
-    public static PatternNumber Subtract(PatternNumber a, PatternNumber b) { return Add(a, Negate(b)); }
+    public static PatternNumber Negate(PatternNumber a) => new PatternNumber(-a.High, -a.Low);
+    public static PatternNumber Subtract(PatternNumber a, PatternNumber b) => Add(a, Negate(b));
 
     public static PatternNumber Multiply(PatternNumber a, PatternNumber b)
     {
@@ -28,16 +25,16 @@ class PatternNumber
         float error = ((ah * bh - product) + ah * bl + al * bh) + al * bl;
         error += a.High * b.Low + a.Low * b.High + a.Low * b.Low;
         float high = product + error;
-        return new PatternNumber { High = high, Low = error - (high - product) };
+        return new PatternNumber(high, error - (high - product));
     }
 
     public static PatternNumber Divide(PatternNumber a, PatternNumber b)
     {
         float quotient = a.High / b.High;
-        var residual = Subtract(a, Multiply(b, new PatternNumber { High = quotient, Low = 0 }));
+        var residual = Subtract(a, Multiply(b, new PatternNumber(quotient, 0)));
         float error = (residual.High + residual.Low) / b.High;
         float high = quotient + error;
-        return new PatternNumber { High = high, Low = error - (high - quotient) };
+        return new PatternNumber(high, error - (high - quotient));
     }
 
     public static int Integer(PatternNumber value)

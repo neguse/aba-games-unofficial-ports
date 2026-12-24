@@ -60,10 +60,10 @@ static class GameAudio
         channelKeys.Remove(channel);
     }
 
-    static SoundRef? Clip(string name, string extension)
+    static SoundRef? Clip(string name, string kind)
     {
-        string path = $"audio/{name}.{extension}";
-        return extension == "ogg" ? Assets.Ogg($"aba.clip.{name}", path) : Assets.Wav($"aba.clip.{name}", path);
+        string path = $"audio/{name}.{kind}";
+        return kind == "ogg" ? Assets.Ogg($"aba.clip.{name}", path) : Assets.Wav($"aba.clip.{name}", path);
     }
 
     public static void Update(float dt)

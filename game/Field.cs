@@ -1,50 +1,35 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using static GameMath;
 using Lub;
 class Field {
 
   public const float GROUND_LEVEL = -17;
   public const int FIELD_NUM = 5;
-  // TODO(tcs): give size a value
-  public Vector size;
-  public float eyeZ = 0;
+  public Vector size = new Vector { x = 21, y = 16 };
+  public float eyeZ = 20;
 
-  // TODO(tcs): give fieldObjs a value
-  public ActorPool fieldObjs;
-  // TODO(tcs): fill this list: every item needs a value
-  public List<FieldPattern> fieldPattern = [];
-  // TODO(tcs): give pattern a value
-  public FieldPattern pattern;
-  // TODO(tcs): give clearColor a value
-  public Color clearColor;
-  // TODO(tcs): give rand a value
-  public Rand rand;
+  public FieldObjPool fieldObjs = new FieldObjPool { };
+  int stage = 0;
+  public Color clearColor = Color.Black;
+  public Rand rand = new Rand { };
   public float mnx = 0;
   public float groundOffset = 0;
 
   public void init() {
-    size = new Vector { };
-    size.x = 21;
-    size.y = 16;
-    eyeZ = 20;
-    fieldPattern = GameData.field;
-    FieldObj fieldObjClass = new FieldObj { };
-    FieldObjInitializer foi = new FieldObjInitializer { field = this };
-    fieldObjs = ActorPool.Make(64, fieldObjClass, foi);
-    rand = Rand.Make();
+    fieldObjs.init(64);
   }
 
   public const float GROUND_Y = 280;
-  // TODO(tcs): fill this list: every item needs a value
   public List<Vector> backMountPos = [];
 
   public void start(int sn) {
-    pattern = fieldPattern[sn];
+    stage = sn;
+    var pattern = GameData.field[stage];
     rand.setSeed(pattern.randSeed);
     clearColor = new Color(pattern.br, pattern.bg, pattern.bb);
     foreach (var flp in pattern.line)
       flp.cnt = flp.interval[rand.nextInt(flp.interval.Count)];
     fieldObjs.clear();
+    backMountPos.Clear();
     float x = 0;
     float nx = 0;
     float tx = 0;
@@ -53,24 +38,24 @@ class Field {
       tx = i * 160 + 80 + rand.nextSignedFloat(30);
       ty = GROUND_Y - 5 - rand.nextFloat(25);
       nx =  160 + i * 160 + rand.nextSignedFloat(30);
-      backMountPos[i * 2] = new Vector { x = x, y = GROUND_Y };
-      backMountPos[i * 2 + 1] = new Vector { x = tx, y = ty };
+      backMountPos.Add(new Vector { x = x, y = GROUND_Y });
+      backMountPos.Add(new Vector { x = tx, y = ty });
       x = nx;
     }
     for (int i = 0; i < 8; i++) {
-      backMountPos[8 + i] = new Vector { x = backMountPos[i].x + 640, y = backMountPos[i].y };
+      backMountPos.Add(new Vector { x = backMountPos[i].x + 640, y = backMountPos[i].y });
     }
-    backMountPos[16] = new Vector { x = 1280, y = GROUND_Y };
+    backMountPos.Add(new Vector { x = 1280, y = GROUND_Y });
     mnx = 0;
   }
 
   public void move() {
+    var pattern = GameData.field[stage];
     fieldObjs.move();
     foreach (var flp in pattern.line) {
       flp.cnt--;
       if (flp.cnt <= 0) {
-	FieldObj fo = (FieldObj) fieldObjs.getInstance();
-	if (fo != null) {
+	if (fieldObjs.getInstance() is { } fo) {
 	  TumikiSet ts = flp.tumikiSet[rand.nextInt(flp.tumikiSet.Count)];
 	  if (flp.onGround)
 	    fo.setGround(ts, flp.z, pattern.scrollSpeed);
@@ -85,7 +70,7 @@ class Field {
       mnx -= 640;
   }
 
-  public void draw(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width) {
+  public void draw(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width) {
     fieldObjs.draw(model, tint, blend);
   }
 
@@ -93,7 +78,8 @@ class Field {
     groundOffset = y;
   }
 
-  public void drawBack(List<float> model, List<float> tint, Blend? blend, bool depth, GfxCull cull, float width) {
+  public void drawBack(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width) {
+    var pattern = GameData.field[stage];
     var mesh = new Mesh { key = "field-back" };
     int part1 = mesh.vertexCount();
     tint = [pattern.gr, pattern.gg, pattern.gb, 1];
@@ -154,32 +140,17 @@ class Field {
   }
 }
 
-class FieldObj: Actor {
+class FieldObj {
   public bool isExist = false;
-  public bool getExist() { return isExist; }
-  public void setExist(bool value) { isExist = value; }
 
-  // TODO(tcs): give field a value
-  public Field field;
-  // TODO(tcs): give pos a value
-  public Vector pos;
+  public Vector pos = new Vector { };
   public float speed = 0;
   public float z = 0;
   public float fx = 0;
-  // TODO(tcs): give tumikiSet a value
-  public TumikiSet tumikiSet;
-
-  public Actor newActor() {
-    return new FieldObj { };
-  }
-
-  public void init(ActorInitializer ini) {
-    FieldObjInitializer foi = (FieldObjInitializer) ini;
-    field = foi.field;
-    pos = new Vector { };
-  }
+  public TumikiSet tumikiSet = new TumikiSet { };
 
   public float calcXLimit() {
+    var field = Game.manager.field;
     float sz = field.eyeZ - z;
     float x = field.size.x / field.eyeZ * sz * 1.3f;
     return x;
@@ -190,6 +161,7 @@ class FieldObj: Actor {
   }
 
   public float calcSkyHeight(Rand rand) {
+    var field = Game.manager.field;
     float sz = field.eyeZ - z;
     float y = field.size.y / field.eyeZ * sz * 0.8f;
     return rand.nextFloat(y);
@@ -220,13 +192,18 @@ class FieldObj: Actor {
       isExist = false;
   }
 
-  public void draw(List<float> model, List<float> tint, Blend? blend, Mesh target = null) {
+  public void draw(List<float> model, List<float>? tint, Blend? blend) {
     bool depth = true; GfxCull cull = GfxCull.Front; float width = 1;
     tumikiSet.drawShade(model, tint, blend, depth, cull, width, pos, z, 2);
   }
 }
 
-class FieldObjInitializer: ActorInitializer {
+class FieldObjPool {
+  public ActorPool<FieldObj> pool = new ActorPool<FieldObj> { };
 
-  public required Field field;
+  public void init(int n) { pool.fill(n, () => new FieldObj { }); }
+  public FieldObj? getInstance() { return pool.getInstance(a => a.isExist) is { } i ? pool.actor[i] : null; }
+  public void move() { foreach (var a in pool.actor) if (a.isExist) a.move(); }
+  public void draw(List<float> model, List<float>? tint, Blend? blend) { foreach (var a in pool.actor) if (a.isExist) a.draw(model, tint, blend); }
+  public void clear() { foreach (var a in pool.actor) a.isExist = false; }
 }

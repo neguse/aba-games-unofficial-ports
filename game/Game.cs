@@ -1,23 +1,19 @@
 using Lub;
 
-class Game : IGame
+static class Game
 {
-    // TODO(tcs): give manager a value
-    public static GameManager manager;
-    float elapsed = 0;
-    bool scoresLoaded = false;
-    // TODO(tcs): give shader a value
-    public static ShaderRef shader;
-    string shaderSource = "";
+    public static GameManager manager = new GameManager { };
+    // この frame の shader。
+    public static ShaderRef shader = new ShaderRef(0);
+    static float elapsed = 0;
+    static bool scoresLoaded = false;
 
-    public void Init()
+    public static void Init()
     {
-        manager = new GameManager { };
         manager.init(); manager.start();
     }
-    public void Frame(float dt)
+    public static void Frame(float dt)
     {
-        if (App.Quitting()) OnQuit();
         if (!scoresLoaded && GameSave.Ready("scores"))
         {
             scoresLoaded = true;
@@ -30,16 +26,11 @@ class Game : IGame
         manager.pad.escape = (input & 128) != 0;
         elapsed += Math.Min(dt, 0.1f);
         while (elapsed >= 0.016f) { manager.move(); elapsed -= 0.016f; }
-        string source = $"{GameShaders.vertex}{GameShaders.fragment}";
-        // TODO(tcs): Version of ShaderRef is gone
         shader = Gfx.UseShader("tumiki", GameShaders.vertex, GameShaders.fragment);
-        shaderSource = source;
         GameAudio.Update(dt);
-        if (shader == null) return;
         Gfx.BeginPass(new PassOptions { Target = Scene.Target, ClearColor = manager.field.clearColor });
         manager.draw();
         Gfx.EndPass();
     }
-    // TODO(tcs): this runs in the last frame now, before anything is drawn
-    public void OnQuit() { manager.prefManager.save(); manager.close(); }
+    public static void Quit() { manager.prefManager.save(); manager.close(); }
 }

@@ -23,8 +23,7 @@ static class GameSave
     // 記録の中身。無ければ (読み込み中も) null。
     public static string? Load(string name)
     {
-        var text = Io.LoadText(Path(name)).Text;
-        return text;
+        return Io.LoadText(Path(name)).Text;
     }
 
     public static void Save(string name, string text)

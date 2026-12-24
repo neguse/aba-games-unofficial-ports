@@ -1,86 +1,36 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using static GameMath;
 using Lub;
-class StuckEnemy: Actor {
+class StuckEnemy {
   public bool isExist = false;
-  public bool getExist() { return isExist; }
-  public void setExist(bool value) { isExist = value; }
 
   public bool isConnected = false;
 
-  // TODO(tcs): give ship a value
-  public Ship ship;
-  // TODO(tcs): give field a value
-  public Field field;
-  // TODO(tcs): give manager a value
-  public GameManager manager;
-  // TODO(tcs): give tumikiSet a value
-  public TumikiSet tumikiSet;
-  // TODO(tcs): give ofs a value
-  public Vector ofs;
-  // TODO(tcs): give lofs a value
-  public Vector lofs;
+  public TumikiSet tumikiSet = new TumikiSet { };
+  public Vector ofs = new Vector { };
+  public Vector lofs = new Vector { };
   public float stDeg = 0;
-  // TODO(tcs): give pos a value
-  public Vector pos;
+  public Vector pos = new Vector { };
   public float deg = 0;
-  // TODO(tcs): fill this list: every item needs a value
-  public List<Vector> colDatums = [];
+  // 当たりの四角の 4 つの角。
+  public required List<Vector> colDatums;
   public bool isMyShip = false;
-  public const int TOP_BULLET_MAX = 16;
-  // TODO(tcs): fill this list: every item needs a value
   public List<EnemyTopBullet> topBullet = [];
-  public int topBulletNum = 0;
   public int barragePtnIdx = 0;
-  // TODO(tcs): give bullets a value
-  public BulletActorPool bullets;
-  // TODO(tcs): give fragments a value
-  public ActorPool fragments;
-  // TODO(tcs): give target a value
-  public VirtualBulletTarget target;
+  public VirtualBulletTarget target = new VirtualBulletTarget { };
   public int cnt = 0;
   public float colSize = 0;
   public const int CONNECTED_ENEMY_MAX = 16;
-  // TODO(tcs): fill this list: every item needs a value
   public List<StuckEnemy> connectedEnemy = [];
-  public int connectedEnemyNum = 0;
-  // TODO(tcs): give stuckEnemies a value
-  public StuckEnemyPool stuckEnemies;
-  // TODO(tcs): give splinters a value
-  public SplinterPool splinters;
-
-  public Actor newActor() {
-    return new StuckEnemy { };
-  }
-
-  public void init(ActorInitializer ini) {
-    StuckEnemyInitializer sei = (StuckEnemyInitializer) ini;
-    ship = sei.ship;
-    field = sei.field;
-    bullets = sei.bullets;
-    fragments = sei.fragments;
-    splinters = sei.splinters;
-    manager = sei.manager;
-    ofs = new Vector { };
-    lofs = new Vector { };
-    pos = new Vector { };
-    target = new VirtualBulletTarget { };
-    for (int _i = 0; _i < 4; _i++) { colDatums[_i] = new Vector { }; }
-    for (int _i = 0; _i < TOP_BULLET_MAX; _i++) { topBullet[_i] = new EnemyTopBullet { }; }
-  }
-
-  public void setStuckEnemyPool(StuckEnemyPool sep) {
-    stuckEnemies = sep;
-  }
 
   public bool set(float x, float y, float d, TumikiSet ts, int bpi) {
+    var stuckEnemies = Game.manager.ship.stuckEnemies;
     ofs.x = x; ofs.y = y;
     stDeg = d;
     tumikiSet = ts;
     barragePtnIdx = bpi;
     isMyShip = false;
     cnt = 0;
-    connectedEnemyNum = 0;
+    connectedEnemy.Clear();
     setColSize();
     if (!stuckEnemies.checkConnected(this))
       return false;
@@ -101,15 +51,14 @@ class StuckEnemy: Actor {
   }
 
   public void addTopBullets() {
-    topBulletNum = tumikiSet.addTopBullets
-      (barragePtnIdx, bullets, topBullet, target, BulletType.SHIP);
+    var bullets = Game.manager.bullets;
+    tumikiSet.addTopBullets(barragePtnIdx, bullets, topBullet, target, BulletType.SHIP);
   }
 
   public void removeTopBullets() {
-    // TODO(tcs): this is always true now
-    for (int i = 0 ; i < topBulletNum; i++)
-      if (true)
-	topBullet[i].actor.removeForced();
+    foreach (var etb in topBullet)
+      if (etb.actor is { } actor)
+	actor.removeForced();
   }
 
   public void remove() {
@@ -118,29 +67,31 @@ class StuckEnemy: Actor {
   }
 
   public void setTopBulletsPos() {
-    for (int i = 0 ; i < topBulletNum; i++) {
-      EnemyTopBullet etb = topBullet[i];
-      // TODO(tcs): this is always true now
-      if (true) {
-	float stox = etb.tumiki.ofs.x * cos(deg) - etb.tumiki.ofs.y * sin(deg);
-	float stoy = etb.tumiki.ofs.x * sin(deg) + etb.tumiki.ofs.y * cos(deg);
-	etb.actor.bullet.pos.x = pos.x + stox;
-	etb.actor.bullet.pos.y = pos.y + stoy;
-	etb.actor.bullet.deg = deg - PI / 2;
+    foreach (var etb in topBullet) {
+      if (etb.actor is { } actor) {
+	float stox = etb.tumiki.ofs.x * Math.Cos(deg) - etb.tumiki.ofs.y * Math.Sin(deg);
+	float stoy = etb.tumiki.ofs.x * Math.Sin(deg) + etb.tumiki.ofs.y * Math.Cos(deg);
+	actor.bullet.pos.x = pos.x + stox;
+	actor.bullet.pos.y = pos.y + stoy;
+	actor.bullet.deg = deg - Math.PI / 2;
       }
     }
   }
 
   public void setAsMyShip(TumikiSet ts) {
-    stDeg = 0; ofs.y = stDeg; ofs.x = ofs.y;
+    ofs.x = 0; ofs.y = 0; stDeg = 0;
     tumikiSet = ts;
     isMyShip = true;
-    connectedEnemyNum = 0;
+    connectedEnemy.Clear();
     setColSize();
     isExist = true;
   }
 
   public void breakIntoFragments() {
+    var manager = Game.manager;
+    var fragments = Game.manager.fragments;
+    var bullets = Game.manager.bullets;
+    var stuckEnemies = Game.manager.ship.stuckEnemies;
     if (manager.mode == GameMode.EXTRA && stuckEnemies.pullInRatio < 1)
       return;
     tumikiSet.breakIntoFragments(fragments, pos, deg);
@@ -154,8 +105,8 @@ class StuckEnemy: Actor {
   public const float SPLINTER_FLYIN_MOVE_DEG_MAX = 0.2f;
 
   public void breakIntoSplinter() {
-    Splinter sp = (Splinter) splinters.getInstance();
-    if (sp == null)
+    var splinters = Game.manager.splinters;
+    if (splinters.getInstance() is not { } sp)
       return;
     float md = lofs.x * SPLINTER_FLYIN_DEG_RATIO;
     if (md > SPLINTER_FLYIN_MOVE_DEG_MAX)
@@ -172,14 +123,14 @@ class StuckEnemy: Actor {
   public const float COLLISION_RATIO_WIDE = 3.3f;
 
   public void setNormalCollision() {
-    float sd = sin(deg) * COLLISION_RATIO;
-    float cd = cos(deg) * COLLISION_RATIO;
+    float sd = Math.Sin(deg) * COLLISION_RATIO;
+    float cd = Math.Cos(deg) * COLLISION_RATIO;
     setCollision(sd, cd);
   }
 
   public void setWideCollision() {
-    float sd = sin(deg) * COLLISION_RATIO_WIDE;
-    float cd = cos(deg) * COLLISION_RATIO_WIDE;
+    float sd = Math.Sin(deg) * COLLISION_RATIO_WIDE;
+    float cd = Math.Cos(deg) * COLLISION_RATIO_WIDE;
     setCollision(sd, cd);
   }
 
@@ -195,11 +146,15 @@ class StuckEnemy: Actor {
   }
 
   public void move() {
+    var manager = Game.manager;
+    var field = Game.manager.field;
+    var ship = Game.manager.ship;
+    var stuckEnemies = Game.manager.ship.stuckEnemies;
     deg = stDeg + ship.deg;
     float osd = 0;
     float ocd = 0;
-    osd = sin(ship.deg);
-    ocd = cos(ship.deg);
+    osd = Math.Sin(ship.deg);
+    ocd = Math.Cos(ship.deg);
     lofs.x = ofs.x * ocd - ofs.y * osd;
     lofs.y = ofs.x * osd + ofs.y * ocd;
     if (manager.mode == GameMode.EXTRA) {
@@ -210,8 +165,8 @@ class StuckEnemy: Actor {
       pos.y = ship.pos.y + lofs.y;
     }
     setNormalCollision();
-    target.pos.x = pos.x - cos(deg) * Ship.TARGET_DISTANCE;
-    target.pos.y = pos.y - sin(deg) * Ship.TARGET_DISTANCE;
+    target.pos.x = pos.x - Math.Cos(deg) * Ship.TARGET_DISTANCE;
+    target.pos.y = pos.y - Math.Sin(deg) * Ship.TARGET_DISTANCE;
     setTopBulletsPos();
     cnt++;
     int mp = 1;
@@ -230,17 +185,16 @@ class StuckEnemy: Actor {
     if (!isMyShip) {
       stuckEnemies.totalSize += tumikiSet.size;
     } else {
-      for (int i = 0; i < connectedEnemyNum; i++) {
-	if (!connectedEnemy[i].isExist) {
-	  connectedEnemyNum--;
-	  for (int j = i; j < connectedEnemyNum; j++)
-	    connectedEnemy[j] = connectedEnemy[j + 1];
-	}
+      for (int i = 0; i < connectedEnemy.Count; i++) {
+	if (!connectedEnemy[i].isExist)
+	  connectedEnemy.RemoveAt(i);
       }
     }
   }
 
-  public void draw(List<float> model, List<float> tint, Blend? blend, Mesh target = null) {
+  public void draw(List<float> model, List<float>? tint, Blend? blend) {
+    var manager = Game.manager;
+    var stuckEnemies = Game.manager.ship.stuckEnemies;
     bool depth = true; GfxCull cull = GfxCull.Front; float width = 1;
     if (!isMyShip) {
       if (manager.mode == GameMode.EXTRA && stuckEnemies.pullInRatio < 1)
@@ -269,71 +223,47 @@ class StuckEnemy: Actor {
   }
 
   public void addConnected(StuckEnemy se) {
-    if (connectedEnemyNum >= CONNECTED_ENEMY_MAX)
+    if (connectedEnemy.Count >= CONNECTED_ENEMY_MAX)
       return;
-    connectedEnemy[connectedEnemyNum] = se;
-    connectedEnemyNum++;
-    return;
+    connectedEnemy.Add(se);
   }
 
   public void scanConnected() {
     isConnected = true;
-    for (int i = 0; i < connectedEnemyNum; i++) {
-      if (connectedEnemy[i].isExist)
-	if(!connectedEnemy[i].isConnected)
-	  connectedEnemy[i].scanConnected();
+    foreach (var se in connectedEnemy) {
+      if (se.isExist)
+	if (!se.isConnected)
+	  se.scanConnected();
     }
   }
 
   public void activateTopBullets() {
-    // TODO(tcs): this is always true now
-    for (int i = 0 ; i < topBulletNum; i++)
-      if (true)
-	topBullet[i].actor.bullet.deactivated = false;
+    foreach (var etb in topBullet)
+      if (etb.actor is { } actor)
+	actor.bullet.deactivated = false;
   }
 
   public void deactivateTopBullets() {
-    // TODO(tcs): this is always true now
-    for (int i = 0 ; i < topBulletNum; i++)
-      if (true)
-	topBullet[i].actor.bullet.deactivated = true;
+    foreach (var etb in topBullet)
+      if (etb.actor is { } actor)
+	actor.bullet.deactivated = true;
   }
 }
 
-class StuckEnemyInitializer: ActorInitializer {
-
-  public required Ship ship;
-  public required Field field;
-  public required BulletActorPool bullets;
-  public required ActorPool fragments;
-  public required SplinterPool splinters;
-  public required GameManager manager;
-}
-
 class StuckEnemyPool {
-  public required ActorPool Pool;
-  public required List<Actor> actor;
+  public ActorPool<StuckEnemy> pool = new ActorPool<StuckEnemy> { };
 
   public float pullInRatio = 0;
   public float totalSize = 0;
 
   public const int PULLIN_CNT_MAX = 16;
   public int pullInCnt = 0;
-  public required GameManager manager;
 
-  public static StuckEnemyPool Make(int n, ActorInitializer ini)
-  {
-      var pool = ActorPool.Make(n, new StuckEnemy { }, ini);
-      return new StuckEnemyPool { Pool = pool, actor = pool.actor, manager = ((StuckEnemyInitializer) ini).manager };
-  }
-  public Actor getInstance() { return Pool.getInstance(); }
-  public void draw(List<float> model, List<float> color, Blend? blend, Mesh target = null) { Pool.draw(model, color, blend, target); }
+  public StuckEnemy? getInstance() { return pool.getInstance(a => a.isExist) is { } i ? pool.actor[i] : null; }
+  public void draw(List<float> model, List<float>? tint, Blend? blend) { foreach (var a in pool.actor) if (a.isExist) a.draw(model, tint, blend); }
 
-  public void init() {
-    foreach (var ac in actor) {
-      StuckEnemy se = (StuckEnemy) ac;
-      se.setStuckEnemyPool(this);
-    }
+  public void init(int n) {
+    pool.fill(n, () => new StuckEnemy { colDatums = Vector.zeros(4) });
     initPullIn();
   }
 
@@ -345,9 +275,8 @@ class StuckEnemyPool {
   public bool checkHit(Vector pos) {
     if (pullInCnt > 0)
       return false;
-    foreach (var ac in actor) {
-      if (ac.getExist()) {
-	StuckEnemy se = (StuckEnemy) ac;
+    foreach (var se in pool.actor) {
+      if (se.isExist) {
 	if (se.checkHit(pos))
 	  return true;
       }
@@ -355,12 +284,11 @@ class StuckEnemyPool {
     return false;
   }
 
-  public StuckEnemy checkHitWithoutMyShip(Vector pos) {
+  public StuckEnemy? checkHitWithoutMyShip(Vector pos) {
     if (pullInCnt > 0)
       return null;
-    foreach (var ac in actor) {
-      if (ac.getExist()) {
-	StuckEnemy se = (StuckEnemy) ac;
+    foreach (var se in pool.actor) {
+      if (se.isExist) {
 	if (!se.isMyShip && se.checkHit(pos))
 	  return se;
       }
@@ -369,9 +297,8 @@ class StuckEnemyPool {
   }
 
   public void removeAllEnemies() {
-    foreach (var ac in actor) {
-      if (ac.getExist()) {
-	StuckEnemy se = (StuckEnemy) ac;
+    foreach (var se in pool.actor) {
+      if (se.isExist) {
 	if (!se.isMyShip) {
 	  se.breakIntoFragments();
 	  se.remove();
@@ -382,9 +309,8 @@ class StuckEnemyPool {
   }
 
   public void flyinAllEnemies() {
-    foreach (var ac in actor) {
-      if (ac.getExist()) {
-	StuckEnemy se = (StuckEnemy) ac;
+    foreach (var se in pool.actor) {
+      if (se.isExist) {
 	if (!se.isMyShip) {
 	  se.breakIntoSplinter();
 	  se.remove();
@@ -396,9 +322,8 @@ class StuckEnemyPool {
 
   public bool checkConnected(StuckEnemy nse) {
     bool connected = false;
-    foreach (var ac in actor) {
-      if (ac.getExist()) {
-	StuckEnemy se = (StuckEnemy) ac;
+    foreach (var se in pool.actor) {
+      if (se.isExist) {
 	if (se.checkConnected(nse))
 	  connected = true;
       }
@@ -410,9 +335,8 @@ class StuckEnemyPool {
     hse.breakIntoFragments();
     hse.remove();
     scanConnected();
-    foreach (var ac in actor) {
-      if (ac.getExist()) {
-	StuckEnemy se = (StuckEnemy) ac;
+    foreach (var se in pool.actor) {
+      if (se.isExist) {
 	if (!se.isMyShip && !se.isConnected) {
 	  se.breakIntoFragments();
 	  se.remove();
@@ -422,16 +346,16 @@ class StuckEnemyPool {
   }
 
   public void scanConnected() {
-    StuckEnemy myShip = null;
-    foreach (var ac in actor) {
-      if (ac.getExist()) {
-	StuckEnemy se = (StuckEnemy) ac;
+    StuckEnemy? myShip = null;
+    foreach (var se in pool.actor) {
+      if (se.isExist) {
 	if (se.isMyShip)
 	  myShip = se;
 	se.isConnected = false;
       }
     }
-    myShip.scanConnected();
+    if (myShip is { } root)
+      root.scanConnected();
   }
 
   public void pullIn() {
@@ -451,10 +375,8 @@ class StuckEnemyPool {
   }
 
   public void activateTopBullets() {
-    StuckEnemy myShip = null;
-    foreach (var ac in actor) {
-      if (ac.getExist()) {
-	StuckEnemy se = (StuckEnemy) ac;
+    foreach (var se in pool.actor) {
+      if (se.isExist) {
 	if (!se.isMyShip)
 	  se.activateTopBullets();
       }
@@ -462,10 +384,8 @@ class StuckEnemyPool {
   }
 
   public void deactivateTopBullets() {
-    StuckEnemy myShip = null;
-    foreach (var ac in actor) {
-      if (ac.getExist()) {
-	StuckEnemy se = (StuckEnemy) ac;
+    foreach (var se in pool.actor) {
+      if (se.isExist) {
 	if (!se.isMyShip)
 	  se.deactivateTopBullets();
       }
@@ -473,9 +393,10 @@ class StuckEnemyPool {
   }
 
   public void move() {
+    var manager = Game.manager;
     totalSize = 0;
-    foreach (var ac in actor) {
-      if (ac.getExist())
+    foreach (var ac in pool.actor) {
+      if (ac.isExist)
 	ac.move();
     }
     if (manager.mode == GameMode.EXTRA)

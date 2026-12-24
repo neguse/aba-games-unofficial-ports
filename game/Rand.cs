@@ -3,14 +3,9 @@
 class Rand
 {
     List<int> state = Lists.Repeat(0, 624);
-    int index = 624;
+    // setSeed を呼ぶまでは -1。
+    int index = -1;
 
-    public static Rand Make()
-    {
-        var rand = new Rand { };
-        rand.setSeed(5489);
-        return rand;
-    }
     public void setSeed(int seed)
     {
         state[0] = seed;
@@ -20,6 +15,7 @@ class Rand
     }
     public int nextBits()
     {
+        if (index < 0) setSeed(5489);
         if (index >= 624)
         {
             for (int i = 0; i < 624; i++)
@@ -46,7 +42,7 @@ class Rand
     public float nextFloat(float n)
     {
         int bits = nextBits();
-        float value = ((bits >> 1) & 2147483647) / 1f;
+        float value = (float)((bits >> 1) & 2147483647);
         value = value * 2 + (bits & 1);
         return value / 4294967295f * n;
     }

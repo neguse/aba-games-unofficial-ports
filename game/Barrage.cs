@@ -1,14 +1,11 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using static GameMath;
 
 class Barrage
 {
-    // TODO(tcs): give parser a value
-    public List<int> parser;
-    // TODO(tcs): give rank a value
-    public List<float> rank;
-    // TODO(tcs): give speed a value
-    public List<float> speed;
+    // どれも空なら、撃たない弾幕。
+    public List<int> parser = [];
+    public List<float> rank = [];
+    public List<float> speed = [];
     public int shape = 0;
     public int color = 0;
     public int prevWait = 0;
@@ -16,25 +13,19 @@ class Barrage
     public float size = 0;
     public float yReverse = 0;
 
-    public BulletActor addTopBullet(BulletActorPool bullets, BulletTarget target, int type)
+    public BulletActor? addTopBullet(BulletActorPool bullets, BulletTarget target, int type)
     {
         if (size <= 0) return null;
         int cl = type == BulletType.SHIP ? 3 : color;
         float reverse = type == BulletType.SHIP ? -1 : 1;
-        return bullets.addTopBullet(parser, rank, speed, 0, 0, PI / 2 * 3, 0,
+        return bullets.addTopBullet(parser, rank, speed, 0, 0, Math.PI / 2 * 3, 0,
             shape, cl, size, reverse, yReverse * reverse, target, type, prevWait, postWait);
     }
 }
 
 class BulletInst : PatternBody
 {
-    // TODO(tcs): give world a value
-    public static BulletWorld world;
-    // TODO(tcs): give now a value
-    public static BulletInst now;
-    // TODO(tcs): a field cannot start with a call: set it in Init(), or let Rand be made with new
-    public static Rand random = Rand.Make();
-    public required BulletActor owner;
+    public static Rand random = new Rand { };
     public Vector pos = new Vector { };
     public Vector acc = new Vector { };
     public float deg = 0;
@@ -50,17 +41,16 @@ class BulletInst : PatternBody
     public int morphNum = 0;
     public int morphIdx = 0;
     public List<int> parser = Lists.Repeat(0, 8);
-    public List<float> ranks = Lists.Repeat(0.0f, 8);
-    public List<float> speeds = Lists.Repeat(0.0f, 8);
+    public List<float> ranks = Lists.Repeat(0f, 8);
+    public List<float> speeds = Lists.Repeat(0f, 8);
     public bool deactivated = false;
-    // TODO(tcs): give target a value
-    public BulletTarget target;
-    // TODO(tcs): give stageManager a value
-    public StageManager stageManager;
+    // 弾幕のプログラムが、この弾を消した。
+    public bool vanished = false;
+    public BulletTarget target = new VirtualBulletTarget { };
     public List<PatternState> Scripts = [];
 
-    public float GetDirection() { return rtod(deg); }
-    public void SetDirection(float value) { deg = dtor(value); }
+    public float GetDirection() { return GameMath.rtod(deg); }
+    public void SetDirection(float value) { deg = GameMath.dtor(value); }
     public float GetSpeed() { return velocity * 6.2f; }
     public void SetSpeed(float value) { velocity = value * (10f / 62); }
     public float GetAccelX() { return acc.x; }
@@ -70,38 +60,35 @@ class BulletInst : PatternBody
     public float GetAim()
     {
         Vector p = target.getTargetPos();
-        return rtod((atan2(p.x - pos.x, p.y - pos.y) * xReverse + PI / 2) * yReverse - PI / 2);
+        return GameMath.rtod((Math.Atan2(p.x - pos.x, p.y - pos.y) * xReverse + Math.PI / 2) * yReverse - Math.PI / 2);
     }
     public float GetRank()
     {
         if (type != BulletType.ENEMY) return rankNum;
-        float rank = rankNum + (1 - rankNum) * stageManager.rank / (1 + morphNum * 0.33f);
+        float rank = rankNum + (1 - rankNum) * Game.manager.stageManager.rank / (1 + morphNum * 0.33f);
         return rank > 1 ? 1 : rank;
     }
-    // TODO(tcs): make this property two methods, or a field
-    public float speedRank()
+    public float speedRank() { return type == BulletType.ENEMY ? speedRankNum * Game.manager.stageManager.speedRank : speedRankNum; }
+    public float GetTurn() { return Game.manager.bullets.getTurn(); }
+    public float RandomValue() { return random.nextFloat(1); }
+    public void Fire(float direction, float speed, int program, List<float> args)
     {
-        get { return type == BulletType.ENEMY ? speedRankNum * stageManager.speedRank : speedRankNum; }
-        set { speedRankNum = value; }
+        var bullets = Game.manager.bullets;
+        if (program < 0) bullets.addBullet(this, GameMath.dtor(direction), speed * (10f / 62));
+        else bullets.addScriptBullet(this, BarrageCode.Create(program, args), GameMath.dtor(direction), speed * (10f / 62));
     }
+    public void Vanish() { vanished = true; }
     public static void setRandSeed(int seed) { random.setSeed(seed); }
-    public void setStageManager(StageManager manager) { stageManager = manager; }
     public static List<PatternState> createRunner(int pattern)
     {
-        List<int> roots = BarrageCode.Roots(pattern);
-        // TODO(tcs): fill this list: every item needs a value
-        var states = [];
-        for (int i = 0; i < roots.Count; i++) states[i] = BarrageCode.Create(roots[i], Lists.Repeat(0.0f, BarrageCode.ParameterCount));
+        List<PatternState> states = [];
+        PatternRunner.Start(states, pattern);
         return states;
     }
-    public void setRunner(List<PatternState> runner)
-    {
-        Scripts.Clear();
-        foreach (var script in runner) Scripts.Add(script);
-    }
+    public void setRunner(List<PatternState> runner) { Scripts = runner; }
     public void set(float x, float y, float deg, float speed, float rank)
     {
-        pos.x = x; pos.y = y; acc.y = 0; acc.x = acc.y;
+        pos.x = x; pos.y = y; acc.x = 0; acc.y = 0;
         this.deg = deg; velocity = speed; rankNum = rank;
         Scripts.Clear();
     }
@@ -120,32 +107,20 @@ class BulletInst : PatternBody
     public void setParam(float sr, int shape, int color, float size, float xr, float yr, BulletTarget target, int type)
     {
         speedRankNum = sr; this.shape = shape; this.color = color; bulletSize = size;
-        xReverse = xr; yReverse = yr; this.target = target; this.type = type; deactivated = false;
+        xReverse = xr; yReverse = yr; this.target = target; this.type = type; deactivated = false; vanished = false;
     }
     public void resetMorph() { morphIdx = 0; }
     public void move()
     {
-        now = this;
-        world.Turn = world.pool.getTurn();
-        if (!PatternRunner.Ended(Scripts)) PatternRunner.Run(Scripts, this, world);
+        if (!PatternRunner.Ended(Scripts)) PatternRunner.Run(Scripts, this);
     }
     public bool isEnd() { return PatternRunner.Ended(Scripts); }
     public void remove() { Scripts.Clear(); }
 }
 
-class BulletWorld : PatternWorld
+static class BulletType
 {
-    public float Turn = 0;
-    public required BulletActorPool pool;
-    public float GetTurn() { return Turn; }
-    public float RandomValue() { return BulletInst.random.nextFloat(1); }
-    public void Fire(PatternBody parent, float direction, float speed, int program, List<float> args)
-    {
-        if (program < 0) pool.addBullet(dtor(direction), speed * (10f / 62));
-        else pool.addScriptBullet(BarrageCode.Create(program, args), dtor(direction), speed * (10f / 62));
-    }
-    public void Vanish(PatternBody body) { ((BulletInst)body).owner.remove(); }
-}
-    static class BulletType { public const int ENEMY = 0;
+    public const int ENEMY = 0;
     public const int SHIP = 1;
-    public const int MOVE = 2; }
+    public const int MOVE = 2;
+}

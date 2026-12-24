@@ -5,6 +5,7 @@ static class GameVerification
     {
         if (!value) { Console.WriteLine($"FAIL {name}"); failures++; }
     }
+    static BulletActor Weapon(StuckEnemy part) => part.topBullet[0].actor ?? throw new Exception("the part has no weapon");
     static void CheckAttachments(GameManager game)
     {
         game.startInGameFirst();
@@ -13,17 +14,17 @@ static class GameVerification
         var pool = game.ship.stuckEnemies;
         pool.move();
         var shape = TumikiSet.getInstance("small/s1.tmk");
-        var splinter = (Splinter)game.splinters.getInstance();
+        var splinter = game.splinters.getInstance() ?? throw new Exception("no free falling part");
         int score = game.score;
         splinter.set(0.6f, 0, shape, 0, false);
         splinter.move();
-        StuckEnemy attached = null;
-        foreach (var actor in pool.actor)
-            if (actor.getExist() && !((StuckEnemy)actor).isMyShip) attached = (StuckEnemy)actor;
-        Check(!splinter.isExist && attached != null, "collect and attach a falling part");
-        if (attached == null) return;
+        StuckEnemy? found = null;
+        foreach (var part in pool.pool.actor)
+            if (part.isExist && !part.isMyShip) found = part;
+        Check(!splinter.isExist && found != null, "collect and attach a falling part");
+        if (found is not { } attached) return;
         Check(game.score == score + 50, "collection score");
-        Check(attached.topBulletNum == 1, "captured weapon");
+        Check(attached.topBullet.Count == 1, "captured weapon");
         pool.move();
         Check(pool.checkHitWithoutMyShip(attached.pos) == attached, "attached part collision");
         Check(Math.Abs(game.stageManager.rank - shape.size * 0.0048f) < 0.00001f, "attachment rank");
@@ -34,44 +35,45 @@ static class GameVerification
         for (int i = 0; i < 16; i++) pool.pullIn();
         pool.move();
         Check(pool.pullInRatio == 0 && attached.pos.dist(game.ship.pos) == 0, "fully retract attached part");
-        Check(attached.topBullet[0].actor.bullet.deactivated && pool.checkHitWithoutMyShip(attached.pos) == null, "retracted weapon and collision");
+        Check(Weapon(attached).bullet.deactivated && pool.checkHitWithoutMyShip(attached.pos) == null, "retracted weapon and collision");
         score = game.score;
         attached.cnt = shape.fireScoreInterval - 1;
         attached.move();
         Check(game.score == score + shape.fireScore, "retracted part periodic score");
         for (int i = 0; i < 16; i++) pool.pushOut();
         pool.move();
-        Check(!attached.topBullet[0].actor.bullet.deactivated && attached.pos.dist(game.ship.pos) > 0, "restore captured weapon");
+        Check(!Weapon(attached).bullet.deactivated && attached.pos.dist(game.ship.pos) > 0, "restore captured weapon");
         bool fired = false;
         for (int i = 0; i < 65; i++)
         {
             game.bullets.move();
-            foreach (var actor in game.bullets.actor)
-                if (actor.getExist() && ((BulletActor)actor).isVisible && ((BulletActor)actor).bullet.type == BulletType.SHIP) fired = true;
+            foreach (var actor in game.bullets.pool.actor)
+                if (actor.isExist && actor.isVisible && actor.bullet.type == BulletType.SHIP) fired = true;
         }
         Check(fired, "captured part fires player bullets");
         pool.removeAllEnemies();
-        StuckEnemy root = null;
-        foreach (var actor in pool.actor)
-            if (actor.getExist() && ((StuckEnemy)actor).isMyShip) root = (StuckEnemy)actor;
-        var bridge = (StuckEnemy)pool.getInstance();
+        StuckEnemy? myShip = null;
+        foreach (var part in pool.pool.actor)
+            if (part.isExist && part.isMyShip) myShip = part;
+        if (myShip is not { } root) return;
+        var bridge = pool.getInstance() ?? throw new Exception("no free attached part");
         bridge.tumikiSet = shape; bridge.setColSize();
         float spacing = root.colSize + bridge.colSize - 0.1f;
         Check(bridge.set(spacing, 0, 0, shape, 0), "bridge attachment");
-        var tip = (StuckEnemy)pool.getInstance();
+        var tip = pool.getInstance() ?? throw new Exception("no free attached part");
         Check(tip.set(spacing + bridge.colSize * 2 - 0.1f, 0, 0, shape, 0), "chain attachment");
-        var sibling = (StuckEnemy)pool.getInstance();
+        var sibling = pool.getInstance() ?? throw new Exception("no free attached part");
         Check(sibling.set(-spacing, 0, 0, shape, 0), "independent attachment");
         pool.move();
         pool.removeStuckEnemy(bridge);
         Check(!bridge.isExist && !tip.isExist && sibling.isExist && root.isExist, "cut only disconnected parts");
-        Check(!bridge.topBullet[0].actor.isExist && !tip.topBullet[0].actor.isExist, "remove disconnected weapons");
+        Check(!Weapon(bridge).isExist && !Weapon(tip).isExist, "remove disconnected weapons");
         pool.removeAllEnemies();
     }
     static void CheckEnemyParts(GameManager game)
     {
         game.startInGameFirst();
-        var enemy = (Enemy)game.enemies.getInstance();
+        var enemy = game.enemies.getInstance() ?? throw new Exception("no free enemy");
         enemy.set(0, 0, GameData.Find_enemy("middle/b1.enm"), new PointsMovePattern { }, false);
         enemy.mv.reachFirstPointFirst = true;
         enemy.addTopBullets();
@@ -80,7 +82,7 @@ static class GameVerification
         Check(enemy.isExist && enemy.parts[1].shield < 0 && enemy.parts[2].shield == 15, "partial enemy destruction");
         Check(enemy.parts[0].shield == 15 && game.score == score + 400, "part damage transferred to body and score");
         int fallen = 0;
-        foreach (var actor in game.splinters.actor) if (actor.getExist()) fallen++;
+        foreach (var part in game.splinters.pool.actor) if (part.isExist) fallen++;
         Check(fallen == 1, "destroyed part becomes collectible");
         Check(enemy.checkHit(new Vector { x = -6, y = -3 }, 15) && !enemy.isExist, "remaining part destroys body");
     }
@@ -102,9 +104,9 @@ static class GameVerification
         Check(game.left == GameManager.LEFT_NUM && game.score == 0, "continue resets lives and score");
         game.pad.buttons = 0;
     }
-    public static void Main()
+    static void Main()
     {
-        var random = Rand.Make();
+        var random = new Rand { };
         random.setSeed(5489);
         Check(random.nextBits() == -795755684, "MT first output");
         Check(random.nextBits() == 581869302, "MT second output");
@@ -117,7 +119,7 @@ static class GameVerification
             if (value < 0 || value > 1) inRange = false;
         }
         Check(inRange, "MT real range");
-        var game = new GameManager { };
+        var game = Game.manager;
         game.init(); game.start(); game.draw();
         Check(GameData.stage.Count == 5 && GameData.enemy.Count == 33 && GameData.tumiki.Count == 99, "original data");
         Check(game.state == GameState.TITLE && Tumiki.meshes[0].count() > 0 && LetterRender.meshes[0].count() > 0, "title");

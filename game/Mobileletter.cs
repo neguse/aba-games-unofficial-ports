@@ -1,38 +1,19 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using static GameMath;
 using Lub;
-class MobileLetter: Actor {
+class MobileLetter {
   public bool isExist = false;
-  public bool getExist() { return isExist; }
-  public void setExist(bool value) { isExist = value; }
 
-  // TODO(tcs): a field cannot start with a call: set it in Init(), or let Rand be made with new
-  public static Rand rand = Rand.Make();
-  // TODO(tcs): give pos a value
-  public Vector pos;
+  public static Rand rand = new Rand { };
+  public Vector pos = new Vector { };
   public float deg = 0;
   public float md = 0;
-  // TODO(tcs): give vel a value
-  public Vector vel;
-  // TODO(tcs): give root a value
-  public Vector root;
+  public Vector vel = new Vector { };
+  public Vector root = new Vector { };
   public float length = 0;
   public int str = 0;
   public int color = 0;
   public float size = 0;
   public int cnt = 0;
-
-
-
-  public Actor newActor() {
-    return new MobileLetter { };
-  }
-
-  public void init(ActorInitializer ini) {
-    pos = new Vector { };
-    vel = new Vector { };
-    root = new Vector { };
-  }
 
   public void set(float px, float py, float rx, float ry,
 		  float l, int st, int cl, float si, int cn) {
@@ -77,41 +58,31 @@ class MobileLetter: Actor {
     deg *= 0.99f;
   }
 
-  public void draw(List<float> model, List<float> tint, Blend? blend, Mesh target = null) {
+  public void draw(List<float> model, List<float>? tint, Blend? blend) {
     bool depth = false; GfxCull cull = GfxCull.None; float width = 1;
     LetterRender.drawLetter(model, tint, blend, depth, cull, width, str, pos.x, pos.y, size, deg, color);
   }
 }
 
-class MobileLetterInitializer: ActorInitializer {
-}
-
 class MobileLetterPool {
-  public required ActorPool Pool;
-  public required List<Actor> actor;
+  public ActorPool<MobileLetter> pool = new ActorPool<MobileLetter> { };
 
-  public required Field field;
-  public required Rand rand;
+  public Rand rand = new Rand { };
 
-  public static MobileLetterPool Make(int n, ActorInitializer ini, Field f)
-  {
-      var pool = ActorPool.Make(n, new MobileLetter { }, ini);
-      return new MobileLetterPool { Pool = pool, actor = pool.actor, field = f, rand = Rand.Make() };
-  }
-  public Actor getInstance() { return Pool.getInstance(); }
-  public void move() { Pool.move(); }
-  public void draw(List<float> model, List<float> color, Blend? blend, Mesh target = null) { Pool.draw(model, color, blend, target); }
-  public void clear() { Pool.clear(); }
+  public void init(int n) { pool.fill(n, () => new MobileLetter { }); }
+  public MobileLetter? getInstance() { return pool.getInstance(a => a.isExist) is { } i ? pool.actor[i] : null; }
+  public void move() { foreach (var a in pool.actor) if (a.isExist) a.move(); }
+  public void draw(List<float> model, List<float>? tint, Blend? blend) { foreach (var a in pool.actor) if (a.isExist) a.draw(model, tint, blend); }
+  public void clear() { foreach (var a in pool.actor) a.isExist = false; }
 
   public void add(string str, float x, float lgt, float size, int cnt, int col) {
+    var field = Game.manager.field;
     int color = col;
     if (col < 0)
       rand.setSeed(-col);
-    var strBytes = str;
-    for (int letterIndex = 0; letterIndex < strBytes.ByteCount(); letterIndex++) {
-      string c = AsciiText.At(strBytes, letterIndex);
-      MobileLetter ml = (MobileLetter) getInstance();
-      if (ml == null)
+    for (int letterIndex = 0; letterIndex < str.ByteCount(); letterIndex++) {
+      string c = AsciiText.At(str, letterIndex);
+      if (getInstance() is not { } ml)
 	return;
       if (c != " ") {
 	int idx = LetterRender.convertCharToInt(c);

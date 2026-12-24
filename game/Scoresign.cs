@@ -1,25 +1,13 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using static GameMath;
 using Lub;
-class ScoreSign: Actor {
+class ScoreSign {
   public bool isExist = false;
-  public bool getExist() { return isExist; }
-  public void setExist(bool value) { isExist = value; }
 
-  // TODO(tcs): give pos a value
-  public Vector pos;
+  public Vector pos = new Vector { };
   public float my = 0;
   public float size = 0;
   public int num = 0;
   public int cnt = 0;
-
-  public Actor newActor() {
-    return new ScoreSign { };
-  }
-
-  public void init(ActorInitializer ini) {
-    pos = new Vector { };
-  }
 
   public const float FIELD_X = 14.5f;
 
@@ -45,11 +33,18 @@ class ScoreSign: Actor {
     my *= 0.92f;
   }
 
-  public void draw(List<float> model, List<float> tint, Blend? blend, Mesh target = null) {
+  public void draw(List<float> model, List<float>? tint, Blend? blend) {
     bool depth = false; GfxCull cull = GfxCull.Front; float width = 1;
     LetterRender.drawNumSign(model, tint, blend, depth, cull, width, num, pos.x, pos.y, size, 3);
   }
 }
 
-class ScoreSignInitializer: ActorInitializer {
+class ScoreSignPool {
+  public ActorPool<ScoreSign> pool = new ActorPool<ScoreSign> { };
+
+  public void init(int n) { pool.fill(n, () => new ScoreSign { }); }
+  public ScoreSign getInstanceForced() { return pool.getInstanceForced(); }
+  public void move() { foreach (var a in pool.actor) if (a.isExist) a.move(); }
+  public void draw(List<float> model, List<float>? tint, Blend? blend) { foreach (var a in pool.actor) if (a.isExist) a.draw(model, tint, blend); }
+  public void clear() { foreach (var a in pool.actor) a.isExist = false; }
 }
