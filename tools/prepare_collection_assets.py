@@ -110,11 +110,11 @@ def validate_wave(path):
 
 
 def lub_sources(lub):
-    """The files of the lub checkout that its build reads: what Git tracks, without the documents, the tests, the samples, the site and the settings of the repository."""
+    """The files of the lub checkout that its build reads: what Git tracks, without the documents, the samples, the site and the settings of the repository."""
     names = subprocess.check_output(['git', '-C', str(lub), 'ls-files', '--recurse-submodules', '-z']).decode().split('\0')
     for name in names:
         path = lub / name
-        if not name or name.startswith('.') or name.split('/')[0] in {'docs', 'samples', 'tests', 'web', 'AGENTS.md'}:
+        if not name or name.startswith('.') or name.split('/')[0] in {'docs', 'samples', 'web', 'AGENTS.md'}:
             continue
         if path.is_file() and not path.is_symlink():
             yield path
