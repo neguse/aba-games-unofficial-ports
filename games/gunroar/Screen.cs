@@ -1,18 +1,19 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
 
-public class GrScreen
+class GrScreen
 {
-    public static GunroarRand rand = new GunroarRand();
-    public int screenShakeCnt;
-    public float screenShakeIntense;
+    public static GunroarRand rand = Gunroarnew Rand { };
+    public int screenShakeCnt = 0;
+    public float screenShakeIntense = 0;
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
     }
 
-    public float[] eye()
+    public List<float> eye()
     {
-        float x = 0, y = 0;
+        float x = 0;
+        float y = 0;
         if (screenShakeCnt > 0)
         {
             x = rand.nextSignedFloat(screenShakeIntense * (screenShakeCnt + 4));

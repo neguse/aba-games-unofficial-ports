@@ -1,37 +1,36 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class Turret
+class Turret
 {
-    public string meshKey;
+    public required string meshKey;
+    // TODO(tcs): give rand a value
     public static GunroarRand rand;
-    public static Vector damagedPos;
-    public Field field;
-    public BulletPool bullets;
-    public Ship ship;
-    public SparkPool sparks;
-    public SmokePool smokes;
-    public FragmentPool fragments;
+    public static Vector damagedPos = new Vector { };
+    public required Field field;
+    public required BulletPool bullets;
+    public required Ship ship;
+    public required SparkPool sparks;
+    public required SmokePool smokes;
+    public required FragmentPool fragments;
+    // TODO(tcs): give spec a value
     public TurretSpec spec;
-    public Vector pos;
-    public float deg, baseDeg;
-    public int cnt;
-    public int appCnt;
-    public int startCnt;
-    public int shield;
-    public bool damaged;
-    public int destroyedCnt;
-    public int damagedCnt;
-    public float bulletSpeed;
-    public int burstCnt;
-    public Enemy parent;
+    public required Vector pos;
+    public float deg = 0;
+    public float baseDeg = 0;
+    public int cnt = 0;
+    public int appCnt = 0;
+    public int startCnt = 0;
+    public int shield = 0;
+    public bool damaged = false;
+    public int destroyedCnt = 0;
+    public int damagedCnt = 0;
+    public float bulletSpeed = 0;
+    public int burstCnt = 0;
+    public required Enemy parent;
     public static void init()
     {
-        rand = new GunroarRand();
-        damagedPos = new Vector();
+        rand = Gunroarnew Rand { };
     }
 
     public static void setRandSeed(int seed)
@@ -39,23 +38,26 @@ public class Turret
         rand.setSeed(seed);
     }
 
-    public Turret(Field field, BulletPool bullets, Ship ship, SparkPool sparks, SmokePool smokes, FragmentPool fragments, Enemy parent, string meshKey)
+    public static Turret Make(Field field, BulletPool bullets, Ship ship, SparkPool sparks, SmokePool smokes, FragmentPool fragments, Enemy parent, string meshKey)
     {
-        this.meshKey = meshKey;
-        this.field = field;
-        this.bullets = bullets;
-        this.ship = ship;
-        this.sparks = sparks;
-        this.smokes = smokes;
-        this.fragments = fragments;
-        this.parent = parent;
-        pos = new Vector();
+        var made = new Turret
         {
-            baseDeg = 0;
-            deg = baseDeg;
+            meshKey = meshKey,
+            field = field,
+            bullets = bullets,
+            ship = ship,
+            sparks = sparks,
+            smokes = smokes,
+            fragments = fragments,
+            parent = parent,
+            pos = new Vector { },
+        };
+        {
+            made.baseDeg = 0;
+            made.deg = made.baseDeg;
         }
-
-        bulletSpeed = 1;
+        made.bulletSpeed = 1;
+        return made;
     }
 
     public void start(TurretSpec spec)
@@ -93,7 +95,7 @@ public class Turret
             {
                 Smoke s = smokes.getInstance();
                 if (s != null)
-                    s.set_7(pos, 0, 0, 0.01f + rand.nextFloat(0.01f), SmokeSmokeType.FIRE, 90 + rand.nextInt(30), spec.size);
+                    s.set_7(pos, 0, 0, 0.01f + rand.nextFloat(0.01f), SmokeSmokeType.FIRE, 90 + rand.nextInt(30), spec.size());
             }
 
             return false;
@@ -112,24 +114,24 @@ public class Turret
         }
 
         float ad = 0;
-        if (fabs(ax) + fabs(ay) < 0.1f)
+        if (GameMath.fabs(ax) + GameMath.fabs(ay) < 0.1f)
             ad = 0;
         else
-            ad = atan2(ax, ay);
+            ad = GameMath.atan2(ax, ay);
         float od = td - ad;
-        od = normalizeDeg(od);
+        od = GameMath.normalizeDeg(od);
         float ts = 0;
         if (cnt >= 0)
             ts = spec.turnSpeed;
         else
             ts = spec.turnSpeed * spec.burstTurnRatio;
-        if (fabs(od) <= ts)
+        if (GameMath.fabs(od) <= ts)
             deg = ad - baseDeg;
         else if (od > 0)
             deg = deg - (ts);
         else
             deg = deg + (ts);
-        deg = normalizeDeg(deg);
+        deg = GameMath.normalizeDeg(deg);
         if (deg > spec.turnRange)
             deg = spec.turnRange;
         else if (deg < -spec.turnRange)
@@ -139,7 +141,7 @@ public class Turret
             appCnt++;
         if (cnt >= spec.interval)
         {
-            if (spec.blind || (((fabs(od) <= spec.turnSpeed) && (pos.dist_1(shipPos) < spec.maxRange * 1.1f)) && (pos.dist_1(shipPos) > spec.minRange)))
+            if (spec.blind || (((GameMath.fabs(od) <= spec.turnSpeed) && (pos.dist_1(shipPos) < spec.maxRange * 1.1f)) && (pos.dist_1(shipPos) > spec.minRange)))
             {
                 cnt = -(spec.burstNum - 1) * spec.burstInterval;
                 bulletSpeed = spec.speed;
@@ -152,7 +154,7 @@ public class Turret
             float bd = baseDeg + deg;
             Smoke s = smokes.getInstance();
             if (s != null)
-                s.set_7(pos, sin(bd) * bulletSpeed, cos(bd) * bulletSpeed, 0, SmokeSmokeType.SPARK, 20, spec.size * 2);
+                s.set_7(pos, GameMath.sin(bd) * bulletSpeed, GameMath.cos(bd) * bulletSpeed, 0, SmokeSmokeType.SPARK, 20, spec.size() * 2);
             int nw = spec.nway;
             if (spec.nwayChange && (burstCnt % 2 == 1))
                 nw--;
@@ -162,7 +164,7 @@ public class Turret
                 Bullet b = bullets.getInstance();
                 if (!(b != null))
                     break;
-                b.set(parent.index(), pos, bd, bulletSpeed, spec.size * 3, spec.bulletShape, spec.maxRange, bulletFireSpeed, bulletFireDeg, spec.bulletDestructive);
+                b.set(parent.index(), pos, bd, bulletSpeed, spec.size() * 3, spec.bulletShape, spec.maxRange, bulletFireSpeed, bulletFireDeg, spec.bulletDestructive);
                 bd = bd + (spec.nwayAngle);
             }
 
@@ -177,12 +179,12 @@ public class Turret
         return true;
     }
 
-    public void draw(float[] model)
+    public void draw(List<float> model)
     {
-        float[] color = null;
+        List<float> color = null;
         if (spec.invisible)
             return;
-        float[] parent1 = model;
+        List<float> parent1 = model;
         if ((destroyedCnt < 0) && (damagedCnt > 0))
         {
             damagedPos.x = pos.x + rand.nextSignedFloat(damagedCnt * 0.015f);
@@ -194,7 +196,7 @@ public class Turret
             model = Transform.Translate(model, pos.x, pos.y, 0);
         }
 
-        model = Transform.Rotate(model, -(baseDeg + deg) * 180 / PI, 0, 0, 1);
+        model = Transform.Rotate(model, -(baseDeg + deg) * 180 / Math.PI, 0, 0, 1);
         if (destroyedCnt >= 0)
             spec.destroyedShape.draw(model, null, GlBlend.SrcAlphaOne);
         else if (!damaged)
@@ -212,50 +214,54 @@ public class Turret
         float td = baseDeg + deg;
         if (spec.nway <= 1)
         {
-            var geometry1 = new Mesh(meshKey + "-1");
-            int first1 = geometry1.vertexCount;
-            color = new float[] { 0.9f, 0.1f, 0.1f, a };
-            geometry1.Vertex(pos.x + sin(td) * spec.minRange, pos.y + cos(td) * spec.minRange, 0, color);
-            color = new float[] { 0.9f, 0.1f, 0.1f, a * 0.5f };
-            geometry1.Vertex(pos.x + sin(td) * spec.maxRange, pos.y + cos(td) * spec.maxRange, 0, color);
-            geometry1.LineStrip(first1, geometry1.vertexCount - first1);
-            Gfx.Draw(geometry1.count, geometry1.Bindings(model, null, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = GlBlend.SrcAlphaOne });
+            var geometry1 = new Mesh { key = $"{meshKey}-1" };
+            int first1 = geometry1.vertexCount();
+            color = [0.9f, 0.1f, 0.1f, a];
+            geometry1.Vertex(pos.x + GameMath.sin(td) * spec.minRange, pos.y + GameMath.cos(td) * spec.minRange, 0, color);
+            color = [0.9f, 0.1f, 0.1f, a * 0.5f];
+            geometry1.Vertex(pos.x + GameMath.sin(td) * spec.maxRange, pos.y + GameMath.cos(td) * spec.maxRange, 0, color);
+            geometry1.LineStrip(first1, geometry1.vertexCount() - first1);
+            Gfx.Draw(Game.shader, geometry1.count(), geometry1.Bindings(model, null, 1),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOne });
         }
         else
         {
             td = td - (spec.nwayAngle * (spec.nway - 1) / 2);
-            var geometry2 = new Mesh(meshKey + "-2");
-            int first2 = geometry2.vertexCount;
-            color = new float[] { 0.9f, 0.1f, 0.1f, a * 0.75f };
-            geometry2.Vertex(pos.x + sin(td) * spec.minRange, pos.y + cos(td) * spec.minRange, 0, color);
-            color = new float[] { 0.9f, 0.1f, 0.1f, a * 0.25f };
-            geometry2.Vertex(pos.x + sin(td) * spec.maxRange, pos.y + cos(td) * spec.maxRange, 0, color);
-            geometry2.LineStrip(first2, geometry2.vertexCount - first2);
-            Gfx.Draw(geometry2.count, geometry2.Bindings(model, null, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = GlBlend.SrcAlphaOne });
-            var geometry3 = new Mesh(meshKey + "-3");
-            int first3 = geometry3.vertexCount;
+            var geometry2 = new Mesh { key = $"{meshKey}-2" };
+            int first2 = geometry2.vertexCount();
+            color = [0.9f, 0.1f, 0.1f, a * 0.75f];
+            geometry2.Vertex(pos.x + GameMath.sin(td) * spec.minRange, pos.y + GameMath.cos(td) * spec.minRange, 0, color);
+            color = [0.9f, 0.1f, 0.1f, a * 0.25f];
+            geometry2.Vertex(pos.x + GameMath.sin(td) * spec.maxRange, pos.y + GameMath.cos(td) * spec.maxRange, 0, color);
+            geometry2.LineStrip(first2, geometry2.vertexCount() - first2);
+            Gfx.Draw(Game.shader, geometry2.count(), geometry2.Bindings(model, null, 1),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOne });
+            var geometry3 = new Mesh { key = $"{meshKey}-3" };
+            int first3 = geometry3.vertexCount();
             for (int i = 0; i < spec.nway - 1; i++)
             {
-                color = new float[] { 0.9f, 0.1f, 0.1f, a * 0.3f };
-                geometry3.Vertex(pos.x + sin(td) * spec.minRange, pos.y + cos(td) * spec.minRange, 0, color);
-                color = new float[] { 0.9f, 0.1f, 0.1f, a * 0.05f };
-                geometry3.Vertex(pos.x + sin(td) * spec.maxRange, pos.y + cos(td) * spec.maxRange, 0, color);
+                color = [0.9f, 0.1f, 0.1f, a * 0.3f];
+                geometry3.Vertex(pos.x + GameMath.sin(td) * spec.minRange, pos.y + GameMath.cos(td) * spec.minRange, 0, color);
+                color = [0.9f, 0.1f, 0.1f, a * 0.05f];
+                geometry3.Vertex(pos.x + GameMath.sin(td) * spec.maxRange, pos.y + GameMath.cos(td) * spec.maxRange, 0, color);
                 td = td + (spec.nwayAngle);
-                geometry3.Vertex(pos.x + sin(td) * spec.maxRange, pos.y + cos(td) * spec.maxRange, 0, color);
-                color = new float[] { 0.9f, 0.1f, 0.1f, a * 0.3f };
-                geometry3.Vertex(pos.x + sin(td) * spec.minRange, pos.y + cos(td) * spec.minRange, 0, color);
+                geometry3.Vertex(pos.x + GameMath.sin(td) * spec.maxRange, pos.y + GameMath.cos(td) * spec.maxRange, 0, color);
+                color = [0.9f, 0.1f, 0.1f, a * 0.3f];
+                geometry3.Vertex(pos.x + GameMath.sin(td) * spec.minRange, pos.y + GameMath.cos(td) * spec.minRange, 0, color);
             }
 
-            geometry3.Quads(first3, geometry3.vertexCount - first3);
-            Gfx.Draw(geometry3.count, geometry3.Bindings(model, null, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = GlBlend.SrcAlphaOne });
-            var geometry4 = new Mesh(meshKey + "-4");
-            int first4 = geometry4.vertexCount;
-            color = new float[] { 0.9f, 0.1f, 0.1f, a * 0.75f };
-            geometry4.Vertex(pos.x + sin(td) * spec.minRange, pos.y + cos(td) * spec.minRange, 0, color);
-            color = new float[] { 0.9f, 0.1f, 0.1f, a * 0.25f };
-            geometry4.Vertex(pos.x + sin(td) * spec.maxRange, pos.y + cos(td) * spec.maxRange, 0, color);
-            geometry4.LineStrip(first4, geometry4.vertexCount - first4);
-            Gfx.Draw(geometry4.count, geometry4.Bindings(model, null, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = GlBlend.SrcAlphaOne });
+            geometry3.Quads(first3, geometry3.vertexCount() - first3);
+            Gfx.Draw(Game.shader, geometry3.count(), geometry3.Bindings(model, null, 1),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOne });
+            var geometry4 = new Mesh { key = $"{meshKey}-4" };
+            int first4 = geometry4.vertexCount();
+            color = [0.9f, 0.1f, 0.1f, a * 0.75f];
+            geometry4.Vertex(pos.x + GameMath.sin(td) * spec.minRange, pos.y + GameMath.cos(td) * spec.minRange, 0, color);
+            color = [0.9f, 0.1f, 0.1f, a * 0.25f];
+            geometry4.Vertex(pos.x + GameMath.sin(td) * spec.maxRange, pos.y + GameMath.cos(td) * spec.maxRange, 0, color);
+            geometry4.LineStrip(first4, geometry4.vertexCount() - first4);
+            Gfx.Draw(Game.shader, geometry4.count(), geometry4.Bindings(model, null, 1),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOne });
         }
     }
 
@@ -263,10 +269,11 @@ public class Turret
     {
         if ((destroyedCnt >= 0) || spec.invisible)
             return false;
-        float ox = fabs(pos.x - x), oy = fabs(pos.y - y);
+        float ox = GameMath.fabs(pos.x - x);
+        float oy = GameMath.fabs(pos.y - y);
         if (spec.shape.checkCollision(ox, oy, c))
         {
-            addDamage(shot.damage);
+            addDamage(shot.damage());
             return true;
         }
 
@@ -289,7 +296,7 @@ public class Turret
         for (int i = 0; i < 6; i++)
         {
             Smoke s = smokes.getInstanceForced();
-            s.set_7(pos, rand.nextSignedFloat(0.1f), rand.nextSignedFloat(0.1f), rand.nextFloat(0.04f), SmokeSmokeType.EXPLOSION, 30 + rand.nextInt(20), spec.size * 1.5f);
+            s.set_7(pos, rand.nextSignedFloat(0.1f), rand.nextSignedFloat(0.1f), rand.nextFloat(0.04f), SmokeSmokeType.EXPLOSION, 30 + rand.nextInt(20), spec.size() * 1.5f);
         }
 
         for (int i = 0; i < 32; i++)
@@ -301,7 +308,7 @@ public class Turret
         for (int i = 0; i < 7; i++)
         {
             Fragment f = fragments.getInstanceForced();
-            f.set(pos, rand.nextSignedFloat(0.25f), rand.nextSignedFloat(0.25f), 0.05f + rand.nextFloat(0.05f), spec.size * (0.5f + rand.nextFloat(0.5f)));
+            f.set(pos, rand.nextSignedFloat(0.25f), rand.nextSignedFloat(0.25f), 0.05f + rand.nextFloat(0.05f), spec.size() * (0.5f + rand.nextFloat(0.5f)));
         }
 
         switch (spec.type)
@@ -313,8 +320,7 @@ public class Turret
                 break;
             }
 
-            case TurretSpecTurretType.SUB:
-            case TurretSpecTurretType.SUB_DESTRUCTIVE:
+            case TurretSpecTurretType.SUB or TurretSpecTurretType.SUB_DESTRUCTIVE:
             {
                 parent.increaseMultiplier(1);
                 parent.addScore(20);
@@ -330,33 +336,42 @@ public class Turret
     }
 }
 
-public class TurretSpec
+class TurretSpec
 {
-    public int type;
-    public int interval;
-    public float speed;
-    public float speedAccel;
-    public float minRange, maxRange;
-    public float turnSpeed, turnRange;
-    public int burstNum, burstInterval;
-    public float burstTurnRatio;
-    public bool blind;
-    public float lookAheadRatio;
-    public int nway;
-    public float nwayAngle;
-    public bool nwayChange;
-    public int bulletShape;
-    public bool bulletDestructive;
-    public int shield;
-    public bool invisible;
-    public TurretShape shape, damagedShape, destroyedShape;
-    public float _size;
-    public TurretSpec()
+    public int type = 0;
+    public int interval = 0;
+    public float speed = 0;
+    public float speedAccel = 0;
+    public float minRange = 0;
+    public float maxRange = 0;
+    public float turnSpeed = 0;
+    public float turnRange = 0;
+    public int burstNum = 0;
+    public int burstInterval = 0;
+    public float burstTurnRatio = 0;
+    public bool blind = false;
+    public float lookAheadRatio = 0;
+    public int nway = 0;
+    public float nwayAngle = 0;
+    public bool nwayChange = false;
+    public int bulletShape = 0;
+    public bool bulletDestructive = false;
+    public int shield = 0;
+    public bool invisible = false;
+    public required TurretShape shape;
+    public required TurretShape damagedShape;
+    public required TurretShape destroyedShape;
+    public float _size = 0;
+    public static TurretSpec Make()
     {
-        shape = new TurretShape(TurretShapeTurretShapeType.NORMAL);
-        damagedShape = new TurretShape(TurretShapeTurretShapeType.DAMAGED);
-        destroyedShape = new TurretShape(TurretShapeTurretShapeType.DESTROYED);
-        init();
+        var made = new TurretSpec
+        {
+            shape = TurretShape.Make(TurretShapeTurretShapeType.NORMAL),
+            damagedShape = TurretShape.Make(TurretShapeTurretShapeType.DAMAGED),
+            destroyedShape = TurretShape.Make(TurretShapeTurretShapeType.DESTROYED),
+        };
+        made.init();
+        return made;
     }
 
     public void init()
@@ -406,7 +421,8 @@ public class TurretSpec
         bulletDestructive = ts.bulletDestructive;
         shield = ts.shield;
         invisible = ts.invisible;
-        size = ts.size;
+        // TODO(tcs): size is a method now: set it with a method of its own
+        size() = ts.size();
     }
 
     public void setParam_3(float rank, int type, GunroarRand rand)
@@ -439,7 +455,7 @@ public class TurretSpec
                 invisible = true;
                 turnSpeed = 0;
                 maxRange = 9 + rand.nextFloat(12);
-                rk = rk * ((10.0f / sqrt(maxRange)));
+                rk = rk * ((10.0f / GameMath.sqrt(maxRange)));
                 break;
             }
 
@@ -453,7 +469,7 @@ public class TurretSpec
                     minRange = minRange * (0.9f);
                 }
 
-                rk = rk * ((10.0f / sqrt(maxRange)));
+                rk = rk * ((10.0f / GameMath.sqrt(maxRange)));
                 if (rand.nextInt(4) == 0)
                 {
                     float lar = rank * 0.1f;
@@ -473,7 +489,7 @@ public class TurretSpec
                     blind = true;
                 }
 
-                turnRange = PI / 4 + rand.nextFloat(PI / 4);
+                turnRange = Math.PI / 4 + rand.nextFloat(Math.PI / 4);
                 turnSpeed = 0.005f + rand.nextFloat(0.015f);
                 if (type == TurretSpecTurretType.MAIN)
                     turnRange = turnRange * (1.2f);
@@ -488,7 +504,8 @@ public class TurretSpec
         {
             case TurretSpecTurretType.MAIN:
             {
-                size = 0.42f + rand.nextFloat(0.05f);
+                // TODO(tcs): size is a method now: set it with a method of its own
+                size() = 0.42f + rand.nextFloat(0.05f);
                 float br = (rk * 0.3f) * (1 + rand.nextSignedFloat(0.2f));
                 float nr = (rk * 0.33f) * rand.nextFloat(1);
                 float ir = (rk * 0.1f) * (1 + rand.nextSignedFloat(0.2f));
@@ -498,7 +515,7 @@ public class TurretSpec
                 float sr = rk - burstNum + 1 - (nway - 1) / 0.66f - ir;
                 if (sr < 0)
                     sr = 0;
-                speed = sqrt(sr * 0.6f);
+                speed = GameMath.sqrt(sr * 0.6f);
                 speed = speed * (0.12f);
                 shield = 20;
                 break;
@@ -506,7 +523,8 @@ public class TurretSpec
 
             case TurretSpecTurretType.SUB:
             {
-                size = 0.36f + rand.nextFloat(0.025f);
+                // TODO(tcs): size is a method now: set it with a method of its own
+                size() = 0.36f + rand.nextFloat(0.025f);
                 float br = (rk * 0.4f) * (1 + rand.nextSignedFloat(0.2f));
                 float nr = (rk * 0.2f) * rand.nextFloat(1);
                 float ir = (rk * 0.2f) * (1 + rand.nextSignedFloat(0.2f));
@@ -516,7 +534,7 @@ public class TurretSpec
                 float sr = rk - burstNum + 1 - (nway - 1) / 0.66f - ir;
                 if (sr < 0)
                     sr = 0;
-                speed = sqrt(sr * 0.7f);
+                speed = GameMath.sqrt(sr * 0.7f);
                 speed = speed * (0.2f);
                 shield = 12;
                 break;
@@ -524,7 +542,8 @@ public class TurretSpec
 
             case TurretSpecTurretType.SUB_DESTRUCTIVE:
             {
-                size = 0.36f + rand.nextFloat(0.025f);
+                // TODO(tcs): size is a method now: set it with a method of its own
+                size() = 0.36f + rand.nextFloat(0.025f);
                 float br = (rk * 0.4f) * (1 + rand.nextSignedFloat(0.2f));
                 float nr = (rk * 0.2f) * rand.nextFloat(1);
                 float ir = (rk * 0.2f) * (1 + rand.nextSignedFloat(0.2f));
@@ -537,7 +556,7 @@ public class TurretSpec
                 float sr = rk - (burstNum - 1) / 2 - (nway - 1) / 0.66f - ir;
                 if (sr < 0)
                     sr = 0;
-                speed = sqrt(sr * 0.7f);
+                speed = GameMath.sqrt(sr * 0.7f);
                 speed = speed * (0.33f);
                 shield = 12;
                 break;
@@ -545,7 +564,8 @@ public class TurretSpec
 
             case TurretSpecTurretType.SMALL:
             {
-                size = 0.33f;
+                // TODO(tcs): size is a method now: set it with a method of its own
+                size() = 0.33f;
                 float br = (rk * 0.33f) * (1 + rand.nextSignedFloat(0.2f));
                 float ir = (rk * 0.2f) * (1 + rand.nextSignedFloat(0.2f));
                 burstNum = GameMath.integer(br) + 1;
@@ -554,14 +574,15 @@ public class TurretSpec
                 float sr = rk - burstNum + 1 - ir;
                 if (sr < 0)
                     sr = 0;
-                speed = sqrt(sr);
+                speed = GameMath.sqrt(sr);
                 speed = speed * (0.24f);
                 break;
             }
 
             case TurretSpecTurretType.MOVING:
             {
-                size = 0.36f;
+                // TODO(tcs): size is a method now: set it with a method of its own
+                size() = 0.36f;
                 float br = (rk * 0.3f) * (1 + rand.nextSignedFloat(0.2f));
                 float nr = (rk * 0.1f) * rand.nextFloat(1);
                 float ir = (rk * 0.33f) * (1 + rand.nextSignedFloat(0.2f));
@@ -571,7 +592,7 @@ public class TurretSpec
                 float sr = rk - burstNum + 1 - (nway - 1) / 0.66f - ir;
                 if (sr < 0)
                     sr = 0;
-                speed = sqrt(sr * 0.7f);
+                speed = GameMath.sqrt(sr * 0.7f);
                 speed = speed * (0.2f);
                 break;
             }
@@ -580,7 +601,7 @@ public class TurretSpec
         if (speed < 0.1f)
             speed = 0.1f;
         else
-            speed = sqrt(speed * 10) / 10;
+            speed = GameMath.sqrt(speed * 10) / 10;
         if (burstNum > 2)
         {
             if (rand.nextInt(4) == 0)
@@ -610,7 +631,8 @@ public class TurretSpec
         shield = GameMath.integer(shield * 2.1f);
     }
 
-    public float size
+    // TODO(tcs): make this property two methods, or a field
+    public float size()
     {
         get
         {
@@ -621,33 +643,41 @@ public class TurretSpec
         {
             _size = value;
             {
-                destroyedShape.size = _size;
-                damagedShape.size = destroyedShape.size;
-                shape.size = damagedShape.size;
+                // TODO(tcs): size is a method now: set it with a method of its own
+                destroyedShape.size() = _size;
+                // TODO(tcs): size is a method now: set it with a method of its own
+                damagedShape.size() = destroyedShape.size();
+                // TODO(tcs): size is a method now: set it with a method of its own
+                shape.size() = damagedShape.size();
             }
         }
     }
 }
 
-public class TurretGroup
+class TurretGroup
 {
     public const int MAX_NUM = 16;
-    public Ship ship;
+    public required Ship ship;
+    // TODO(tcs): give sparks a value
     public SparkPool sparks;
+    // TODO(tcs): give smokes a value
     public SmokePool smokes;
+    // TODO(tcs): give fragments a value
     public FragmentPool fragments;
+    // TODO(tcs): give spec a value
     public TurretGroupSpec spec;
-    public Vector centerPos;
-    public Turret[] turret = new Turret[MAX_NUM];
-    public int cnt;
-    public TurretGroup(Field field, BulletPool bullets, Ship ship, SparkPool sparks, SmokePool smokes, FragmentPool fragments, Enemy parent, string meshKey)
+    public required Vector centerPos;
+    // TODO(tcs): fill this list: every item needs a value
+    public List<Turret> turret = [];
+    public int cnt = 0;
+    public static TurretGroup Make(Field field, BulletPool bullets, Ship ship, SparkPool sparks, SmokePool smokes, FragmentPool fragments, Enemy parent, string meshKey)
     {
-        this.ship = ship;
-        centerPos = new Vector();
+        var turretGroup = new TurretGroup { ship = ship, centerPos = new Vector { } };
         for (int index0 = 0; index0 < MAX_NUM; index0++)
         {
-            turret[index0] = new Turret(field, bullets, ship, sparks, smokes, fragments, parent, meshKey + "-" + index0.ToString());
+            turretGroup.turret[index0] = Turret.Make(field, bullets, ship, sparks, smokes, fragments, parent, $"{meshKey}-{index0}");
         }
+        return turretGroup;
     }
 
     public void set(TurretGroupSpec spec)
@@ -663,7 +693,10 @@ public class TurretGroup
         bool alive = false;
         centerPos.x = p.x;
         centerPos.y = p.y;
-        float d = 0, md = 0, y = 0, my = 0;
+        float d = 0;
+        float md = 0;
+        float y = 0;
+        float my = 0;
         switch (spec.alignType)
         {
             case TurretGroupSpecAlignType.ROUND:
@@ -692,13 +725,14 @@ public class TurretGroup
 
         for (int i = 0; i < spec.num; i++)
         {
-            float tbx = 0, tby = 0;
+            float tbx = 0;
+            float tby = 0;
             switch (spec.alignType)
             {
                 case TurretGroupSpecAlignType.ROUND:
                 {
-                    tbx = sin(d) * spec.radius;
-                    tby = cos(d) * spec.radius;
+                    tbx = GameMath.sin(d) * spec.radius;
+                    tby = GameMath.cos(d) * spec.radius;
                     break;
                 }
 
@@ -707,14 +741,14 @@ public class TurretGroup
                     y = y + (my);
                     tbx = spec.offset.x;
                     tby = y;
-                    d = atan2(tbx, tby);
+                    d = GameMath.atan2(tbx, tby);
                     break;
                 }
             }
 
             tbx = tbx * ((1 - spec.distRatio));
-            float bx = tbx * cos(-deg) - tby * sin(-deg);
-            float by = tbx * sin(-deg) + tby * cos(-deg);
+            float bx = tbx * GameMath.cos(-deg) - tby * GameMath.sin(-deg);
+            float by = tbx * GameMath.sin(-deg) + tby * GameMath.cos(-deg);
             if (turret[i].move(centerPos.x + bx, centerPos.y + by, d + deg))
                 alive = true;
             if (spec.alignType == TurretGroupSpecAlignType.ROUND)
@@ -725,7 +759,7 @@ public class TurretGroup
         return alive;
     }
 
-    public void draw(float[] model)
+    public void draw(List<float> model)
     {
         for (int i = 0; i < spec.num; i++)
             turret[i].draw(model);
@@ -747,28 +781,26 @@ public class TurretGroup
     }
 }
 
-public class TurretGroupSpec
+class TurretGroupSpec
 {
-    public TurretSpec turretSpec;
-    public int num;
-    public int alignType;
-    public float alignDeg;
-    public float alignWidth;
-    public float radius;
-    public float distRatio;
-    public Vector offset;
-    public TurretGroupSpec()
+    public required TurretSpec turretSpec;
+    public required int num;
+    public int alignType = 0;
+    public float alignDeg = 0;
+    public float alignWidth = 0;
+    public float radius = 0;
+    public float distRatio = 0;
+    public required Vector offset;
+    public static TurretGroupSpec Make()
     {
-        turretSpec = new TurretSpec();
-        offset = new Vector();
-        num = 1;
+        var turretGroupSpec = new TurretGroupSpec { turretSpec = TurretSpec.Make(), offset = new Vector { }, num = 1 };
         {
-            alignWidth = 0;
-            alignDeg = alignWidth;
+            turretGroupSpec.alignWidth = 0;
+            turretGroupSpec.alignDeg = turretGroupSpec.alignWidth;
         }
-
-        radius = 0;
-        distRatio = 0;
+        turretGroupSpec.radius = 0;
+        turretGroupSpec.distRatio = 0;
+        return turretGroupSpec;
     }
 
     public void init()
@@ -789,51 +821,50 @@ public class TurretGroupSpec
     }
 }
 
-public class MovingTurretGroup
+class MovingTurretGroup
 {
     public const int MAX_NUM = 16;
-    public Ship ship;
+    public required Ship ship;
+    // TODO(tcs): give spec a value
     public MovingTurretGroupSpec spec;
-    public float radius;
-    public float radiusAmpCnt;
-    public float deg;
-    public float rollAmpCnt;
-    public float swingAmpCnt;
-    public float swingAmpDeg;
-    public float swingFixDeg;
-    public float alignAmpCnt;
-    public float distDeg;
-    public float distAmpCnt;
-    public int cnt;
-    public Vector centerPos;
-    public Turret[] turret = new Turret[MAX_NUM];
-    public MovingTurretGroup(Field field, BulletPool bullets, Ship ship, SparkPool sparks, SmokePool smokes, FragmentPool fragments, Enemy parent, string meshKey)
+    public float radius = 0;
+    public float radiusAmpCnt = 0;
+    public float deg = 0;
+    public float rollAmpCnt = 0;
+    public float swingAmpCnt = 0;
+    public float swingAmpDeg = 0;
+    public float swingFixDeg = 0;
+    public float alignAmpCnt = 0;
+    public float distDeg = 0;
+    public float distAmpCnt = 0;
+    public int cnt = 0;
+    public required Vector centerPos;
+    // TODO(tcs): fill this list: every item needs a value
+    public List<Turret> turret = [];
+    public static MovingTurretGroup Make(Field field, BulletPool bullets, Ship ship, SparkPool sparks, SmokePool smokes, FragmentPool fragments, Enemy parent, string meshKey)
     {
-        this.ship = ship;
-        centerPos = new Vector();
+        var movingTurretGroup = new MovingTurretGroup { ship = ship, centerPos = new Vector { } };
         for (int index1 = 0; index1 < MAX_NUM; index1++)
         {
-            turret[index1] = new Turret(field, bullets, ship, sparks, smokes, fragments, parent, meshKey + "-" + index1.ToString());
+            movingTurretGroup.turret[index1] = Turret.Make(field, bullets, ship, sparks, smokes, fragments, parent, $"{meshKey}-{index1}");
         }
-
         {
-            radiusAmpCnt = 0;
-            radius = radiusAmpCnt;
+            movingTurretGroup.radiusAmpCnt = 0;
+            movingTurretGroup.radius = movingTurretGroup.radiusAmpCnt;
         }
-
-        deg = 0;
+        movingTurretGroup.deg = 0;
         {
-            alignAmpCnt = 0;
-            swingFixDeg = alignAmpCnt;
-            swingAmpDeg = swingFixDeg;
-            swingAmpCnt = swingAmpDeg;
-            rollAmpCnt = swingAmpCnt;
+            movingTurretGroup.alignAmpCnt = 0;
+            movingTurretGroup.swingFixDeg = movingTurretGroup.alignAmpCnt;
+            movingTurretGroup.swingAmpDeg = movingTurretGroup.swingFixDeg;
+            movingTurretGroup.swingAmpCnt = movingTurretGroup.swingAmpDeg;
+            movingTurretGroup.rollAmpCnt = movingTurretGroup.swingAmpCnt;
         }
-
         {
-            distAmpCnt = 0;
-            distDeg = distAmpCnt;
+            movingTurretGroup.distAmpCnt = 0;
+            movingTurretGroup.distDeg = movingTurretGroup.distAmpCnt;
         }
+        return movingTurretGroup;
     }
 
     public void set(MovingTurretGroupSpec spec)
@@ -854,7 +885,7 @@ public class MovingTurretGroup
             distDeg = distAmpCnt;
         }
 
-        swingFixDeg = PI;
+        swingFixDeg = Math.PI;
         for (int i = 0; i < spec.num; i++)
             turret[i].start(spec.turretSpec);
         cnt = 0;
@@ -869,7 +900,7 @@ public class MovingTurretGroup
         if (spec.radiusAmp > 0)
         {
             radiusAmpCnt = radiusAmpCnt + (spec.radiusAmpVel);
-            float av = sin(radiusAmpCnt);
+            float av = GameMath.sin(radiusAmpCnt);
             radius = spec.radiusBase + spec.radiusAmp * av;
         }
 
@@ -878,7 +909,7 @@ public class MovingTurretGroup
             if (spec.rollAmp != 0)
             {
                 rollAmpCnt = rollAmpCnt + (spec.rollAmpVel);
-                float av = sin(rollAmpCnt);
+                float av = GameMath.sin(rollAmpCnt);
                 deg = deg + (spec.rollDegVel + spec.rollAmp * av);
             }
             else
@@ -889,7 +920,7 @@ public class MovingTurretGroup
         else
         {
             swingAmpCnt = swingAmpCnt + (spec.swingAmpVel);
-            if (cos(swingAmpCnt) > 0)
+            if (GameMath.cos(swingAmpCnt) > 0)
             {
                 swingAmpDeg = swingAmpDeg + (spec.swingDegVel);
             }
@@ -905,22 +936,24 @@ public class MovingTurretGroup
                 if (shipPos.dist_1(centerPos) < 0.1f)
                     od = 0;
                 else
-                    od = atan2(shipPos.x - centerPos.x, shipPos.y - centerPos.y);
+                    od = GameMath.atan2(shipPos.x - centerPos.x, shipPos.y - centerPos.y);
                 od = od + (swingAmpDeg - deg);
-                od = normalizeDeg(od);
+                od = GameMath.normalizeDeg(od);
                 deg = deg + (od * 0.1f);
             }
             else
             {
                 float od = swingFixDeg + swingAmpDeg - deg;
-                od = normalizeDeg(od);
+                od = GameMath.normalizeDeg(od);
                 deg = deg + (od * 0.1f);
             }
         }
 
-        float d = 0, ad = 0, md = 0;
+        float d = 0;
+        float ad = 0;
+        float md = 0;
         alignAmpCnt = alignAmpCnt + (spec.alignAmpVel);
-        ad = spec.alignDeg * (1 + sin(alignAmpCnt) * spec.alignAmp);
+        ad = spec.alignDeg * (1 + GameMath.sin(alignAmpCnt) * spec.alignAmp);
         if (spec.num > 1)
         {
             if (spec.moveType == MovingTurretGroupSpecMoveType.ROLL)
@@ -937,28 +970,29 @@ public class MovingTurretGroup
         for (int i = 0; i < spec.num; i++)
         {
             d = d + (md);
-            float bx = sin(d) * radius * spec.xReverse;
-            float by = cos(d) * radius * (1 - spec.distRatio);
-            float fs = 0, fd = 0;
-            if (fabs(bx) + fabs(by) < 0.1f)
+            float bx = GameMath.sin(d) * radius * spec.xReverse;
+            float by = GameMath.cos(d) * radius * (1 - spec.distRatio);
+            float fs = 0;
+            float fd = 0;
+            if (GameMath.fabs(bx) + GameMath.fabs(by) < 0.1f)
             {
                 fs = radius;
                 fd = d;
             }
             else
             {
-                fs = sqrt(bx * bx + by * by);
-                fd = atan2(bx, by);
+                fs = GameMath.sqrt(bx * bx + by * by);
+                fd = GameMath.atan2(bx, by);
             }
 
             fs = fs * (0.06f);
-            turret[i].move(centerPos.x, centerPos.y, d, fs, fd);
+            _ = turret[i].move(centerPos.x, centerPos.y, d, fs, fd);
         }
 
         cnt++;
     }
 
-    public void draw(float[] model)
+    public void draw(List<float> model)
     {
         for (int i = 0; i < spec.num; i++)
             turret[i].draw(model);
@@ -971,35 +1005,35 @@ public class MovingTurretGroup
     }
 }
 
-public class MovingTurretGroupSpec
+class MovingTurretGroupSpec
 {
-    public TurretSpec turretSpec;
-    public int num;
-    public float alignDeg;
-    public float alignAmp;
-    public float alignAmpVel;
-    public float radiusBase;
-    public float radiusAmp;
-    public float radiusAmpVel;
-    public int moveType;
-    public float rollDegVel;
-    public float rollAmp;
-    public float rollAmpVel;
-    public float swingDegVel;
-    public float swingAmpVel;
-    public float distRatio;
-    public float xReverse;
-    public MovingTurretGroupSpec()
+    public required TurretSpec turretSpec;
+    public required int num;
+    public float alignDeg = 0;
+    public float alignAmp = 0;
+    public float alignAmpVel = 0;
+    public float radiusBase = 0;
+    public float radiusAmp = 0;
+    public float radiusAmpVel = 0;
+    public int moveType = 0;
+    public float rollDegVel = 0;
+    public float rollAmp = 0;
+    public float rollAmpVel = 0;
+    public float swingDegVel = 0;
+    public float swingAmpVel = 0;
+    public float distRatio = 0;
+    public float xReverse = 0;
+    public static MovingTurretGroupSpec Make()
     {
-        turretSpec = new TurretSpec();
-        num = 1;
-        initParam();
+        var movingTurretGroupSpec = new MovingTurretGroupSpec { turretSpec = TurretSpec.Make(), num = 1 };
+        movingTurretGroupSpec.initParam();
+        return movingTurretGroupSpec;
     }
 
     public void initParam()
     {
         num = 1;
-        alignDeg = PI * 2;
+        alignDeg = Math.PI * 2;
         {
             alignAmpVel = 0;
             alignAmp = alignAmpVel;
@@ -1068,20 +1102,20 @@ public class MovingTurretGroupSpec
     }
 }
 
-public static class MovingTurretGroupSpecMoveType
+static class MovingTurretGroupSpecMoveType
 {
     public const int ROLL = 0;
     public const int SWING_FIX = 1;
     public const int SWING_AIM = 2;
 }
 
-public static class TurretGroupSpecAlignType
+static class TurretGroupSpecAlignType
 {
     public const int ROUND = 0;
     public const int STRAIGHT = 1;
 }
 
-public static class TurretSpecTurretType
+static class TurretSpecTurretType
 {
     public const int MAIN = 0;
     public const int SUB = 1;

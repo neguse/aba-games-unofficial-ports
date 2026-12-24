@@ -1,16 +1,15 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
 
-public interface ReplayInput
+interface ReplayInput
 {
     string encode();
     void decode(string data);
 }
 
-public class PadState : ReplayInput
+class PadState : ReplayInput
 {
-    public int dir, button;
+    public int dir = 0;
+    public int button = 0;
     public void clear()
     {
         {
@@ -21,20 +20,21 @@ public class PadState : ReplayInput
 
     public string encode()
     {
-        return (dir | button).ToString();
+        return $"{dir | button}";
     }
 
     public void decode(string data)
     {
-        int v = int.Parse(data);
+        int v = data.ToIntOrNull() ?? 0;
         dir = v & 15;
         button = v & 48;
     }
 }
 
-public class TwinStickState : ReplayInput
+class TwinStickState : ReplayInput
 {
-    public Vector left = new Vector(), right = new Vector();
+    public Vector left = new Vector { };
+    public Vector right = new Vector { };
     public void clear()
     {
         {
@@ -47,23 +47,24 @@ public class TwinStickState : ReplayInput
 
     public string encode()
     {
-        return left.x.ToString() + "," + left.y.ToString() + "," + right.x.ToString() + "," + right.y.ToString();
+        return $"{left.x},{left.y},{right.x},{right.y}";
     }
 
     public void decode(string data)
     {
-        string[] v = data.Split(",");
-        left.x = float.Parse(v[0]);
-        left.y = float.Parse(v[1]);
-        right.x = float.Parse(v[2]);
-        right.y = float.Parse(v[3]);
+        List<string> v = data.SplitBy(",");
+        left.x = v[0].ToFloatOrNull() ?? 0;
+        left.y = v[1].ToFloatOrNull() ?? 0;
+        right.x = v[2].ToFloatOrNull() ?? 0;
+        right.y = v[3].ToFloatOrNull() ?? 0;
     }
 }
 
-public class MouseState : ReplayInput
+class MouseState : ReplayInput
 {
-    public float x, y;
-    public int button;
+    public float x = 0;
+    public float y = 0;
+    public int button = 0;
     public void clear()
     {
         button = 0;
@@ -71,46 +72,44 @@ public class MouseState : ReplayInput
 
     public string encode()
     {
-        return x.ToString() + "," + y.ToString() + "," + button.ToString();
+        return $"{x},{y},{button}";
     }
 
     public void decode(string data)
     {
-        string[] v = data.Split(",");
-        x = float.Parse(v[0]);
-        y = float.Parse(v[1]);
-        button = int.Parse(v[2]);
+        List<string> v = data.SplitBy(",");
+        x = v[0].ToFloatOrNull() ?? 0;
+        y = v[1].ToFloatOrNull() ?? 0;
+        button = v[2].ToIntOrNull() ?? 0;
     }
 }
 
-public class MouseAndPadState : ReplayInput
+class MouseAndPadState : ReplayInput
 {
-    public MouseState mouseState = new MouseState();
-    public PadState padState = new PadState();
+    public MouseState mouseState = new MouseState { };
+    public PadState padState = new PadState { };
     public string encode()
     {
-        return mouseState.encode() + ":" + padState.encode();
+        return $"{mouseState.encode()}:{padState.encode()}";
     }
 
     public void decode(string data)
     {
-        string[] v = data.Split(":");
+        List<string> v = data.SplitBy(":");
         mouseState.decode(v[0]);
         padState.decode(v[1]);
     }
 }
 
-public class InputRecord<T>
+// TODO(tcs): this is no TinyC#: where
+class InputRecord<T>
     where T : ReplayInput
 {
-    public List<string> records = new List<string>();
-    public List<int> lengths = new List<int>();
-    public int index, remaining;
-    public T replayData;
-    public InputRecord(T state)
-    {
-        replayData = state;
-    }
+    public List<string> records = [];
+    public List<int> lengths = [];
+    public int index = 0;
+    public int remaining = 0;
+    public required T replayData;
 
     public void add(T data)
     {
@@ -140,6 +139,7 @@ public class InputRecord<T>
 
     public T next()
     {
+        // TODO(tcs): this is no TinyC#: DefaultExpression
         if (index >= records.Count)
             return default(T);
         if (remaining == 0)
@@ -155,20 +155,20 @@ public class InputRecord<T>
     {
         string data = "";
         for (int i = 0; i < records.Count; i++)
-            data = data + (lengths[i].ToString() + "/" + records[i] + ";");
+            data = $"{data}{lengths[i]}/{records[i]};";
         return data;
     }
 
     public void decode(string data)
     {
-        string[] rows = data.Split(";");
+        List<string> rows = data.SplitBy(";");
         records.Clear();
         lengths.Clear();
         reset();
-        for (int i = 0; i < rows.Length - 1; i++)
+        for (int i = 0; i < rows.Count - 1; i++)
         {
-            string[] parts = rows[i].Split("/");
-            int n = int.Parse(parts[0]);
+            List<string> parts = rows[i].SplitBy("/");
+            int n = parts[0].ToIntOrNull() ?? 0;
             if (n <= 0)
                 return;
             replayData.decode(parts[1]);
@@ -178,10 +178,12 @@ public class InputRecord<T>
     }
 }
 
-public class RecordablePad
+class RecordablePad
 {
-    public PadState state = new PadState();
-    public bool pause, escape;
+    public PadState state = new PadState { };
+    public bool pause = false;
+    public bool escape = false;
+    // TODO(tcs): give inputRecord a value
     public InputRecord<PadState> inputRecord;
     public PadState getNullState()
     {
@@ -191,13 +193,13 @@ public class RecordablePad
 
     public void startRecord()
     {
-        inputRecord = new InputRecord<PadState>(new PadState());
+        inputRecord = new InputRecord<PadState> { replayData = new PadState { } };
     }
 
-    public void startReplay(InputRecord<PadState> record)
+    public void startReplay(InputRecord<PadState> entry)
     {
-        inputRecord = record;
-        record.reset();
+        inputRecord = entry;
+        entry.reset();
     }
 
     public PadState getState(bool doRecord = true)
@@ -213,9 +215,10 @@ public class RecordablePad
     }
 }
 
-public class RecordableTwinStick
+class RecordableTwinStick
 {
-    public TwinStickState state = new TwinStickState();
+    public TwinStickState state = new TwinStickState { };
+    // TODO(tcs): give inputRecord a value
     public InputRecord<TwinStickState> inputRecord;
     public TwinStickState getNullState()
     {
@@ -225,13 +228,13 @@ public class RecordableTwinStick
 
     public void startRecord()
     {
-        inputRecord = new InputRecord<TwinStickState>(new TwinStickState());
+        inputRecord = new InputRecord<TwinStickState> { replayData = new TwinStickState { } };
     }
 
-    public void startReplay(InputRecord<TwinStickState> record)
+    public void startReplay(InputRecord<TwinStickState> entry)
     {
-        inputRecord = record;
-        record.reset();
+        inputRecord = entry;
+        entry.reset();
     }
 
     public TwinStickState getState(bool doRecord = true)
@@ -247,9 +250,9 @@ public class RecordableTwinStick
     }
 }
 
-public class RecordableMouse
+class RecordableMouse
 {
-    public MouseState state = new MouseState();
+    public MouseState state = new MouseState { };
     public MouseState getNullState()
     {
         state.clear();
@@ -262,27 +265,23 @@ public class RecordableMouse
     }
 }
 
-public class RecordableMouseAndPad
+class RecordableMouseAndPad
 {
+    // TODO(tcs): give inputRecord a value
     public InputRecord<MouseAndPadState> inputRecord;
-    public MouseAndPadState state = new MouseAndPadState();
-    public RecordableMouse mouse;
-    public RecordablePad pad;
-    public RecordableMouseAndPad(RecordableMouse mouse, RecordablePad pad)
-    {
-        this.mouse = mouse;
-        this.pad = pad;
-    }
+    public MouseAndPadState state = new MouseAndPadState { };
+    public required RecordableMouse mouse;
+    public required RecordablePad pad;
 
     public void startRecord()
     {
-        inputRecord = new InputRecord<MouseAndPadState>(new MouseAndPadState());
+        inputRecord = new InputRecord<MouseAndPadState> { replayData = new MouseAndPadState { } };
     }
 
-    public void startReplay(InputRecord<MouseAndPadState> record)
+    public void startReplay(InputRecord<MouseAndPadState> entry)
     {
-        inputRecord = record;
-        record.reset();
+        inputRecord = entry;
+        entry.reset();
     }
 
     public MouseAndPadState getState(bool doRecord = true)
@@ -300,17 +299,23 @@ public class RecordableMouseAndPad
     }
 }
 
-public static class MouseStateButton
+static class MouseStateButton
 {
-    public const int LEFT = 1, RIGHT = 2;
+    public const int LEFT = 1;
+    public const int RIGHT = 2;
 }
 
-public static class PadStateButton
+static class PadStateButton
 {
-    public const int A = 16, B = 32, ANY = 48;
+    public const int A = 16;
+    public const int B = 32;
+    public const int ANY = 48;
 }
 
-public static class PadStateDir
+static class PadStateDir
 {
-    public const int UP = 1, DOWN = 2, LEFT = 4, RIGHT = 8;
+    public const int UP = 1;
+    public const int DOWN = 2;
+    public const int LEFT = 4;
+    public const int RIGHT = 8;
 }

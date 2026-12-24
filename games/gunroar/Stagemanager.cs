@@ -1,61 +1,68 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 
-public class StageManager
+class StageManager
 {
     public const float RANK_INC_BASE = 0.0018f;
     public const int BLOCK_DENSITY_MIN = 0;
     public const int BLOCK_DENSITY_MAX = 3;
-    public Field field;
-    public EnemyPool enemies;
-    public Ship ship;
-    public BulletPool bullets;
-    public SparkPool sparks;
-    public SmokePool smokes;
-    public FragmentPool fragments;
-    public WakePool wakes;
-    public GunroarRand rand;
-    public float rank, baseRank, addRank, rankVel, rankInc;
-    public EnemyAppearance[] enemyApp;
-    public int _blockDensity;
-    public int batteryNum;
+    public required Field field;
+    public required EnemyPool enemies;
+    public required Ship ship;
+    public required BulletPool bullets;
+    public required SparkPool sparks;
+    public required SmokePool smokes;
+    public required FragmentPool fragments;
+    public required WakePool wakes;
+    public required GunroarRand rand;
+    public float rank = 0;
+    public float baseRank = 0;
+    public float addRank = 0;
+    public float rankVel = 0;
+    public float rankInc = 0;
+    public required List<EnemyAppearance> enemyApp;
+    public int _blockDensity = 0;
+    public int batteryNum = 0;
+    // TODO(tcs): give platformEnemySpec a value
     public PlatformEnemySpec platformEnemySpec;
-    public bool _bossMode;
-    public int bossAppCnt;
-    public int bossAppTime, bossAppTimeBase;
-    public int bgmStartCnt;
-    public StageManager(Field field, EnemyPool enemies, Ship ship, BulletPool bullets, SparkPool sparks, SmokePool smokes, FragmentPool fragments, WakePool wakes)
+    public bool _bossMode = false;
+    public int bossAppCnt = 0;
+    public int bossAppTime = 0;
+    public int bossAppTimeBase = 0;
+    public int bgmStartCnt = 0;
+    public static StageManager Make(Field field, EnemyPool enemies, Ship ship, BulletPool bullets, SparkPool sparks, SmokePool smokes, FragmentPool fragments, WakePool wakes)
     {
-        this.field = field;
-        this.enemies = enemies;
-        this.ship = ship;
-        this.bullets = bullets;
-        this.sparks = sparks;
-        this.smokes = smokes;
-        this.fragments = fragments;
-        this.wakes = wakes;
-        rand = new GunroarRand();
-        enemyApp = new EnemyAppearance[3];
+        var itsRand = Gunroarnew Rand { };
+        // TODO(tcs): fill this list: every item needs a value
+        var itsEnemyApp = [];
         for (int index0 = 0; index0 < 3; index0++)
         {
-            enemyApp[index0] = new EnemyAppearance();
+            itsEnemyApp[index0] = EnemyAppearance.Make();
         }
-
-        PlatformEnemySpec platformEnemySpec = new PlatformEnemySpec(field, ship, sparks, smokes, fragments, wakes);
+        PlatformEnemySpec platformEnemySpec = PlatformEnemySpec.Make(field, ship, sparks, smokes, fragments, wakes);
+        var stageManager = new StageManager
         {
-            baseRank = 1;
-            rank = baseRank;
-        }
-
+            field = field,
+            enemies = enemies,
+            ship = ship,
+            bullets = bullets,
+            sparks = sparks,
+            smokes = smokes,
+            fragments = fragments,
+            wakes = wakes,
+            rand = itsRand,
+            enemyApp = itsEnemyApp,
+        };
         {
-            rankInc = 0;
-            rankVel = rankInc;
-            addRank = rankVel;
+            stageManager.baseRank = 1;
+            stageManager.rank = stageManager.baseRank;
         }
-
-        _blockDensity = 2;
+        {
+            stageManager.rankInc = 0;
+            stageManager.rankVel = stageManager.rankInc;
+            stageManager.addRank = stageManager.rankVel;
+        }
+        stageManager._blockDensity = 2;
+        return stageManager;
     }
 
     public void setRandSeed(int seed)
@@ -125,7 +132,7 @@ public class StageManager
         }
         else
         {
-            float rv = field.lastScrollY / ship.scrollSpeedBase - 2;
+            float rv = field.lastScrollY() / ship.scrollSpeedBase() - 2;
             bossAppTime = bossAppTime - (17);
             if (bossAppTime <= 0)
             {
@@ -150,7 +157,7 @@ public class StageManager
         }
 
         rank = baseRank + addRank;
-        foreach (EnemyAppearance ea in enemyApp)
+        foreach (var ea in enemyApp)
             ea.move(enemies, field);
     }
 
@@ -170,12 +177,12 @@ public class StageManager
             bossAppCnt--;
             if (bossAppCnt == 0)
             {
-                ShipEnemySpec ses = new ShipEnemySpec(field, ship, sparks, smokes, fragments, wakes);
+                ShipEnemySpec ses = ShipEnemySpec.Make(field, ship, sparks, smokes, fragments, wakes);
                 ses.setParam(rank, ShipEnemySpecShipClass.BOSS, rand);
                 Enemy en = enemies.getInstance();
                 if (en != null)
                 {
-                    if (((HasAppearType)ses).setFirstState(en.state, EnemyStateAppearanceType.CENTER))
+                    if (ses.setFirstState(en.state(), EnemyStateAppearanceType.CENTER))
                         en.set(ses.spec);
                 }
                 else
@@ -184,7 +191,7 @@ public class StageManager
                 }
             }
 
-            foreach (EnemyAppearance ea in enemyApp)
+            foreach (var ea in enemyApp)
                 ea.unset();
             return;
         }
@@ -213,7 +220,7 @@ public class StageManager
             if (noSmallShip)
                 lr = lr * (1.5f);
             tr = tr - (lr);
-            ShipEnemySpec ses = new ShipEnemySpec(field, ship, sparks, smokes, fragments, wakes);
+            ShipEnemySpec ses = ShipEnemySpec.Make(field, ship, sparks, smokes, fragments, wakes);
             ses.setParam(lr / largeShipNum, ShipEnemySpecShipClass.LARGE, rand);
             enemyApp[0].set(ses.spec, largeShipNum, appType, rand);
         }
@@ -224,7 +231,7 @@ public class StageManager
 
         if (batteryNum > 0)
         {
-            platformEnemySpec = new PlatformEnemySpec(field, ship, sparks, smokes, fragments, wakes);
+            platformEnemySpec = PlatformEnemySpec.Make(field, ship, sparks, smokes, fragments, wakes);
             float pr = tr * (0.3f + rand.nextFloat(0.1f));
             platformEnemySpec.setParam(pr / batteryNum, rand);
         }
@@ -241,7 +248,7 @@ public class StageManager
             else
                 mr = tr * (0.33f + rand.nextFloat(0.33f));
             tr = tr - (mr);
-            ShipEnemySpec ses = new ShipEnemySpec(field, ship, sparks, smokes, fragments, wakes);
+            ShipEnemySpec ses = ShipEnemySpec.Make(field, ship, sparks, smokes, fragments, wakes);
             ses.setParam(mr / middleShipNum, ShipEnemySpecShipClass.MIDDLE, rand);
             enemyApp[1].set(ses.spec, middleShipNum, appType, rand);
         }
@@ -253,10 +260,10 @@ public class StageManager
         if (!noSmallShip)
         {
             appType = EnemyStateAppearanceType.TOP;
-            int smallShipNum = GameMath.integer((sqrt(3 + tr) * (1 + rand.nextSignedFloat(0.5f)) * 2)) + 1;
+            int smallShipNum = GameMath.integer((GameMath.sqrt(3 + tr) * (1 + rand.nextSignedFloat(0.5f)) * 2)) + 1;
             if (smallShipNum > 256)
                 smallShipNum = 256;
-            SmallShipEnemySpec sses = new SmallShipEnemySpec(field, ship, sparks, smokes, fragments, wakes);
+            SmallShipEnemySpec sses = SmallShipEnemySpec.Make(field, ship, sparks, smokes, fragments, wakes);
             sses.setParam(tr / smallShipNum, rand);
             enemyApp[2].set(sses.spec, smallShipNum, appType, rand);
         }
@@ -266,7 +273,7 @@ public class StageManager
         }
     }
 
-    public void addBatteries(PlatformPos[] platformPos, int platformPosNum)
+    public void addBatteries(List<PlatformPos> platformPos, int platformPosNum)
     {
         int ppn = platformPosNum;
         int bn = batteryNum;
@@ -292,11 +299,11 @@ public class StageManager
             platformPos[ppi].used = true;
             ppn--;
             Vector p = field.convertToScreenPos(GameMath.integer(platformPos[ppi].pos.x), GameMath.integer(platformPos[ppi].pos.y));
-            if (!platformEnemySpec.setFirstState(en.state, p.x, p.y, platformPos[ppi].deg))
+            if (!platformEnemySpec.setFirstState(en.state(), p.x, p.y, platformPos[ppi].deg))
                 continue;
             for (int nearIndex = 0; nearIndex < platformPosNum; nearIndex++)
             {
-                if (((fabs(platformPos[ppi].pos.x - platformPos[nearIndex].pos.x) <= 1) && (fabs(platformPos[ppi].pos.y - platformPos[nearIndex].pos.y) <= 1)) && (!platformPos[nearIndex].used))
+                if (((GameMath.fabs(platformPos[ppi].pos.x - platformPos[nearIndex].pos.x) <= 1) && (GameMath.fabs(platformPos[ppi].pos.y - platformPos[nearIndex].pos.y) <= 1)) && (!platformPos[nearIndex].used))
                 {
                     platformPos[nearIndex].used = true;
                     ppn--;
@@ -308,7 +315,8 @@ public class StageManager
         }
     }
 
-    public int blockDensity
+    // TODO(tcs): make this property two methods, or a field
+    public int blockDensity()
     {
         get
         {
@@ -321,7 +329,7 @@ public class StageManager
         }
     }
 
-    public void draw(float[] model)
+    public void draw(List<float> model)
     {
         Letter.drawNum(model, GameMath.integer((rank * 1000)), 620, 10, 10, 0, 0, 33, 3);
         Letter.drawTime(model, bossAppTime, 120, 20, 7);
@@ -332,7 +340,8 @@ public class StageManager
         return rank;
     }
 
-    public bool bossMode
+    // TODO(tcs): make this property two methods, or a field
+    public bool bossMode()
     {
         get
         {
@@ -346,16 +355,15 @@ public class StageManager
     }
 }
 
-public class EnemyAppearance
+class EnemyAppearance
 {
+    // TODO(tcs): give spec a value
     public EnemySpec spec;
-    public float nextAppDist, nextAppDistInterval;
-    public int appType;
-    public EnemyAppearance()
-    {
-        nextAppDist = 0;
-        nextAppDistInterval = 1;
-    }
+    public required float nextAppDist;
+    public required float nextAppDistInterval;
+    public int appType = 0;
+    public static EnemyAppearance Make() =>
+        new EnemyAppearance { nextAppDist = 0, nextAppDistInterval = 1 };
 
     public void set(EnemySpec s, int num, int appType, GunroarRand rand)
     {
@@ -374,7 +382,7 @@ public class EnemyAppearance
     {
         if (!(spec != null))
             return;
-        nextAppDist = nextAppDist - (field.lastScrollY);
+        nextAppDist = nextAppDist - (field.lastScrollY());
         if (nextAppDist <= 0)
         {
             nextAppDist = nextAppDist + (nextAppDistInterval);
@@ -387,7 +395,7 @@ public class EnemyAppearance
         Enemy en = enemies.getInstance();
         if (en != null)
         {
-            if (((HasAppearType)spec.kind).setFirstState(en.state, appType))
+            if (((HasAppearType)spec.kind).setFirstState(en.state(), appType))
                 en.set(spec);
         }
     }

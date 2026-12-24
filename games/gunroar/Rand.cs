@@ -1,12 +1,14 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
 // Copyright 1997-2002 Makoto Matsumoto and Takuji Nishimura; 2003 Andrew C. Edwards.
-public class GunroarRand
+class GunroarRand
 {
-    public int[] state = new int[624];
+    public List<int> state = Lists.Repeat(0, 624);
     public int index = 624;
-    public GunroarRand()
+    public static GunroarRand Make()
     {
-        setSeed(5489);
+        var gunroarRand = new GunroarRand { };
+        gunroarRand.setSeed(5489);
+        return gunroarRand;
     }
 
     public void setSeed(int seed)

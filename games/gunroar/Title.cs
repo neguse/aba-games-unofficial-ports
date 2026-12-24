@@ -1,21 +1,23 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class TitleManager
+class TitleManager
 {
     public const float INITIAL_SCROLL_SPEED = 0.025f;
-    public PrefManager prefManager;
-    public RecordablePad pad;
-    public RecordableMouse mouse;
-    public Field field;
-    public GameManager gameManager;
-    public Mesh logo, decoration;
-    public int cnt;
+    public required PrefManager prefManager;
+    public required RecordablePad pad;
+    public required RecordableMouse mouse;
+    public required Field field;
+    public required GameManager gameManager;
+    // TODO(tcs): give logo a value
+    public Mesh logo;
+    // TODO(tcs): give decoration a value
+    public Mesh decoration;
+    public int cnt = 0;
+    // TODO(tcs): give _replayData a value
     public ReplayData _replayData;
-    public ReplayData replayData
+    // TODO(tcs): make this property two methods, or a field
+    public ReplayData replayData()
     {
         set
         {
@@ -23,52 +25,56 @@ public class TitleManager
         }
     }
 
-    public int btnPressedCnt;
-    public int gameMode;
-    public TitleManager(PrefManager prefManager, RecordablePad pad, RecordableMouse mouse, Field field, GameManager gameManager)
+    public int btnPressedCnt = 0;
+    public int gameMode = 0;
+    public static TitleManager Make(PrefManager prefManager, RecordablePad pad, RecordableMouse mouse, Field field, GameManager gameManager)
     {
-        this.prefManager = prefManager;
-        this.pad = pad;
-        this.mouse = mouse;
-        this.field = field;
-        this.gameManager = gameManager;
-        init();
+        var titleManager = new TitleManager
+        {
+            prefManager = prefManager,
+            pad = pad,
+            mouse = mouse,
+            field = field,
+            gameManager = gameManager,
+        };
+        titleManager.init();
+        return titleManager;
     }
 
     public void init()
     {
-        logo = new Mesh("title-logo");
-        logo.Vertex(0, -63, 0, new float[] { 0, 0, 0, 1 });
-        logo.Vertex(255, -63, 0, new float[] { 1, 0, 0, 1 });
-        logo.Vertex(255, 0, 0, new float[] { 1, 1, 0, 1 });
-        logo.Vertex(0, 0, 0, new float[] { 0, 1, 0, 1 });
+        logo = new Mesh { key = "title-logo" };
+        logo.Vertex(0, -63, 0, [0, 0, 0, 1]);
+        logo.Vertex(255, -63, 0, [1, 0, 0, 1]);
+        logo.Vertex(255, 0, 0, [1, 1, 0, 1]);
+        logo.Vertex(0, 0, 0, [0, 1, 0, 1]);
         logo.Quads(0, 4);
-        decoration = new Mesh("title-decoration");
-        float[] color = new float[] { 1, 1, 1, 1 };
-        int first1 = decoration.vertexCount;
+        decoration = new Mesh { key = "title-decoration" };
+        List<float> color = [1, 1, 1, 1];
+        int first1 = decoration.vertexCount();
         decoration.Vertex(-80, -7, 0, color);
         decoration.Vertex(-20, -7, 0, color);
         decoration.Vertex(10, -70, 0, color);
-        decoration.LineStrip(first1, decoration.vertexCount - first1);
-        int first2 = decoration.vertexCount;
+        decoration.LineStrip(first1, decoration.vertexCount() - first1);
+        int first2 = decoration.vertexCount();
         decoration.Vertex(45, -2, 0, color);
         decoration.Vertex(-15, -2, 0, color);
         decoration.Vertex(-45, 61, 0, color);
-        decoration.LineStrip(first2, decoration.vertexCount - first2);
-        int first3 = decoration.vertexCount;
-        color = new float[] { 1, 1, 1, 1 };
+        decoration.LineStrip(first2, decoration.vertexCount() - first2);
+        int first3 = decoration.vertexCount();
+        color = [1, 1, 1, 1];
         decoration.Vertex(-19, -6, 0, color);
-        color = new float[] { 0, 0, 0, 1 };
+        color = [0, 0, 0, 1];
         decoration.Vertex(-79, -6, 0, color);
         decoration.Vertex(11, -69, 0, color);
-        decoration.Fan(first3, decoration.vertexCount - first3);
-        int first4 = decoration.vertexCount;
-        color = new float[] { 1, 1, 1, 1 };
+        decoration.Fan(first3, decoration.vertexCount() - first3);
+        int first4 = decoration.vertexCount();
+        color = [1, 1, 1, 1];
         decoration.Vertex(-16, -3, 0, color);
-        color = new float[] { 0, 0, 0, 1 };
+        color = [0, 0, 0, 1];
         decoration.Vertex(44, -3, 0, color);
         decoration.Vertex(-46, 60, 0, color);
-        decoration.Fan(first4, decoration.vertexCount - first4);
+        decoration.Fan(first4, decoration.vertexCount() - first4);
         gameMode = prefManager.prefData.gameMode;
     }
 
@@ -132,7 +138,7 @@ public class TitleManager
         cnt++;
     }
 
-    public void draw(float[] model)
+    public void draw(List<float> model)
     {
         if (gameMode < 0)
         {
@@ -148,12 +154,13 @@ public class TitleManager
                 ts = 0.5f;
         }
 
-        float[] parent1 = model;
+        List<float> parent1 = model;
         model = Transform.Translate(model, 80 * ts, 240, 0);
         model = Transform.Scale(model, ts, ts, 0);
-        Gfx.Draw(logo.count, logo.Bindings(model, null, 1, 0, GunroarTitleImage.title),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = GlBlend.SrcAlphaOne });
-        Gfx.Draw(decoration.count, decoration.Bindings(model, null, 3), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = GlBlend.SrcAlphaOne });
+        Gfx.Draw(Game.shader, logo.count(), logo.Bindings(model, null, 1, 0, GunroarTitleImage.title),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOne });
+        Gfx.Draw(Game.shader, decoration.count(), decoration.Bindings(model, null, 3),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOne });
         model = parent1;
         if (cnt > 150)
         {

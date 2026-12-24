@@ -1,39 +1,44 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class BaseShape : DrawableShape
+class BaseShape : DrawableShape
 {
-    public Mesh mesh;
-    public int opaqueCount;
+    public required Mesh mesh;
+    public int opaqueCount = 0;
     public const int POINT_NUM = 16;
-    public static GunroarRand rand = new GunroarRand();
-    public static Vector wakePos = new Vector();
-    public float size, distRatio, spinyRatio;
-    public int type;
-    public float r, g, b;
+    public static GunroarRand rand = Gunroarnew Rand { };
+    public static Vector wakePos = new Vector { };
+    public required float size;
+    public required float distRatio;
+    public required float spinyRatio;
+    public required int type;
+    public required float r;
+    public required float g;
+    public required float b;
     public const int PILLAR_POINT_NUM = 8;
-    public List<Vector> pillarPos = new List<Vector>();
-    public List<Vector> _pointPos = new List<Vector>();
-    public List<float> _pointDeg = new List<float>();
+    public List<Vector> pillarPos = [];
+    public List<Vector> _pointPos = [];
+    public List<float> _pointDeg = [];
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
     }
 
-    public BaseShape(float size, float distRatio, float spinyRatio, int type, float r, float g, float b)
+    public static BaseShape Make(float size, float distRatio, float spinyRatio, int type, float r, float g, float b)
     {
-        this.size = size;
-        this.distRatio = distRatio;
-        this.spinyRatio = spinyRatio;
-        this.type = type;
-        this.r = r;
-        this.g = g;
-        this.b = b;
-        mesh = ShapeMesh.create();
-        createMesh();
+        var made = new BaseShape
+        {
+            size = size,
+            distRatio = distRatio,
+            spinyRatio = spinyRatio,
+            type = type,
+            r = r,
+            g = g,
+            b = b,
+            mesh = ShapeMesh.create(),
+        };
+        made.createMesh();
+        return made;
     }
 
     public void close()
@@ -41,96 +46,88 @@ public class BaseShape : DrawableShape
         mesh = null;
     }
 
-    public void draw(float[] model, float[] color, Blend? blend)
+    public void draw(List<float> model, List<float> color, Blend? blend)
     {
         ShapeMesh.draw(mesh, opaqueCount, model, color, blend);
     }
 
     public void createMesh()
     {
-        float[] color = null;
+        List<float> color = null;
         float height = size * 0.5f;
         float z = 0;
         float sz = 1;
         if (type == BaseShapeShapeType.BRIDGE)
             z = z + (height);
         if (type != BaseShapeShapeType.SHIP_DESTROYED)
-            color = new float[] { r, g, b, 1 };
-        int first1 = mesh.vertexCount;
+            color = [r, g, b, 1];
+        int first1 = mesh.vertexCount();
         if (type != BaseShapeShapeType.BRIDGE)
             createLoop(color, sz, z, false, true);
         else
             createSquareLoop(color, sz, z, false, 1);
-        mesh.LineStrip(first1, mesh.vertexCount - first1, true);
+        mesh.LineStrip(first1, mesh.vertexCount() - first1, true);
         if ((((type != BaseShapeShapeType.SHIP_SHADOW) && (type != BaseShapeShapeType.SHIP_DESTROYED)) && (type != BaseShapeShapeType.PLATFORM_DESTROYED)) && (type != BaseShapeShapeType.TURRET_DESTROYED))
         {
-            color = new float[] { r * 0.4f, g * 0.4f, b * 0.4f, 1 };
-            int first2 = mesh.vertexCount;
+            color = [r * 0.4f, g * 0.4f, b * 0.4f, 1];
+            int first2 = mesh.vertexCount();
             createLoop(color, sz, z, true);
-            mesh.Fan(first2, mesh.vertexCount - first2);
+            mesh.Fan(first2, mesh.vertexCount() - first2);
         }
 
         switch (type)
         {
-            case BaseShapeShapeType.SHIP:
-            case BaseShapeShapeType.SHIP_ROUNDTAIL:
-            case BaseShapeShapeType.SHIP_SHADOW:
-            case BaseShapeShapeType.SHIP_DAMAGED:
-            case BaseShapeShapeType.SHIP_DESTROYED:
+            case BaseShapeShapeType.SHIP or BaseShapeShapeType.SHIP_ROUNDTAIL or BaseShapeShapeType.SHIP_SHADOW or BaseShapeShapeType.SHIP_DAMAGED or BaseShapeShapeType.SHIP_DESTROYED:
             {
                 if (type != BaseShapeShapeType.SHIP_DESTROYED)
-                    color = new float[] { r * 0.4f, g * 0.4f, b * 0.4f, 1 };
+                    color = [r * 0.4f, g * 0.4f, b * 0.4f, 1];
                 for (int i = 0; i < 3; i++)
                 {
                     z = z - (height / 4);
                     sz = sz - (0.2f);
-                    int first3 = mesh.vertexCount;
+                    int first3 = mesh.vertexCount();
                     createLoop(color, sz, z);
-                    mesh.LineStrip(first3, mesh.vertexCount - first3, true);
+                    mesh.LineStrip(first3, mesh.vertexCount() - first3, true);
                 }
 
                 break;
             }
 
-            case BaseShapeShapeType.PLATFORM:
-            case BaseShapeShapeType.PLATFORM_DAMAGED:
-            case BaseShapeShapeType.PLATFORM_DESTROYED:
+            case BaseShapeShapeType.PLATFORM or BaseShapeShapeType.PLATFORM_DAMAGED or BaseShapeShapeType.PLATFORM_DESTROYED:
             {
-                color = new float[] { r * 0.4f, g * 0.4f, b * 0.4f, 1 };
+                color = [r * 0.4f, g * 0.4f, b * 0.4f, 1];
                 for (int i = 0; i < 3; i++)
                 {
                     z = z - (height / 3);
-                    foreach (Vector pp in pillarPos)
+                    foreach (var pp in pillarPos)
                     {
-                        int first4 = mesh.vertexCount;
+                        int first4 = mesh.vertexCount();
                         createPillar(color, pp, size * 0.2f, z);
-                        mesh.LineStrip(first4, mesh.vertexCount - first4, true);
+                        mesh.LineStrip(first4, mesh.vertexCount() - first4, true);
                     }
                 }
 
                 break;
             }
 
-            case BaseShapeShapeType.BRIDGE:
-            case BaseShapeShapeType.TURRET:
-            case BaseShapeShapeType.TURRET_DAMAGED:
+            case BaseShapeShapeType.BRIDGE or BaseShapeShapeType.TURRET or BaseShapeShapeType.TURRET_DAMAGED:
             {
-                color = new float[] { r * 0.6f, g * 0.6f, b * 0.6f, 1 };
+                color = [r * 0.6f, g * 0.6f, b * 0.6f, 1];
                 z = z + (height);
                 sz = sz - (0.33f);
-                int first5 = mesh.vertexCount;
+                int first5 = mesh.vertexCount();
                 if (type == BaseShapeShapeType.BRIDGE)
                     createSquareLoop(color, sz, z);
                 else
                     createSquareLoop(color, sz, z / 2, false, 3);
-                mesh.LineStrip(first5, mesh.vertexCount - first5, true);
-                color = new float[] { r * 0.25f, g * 0.25f, b * 0.25f, 1 };
-                int first6 = mesh.vertexCount;
+                mesh.LineStrip(first5, mesh.vertexCount() - first5, true);
+                color = [r * 0.25f, g * 0.25f, b * 0.25f, 1];
+                int first6 = mesh.vertexCount();
                 if (type == BaseShapeShapeType.BRIDGE)
                     createSquareLoop(color, sz, z, true);
                 else
                     createSquareLoop(color, sz, z / 2, true, 3);
-                mesh.Fan(first6, mesh.vertexCount - first6);
+                mesh.Fan(first6, mesh.vertexCount() - first6);
                 break;
             }
 
@@ -141,26 +138,28 @@ public class BaseShape : DrawableShape
         }
     }
 
-    public void createLoop(float[] color, float s, float z, bool backToFirst = false, bool record = false)
+    public void createLoop(List<float> color, float s, float z, bool backToFirst = false, bool entry = false)
     {
         float d = 0;
         int pn = 0;
         bool firstPoint = true;
-        float fpx = 0, fpy = 0;
+        float fpx = 0;
+        float fpy = 0;
         for (int i = 0; i < POINT_NUM; i++)
         {
             if (((((type != BaseShapeShapeType.SHIP) && (type != BaseShapeShapeType.SHIP_DESTROYED)) && (type != BaseShapeShapeType.SHIP_DAMAGED)) && (i > POINT_NUM * 2 / 5)) && (i <= POINT_NUM * 3 / 5))
                 continue;
             if ((((type == BaseShapeShapeType.TURRET) || (type == BaseShapeShapeType.TURRET_DAMAGED)) || (type == BaseShapeShapeType.TURRET_DESTROYED)) && ((i <= POINT_NUM / 5) || (i > POINT_NUM * 4 / 5)))
                 continue;
-            d = PI * 2 * i / POINT_NUM;
-            float cx = sin(d) * size * s * (1 - distRatio);
-            float cy = cos(d) * size * s;
-            float sx = 0, sy = 0;
+            d = Math.PI * 2 * i / POINT_NUM;
+            float cx = GameMath.sin(d) * size * s * (1 - distRatio);
+            float cy = GameMath.cos(d) * size * s;
+            float sx = 0;
+            float sy = 0;
             if ((i == POINT_NUM / 4) || (i == POINT_NUM / 4 * 3))
                 sy = 0;
             else
-                sy = 1 / (1 + fabs(tan(d)));
+                sy = 1 / (1 + GameMath.fabs(GameMath.tan(d)));
             sx = 1 - sy;
             if (i >= POINT_NUM / 2)
                 sx = sx * (-1);
@@ -178,11 +177,11 @@ public class BaseShape : DrawableShape
                 firstPoint = false;
             }
 
-            if (record)
+            if (entry)
             {
                 if ((((i == POINT_NUM / 8) || (i == POINT_NUM / 8 * 3)) || (i == POINT_NUM / 8 * 5)) || (i == POINT_NUM / 8 * 7))
-                    pillarPos.Add(new Vector(px * 0.8f, py * 0.8f));
-                _pointPos.Add(new Vector(px, py));
+                    pillarPos.Add(new Vector { x = px * 0.8f, y = py * 0.8f });
+                _pointPos.Add(new Vector { x = px, y = py });
                 _pointDeg.Add(d);
             }
         }
@@ -191,7 +190,7 @@ public class BaseShape : DrawableShape
             mesh.Vertex(fpx, fpy, z, color);
     }
 
-    public void createSquareLoop(float[] color, float s, float z, bool backToFirst = false, float yRatio = 1)
+    public void createSquareLoop(List<float> color, float s, float z, bool backToFirst = false, float yRatio = 1)
     {
         float d = 0;
         int pn = 0;
@@ -201,22 +200,22 @@ public class BaseShape : DrawableShape
             pn = 3;
         for (int i = 0; i <= pn; i++)
         {
-            d = PI * 2 * i / 4 + PI / 4;
-            float px = sin(d) * size * s;
-            float py = cos(d) * size * s;
+            d = Math.PI * 2 * i / 4 + Math.PI / 4;
+            float px = GameMath.sin(d) * size * s;
+            float py = GameMath.cos(d) * size * s;
             if (py > 0)
                 py = py * (yRatio);
             mesh.Vertex(px, py, z, color);
         }
     }
 
-    public void createPillar(float[] color, Vector p, float s, float z)
+    public void createPillar(List<float> color, Vector p, float s, float z)
     {
         float d = 0;
         for (int i = 0; i < PILLAR_POINT_NUM; i++)
         {
-            d = PI * 2 * i / PILLAR_POINT_NUM;
-            mesh.Vertex(sin(d) * s + p.x, cos(d) * s + p.y, z, color);
+            d = Math.PI * 2 * i / PILLAR_POINT_NUM;
+            mesh.Vertex(GameMath.sin(d) * s + p.x, GameMath.cos(d) * s + p.y, z, color);
         }
     }
 
@@ -228,17 +227,18 @@ public class BaseShape : DrawableShape
         float sz = size;
         if (sz > 10)
             sz = 10;
-        wakePos.x = pos.x + sin(deg + PI / 2 + 0.7f) * size * 0.5f * sr;
-        wakePos.y = pos.y + cos(deg + PI / 2 + 0.7f) * size * 0.5f * sr;
+        wakePos.x = pos.x + GameMath.sin(deg + Math.PI / 2 + 0.7f) * size * 0.5f * sr;
+        wakePos.y = pos.y + GameMath.cos(deg + Math.PI / 2 + 0.7f) * size * 0.5f * sr;
         Wake w = wakes.getInstanceForced();
-        w.set(wakePos, deg + PI - 0.2f + rand.nextSignedFloat(0.1f), sp, 40, sz * 32 * sr);
-        wakePos.x = pos.x + sin(deg - PI / 2 - 0.7f) * size * 0.5f * sr;
-        wakePos.y = pos.y + cos(deg - PI / 2 - 0.7f) * size * 0.5f * sr;
+        w.set(wakePos, deg + Math.PI - 0.2f + rand.nextSignedFloat(0.1f), sp, 40, sz * 32 * sr);
+        wakePos.x = pos.x + GameMath.sin(deg - Math.PI / 2 - 0.7f) * size * 0.5f * sr;
+        wakePos.y = pos.y + GameMath.cos(deg - Math.PI / 2 - 0.7f) * size * 0.5f * sr;
         w = wakes.getInstanceForced();
-        w.set(wakePos, deg + PI + 0.2f + rand.nextSignedFloat(0.1f), sp, 40, sz * 32 * sr);
+        w.set(wakePos, deg + Math.PI + 0.2f + rand.nextSignedFloat(0.1f), sp, 40, sz * 32 * sr);
     }
 
-    public List<Vector> pointPos
+    // TODO(tcs): make this property two methods, or a field
+    public List<Vector> pointPos()
     {
         get
         {
@@ -251,7 +251,8 @@ public class BaseShape : DrawableShape
         }
     }
 
-    public List<float> pointDeg
+    // TODO(tcs): make this property two methods, or a field
+    public List<float> pointDeg()
     {
         get
         {
@@ -270,21 +271,21 @@ public class BaseShape : DrawableShape
         if (dist(x, y, 0, 0) < cs)
             return true;
         float ofs = 0;
-        for (;;)
+        while (true)
         {
             ofs = ofs + (cs);
             cs = cs * (distRatio);
             if (cs < 0.2f)
                 return false;
-            if ((dist(x, y, sin(deg) * ofs, cos(deg) * ofs) < cs) || (dist(x, y, -sin(deg) * ofs, -cos(deg) * ofs) < cs))
+            if ((dist(x, y, GameMath.sin(deg) * ofs, GameMath.cos(deg) * ofs) < cs) || (dist(x, y, -GameMath.sin(deg) * ofs, -GameMath.cos(deg) * ofs) < cs))
                 return true;
         }
     }
 
     public float dist(float x, float y, float px, float py)
     {
-        float ax = fabs(x - px);
-        float ay = fabs(y - py);
+        float ax = GameMath.fabs(x - px);
+        float ay = GameMath.fabs(y - py);
         if (ax > ay)
             return ax + ay / 2;
         else
@@ -292,26 +293,27 @@ public class BaseShape : DrawableShape
     }
 }
 
-public class CollidableBaseShape : DrawableShape, Collidable
+class CollidableBaseShape : DrawableShape, Collidable
 {
-    public BaseShape baseShape;
+    public required BaseShape baseShape;
     public Vector getCollision()
     {
-        return collisionBounds;
+        return collisionBounds();
     }
 
     public bool checkCollision(float ax, float ay, Collidable shape = null)
     {
-        float cx = 0, cy = 0;
+        float cx = 0;
+        float cy = 0;
         if (shape != null)
         {
-            cx = collisionBounds.x + shape.getCollision().x;
-            cy = collisionBounds.y + shape.getCollision().y;
+            cx = collisionBounds().x + shape.getCollision().x;
+            cy = collisionBounds().y + shape.getCollision().y;
         }
         else
         {
-            cx = collisionBounds.x;
-            cy = collisionBounds.y;
+            cx = collisionBounds().x;
+            cy = collisionBounds().y;
         }
 
         if ((ax <= cx) && (ay <= cy))
@@ -320,11 +322,14 @@ public class CollidableBaseShape : DrawableShape, Collidable
             return false;
     }
 
-    public Vector _collision;
-    public CollidableBaseShape(float size, float distRatio, float spinyRatio, int type, float r, float g, float b)
+    public required Vector _collision;
+    public static CollidableBaseShape Make(float size, float distRatio, float spinyRatio, int type, float r, float g, float b)
     {
-        baseShape = new BaseShape(size, distRatio, spinyRatio, type, r, g, b);
-        _collision = new Vector(size / 2, size / 2);
+        return new CollidableBaseShape
+        {
+            baseShape = BaseShape.Make(size, distRatio, spinyRatio, type, r, g, b),
+            _collision = new Vector { x = size / 2, y = size / 2 },
+        };
     }
 
     public void close()
@@ -332,12 +337,13 @@ public class CollidableBaseShape : DrawableShape, Collidable
         baseShape.close();
     }
 
-    public void draw(float[] model, float[] color, Blend? blend)
+    public void draw(List<float> model, List<float> color, Blend? blend)
     {
         baseShape.draw(model, color, blend);
     }
 
-    public Vector collisionBounds
+    // TODO(tcs): make this property two methods, or a field
+    public Vector collisionBounds()
     {
         get
         {
@@ -351,43 +357,48 @@ public class CollidableBaseShape : DrawableShape, Collidable
     }
 }
 
-public class TurretShape
+class TurretShape
 {
-    public static List<DrawableShape> shapes = new List<DrawableShape>();
-    public ResizableDrawable resizable = new ResizableDrawable();
+    public static List<DrawableShape> shapes = [];
+    public ResizableDrawable resizable = new ResizableDrawable { };
     public static void init()
     {
-        shapes.Add(new CollidableBaseShape(1, 0, 0, BaseShapeShapeType.TURRET, 1, 0.8f, 0.8f));
-        shapes.Add(new BaseShape(1, 0, 0, BaseShapeShapeType.TURRET_DAMAGED, 0.9f, 0.9f, 1));
-        shapes.Add(new BaseShape(1, 0, 0, BaseShapeShapeType.TURRET_DESTROYED, 0.8f, 0.33f, 0.66f));
+        shapes.Add(CollidableBaseShape.Make(1, 0, 0, BaseShapeShapeType.TURRET, 1, 0.8f, 0.8f));
+        shapes.Add(BaseShape.Make(1, 0, 0, BaseShapeShapeType.TURRET_DAMAGED, 0.9f, 0.9f, 1));
+        shapes.Add(BaseShape.Make(1, 0, 0, BaseShapeShapeType.TURRET_DESTROYED, 0.8f, 0.33f, 0.66f));
     }
 
     public static void close()
     {
-        foreach (DrawableShape s in shapes)
+        foreach (var s in shapes)
             s.close();
     }
 
-    public TurretShape(int t)
+    public static TurretShape Make(int t)
     {
+        var turretShape = new TurretShape { };
         // tcs2c は派生 interface から基底 interface への暗黙の変換を通さないので cast する
-        resizable.shape = (Drawable)shapes[t];
+        // TODO(tcs): shape is a method now: set it with a method of its own
+        turretShape.resizable.shape() = (Drawable)shapes[t];
+        return turretShape;
     }
 
-    public float size
+    // TODO(tcs): make this property two methods, or a field
+    public float size()
     {
         get
         {
-            return resizable.size;
+            return resizable.size();
         }
 
         set
         {
-            resizable.size = value;
+            // TODO(tcs): size is a method now: set it with a method of its own
+            resizable.size() = value;
         }
     }
 
-    public void draw(float[] model, float[] color, Blend? blend)
+    public void draw(List<float> model, List<float> color, Blend? blend)
     {
         resizable.draw(model, color, blend);
     }
@@ -398,60 +409,64 @@ public class TurretShape
     }
 }
 
-public class EnemyShape
+class EnemyShape
 {
-    public const float MIDDLE_COLOR_R = 1, MIDDLE_COLOR_G = 0.6f, MIDDLE_COLOR_B = 0.5f;
-    public static List<DrawableShape> shapes = new List<DrawableShape>();
-    public ResizableDrawable resizable = new ResizableDrawable();
+    public const float MIDDLE_COLOR_R = 1;
+    public const float MIDDLE_COLOR_G = 0.6f;
+    public const float MIDDLE_COLOR_B = 0.5f;
+    public static List<DrawableShape> shapes = [];
+    public ResizableDrawable resizable = new ResizableDrawable { };
     public static void init()
     {
-        shapes.Add(new BaseShape(1, 0.5f, 0.1f, BaseShapeShapeType.SHIP, 0.9f, 0.7f, 0.5f));
-        shapes.Add(new BaseShape(1, 0.5f, 0.1f, BaseShapeShapeType.SHIP_DAMAGED, 0.5f, 0.5f, 0.9f));
-        shapes.Add(new CollidableBaseShape(0.66f, 0, 0, BaseShapeShapeType.BRIDGE, 1, 0.2f, 0.3f));
-        shapes.Add(new BaseShape(1, 0.7f, 0.33f, BaseShapeShapeType.SHIP, MIDDLE_COLOR_R, MIDDLE_COLOR_G, MIDDLE_COLOR_B));
-        shapes.Add(new BaseShape(1, 0.7f, 0.33f, BaseShapeShapeType.SHIP_DAMAGED, 0.5f, 0.5f, 0.9f));
-        shapes.Add(new BaseShape(1, 0.7f, 0.33f, BaseShapeShapeType.SHIP_DESTROYED, 0, 0, 0));
-        shapes.Add(new CollidableBaseShape(0.66f, 0, 0, BaseShapeShapeType.BRIDGE, 1, 0.2f, 0.3f));
-        shapes.Add(new BaseShape(1, 0, 0, BaseShapeShapeType.PLATFORM, 1, 0.6f, 0.7f));
-        shapes.Add(new BaseShape(1, 0, 0, BaseShapeShapeType.PLATFORM_DAMAGED, 0.5f, 0.5f, 0.9f));
-        shapes.Add(new BaseShape(1, 0, 0, BaseShapeShapeType.PLATFORM_DESTROYED, 1, 0.6f, 0.7f));
-        shapes.Add(new CollidableBaseShape(0.5f, 0, 0, BaseShapeShapeType.BRIDGE, 1, 0.2f, 0.3f));
+        shapes.Add(BaseShape.Make(1, 0.5f, 0.1f, BaseShapeShapeType.SHIP, 0.9f, 0.7f, 0.5f));
+        shapes.Add(BaseShape.Make(1, 0.5f, 0.1f, BaseShapeShapeType.SHIP_DAMAGED, 0.5f, 0.5f, 0.9f));
+        shapes.Add(CollidableBaseShape.Make(0.66f, 0, 0, BaseShapeShapeType.BRIDGE, 1, 0.2f, 0.3f));
+        shapes.Add(BaseShape.Make(1, 0.7f, 0.33f, BaseShapeShapeType.SHIP, MIDDLE_COLOR_R, MIDDLE_COLOR_G, MIDDLE_COLOR_B));
+        shapes.Add(BaseShape.Make(1, 0.7f, 0.33f, BaseShapeShapeType.SHIP_DAMAGED, 0.5f, 0.5f, 0.9f));
+        shapes.Add(BaseShape.Make(1, 0.7f, 0.33f, BaseShapeShapeType.SHIP_DESTROYED, 0, 0, 0));
+        shapes.Add(CollidableBaseShape.Make(0.66f, 0, 0, BaseShapeShapeType.BRIDGE, 1, 0.2f, 0.3f));
+        shapes.Add(BaseShape.Make(1, 0, 0, BaseShapeShapeType.PLATFORM, 1, 0.6f, 0.7f));
+        shapes.Add(BaseShape.Make(1, 0, 0, BaseShapeShapeType.PLATFORM_DAMAGED, 0.5f, 0.5f, 0.9f));
+        shapes.Add(BaseShape.Make(1, 0, 0, BaseShapeShapeType.PLATFORM_DESTROYED, 1, 0.6f, 0.7f));
+        shapes.Add(CollidableBaseShape.Make(0.5f, 0, 0, BaseShapeShapeType.BRIDGE, 1, 0.2f, 0.3f));
     }
 
     public static void close()
     {
-        foreach (DrawableShape s in shapes)
+        foreach (var s in shapes)
             s.close();
     }
 
-    public EnemyShape(int t)
+    public static EnemyShape Make(int t)
     {
+        var enemyShape = new EnemyShape { };
         // tcs2c は派生 interface から基底 interface への暗黙の変換を通さないので cast する
-        resizable.shape = (Drawable)shapes[t];
+        // TODO(tcs): shape is a method now: set it with a method of its own
+        enemyShape.resizable.shape() = (Drawable)shapes[t];
+        return enemyShape;
     }
 
-    public Drawable shape
+    public Drawable shape()
+    {
+        return resizable.shape();
+    }
+
+    // TODO(tcs): make this property two methods, or a field
+    public float size()
     {
         get
         {
-            return resizable.shape;
-        }
-    }
-
-    public float size
-    {
-        get
-        {
-            return resizable.size;
+            return resizable.size();
         }
 
         set
         {
-            resizable.size = value;
+            // TODO(tcs): size is a method now: set it with a method of its own
+            resizable.size() = value;
         }
     }
 
-    public void draw(float[] model, float[] color, Blend? blend)
+    public void draw(List<float> model, List<float> color, Blend? blend)
     {
         resizable.draw(model, color, blend);
     }
@@ -463,66 +478,70 @@ public class EnemyShape
 
     public void addWake(WakePool wakes, Vector pos, float deg, float sp)
     {
-        ((BaseShape)shape).addWake(wakes, pos, deg, sp, size);
+        ((BaseShape)shape()).addWake(wakes, pos, deg, sp, size());
     }
 
     public bool checkShipCollision(float x, float y, float deg)
     {
-        return ((BaseShape)shape).checkShipCollision(x, y, deg, size);
+        return ((BaseShape)shape()).checkShipCollision(x, y, deg, size());
     }
 }
 
-public class BulletShape
+class BulletShape
 {
-    public static List<DrawableShape> shapes = new List<DrawableShape>();
-    public ResizableDrawable resizable = new ResizableDrawable();
+    public static List<DrawableShape> shapes = [];
+    public ResizableDrawable resizable = new ResizableDrawable { };
     public static void init()
     {
-        shapes.Add(new NormalBulletShape());
-        shapes.Add(new SmallBulletShape());
-        shapes.Add(new MovingTurretBulletShape());
-        shapes.Add(new DestructiveBulletShape());
+        shapes.Add(NormalBulletShape.Make());
+        shapes.Add(SmallBulletShape.Make());
+        shapes.Add(MovingTurretBulletShape.Make());
+        shapes.Add(DestructiveBulletShape.Make());
     }
 
     public static void close()
     {
-        foreach (DrawableShape s in shapes)
+        foreach (var s in shapes)
             s.close();
     }
 
     public void set(int t)
     {
         // tcs2c は派生 interface から基底 interface への暗黙の変換を通さないので cast する
-        resizable.shape = (Drawable)shapes[t];
+        // TODO(tcs): shape is a method now: set it with a method of its own
+        resizable.shape() = (Drawable)shapes[t];
     }
 
-    public float size
+    // TODO(tcs): make this property two methods, or a field
+    public float size()
     {
         get
         {
-            return resizable.size;
+            return resizable.size();
         }
 
         set
         {
-            resizable.size = value;
+            // TODO(tcs): size is a method now: set it with a method of its own
+            resizable.size() = value;
         }
     }
 
-    public void draw(float[] model, float[] color, Blend? blend)
+    public void draw(List<float> model, List<float> color, Blend? blend)
     {
         resizable.draw(model, color, blend);
     }
 }
 
-public class NormalBulletShape : DrawableShape
+class NormalBulletShape : DrawableShape
 {
-    public Mesh mesh;
-    public int opaqueCount;
-    public NormalBulletShape()
+    public required Mesh mesh;
+    public int opaqueCount = 0;
+    public static NormalBulletShape Make()
     {
-        mesh = ShapeMesh.create();
-        createMesh();
+        var normalBulletShape = new NormalBulletShape { mesh = ShapeMesh.create() };
+        normalBulletShape.createMesh();
+        return normalBulletShape;
     }
 
     public void close()
@@ -530,46 +549,47 @@ public class NormalBulletShape : DrawableShape
         mesh = null;
     }
 
-    public void draw(float[] model, float[] color, Blend? blend)
+    public void draw(List<float> model, List<float> color, Blend? blend)
     {
         ShapeMesh.draw(mesh, opaqueCount, model, color, blend);
     }
 
     public void createMesh()
     {
-        float[] color = null;
-        color = new float[] { 1, 1, 0.3f, 1 };
-        int first1 = mesh.vertexCount;
+        List<float> color = null;
+        color = [1, 1, 0.3f, 1];
+        int first1 = mesh.vertexCount();
         mesh.Vertex(0.2f, -0.25f, 0.2f, color);
         mesh.Vertex(0, 0.33f, 0, color);
         mesh.Vertex(-0.2f, -0.25f, -0.2f, color);
-        mesh.LineStrip(first1, mesh.vertexCount - first1);
-        int first2 = mesh.vertexCount;
+        mesh.LineStrip(first1, mesh.vertexCount() - first1);
+        int first2 = mesh.vertexCount();
         mesh.Vertex(-0.2f, -0.25f, 0.2f, color);
         mesh.Vertex(0, 0.33f, 0, color);
         mesh.Vertex(0.2f, -0.25f, -0.2f, color);
-        mesh.LineStrip(first2, mesh.vertexCount - first2);
-        opaqueCount = mesh.count;
-        color = new float[] { 0.5f, 0.2f, 0.1f, 1 };
-        int first3 = mesh.vertexCount;
+        mesh.LineStrip(first2, mesh.vertexCount() - first2);
+        opaqueCount = mesh.count();
+        color = [0.5f, 0.2f, 0.1f, 1];
+        int first3 = mesh.vertexCount();
         mesh.Vertex(0, 0.33f, 0, color);
         mesh.Vertex(0.2f, -0.25f, 0.2f, color);
         mesh.Vertex(-0.2f, -0.25f, 0.2f, color);
         mesh.Vertex(-0.2f, -0.25f, -0.2f, color);
         mesh.Vertex(0.2f, -0.25f, -0.2f, color);
         mesh.Vertex(0.2f, -0.25f, 0.2f, color);
-        mesh.Fan(first3, mesh.vertexCount - first3);
+        mesh.Fan(first3, mesh.vertexCount() - first3);
     }
 }
 
-public class SmallBulletShape : DrawableShape
+class SmallBulletShape : DrawableShape
 {
-    public Mesh mesh;
-    public int opaqueCount;
-    public SmallBulletShape()
+    public required Mesh mesh;
+    public int opaqueCount = 0;
+    public static SmallBulletShape Make()
     {
-        mesh = ShapeMesh.create();
-        createMesh();
+        var smallBulletShape = new SmallBulletShape { mesh = ShapeMesh.create() };
+        smallBulletShape.createMesh();
+        return smallBulletShape;
     }
 
     public void close()
@@ -577,46 +597,47 @@ public class SmallBulletShape : DrawableShape
         mesh = null;
     }
 
-    public void draw(float[] model, float[] color, Blend? blend)
+    public void draw(List<float> model, List<float> color, Blend? blend)
     {
         ShapeMesh.draw(mesh, opaqueCount, model, color, blend);
     }
 
     public void createMesh()
     {
-        float[] color = null;
-        color = new float[] { 0.6f, 0.9f, 0.3f, 1 };
-        int first1 = mesh.vertexCount;
+        List<float> color = null;
+        color = [0.6f, 0.9f, 0.3f, 1];
+        int first1 = mesh.vertexCount();
         mesh.Vertex(0.25f, -0.25f, 0.25f, color);
         mesh.Vertex(0, 0.33f, 0, color);
         mesh.Vertex(-0.25f, -0.25f, -0.25f, color);
-        mesh.LineStrip(first1, mesh.vertexCount - first1);
-        int first2 = mesh.vertexCount;
+        mesh.LineStrip(first1, mesh.vertexCount() - first1);
+        int first2 = mesh.vertexCount();
         mesh.Vertex(-0.25f, -0.25f, 0.25f, color);
         mesh.Vertex(0, 0.33f, 0, color);
         mesh.Vertex(0.25f, -0.25f, -0.25f, color);
-        mesh.LineStrip(first2, mesh.vertexCount - first2);
-        opaqueCount = mesh.count;
-        color = new float[] { 0.2f, 0.4f, 0.1f, 1 };
-        int first3 = mesh.vertexCount;
+        mesh.LineStrip(first2, mesh.vertexCount() - first2);
+        opaqueCount = mesh.count();
+        color = [0.2f, 0.4f, 0.1f, 1];
+        int first3 = mesh.vertexCount();
         mesh.Vertex(0, 0.33f, 0, color);
         mesh.Vertex(0.25f, -0.25f, 0.25f, color);
         mesh.Vertex(-0.25f, -0.25f, 0.25f, color);
         mesh.Vertex(-0.25f, -0.25f, -0.25f, color);
         mesh.Vertex(0.25f, -0.25f, -0.25f, color);
         mesh.Vertex(0.25f, -0.25f, 0.25f, color);
-        mesh.Fan(first3, mesh.vertexCount - first3);
+        mesh.Fan(first3, mesh.vertexCount() - first3);
     }
 }
 
-public class MovingTurretBulletShape : DrawableShape
+class MovingTurretBulletShape : DrawableShape
 {
-    public Mesh mesh;
-    public int opaqueCount;
-    public MovingTurretBulletShape()
+    public required Mesh mesh;
+    public int opaqueCount = 0;
+    public static MovingTurretBulletShape Make()
     {
-        mesh = ShapeMesh.create();
-        createMesh();
+        var movingTurretBulletShape = new MovingTurretBulletShape { mesh = ShapeMesh.create() };
+        movingTurretBulletShape.createMesh();
+        return movingTurretBulletShape;
     }
 
     public void close()
@@ -624,65 +645,67 @@ public class MovingTurretBulletShape : DrawableShape
         mesh = null;
     }
 
-    public void draw(float[] model, float[] color, Blend? blend)
+    public void draw(List<float> model, List<float> color, Blend? blend)
     {
         ShapeMesh.draw(mesh, opaqueCount, model, color, blend);
     }
 
     public void createMesh()
     {
-        float[] color = null;
-        color = new float[] { 0.7f, 0.5f, 0.9f, 1 };
-        int first1 = mesh.vertexCount;
+        List<float> color = null;
+        color = [0.7f, 0.5f, 0.9f, 1];
+        int first1 = mesh.vertexCount();
         mesh.Vertex(0.25f, -0.25f, 0.25f, color);
         mesh.Vertex(0, 0.33f, 0, color);
         mesh.Vertex(-0.25f, -0.25f, -0.25f, color);
-        mesh.LineStrip(first1, mesh.vertexCount - first1);
-        int first2 = mesh.vertexCount;
+        mesh.LineStrip(first1, mesh.vertexCount() - first1);
+        int first2 = mesh.vertexCount();
         mesh.Vertex(-0.25f, -0.25f, 0.25f, color);
         mesh.Vertex(0, 0.33f, 0, color);
         mesh.Vertex(0.25f, -0.25f, -0.25f, color);
-        mesh.LineStrip(first2, mesh.vertexCount - first2);
-        opaqueCount = mesh.count;
-        color = new float[] { 0.2f, 0.2f, 0.3f, 1 };
-        int first3 = mesh.vertexCount;
+        mesh.LineStrip(first2, mesh.vertexCount() - first2);
+        opaqueCount = mesh.count();
+        color = [0.2f, 0.2f, 0.3f, 1];
+        int first3 = mesh.vertexCount();
         mesh.Vertex(0, 0.33f, 0, color);
         mesh.Vertex(0.25f, -0.25f, 0.25f, color);
         mesh.Vertex(-0.25f, -0.25f, 0.25f, color);
         mesh.Vertex(-0.25f, -0.25f, -0.25f, color);
         mesh.Vertex(0.25f, -0.25f, -0.25f, color);
         mesh.Vertex(0.25f, -0.25f, 0.25f, color);
-        mesh.Fan(first3, mesh.vertexCount - first3);
+        mesh.Fan(first3, mesh.vertexCount() - first3);
     }
 }
 
-public class DestructiveBulletShape : DrawableShape, Collidable
+class DestructiveBulletShape : DrawableShape, Collidable
 {
-    public Mesh mesh;
-    public int opaqueCount;
-    public DestructiveBulletShape()
+    public required Mesh mesh;
+    public int opaqueCount = 0;
+    public static DestructiveBulletShape Make()
     {
-        mesh = ShapeMesh.create();
-        createMesh();
+        var destructiveBulletShape = new DestructiveBulletShape { mesh = ShapeMesh.create() };
+        destructiveBulletShape.createMesh();
+        return destructiveBulletShape;
     }
 
     public Vector getCollision()
     {
-        return collisionBounds;
+        return collisionBounds();
     }
 
     public bool checkCollision(float ax, float ay, Collidable shape = null)
     {
-        float cx = 0, cy = 0;
+        float cx = 0;
+        float cy = 0;
         if (shape != null)
         {
-            cx = collisionBounds.x + shape.getCollision().x;
-            cy = collisionBounds.y + shape.getCollision().y;
+            cx = collisionBounds().x + shape.getCollision().x;
+            cy = collisionBounds().y + shape.getCollision().y;
         }
         else
         {
-            cx = collisionBounds.x;
-            cy = collisionBounds.y;
+            cx = collisionBounds().x;
+            cy = collisionBounds().y;
         }
 
         if ((ax <= cx) && (ay <= cy))
@@ -691,39 +714,40 @@ public class DestructiveBulletShape : DrawableShape, Collidable
             return false;
     }
 
-    public Vector _collision;
+    public Vector _collision = new Vector { };
     public void close()
     {
         mesh = null;
     }
 
-    public void draw(float[] model, float[] color, Blend? blend)
+    public void draw(List<float> model, List<float> color, Blend? blend)
     {
         ShapeMesh.draw(mesh, opaqueCount, model, color, blend);
     }
 
     public void createMesh()
     {
-        float[] color = null;
-        color = new float[] { 0.9f, 0.9f, 0.6f, 1 };
-        int first1 = mesh.vertexCount;
+        List<float> color = null;
+        color = [0.9f, 0.9f, 0.6f, 1];
+        int first1 = mesh.vertexCount();
         mesh.Vertex(0.2f, 0, 0, color);
         mesh.Vertex(0, 0.4f, 0, color);
         mesh.Vertex(-0.2f, 0, 0, color);
         mesh.Vertex(0, -0.4f, 0, color);
-        mesh.LineStrip(first1, mesh.vertexCount - first1, true);
-        opaqueCount = mesh.count;
-        color = new float[] { 0.7f, 0.5f, 0.4f, 1 };
-        int first2 = mesh.vertexCount;
+        mesh.LineStrip(first1, mesh.vertexCount() - first1, true);
+        opaqueCount = mesh.count();
+        color = [0.7f, 0.5f, 0.4f, 1];
+        int first2 = mesh.vertexCount();
         mesh.Vertex(0.2f, 0, 0, color);
         mesh.Vertex(0, 0.4f, 0, color);
         mesh.Vertex(-0.2f, 0, 0, color);
         mesh.Vertex(0, -0.4f, 0, color);
-        mesh.Fan(first2, mesh.vertexCount - first2);
-        _collision = new Vector(0.4f, 0.4f);
+        mesh.Fan(first2, mesh.vertexCount() - first2);
+        _collision = new Vector { x = 0.4f, y = 0.4f };
     }
 
-    public Vector collisionBounds
+    // TODO(tcs): make this property two methods, or a field
+    public Vector collisionBounds()
     {
         get
         {
@@ -737,14 +761,15 @@ public class DestructiveBulletShape : DrawableShape, Collidable
     }
 }
 
-public class CrystalShape : DrawableShape
+class CrystalShape : DrawableShape
 {
-    public Mesh mesh;
-    public int opaqueCount;
-    public CrystalShape()
+    public required Mesh mesh;
+    public int opaqueCount = 0;
+    public static CrystalShape Make()
     {
-        mesh = ShapeMesh.create();
-        createMesh();
+        var crystalShape = new CrystalShape { mesh = ShapeMesh.create() };
+        crystalShape.createMesh();
+        return crystalShape;
     }
 
     public void close()
@@ -752,32 +777,33 @@ public class CrystalShape : DrawableShape
         mesh = null;
     }
 
-    public void draw(float[] model, float[] color, Blend? blend)
+    public void draw(List<float> model, List<float> color, Blend? blend)
     {
         ShapeMesh.draw(mesh, opaqueCount, model, color, blend);
     }
 
     public void createMesh()
     {
-        float[] color = null;
-        color = new float[] { 0.6f, 1, 0.7f, 1 };
-        int first1 = mesh.vertexCount;
+        List<float> color = null;
+        color = [0.6f, 1, 0.7f, 1];
+        int first1 = mesh.vertexCount();
         mesh.Vertex(-0.2f, 0.2f, 0, color);
         mesh.Vertex(0.2f, 0.2f, 0, color);
         mesh.Vertex(0.2f, -0.2f, 0, color);
         mesh.Vertex(-0.2f, -0.2f, 0, color);
-        mesh.LineStrip(first1, mesh.vertexCount - first1, true);
+        mesh.LineStrip(first1, mesh.vertexCount() - first1, true);
     }
 }
 
-public class ShieldShape : DrawableShape
+class ShieldShape : DrawableShape
 {
-    public Mesh mesh;
-    public int opaqueCount;
-    public ShieldShape()
+    public required Mesh mesh;
+    public int opaqueCount = 0;
+    public static ShieldShape Make()
     {
-        mesh = ShapeMesh.create();
-        createMesh();
+        var shieldShape = new ShieldShape { mesh = ShapeMesh.create() };
+        shieldShape.createMesh();
+        return shieldShape;
     }
 
     public void close()
@@ -785,40 +811,40 @@ public class ShieldShape : DrawableShape
         mesh = null;
     }
 
-    public void draw(float[] model, float[] color, Blend? blend)
+    public void draw(List<float> model, List<float> color, Blend? blend)
     {
         ShapeMesh.draw(mesh, opaqueCount, model, color, blend);
     }
 
     public void createMesh()
     {
-        float[] color = null;
-        color = new float[] { 0.5f, 0.5f, 0.7f, 1 };
-        int first1 = mesh.vertexCount;
+        List<float> color = null;
+        color = [0.5f, 0.5f, 0.7f, 1];
+        int first1 = mesh.vertexCount();
         float d = 0;
         for (int i = 0; i < 8; i++)
         {
-            mesh.Vertex(sin(d), cos(d), 0, color);
-            d = d + (PI / 4);
+            mesh.Vertex(GameMath.sin(d), GameMath.cos(d), 0, color);
+            d = d + (Math.PI / 4);
         }
 
-        mesh.LineStrip(first1, mesh.vertexCount - first1, true);
-        int first2 = mesh.vertexCount;
-        color = new float[] { 0, 0, 0, 1 };
+        mesh.LineStrip(first1, mesh.vertexCount() - first1, true);
+        int first2 = mesh.vertexCount();
+        color = [0, 0, 0, 1];
         mesh.Vertex(0, 0, 0, color);
         d = 0;
-        color = new float[] { 0.3f, 0.3f, 0.5f, 1 };
+        color = [0.3f, 0.3f, 0.5f, 1];
         for (int i = 0; i < 9; i++)
         {
-            mesh.Vertex(sin(d), cos(d), 0, color);
-            d = d + (PI / 4);
+            mesh.Vertex(GameMath.sin(d), GameMath.cos(d), 0, color);
+            d = d + (Math.PI / 4);
         }
 
-        mesh.Fan(first2, mesh.vertexCount - first2);
+        mesh.Fan(first2, mesh.vertexCount() - first2);
     }
 }
 
-public static class BulletShapeBulletShapeType
+static class BulletShapeBulletShapeType
 {
     public const int NORMAL = 0;
     public const int SMALL = 1;
@@ -826,7 +852,7 @@ public static class BulletShapeBulletShapeType
     public const int DESTRUCTIVE = 3;
 }
 
-public static class EnemyShapeEnemyShapeType
+static class EnemyShapeEnemyShapeType
 {
     public const int SMALL = 0;
     public const int SMALL_DAMAGED = 1;
@@ -841,14 +867,14 @@ public static class EnemyShapeEnemyShapeType
     public const int PLATFORM_BRIDGE = 10;
 }
 
-public static class TurretShapeTurretShapeType
+static class TurretShapeTurretShapeType
 {
     public const int NORMAL = 0;
     public const int DAMAGED = 1;
     public const int DESTROYED = 2;
 }
 
-public static class BaseShapeShapeType
+static class BaseShapeShapeType
 {
     public const int SHIP = 0;
     public const int SHIP_ROUNDTAIL = 1;

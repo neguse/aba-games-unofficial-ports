@@ -1,15 +1,15 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
 using Lub;
 
-public class PrefManager
+class PrefManager
 {
-    public PrefData prefData = new PrefData();
+    public PrefData prefData = new PrefData { };
     public void load(string data)
     {
-        string[] v = data.Split(",");
-        if (v.Length != 5)
+        List<string> v = data.SplitBy(",");
+        if (v.Count != 5)
             return;
-        int[] n = new int[5];
+        List<int> n = Lists.Repeat(0, 5);
         for (int i = 0; i < 5; i++)
         {
             n[i] = GameMath.parseNonnegative(v[i]);
@@ -28,15 +28,15 @@ public class PrefManager
     {
         string s = "";
         for (int i = 0; i < 4; i++)
-            s = s + (prefData.scores[i].ToString() + ",");
-        GameSave.Save("scores", s + prefData.gameMode.ToString());
+            s = $"{s}{prefData.scores[i]},";
+        GameSave.Save("scores", $"{s}{prefData.gameMode}");
     }
 }
 
-public class PrefData
+class PrefData
 {
-    public int[] scores = new int[] { 0, 0, 0, 0 };
-    public int gameMode;
+    public List<int> scores = [0, 0, 0, 0];
+    public int gameMode = 0;
     public void recordGameMode(int mode)
     {
         gameMode = mode;

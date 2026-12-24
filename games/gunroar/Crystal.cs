@@ -1,13 +1,10 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class Crystal : Actor
+class Crystal
 {
-    public bool exists;
-    public int poolIndex;
+    public bool exists = false;
+    public int poolIndex = 0;
     public bool getExists()
     {
         return exists;
@@ -25,14 +22,16 @@ public class Crystal : Actor
 
     public const int COUNT = 60;
     public static int PULLIN_COUNT = GameMath.integer((COUNT * 0.8f));
+    // TODO(tcs): give _shape a value
     public static CrystalShape _shape;
+    // TODO(tcs): give ship a value
     public Ship ship;
-    public Vector pos;
-    public Vector vel;
-    public int cnt;
+    public required Vector pos;
+    public required Vector vel;
+    public int cnt = 0;
     public static void init_0()
     {
-        _shape = new CrystalShape();
+        _shape = CrystalShape.Make();
     }
 
     public static void close()
@@ -40,12 +39,10 @@ public class Crystal : Actor
         _shape.close();
     }
 
-    public Crystal()
-    {
-        pos = new Vector();
-        vel = new Vector();
-    }
+    public static Crystal Make() =>
+        new Crystal { pos = new Vector { }, vel = new Vector { } };
 
+    // TODO(tcs): this is no TinyC#: type object
     public void init(List<object> args)
     {
         ship = (Ship)args[0];
@@ -82,7 +79,7 @@ public class Crystal : Actor
         pos.opAddAssign(vel);
     }
 
-    public void draw(float[] model, Mesh particles = null)
+    public void draw(List<float> model, Mesh particles = null)
     {
         float r = 0.25f;
         float d = cnt * 0.1f;
@@ -90,22 +87,21 @@ public class Crystal : Actor
             r = r * (((float)(COUNT - cnt)) / (COUNT - PULLIN_COUNT));
         for (int i = 0; i < 4; i++)
         {
-            float[] parent1 = model;
-            model = Transform.Translate(model, pos.x + sin(d) * r, pos.y + cos(d) * r, 0);
+            List<float> parent1 = model;
+            model = Transform.Translate(model, pos.x + GameMath.sin(d) * r, pos.y + GameMath.cos(d) * r, 0);
             _shape.draw(model, null, GlBlend.SrcAlphaOneMinusSrcAlpha);
             model = parent1;
-            d = d + (PI / 2);
+            d = d + (Math.PI / 2);
         }
     }
 }
 
-public class CrystalPool
+class CrystalPool
 {
-    public ActorPool<Crystal> pool;
-    public CrystalPool(int n, List<object> args)
-    {
-        pool = new ActorPool<Crystal>(n, args, () => new Crystal());
-    }
+    public required ActorPool<Crystal> pool;
+    // TODO(tcs): this is no TinyC#: type object
+    public static CrystalPool Make(int n, List<object> args) =>
+        new CrystalPool { pool = ActorPool<Crystal>.Make(n, args, () => Crystal.Make()) };
 
     public Crystal getInstance()
     {
@@ -117,7 +113,7 @@ public class CrystalPool
         pool.move();
     }
 
-    public void draw(float[] model, Mesh particles = null)
+    public void draw(List<float> model, Mesh particles = null)
     {
         pool.draw(model, particles);
     }

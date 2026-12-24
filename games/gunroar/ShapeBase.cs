@@ -1,64 +1,62 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public interface Drawable
+interface Drawable
 {
-    public void draw(float[] model, float[] color, Blend? blend);
+    public void draw(List<float> model, List<float> color, Blend? blend);
 }
 
-public interface Collidable
+interface Collidable
 {
     public Vector getCollision();
     public bool checkCollision(float ax, float ay, Collidable shape = null);
 }
 
-public interface DrawableShape : Drawable
+interface DrawableShape : Drawable
 {
     public void close();
 }
 
-public static class ShapeMesh
+static class ShapeMesh
 {
-    static int nextMesh;
+    static int nextMesh = 0;
     public static Mesh create()
     {
-        Mesh mesh = new Mesh("shape-" + nextMesh.ToString()); nextMesh++;
+        Mesh mesh = new Mesh { key = $"shape-{nextMesh}" }; nextMesh++;
         return mesh;
     }
 
-    public static void draw(Mesh mesh, int opaqueCount, float[] model, float[] color, Blend? blend)
+    public static void draw(Mesh mesh, int opaqueCount, List<float> model, List<float> color, Blend? blend)
     {
         if (opaqueCount > 0)
-            Gfx.Draw(opaqueCount, mesh.Bindings(model, color, 1),
-                new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None });
-        if (mesh.count > opaqueCount)
-            Gfx.Draw(mesh.count - opaqueCount, mesh.Bindings(model, color, 1, opaqueCount / 3),
-                new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+            Gfx.Draw(Game.shader, opaqueCount, mesh.Bindings(model, color, 1),
+                new DrawOptions { Depth = false, Cull = GfxCull.None });
+        if (mesh.count() > opaqueCount)
+            Gfx.Draw(Game.shader, mesh.count() - opaqueCount, mesh.Bindings(model, color, 1, opaqueCount / 3),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
 }
 
-public class ResizableDrawable : Drawable, Collidable
+class ResizableDrawable : Drawable, Collidable
 {
     public Vector getCollision()
     {
-        return collisionBounds;
+        return collisionBounds();
     }
 
     public bool checkCollision(float ax, float ay, Collidable shape = null)
     {
-        float cx = 0, cy = 0;
+        float cx = 0;
+        float cy = 0;
         if (shape != null)
         {
-            cx = collisionBounds.x + shape.getCollision().x;
-            cy = collisionBounds.y + shape.getCollision().y;
+            cx = collisionBounds().x + shape.getCollision().x;
+            cy = collisionBounds().y + shape.getCollision().y;
         }
         else
         {
-            cx = collisionBounds.x;
-            cy = collisionBounds.y;
+            cx = collisionBounds().x;
+            cy = collisionBounds().y;
         }
 
         if ((ax <= cx) && (ay <= cy))
@@ -67,16 +65,18 @@ public class ResizableDrawable : Drawable, Collidable
             return false;
     }
 
+    // TODO(tcs): give _shape a value
     public Drawable _shape;
-    public float _size;
-    public Vector _collision;
-    public void draw(float[] model, float[] color, Blend? blend)
+    public float _size = 0;
+    public Vector _collision = new Vector { };
+    public void draw(List<float> model, List<float> color, Blend? blend)
     {
         model = Transform.Scale(model, _size, _size, _size);
         _shape.draw(model, color, blend);
     }
 
-    public Drawable shape
+    // TODO(tcs): make this property two methods, or a field
+    public Drawable shape()
     {
         get
         {
@@ -85,12 +85,12 @@ public class ResizableDrawable : Drawable, Collidable
 
         set
         {
-            _collision = new Vector();
             _shape = value;
         }
     }
 
-    public float size
+    // TODO(tcs): make this property two methods, or a field
+    public float size()
     {
         get
         {
@@ -103,21 +103,19 @@ public class ResizableDrawable : Drawable, Collidable
         }
     }
 
-    public Vector collisionBounds
+    public Vector collisionBounds()
     {
-        get
+        Collidable cd = (Collidable)_shape;
+        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
+        if ((_shape is CollidableBaseShape) || (_shape is DestructiveBulletShape) || (_shape is ShotShape))
         {
-            Collidable cd = (Collidable)_shape;
-            if ((_shape is CollidableBaseShape) || (_shape is DestructiveBulletShape) || (_shape is ShotShape))
-            {
-                _collision.x = cd.getCollision().x * _size;
-                _collision.y = cd.getCollision().y * _size;
-                return _collision;
-            }
-            else
-            {
-                return null;
-            }
+            _collision.x = cd.getCollision().x * _size;
+            _collision.y = cd.getCollision().y * _size;
+            return _collision;
+        }
+        else
+        {
+            return null;
         }
     }
 }
