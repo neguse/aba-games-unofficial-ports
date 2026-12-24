@@ -46,7 +46,7 @@ static void empty(TcsHeap *heap, const TcsType *type, char *into) {
 #define EMPTY(name)                                                                        \
   void name(TcsHeap *heap, void *into, void *const *arguments, const TcsSignature *types) { \
     (void)arguments;                                                                        \
-    if (types->result)                                                                      \
+    if (into)                                                                               \
       empty(heap, types->result, into);                                                     \
   }
 @functions@
