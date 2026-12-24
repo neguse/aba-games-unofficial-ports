@@ -43,6 +43,6 @@ for (const [file, name, stage] of stages) {
     else result[`${name}_main`] = compiled;
     layout.delete(); linked.delete(); composite.delete(); entry.delete(); module.delete();
 }
-// The page takes the first entry whose source ends the requested text, so a longer source precedes one it ends with.
+// The page takes the first entry whose source is in the requested text, so a longer source precedes one that is in it.
 if (list) result.sort((a, b) => b.source.length - a.source.length);
 await writeFile(output, JSON.stringify(result));

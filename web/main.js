@@ -136,7 +136,7 @@ async function boot() {
     const shaders = await shadersResponse.json();
     if (disposed) return;
     window.slangCompile = (source, entry) => (Array.isArray(shaders)
-        ? shaders.find(shader => shader.entry === entry && source.replaceAll('\r', '').endsWith(shader.source.replaceAll('\r', '')))
+        ? shaders.find(shader => shader.entry === entry && source.replaceAll('\r', '').includes(shader.source.replaceAll('\r', '')))
         : shaders[entry]) || { error: `Unknown shader: ${entry}` };
     compiled = await import('./compiled.js');
     if (disposed) return;
