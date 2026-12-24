@@ -288,7 +288,7 @@ class MmFrame
                 particles.Update();
                 break;
             default:
-              break;
+                break;
         }
     }
 

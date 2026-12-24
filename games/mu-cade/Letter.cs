@@ -105,7 +105,7 @@ static class Letter
                 ld = 270;
                 break;
             default:
-              break;
+                break;
         }
 
         ld += od;
@@ -139,7 +139,7 @@ static class Letter
                         y -= s * LETTER_WIDTH;
                         break;
                     default:
-                      break;
+                        break;
                 }
             }
             else

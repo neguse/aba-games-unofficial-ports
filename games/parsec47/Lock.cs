@@ -136,7 +136,7 @@ class Lock {
       }
       break;
     default:
-      break;
+        break;
     }
     cnt++;
   }
@@ -179,7 +179,7 @@ class Lock {
       }
       break;
     default:
-      break;
+        break;
     }
 
     if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, color, 1),

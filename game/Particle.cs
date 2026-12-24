@@ -43,7 +43,7 @@ class Particle {
       size *= 1.01f;
       break;
     default:
-      break;
+        break;
     }
   }
 
@@ -61,7 +61,7 @@ class Particle {
 	tint = [1, 1, 0.1f, alpha];
       break;
     default:
-      break;
+        break;
     }
     mesh.Vertex(pos.x - size, pos.y - size, 0, tint);
     mesh.Vertex(pos.x + size, pos.y - size, 0, tint);

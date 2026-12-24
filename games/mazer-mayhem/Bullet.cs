@@ -375,7 +375,7 @@ class Firing
                 speedVel *= 2;
                 break;
             default:
-              break;
+                break;
         }
 
         switch (type)
@@ -402,7 +402,7 @@ class Firing
                     speedVel *= 2.0f;
                 break;
             default:
-              break;
+                break;
         }
 
         cnt = -2;

@@ -155,7 +155,7 @@ class GameManager
                 ship.moveInTitle();
                 break;
             default:
-              break;
+                break;
         }
 
         particles.move_0();
@@ -386,7 +386,7 @@ class GameManager
                 titleManager.draw(model, tint, blend, $"{key}-draw-2");
                 break;
             default:
-              break;
+                break;
         }
     }
 

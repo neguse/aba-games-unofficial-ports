@@ -216,7 +216,7 @@ class BulletActor {
 	}
 	break;
       default:
-        break;
+          break;
       }
       if (field.checkHitInset(bullet.pos, FIELD_SPACE))
 	removeForced();
@@ -253,7 +253,7 @@ class BulletActor {
       s = 0;
       break;
     default:
-      break;
+        break;
     }
     {
       Mesh shape2 = Tumiki.meshes[s +

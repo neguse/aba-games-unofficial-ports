@@ -197,7 +197,7 @@ class Particle
                 drawFragment(model, tint, blend, cull, lineWidth);
                 break;
             default:
-              break;
+                break;
         }
     }
 

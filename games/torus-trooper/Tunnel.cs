@@ -915,7 +915,7 @@ class TorusPart
                     _sliceState.changeWidthToFull();
                     break;
                 default:
-                  break;
+                    break;
             }
         }
         else
@@ -1132,7 +1132,7 @@ class Ring
                 made.createFinalRing(r);
                 break;
             default:
-              break;
+                break;
         }
         return made;
     }

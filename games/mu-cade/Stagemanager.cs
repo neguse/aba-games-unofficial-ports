@@ -160,7 +160,7 @@ class StageManager
                     appearanceCnt += 2000;
                     break;
                 default:
-                  break;
+                    break;
             }
         }
 
@@ -273,7 +273,7 @@ class Appearance
                 blockAppPos.y = field.size().y * 2;
                 break;
             default:
-              break;
+                break;
         }
 
         this.num = num;
@@ -320,7 +320,7 @@ class Appearance
                                 zs *= (2 + rand.nextFloat(2));
                                 break;
                             default:
-                              break;
+                                break;
                         }
                     }
 
@@ -333,7 +333,7 @@ class Appearance
                     blockAppPos.y += rand.nextSignedFloat(0.5f);
                     break;
                 default:
-                  break;
+                    break;
             }
 
             num--;

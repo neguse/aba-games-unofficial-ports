@@ -202,7 +202,7 @@ class EnemyType {
       eb = 1;
       break;
     default:
-      break;
+        break;
     }
   }
 
@@ -234,7 +234,7 @@ class EnemyType {
       batteryNum = 4;
       break;
     default:
-      break;
+        break;
     }
     float px = 0;
     float py = 0;
@@ -314,7 +314,7 @@ class EnemyType {
 	bt.wingShapePos[2].y = mpy;
 	break;
       default:
-        break;
+          break;
       }
       bt.collisionPos.x = (px + px / 4) / 2 * wrl;
       bt.collisionPos.y = (py + mpy + py / 4) / 3;
@@ -417,7 +417,7 @@ class EnemyType {
 	sr = rank / 2;
 	break;
       default:
-        break;
+          break;
       }
     } else {
       switch (rand.nextInt(6)) {
@@ -430,7 +430,7 @@ class EnemyType {
 	sr = rank / 2;
 	break;
       default:
-        break;
+          break;
       }
     }
     setBarrageRank(br, cr, MORPHWEAK, mode);
@@ -484,7 +484,7 @@ class EnemyType {
 	sr2 = rank / 3 * 2;
 	break;
       default:
-        break;
+          break;
       }
     } else {
       switch (rand.nextInt(9)) {
@@ -508,7 +508,7 @@ class EnemyType {
 	sr2 = rank / 3 * 2;
 	break;
       default:
-        break;
+          break;
       }
     }
     setBarrageRank(br, cr, WEAK, mode);
@@ -557,7 +557,7 @@ class EnemyType {
 	sr = rank;
 	break;
       default:
-        break;
+          break;
       }
       setBarrageRankSlow(br, cr, NORMAL, mode, 0.9f);
       setBarrageShape(br, 0.9f);
@@ -601,7 +601,7 @@ class EnemyType {
 	sr2 = rank / 3;
 	break;
       default:
-        break;
+          break;
       }
       setBarrageRankSlow(br, cr, NORMAL, mode, 0.9f);
       setBarrageShape(br, 1.0f);

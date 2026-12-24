@@ -86,7 +86,7 @@ class LetterRender {
       ld = 270;
       break;
     default:
-      break;
+        break;
     }
     for (int letterIndex = 0; letterIndex < str.ByteCount(); letterIndex++) {
       string c = AsciiText.At(str, letterIndex);
@@ -118,7 +118,7 @@ class LetterRender {
 	y -= s * LETTER_WIDTH;
 	break;
       default:
-        break;
+          break;
       }
     }
   }
@@ -147,7 +147,7 @@ class LetterRender {
       ld = 270;
       break;
     default:
-      break;
+        break;
     }
     while (true)
     {
@@ -166,7 +166,7 @@ class LetterRender {
 	y += s * LETTER_WIDTH;
 	break;
       default:
-        break;
+          break;
       }
       n /= 10;
       if (n <= 0) break;

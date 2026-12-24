@@ -170,7 +170,7 @@ class Ship {
 	td = - fireWideDeg * (GameMath.integer(fireCnt / 4) % 5) * 0.2f;
 	break;
       default:
-        break;
+          break;
       }
       manager.addShot(firePos, td);
       SoundManager.playSe(SoundManager.SHOT);

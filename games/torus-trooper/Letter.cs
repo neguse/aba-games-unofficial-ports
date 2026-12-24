@@ -130,7 +130,7 @@ static class Letter
                 ld = 270;
                 break;
             default:
-              break;
+                break;
         }
 
         ld = ld + (od);
@@ -164,7 +164,7 @@ static class Letter
                         y = y - (s * LETTER_WIDTH);
                         break;
                     default:
-                      break;
+                        break;
                 }
             }
             else
@@ -197,7 +197,7 @@ static class Letter
                 ld = 270;
                 break;
             default:
-              break;
+                break;
         }
 
         int digit = dg;
@@ -219,7 +219,7 @@ static class Letter
                     y = y + (s * LETTER_WIDTH);
                     break;
                 default:
-                  break;
+                    break;
             }
 
             n = GameMath.integer(n / (10));

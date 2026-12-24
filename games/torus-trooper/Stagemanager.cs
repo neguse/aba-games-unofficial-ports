@@ -606,7 +606,7 @@ class ShipSpec
                 deg = Math.PI;
                 break;
             default:
-              break;
+                break;
         }
 
         return deg;

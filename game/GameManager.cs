@@ -254,7 +254,7 @@ class GameManager {
       moveTitle();
       break;
     default:
-      break;
+        break;
     }
     cnt++;
   }
@@ -414,7 +414,7 @@ class GameManager {
       drawTitle(model, tint, blend, depth, cull, width);
       break;
     default:
-      break;
+        break;
     }
     model = Transform.Ortho(); depth = false;
     cull = GfxCull.None;
@@ -433,7 +433,7 @@ class GameManager {
       drawStatusTitle(model, tint, blend, depth, cull, width);
       break;
     default:
-      break;
+        break;
     }
     cull = GfxCull.Front;
 

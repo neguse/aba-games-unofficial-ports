@@ -363,7 +363,7 @@ class Area
                 Type = AreaAreaType.ChainedMiddle;
                 break;
             default:
-              break;
+                break;
         }
     }
 
@@ -537,7 +537,7 @@ class Area
                 type = BallAppearanceTurretsType.RollTwin;
                 break;
             default:
-              break;
+                break;
         }
 
         return CreateBallAppearance(radius, hardness, type, turretNum, firing, nextFiring, subFiring, subNextFiring, bm, score);
@@ -590,7 +590,7 @@ class Area
                 ballNum = 1;
                 break;
             default:
-              break;
+                break;
         }
 
         subFiring.Setfloatfloatintintfloatfloatfloat(rank / 3, 0.5f, 0, Stage.random.Nextint(2) - 1, 1.25f, 1.2f, 0.3f);
@@ -623,7 +623,7 @@ class Area
                 type = BallAppearanceTurretsType.Aim;
                 break;
             default:
-              break;
+                break;
         }
 
         bm.Mode = BallMovementMovementMode.StayBullet;
@@ -640,7 +640,7 @@ class Area
                 bm.Range = -24.0f - Stage.random.NextDouble() * 8.0f;
                 break;
             default:
-              break;
+                break;
         }
 
         bm.StayDuration = 99999;

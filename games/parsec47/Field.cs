@@ -46,7 +46,7 @@ class Field {
       b = 0.6f;
       break;
     default:
-      break;
+        break;
     }
   }
 
@@ -80,7 +80,7 @@ class Field {
       aimYawZBase = 30;
       break;
     default:
-      break;
+        break;
     }
   }
 

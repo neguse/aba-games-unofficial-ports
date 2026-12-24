@@ -26,7 +26,7 @@ class CentBarrage
                 state.barrage.addBml_4("basic", "sideoneway.xml", 1, speedRank);
                 break;
             default:
-              break;
+                break;
         }
 
         if (wayMorphBml is { } wayMorph)
@@ -54,7 +54,7 @@ class CentBarrage
                 top.unsetAimTop();
                 break;
             default:
-              break;
+                break;
         }
     }
 }
@@ -79,7 +79,7 @@ static class CentHeadToAndFrom
                 ss = 1.6f + EnemySpecBase.rand.nextFloat(0.1f);
                 break;
             default:
-              break;
+                break;
         }
 
         h.baseSize = size;
@@ -262,7 +262,7 @@ static class CentHeadToAndFrom
 
                 break;
             default:
-              break;
+                break;
         }
 
         headBarrage.speedRank = sp_1;
@@ -294,7 +294,7 @@ static class CentHeadChase
                 ss = 1.6f + EnemySpecBase.rand.nextFloat(0.1f);
                 break;
             default:
-              break;
+                break;
         }
 
         h.baseSize = size;
@@ -433,7 +433,7 @@ static class CentHeadChase
                 wr = rk * (0.1f + EnemySpecBase.rand.nextFloat(0.1f));
                 break;
             default:
-              break;
+                break;
         }
 
         float br_1 = rk * EnemySpecBase.rand.nextFloat(0.3f);
@@ -518,7 +518,7 @@ static class CentHeadRoll
                 ss = 1.6f + EnemySpecBase.rand.nextFloat(0.1f);
                 break;
             default:
-              break;
+                break;
         }
 
         h.baseSize = size;
@@ -657,7 +657,7 @@ static class CentHeadRoll
 
                 break;
             default:
-              break;
+                break;
         }
 
         bodyBarrage.speedRank = sp_0;
@@ -823,7 +823,7 @@ class CentHead
                     enemy.ode.slowLinearVel(CentHead.SLOW_VELOCITY_RATIO_CONST * state.slowVelocityRatio * 5);
                     break;
                 default:
-                  break;
+                    break;
             }
         }
         else
@@ -892,7 +892,7 @@ class CentHead
                 enemy.ode.addForce(-GameMath.sin(sd) * sf, GameMath.cos(sd) * sf);
                 break;
             default:
-              break;
+                break;
         }
 
         ad = GameMath.normalizeDeg(ad);
@@ -1217,7 +1217,7 @@ class CentBody
                     enemy.ode.slowLinearVel(CentHead.SLOW_VELOCITY_RATIO_CONST * state.slowVelocityRatio * 5);
                     break;
                 default:
-                  break;
+                    break;
             }
         }
         else
@@ -1286,7 +1286,7 @@ class CentBody
                 enemy.ode.addForce(-GameMath.sin(sd) * sf, GameMath.cos(sd) * sf);
                 break;
             default:
-              break;
+                break;
         }
 
         ad = GameMath.normalizeDeg(ad);

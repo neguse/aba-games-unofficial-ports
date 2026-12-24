@@ -78,7 +78,7 @@ class StageManager {
       ap.pattern = BOTH_SIDES;
       break;
     default:
-      break;
+        break;
     }
     switch (rand.nextInt(3)) {
     case 0:
@@ -88,7 +88,7 @@ class StageManager {
       ap.sequence = FIXED;
       break;
     default:
-      break;
+        break;
     }
   }
 
@@ -123,7 +123,7 @@ class StageManager {
       ap.interval = 25 + rand.nextInt(5);
       break;
     default:
-      break;
+        break;
     }
   }
 
@@ -151,7 +151,7 @@ class StageManager {
       ap.interval = 100;
       break;
     default:
-      break;
+        break;
     }
   }
 
@@ -179,7 +179,7 @@ class StageManager {
       ap.interval = 200;
       break;
     default:
-      break;
+        break;
     }
   }
 
@@ -195,7 +195,7 @@ class StageManager {
       setLargeAppearance(ap);
       break;
     default:
-      break;
+        break;
     }
     ap.cnt = 0;
     ap.left = ap.num;
@@ -333,7 +333,7 @@ class StageManager {
 	p = ap.pos;
 	break;
       default:
-        break;
+          break;
       }
       float d = 0;
       switch (ap.point) {
@@ -377,7 +377,7 @@ class StageManager {
 	  d = Math.PI / 2 * 3;
 	break;
       default:
-        break;
+          break;
       }
       apos.x *= 0.88f;
       gameManager.addEnemy(apos, d, ap.type, ap.moveParser);

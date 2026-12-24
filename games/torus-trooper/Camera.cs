@@ -55,7 +55,7 @@ class Camera
                     _zoom = 0.2f + rand.nextFloat(0.8f);
                     break;
                 default:
-                  break;
+                    break;
             }
 
             _cameraPos.x = cameraTrg.x;
@@ -106,7 +106,7 @@ class Camera
                 _deg = _deg + (od * SimulationTime.Blend(0.2f));
                 break;
             default:
-              break;
+                break;
         }
 
         cox = cox - (cameraPos().x);

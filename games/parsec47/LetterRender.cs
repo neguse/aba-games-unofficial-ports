@@ -49,7 +49,7 @@ class LetterRender {
       ld = 270;
       break;
     default:
-      break;
+        break;
     }
     var strBytes = str;
     for (int index0 = 0; index0 < strBytes.ByteCount(); index0++) {
@@ -73,7 +73,7 @@ class LetterRender {
 	y -= s * 1.7f;
 	break;
       default:
-        break;
+          break;
       }
     }
   }
@@ -96,7 +96,7 @@ class LetterRender {
       ld = 270;
       break;
     default:
-      break;
+        break;
     }
     while (true)
     {
@@ -115,7 +115,7 @@ class LetterRender {
 	y += s * 1.7f;
 	break;
       default:
-        break;
+          break;
       }
       n = GameMath.integer(n / 10);
       if (n <= 0) break;

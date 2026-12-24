@@ -235,7 +235,7 @@ class BulletActor {
       d = cnt * 0.08f;
       break;
     default:
-      break;
+        break;
     }
     List<float> parent1 = model;
     model = Transform.Translate(model, bullet.pos.x, bullet.pos.y, 0);

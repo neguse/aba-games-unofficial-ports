@@ -214,7 +214,7 @@ class P47GameManager {
       Bonus.setSpeedRate(1);
       break;
     default:
-      break;
+        break;
     }
   }
 
@@ -538,7 +538,7 @@ class P47GameManager {
 	y += 12;
 	break;
       default:
-        break;
+          break;
       }
     }
   }

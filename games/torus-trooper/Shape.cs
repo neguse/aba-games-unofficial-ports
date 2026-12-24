@@ -70,7 +70,7 @@ class ShipShape : Collidable, Drawable
                 createLargeType(damaged);
                 break;
             default:
-              break;
+                break;
         }
 
         createMesh();
@@ -124,7 +124,7 @@ class ShipShape : Collidable, Drawable
                 rocketX.Add(-sx * 0.05f);
                 break;
             default:
-              break;
+                break;
         }
 
         _collision.x = _collision.x * (0.1f);
@@ -180,7 +180,7 @@ class ShipShape : Collidable, Drawable
                 rocketX.Add(-sx * 0.05f);
                 break;
             default:
-              break;
+                break;
         }
 
         _collision.x = _collision.x * (0.1f);
@@ -248,7 +248,7 @@ class ShipShape : Collidable, Drawable
                 rocketX.Add(-sx * 0.05f);
                 break;
             default:
-              break;
+                break;
         }
 
         _collision.x = _collision.x * (0.1f);
@@ -491,7 +491,7 @@ class Structure
 
                 break;
             default:
-              break;
+                break;
         }
 
         model = parent1;
@@ -587,7 +587,7 @@ class BulletShape : Drawable
                 appendBarShape(mesh, model, tint, true);
                 break;
             default:
-              break;
+                break;
         }
 
     }
