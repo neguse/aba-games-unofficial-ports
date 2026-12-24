@@ -15,11 +15,12 @@ static class WkRender {
   var shader=Gfx.UseShader("wok", GameShaders.vertex, GameShaders.fragment);
   var image = Png.Load("images/atlas.png");
   TextureRef? atlasOrNull=image.Pixels is { } pixels ? Gfx.UseTexture("atlas", WkData.atlasWidth, WkData.atlasHeight, GfxPixelFormat.Rgba8, pixels, image.Version, new TextureOptions { }) : null;
+  // 100 Hz を超える画面では、始めの 1 step が進む前に描く番が来る。空の buffer は作れない。
+  if(atlasOrNull is not { } atlas||vertices.Count==0)return;
   var rects=Gfx.UseBuffer("rects", vertices, version);
-  if(atlasOrNull is not { } atlas)return;
   Gfx.BeginPass(new PassOptions {Target=Scene.Target,ClearColor=new Color(1, 1, 1)});
-  if(vertices.Count>0){Gfx.Draw(shader, vertices.Count/12*6, [new Binding("rectangles", rects), new Binding("atlas", atlas)],
-      new DrawOptions { Depth=false, DepthWrite=false, Cull=GfxCull.None });}
+  Gfx.Draw(shader, vertices.Count/12*6, [new Binding("rectangles", rects), new Binding("atlas", atlas)],
+      new DrawOptions { Depth=false, DepthWrite=false, Cull=GfxCull.None });
   Gfx.EndPass();
  }
 }
