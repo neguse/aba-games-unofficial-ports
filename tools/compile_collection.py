@@ -3,10 +3,8 @@
 It takes the C# and the images that prepare_collection_assets.py makes of the originals.
 The program loads the shared libraries of lub_tools.NATIVE from its own folder, except liblub.so, which is in it.
 """
-import argparse
 import json
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 from compile_game import sources
@@ -38,11 +36,3 @@ def compile_collection(lub, catalog, executable):
     subprocess.run([sys.executable, 'tools/build_mucade_runtime.py'], check=True)
     link_native(lub, BUILD / 'lub', BUILD / 'collection/game.c', executable, '-DLUB_GAME_APPS=' + ';'.join(apps),
                 f'-DCMAKE_PROJECT_lub_INCLUDE={Path("build/mu-cade/ode.cmake").resolve().as_posix()}')
-
-
-if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--lub', type=Path, required=True)
-    parser.add_argument('--executable', type=Path, required=True)
-    args = parser.parse_args()
-    compile_collection(args.lub, json.loads(Path('native/catalog.json').read_text()), args.executable)

@@ -1,7 +1,4 @@
-"""The originals that the games are ported from: their archives, and the C# and the images that the builds make of them.
-
-As a program, it makes the C# and the images of every game from the originals that are unpacked in .cache/original.
-"""
+"""The originals that the games are ported from: their archives, and the C# and the images that the builds make of them."""
 import hashlib
 from pathlib import Path
 import subprocess
@@ -74,8 +71,3 @@ def make_data(game, original):
         tool('data', original, 'build/GameData.cs')
     else:
         tool(DATA[game], original)
-
-
-if __name__ == '__main__':
-    for name, (_, _, directory) in ARCHIVES.items():
-        make_data(name, UNPACKED / directory)

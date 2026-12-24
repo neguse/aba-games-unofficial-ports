@@ -187,8 +187,6 @@ jobs:
           python3 tools/check_collection_package.py build/collection/publish --rid ${{ matrix.rid }}
           python3 tests/check_game.py --lub .cache/lub --game mu-cade
           python3 tools/check_collection.py
-      - name: Check the source in the package
-        run: python3 tools/check_collection_source.py
       - name: Pack
         run: tar -C build/collection --transform 's,^publish,aba-games,' -czf collection-${{ matrix.rid }}.tar.gz publish
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

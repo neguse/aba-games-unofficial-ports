@@ -41,8 +41,8 @@ python3 tools/build_collection.py --lub .cache/lub
 The first command gets the pinned lub, and the second one gets the originals and
 makes the C# and the assets of them. The third one compiles the program and
 writes the package to `build/collection/publish/`. Keep the native libraries,
-per-game data, fonts, all license files and `source.tar.gz` together. Nothing is
-installed or registered in Steam.
+per-game data, fonts and all license files together. Nothing is installed or
+registered in Steam.
 
 The package is for the architecture of the machine that builds it, and needs
 its GLIBC or a newer one. The workflow builds the packages for x64 and ARM64 on
@@ -60,29 +60,25 @@ installs only them. Building the collection never changes a Steam library.
 ## Source
 
 Masashikun Hi! is GPL-2.0-or-later and is linked into `native/aba-games` with
-everything else, so the program as a whole is distributed under the GPL, and the
-package has the source of all of it: `source.tar.gz`, with `SOURCE-README.txt`
-on how to build the program from it. The other games, ODE and lub keep their own
-licenses.
+everything else, so the program as a whole is distributed under the GPL. Its
+source is https://github.com/neguse/aba-games-unofficial-ports, and `source` in
+`package.json` is the URL of the commit that the package was built from. The
+other games, ODE and lub keep their own licenses.
 
-The archive has the files that Git tracks here and in lub, the originals without
-their programs and sounds, and ODE. `tools/build_collection.py` stops at a file
-that Git neither tracks nor ignores, because the archive would lack it.
+Build a package for others from a pushed commit without local changes, because
+the URL shows only that commit.
 
 ## Check
 
 ```
 python3 tools/check_collection_package.py build/collection/publish --rid linux-x64
 python3 tools/check_collection.py
-python3 tools/check_collection_source.py
 ```
 
 The first one verifies the final file set, ELF architectures, audio/images and
 dependency metadata. The second one plays a package for the machine it runs on,
 without a window and on a device that draws with the CPU: it opens every game,
-returns to the list, opens one again, and reads what they saved. The third one
-builds the program again from `source.tar.gz` and compares it with the one in
-the package, on the machine that built it.
+returns to the list, opens one again, and reads what they saved.
 
 Desktop builds use Vulkan, on Wayland or X11. VR needs an active OpenXR runtime
 and uses the existing dummy-window OpenXR path. Neither a Steam Deck nor a Steam

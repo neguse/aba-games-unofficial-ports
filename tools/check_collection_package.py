@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import wave
-from build_collection import LIBRARIES, PROGRAM
+from build_collection import LIBRARIES, PROGRAM, SOURCE
 
 ROOT=Path(__file__).resolve().parent.parent
 MACHINES={'linux-x64':62,'linux-arm64':183}
@@ -21,8 +21,9 @@ def main():
     catalog=json.loads((ROOT/'native/catalog.json').read_text())
     manifest=json.loads((root/'package.json').read_text())
     assert manifest['runtime']==args.rid
+    assert re.fullmatch(re.escape(SOURCE)+'[0-9a-f]{40}',manifest['source']),manifest['source']
     assert manifest['games']==catalog and len(catalog)==13
-    required=['run.sh','collection.slang','font.ttf','FONT-LICENSE.txt','README.md','source.tar.gz','SOURCE-README.txt']
+    required=['run.sh','collection.slang','font.ttf','FONT-LICENSE.txt','README.md']
     required+=['native/'+x for x in [PROGRAM,*LIBRARIES,'ODE-LICENSE.TXT','ODE-LICENSE-BSD.TXT','LUB-LICENSE','LUB-THIRD_PARTY_LICENSES.md',
         'licenses/SDL/LICENSE.txt','licenses/openxr/LICENSE','licenses/slang/LICENSE']]
     if args.rid=='linux-arm64': required.append('native/THIRD_PARTY_NOTICES.txt')

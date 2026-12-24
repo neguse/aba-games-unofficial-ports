@@ -13,7 +13,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from collection_source import sources, write_source
 from compile_collection import BUILD, compile_collection
 from lub_tools import NATIVE
 from mucade_ode import fetch as fetch_ode
@@ -22,6 +21,8 @@ from prepare_collection_assets import ASSETS
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / 'build/collection/publish'
 PROGRAM = 'aba-games'
+# The source of the program, by commit. The GPL of Masashikun Hi!, which is linked into it, asks to say where the source is.
+SOURCE = 'https://github.com/neguse/aba-games-unofficial-ports/tree/'
 # What the program loads. The engine is not among it: it is in the program.
 LIBRARIES = [name for name in NATIVE if name != 'liblub.so']
 RID = 'linux-arm64' if platform.machine() in ('aarch64', 'arm64') else 'linux-x64'
@@ -61,7 +62,7 @@ def main():
     lub = parser.parse_args().lub.resolve()
     os.chdir(ROOT)
     catalog = json.loads(Path('native/catalog.json').read_text())
-    source = sources(ROOT, lub)
+    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     compile_collection(lub, catalog, BUILD / PROGRAM)
     shutil.rmtree(OUTPUT, ignore_errors=True)
     native = OUTPUT / 'native'
@@ -76,8 +77,7 @@ def main():
                        (fonts / 'MPLUS1p-subset.ttf', 'font.ttf'), (fonts / 'MPLUS1p-OFL.txt', 'FONT-LICENSE.txt')]:
         shutil.copy2(path, OUTPUT / name)
     (OUTPUT / 'run.sh').chmod(0o755)
-    write_source(source, lub, OUTPUT)
-    (OUTPUT / 'package.json').write_text(json.dumps({'runtime': RID, 'games': catalog}, indent=2))
+    (OUTPUT / 'package.json').write_text(json.dumps({'runtime': RID, 'source': SOURCE + commit, 'games': catalog}, indent=2))
     print(OUTPUT)
 
 
