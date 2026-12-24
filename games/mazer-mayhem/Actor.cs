@@ -1,101 +1,98 @@
 // Copyright 2008 Kenta Cho. Some rights reserved.
 
-// TODO(tcs): this is no TinyC#: where
+// 1 種類の actor の入れ物。加えた actor は、この入れ物のものになる。
+// actor は番号 (入れ物の中の位置) で呼び合う。取り除いた actor の番号は、Gc まで空かない。
 class ActorPool<T>
-    where T : class, Actor<T>
 {
-    public required List<T> actors;
+    public required int Capacity;
+    // actorNum から後ろには、もう居ない actor が残っている。
+    public List<T> actors = [];
+    public List<bool> isRemoved = [];
     public int actorNum = 0;
-    public int actorIdx = 0;
-    public required List<bool> isRemoved;
-    public required IActorIdListener IdListener;
-    public static ActorPool<T> Make(int n, Func<T> factory, IActorIdListener idListener)
-    {
-        var actorPool = new ActorPool<T>
-        {
-            IdListener = idListener,
-            actors = MmArrays.Make(n, factory),
-            isRemoved = MmArrays.Make(n, () => false),
-        };
-        actorPool.Clear();
-        return actorPool;
-    }
+    int actorIdx = 0;
 
+    // 番号を返す。いっぱいなら加えずに -1。
     public int Add(T a)
     {
-        if (actorNum >= actors.Count)
+        if (actorNum >= Capacity)
             return -1;
-        actors[(actorNum)] = a.CopyActor();
-        actors[(actorNum)].SetId(actorNum);
-        isRemoved[(actorNum)] = false;
+        if (actorNum < actors.Count)
+        {
+            actors[actorNum] = a;
+            isRemoved[actorNum] = false;
+        }
+        else
+        {
+            actors.Add(a);
+            isRemoved.Add(false);
+        }
+
         actorNum++;
         return actorNum - 1;
     }
 
+    // 番号を返す。いっぱいなら、前から順に置き換える。
     public int AddForced(T a)
     {
         int id = Add(a);
         if (id >= 0)
             return id;
         id = actorIdx;
-        actors[(id)] = a.CopyActor();
-        actors[(id)].SetId(id);
-        isRemoved[(id)] = false;
+        actors[id] = a;
+        isRemoved[id] = false;
         actorIdx++;
-        if (actorIdx >= actors.Count)
+        if (actorIdx >= Capacity)
             actorIdx = 0;
         return id;
     }
 
+    // 居る actor を p に移す。p に入らない actor は消える。
     public void AddTo(ActorPool<T> p)
     {
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        ForEach((T a) =>
-        {
-            _ = p.Add(a);
-        });
+        for (int i = 0; i < actorNum; i++)
+            if (!isRemoved[i])
+                _ = p.Add(actors[i]);
         Clear();
     }
 
     public void AddToForced(ActorPool<T> p)
     {
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        ForEach((T a) =>
-        {
-            _ = p.AddForced(a);
-        });
+        for (int i = 0; i < actorNum; i++)
+            if (!isRemoved[i])
+                _ = p.AddForced(actors[i]);
         Clear();
     }
 
-    public void RemoveT(T a)
+    // 次に AddForced が返す番号
+    public int NextId()
     {
-        Removeint(a.GetId());
+        return actorNum < Capacity ? actorNum : actorIdx;
     }
 
-    public void Removeint(int id)
+    public void Remove(int id)
     {
-        isRemoved[(id)] = true;
+        isRemoved[id] = true;
     }
 
-    public void Gc()
+    // 取り除いた actor の所に、後ろの actor を移す。
+    public void Gc(IActorIdListener? listener)
     {
         for (int i = 0; i < actorNum; i++)
         {
-            if (!isRemoved[(i)])
+            if (!isRemoved[i])
                 continue;
             for (int j = actorNum - 1; j > i; j--)
             {
-                if (isRemoved[(j)])
+                if (isRemoved[j])
                 {
                     actorNum--;
                     continue;
                 }
 
-                actors[(i)] = actors[(j)].CopyActor();
-                actors[(i)].SetId(i);
-                isRemoved[(i)] = false;
-                if (IdListener != null)
-                    IdListener.OnIdChanged(j, i);
+                actors[i] = actors[j];
+                isRemoved[i] = false;
+                if (listener is { } moved)
+                    moved.OnIdChanged(j, i);
                 break;
             }
 
@@ -107,13 +104,13 @@ class ActorPool<T>
     {
         actorNum = 0;
         actorIdx = 0;
-        for (int i = 0; i < actors.Count; i++)
-            isRemoved[(i)] = false;
+        actors.Clear();
+        isRemoved.Clear();
     }
 
-    public T Get(int idx)
+    public T Get(int id)
     {
-        return actors[(idx)].CopyActor();
+        return actors[id];
     }
 
     public int Length()
@@ -123,30 +120,17 @@ class ActorPool<T>
 
     public bool IsAbleToAdd()
     {
-        return (actorNum < actors.Count);
+        return (actorNum < Capacity);
     }
 
     public int RemainingActorNum()
     {
-        return actors.Count - actorNum;
-    }
-
-    public void ForEach(Action<T> func)
-    {
-        for (int i = 0; i < actorNum; i++)
-            if (!isRemoved[(i)])
-                func(actors[(i)]);
+        return Capacity - actorNum;
     }
 }
 
 interface IActorIdListener
 {
+    // Gc が actor を before から after に移した。
     void OnIdChanged(int before, int after);
-}
-
-interface Actor<T>
-{
-    T CopyActor();
-    int GetId();
-    void SetId(int value);
 }

@@ -4,42 +4,24 @@ using Lubx;
 static class MmRender
 {
     static readonly List<MmDrawCommand> commands = [];
-    static readonly List<List<float>> eyes = [[], []];
-    static readonly Vector3 zeroNormal = new Vector3 { };
-    static readonly Vector2 zeroUv = new Vector2 { };
-    static readonly Color white = new Color { R = 255, G = 255, B = 255, A = 255 };
+    static readonly Color32 white = new Color32(255, 255, 255, 255);
     static readonly TextureOptions target = new TextureOptions { Target = true };
-    static readonly PassOptions pass = new PassOptions { ClearColor = new Color(210 / 255f, 210 / 255f, 210 / 255f) };
     static readonly XrAnchor anchor = new XrAnchor { };
-    static readonly List<float> matrix = Lists.Repeat(0.0f, 16);
-    static readonly DrawOptions outputOptions = new DrawOptions { Depth = false, Cull = GfxCull.None };
     // 原作 (XNA) の AlphaBlendEnable、SourceAlpha / InverseSourceAlpha、SeparateAlphaBlendEnabled = false。
     // alpha にも同じ係数を掛ける。
     public static readonly Blend AlphaBlend = new Blend(GfxBlendFactor.SrcAlpha, GfxBlendFactor.OneMinusSrcAlpha, GfxBlendOp.Add, GfxBlendFactor.SrcAlpha, GfxBlendFactor.OneMinusSrcAlpha, GfxBlendOp.Add);
-    static readonly PassOptions outputPass = new PassOptions { };
-    static readonly List<Binding> outputBindings = [];
-    static string outputSource = "";
-    // TODO(tcs): give shader a value
-    static ShaderRef shader;
-    static string vertexSource = "";
-    static string fragment = "";
-    static int version = 0;
     static int used = 0;
+    static int lastShapeId = 0;
     static bool anchored = false;
     public static bool Immersive = false;
+
+    static ShaderRef? Shader() => Assets.Shader("mm-xr", "game.vs.slang", "game.fs.slang");
     public static void Begin()
     {
-        version++;
         used = 0;
-        foreach (var eye in eyes) while (eye.Count < 16) eye.Add(0);
-        if (vertexSource == null) { var source = Io.LoadText("game.vs.slang").Text ?? throw new Exception("no source"); // TODO(tcs): nothing shows that source is there
-        vertexSource = source; }
-        if (fragment == null) { var source = Io.LoadText("game.fs.slang").Text ?? throw new Exception("no source"); // TODO(tcs): nothing shows that source is there
-        fragment = source; }
-        if (vertexSource != null && fragment != null) shader = Gfx.UseShader("mm-xr", vertexSource, fragment);
     }
 
-    static void Vertex(List<float> data, Vector3 p, Vector3 n, Color c, Vector2 uv)
+    static void Vertex(List<float> data, Vector3 p, Vector3 n, Color32 c, Vector2 uv)
     {
         data.Add(p.X);
         data.Add(p.Y);
@@ -60,24 +42,25 @@ static class MmRender
         data.Add(0);
     }
 
-    public static void DrawShapeMmFrameVertexPositionColorArrayintArrayintint(Shape shape, MmFrame frame, List<VertexPositionColor> vertices, List<int> indices, int count, int meshVersion)
+    // 先頭から count 個の番号の頂点を、三角形として描く。
+    public static void DrawPrimitives(Shape shape, PrimitiveListShape list, int count)
     {
-        if (shape.meshVersion != meshVersion)
+        if (shape.meshVersion != list.version)
         {
             shape.data.Clear();
             for (int i = 0; i < count; i++)
             {
-                var v = vertices[indices[i]];
-                Vertex(shape.data, v.Position, zeroNormal, v.Color, zeroUv);
+                var v = list.Verts[list.indices[i]];
+                Vertex(shape.data, v.Position, Vector3.Zero, v.Color, Vector2.Zero);
             }
 
-            shape.meshVersion = meshVersion;
+            shape.meshVersion = list.version;
         }
 
-        Submit(shape, frame, count, meshVersion);
+        Submit(shape, count);
     }
 
-    public static void DrawShapeMmFrameVertexPositionNormalTextureArrayintArrayintint(Shape shape, MmFrame frame, List<VertexPositionNormalTexture> vertices, List<int> indices, int count, int meshVersion)
+    public static void DrawCubes(Shape shape, List<VertexPositionNormalTexture> vertices, List<int> indices, int count, int meshVersion)
     {
         if (shape.meshVersion != meshVersion)
         {
@@ -91,7 +74,7 @@ static class MmRender
             shape.meshVersion = meshVersion;
         }
 
-        Submit(shape, frame, count, meshVersion);
+        Submit(shape, count);
     }
 
     static void AddVector(List<float> data, Vector4 v)
@@ -102,22 +85,29 @@ static class MmRender
         data.Add(v.W);
     }
 
-    static void Submit(Shape shape, MmFrame frame, int count, int meshVersion)
+    static void Submit(Shape shape, int count)
     {
-        if (count <= 0 || shader == null)
+        if (count <= 0 || Shader() == null)
             return;
-        if (used == commands.Count) commands.Add(MmDrawCommand.Make(used));
+        if (shape.id == 0)
+        {
+            lastShapeId++;
+            shape.id = lastShapeId;
+        }
+
+        var frame = Game.frame;
+        if (used == commands.Count) commands.Add(new MmDrawCommand { });
         var command = commands[used];
         used++;
         var paramsData = command.Data;
         paramsData.Clear();
-        foreach (var x in frame.storedWorldMatrix.M)
+        foreach (var x in frame.WorldMatrix.M)
             paramsData.Add(x);
-        foreach (var x in frame.storedViewMatrix.M)
+        foreach (var x in frame.ViewMatrix.M)
             paramsData.Add(x);
-        foreach (var x in frame.storedProjMatrix.M)
+        foreach (var x in frame.ProjMatrix.M)
             paramsData.Add(x);
-        List<float> m = frame.storedWorldMatrix.M;
+        List<float> m = frame.WorldMatrix.M;
         float a = m[0];
         float b = m[1];
         float c = m[2];
@@ -148,106 +138,84 @@ static class MmRender
         ];
         foreach (var x in normal)
             paramsData.Add(x);
-        AddVector(paramsData, frame.LightVector());
-        AddVector(paramsData, frame.storedEffectColor);
-        AddVector(paramsData, frame.storedBlurColor);
-        AddVector(paramsData, new Vector4 { X = 210 / 255f, Y = 210 / 255f, Z = 210 / 255f, W = 1 });
-        AddVector(paramsData, frame.storedVelocity);
+        AddVector(paramsData, frame.LightVector);
+        AddVector(paramsData, frame.EffectColor);
+        AddVector(paramsData, frame.BlurColor);
+        AddVector(paramsData, new Vector4(210 / 255f, 210 / 255f, 210 / 255f, 1));
+        AddVector(paramsData, frame.Velocity);
         int mode = frame.Technique == "SimpleTech" ? 0 : frame.Technique == "SimpleFogTech" ? 1 : frame.Technique == "BoardTech" ? 2 : frame.Technique == "BlurLightingTech" ? 3 : frame.Technique == "BlurAlphaLightingTech" ? 4 : 5;
-        AddVector(paramsData, new Vector4
-        {
-            X = frame.storedBlurThickness,
-            Y = mode,
-            Z = frame.Hud ? 1 : 0,
-            W = Immersive ? 1 : 0,
-        });
+        AddVector(paramsData, new Vector4(frame.BlurThickness, mode, frame.Hud ? 1 : 0, Immersive ? 1 : 0));
         command.MeshKey = $"mesh{shape.id}";
         command.Geometry = shape.data;
-        command.MeshVersion = meshVersion;
+        command.MeshVersion = shape.meshVersion;
         command.Count = count;
-        // TODO(tcs): Shader of DrawOptions is gone
-        command.Options.Shader = shader;
-        command.Options.Depth = frame.DepthEnabled;
-        command.Options.DepthWrite = frame.DepthEnabled;
+        command.Depth = frame.DepthEnabled;
         command.Instances = 1;
         if (used < 2) return;
         var previous = commands[used - 2];
-        if (previous.Geometry != command.Geometry || previous.MeshVersion != meshVersion ||
-            previous.Count != count || previous.Options.Depth != command.Options.Depth) return;
+        if (previous.MeshKey != command.MeshKey || previous.MeshVersion != command.MeshVersion ||
+            previous.Count != count || previous.Depth != command.Depth) return;
         foreach (var value in paramsData) previous.Data.Add(value);
         previous.Instances++;
         used--;
     }
-    public static void Present(XrView left, XrView right)
+
+    // XR の間は両眼に、そうでなければ (right が null) window に描く。
+    public static void Present(XrView? left, XrView? right)
     {
-        bool immersive = right != null;
-        if (immersive)
+        if (left is { } l && right is { } r)
         {
-            if (outputSource == null) { var source = Io.LoadText("scene.output.slang").Text ?? throw new Exception("no source"); // TODO(tcs): nothing shows that source is there
-            outputSource = source; }
-            if (outputSource == null) return;
-            // TODO(tcs): Shader of DrawOptions is gone
-            outputOptions.Shader = Gfx.UseShader("scene-output", outputSource, outputSource);
-            if (!anchored) anchor.Recenter(left, right);
+            if (!anchored) anchor.Recenter(l, r);
+            anchored = true;
+            if (Assets.Shader("scene-output", "scene.output.slang", "scene.output.slang") is not { } output) return;
+            PresentXrEye("L", l, output);
+            PresentXrEye("R", r, output);
+            return;
         }
-        anchored = immersive;
-        for (int i = 0; i < used; i++)
+
+        anchored = false;
+        PresentEye(Mat4.Identity, Scene.Target, null);
+    }
+
+    static void PresentXrEye(string name, XrView view, ShaderRef output)
+    {
+        var scene = Gfx.UseTextureEmpty($"scene{name}", view.Width, view.Height, GfxPixelFormat.Rgba8, target);
+        var depth = Gfx.UseTextureEmpty($"depth{name}", view.Width, view.Height, GfxPixelFormat.Depth24Stencil8, target);
+        PresentEye(anchor.ViewProjection(view), scene, depth);
+        // 眼の描き先は別の depth と組めないので、texture に描き終えた絵を写す。
+        Gfx.BeginPass(new PassOptions { Target = view.Target });
+        Gfx.Draw(output, 3, [new Binding("scene", scene)], new DrawOptions { Depth = false, Cull = GfxCull.None });
+        Gfx.EndPass();
+    }
+
+    static void PresentEye(Mat4 viewProjection, TextureRef scene, TextureRef? depth)
+    {
+        var eye = Gfx.FrameData([viewProjection]);
+        Gfx.BeginPass(new PassOptions { Target = scene, DepthTarget = depth, ClearColor = new Color(210 / 255f, 210 / 255f, 210 / 255f), ClearDepth = 1 });
+        if (Shader() is { } shader)
         {
-            var command = commands[i];
-            command.Bindings.Add(new Binding("vertices", Gfx.UseBuffer(command.MeshKey, command.Geometry, command.MeshVersion)));
-            command.Bindings.Add(new Binding("parameters", Gfx.UseBuffer(command.Key, command.Data, version)));
-        }
-        for (int eye = 0; eye < (immersive ? 2 : 1); eye++)
-        {
-            var view = eye == 0 ? left : right;
-            if (immersive)
-            {
-                // TODO(tcs): var eyeVp = anchor.ViewProjection(view); gives a Mat4
-                anchor.ViewProjection(view, matrix);
-                for (int i = 0; i < 16; i++) eyes[eye][i] = matrix[i];
-            }
-            var eyeBuffer = Gfx.UseBuffer(eye == 0 ? "left" : "right", eyes[eye], version);
-            // A texture keeps its size until its version changes, and an XR eye can change size between sessions.
-            int size = view.Width * 16384 + view.Height;
-            // The window is already display-encoded; only an XR eye needs the finished image decoded.
-            var scene = immersive ? Gfx.UseTextureEmpty(eye == 0 ? "sceneL" : "sceneR", view.Width, view.Height, GfxPixelFormat.Rgba8, target) : Scene.Target;
-            pass.Target = scene;
-            pass.DepthTarget = immersive ? Gfx.UseTextureEmpty(eye == 0 ? "depthL" : "depthR", view.Width, view.Height, GfxPixelFormat.Depth24Stencil8, target) : null;
-            pass.ClearDepth = 1;
-            Gfx.BeginPass(pass);
             for (int i = 0; i < used; i++)
             {
                 var command = commands[i];
-                command.Bindings.Add(new Binding("eye", eyeBuffer));
-                // TODO(tcs): the shader is an argument of its own now
-                // TODO(tcs): Shader of DrawOptions is gone
-                Gfx.Draw(command.Options.Shader, command.Count, command.Bindings, command.Options, command.Instances);
+                Gfx.Draw(shader, command.Count, [
+                    new Binding("vertices", Gfx.UseBuffer(command.MeshKey, command.Geometry, command.MeshVersion)),
+                    new Binding("parameters", Gfx.FrameData(command.Data)),
+                    new Binding("eye", eye),
+                ], new DrawOptions { Cull = GfxCull.None, Blend = AlphaBlend, Depth = command.Depth, DepthWrite = command.Depth }, command.Instances);
             }
-            Gfx.EndPass();
-            if (!immersive) continue;
-            outputPass.Target = view.Target;
-            Gfx.BeginPass(outputPass);
-            outputBindings.Add(new Binding("scene", scene));
-            // TODO(tcs): the shader is an argument of its own now
-            // TODO(tcs): Shader of DrawOptions is gone
-            Gfx.Draw(outputOptions.Shader, 3, outputBindings, outputOptions);
-            Gfx.EndPass();
         }
+
+        Gfx.EndPass();
     }
 }
 
 class MmDrawCommand
 {
-    public required string Key;
     public List<float> Data = [];
-    // TODO(tcs): List is gone
-    public List<Binding> Bindings = new Lub.List<Binding> { };
     public int Instances = 0;
-    public DrawOptions Options = new DrawOptions { Cull = GfxCull.None, Blend = MmRender.AlphaBlend };
+    public bool Depth = false;
     public List<float> Geometry = [];
     public string MeshKey = "";
     public int Count = 0;
     public int MeshVersion = 0;
-    public static MmDrawCommand Make(int index) =>
-        new MmDrawCommand { Key = $"draw{index}" };
 }

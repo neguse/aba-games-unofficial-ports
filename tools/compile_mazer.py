@@ -19,7 +19,7 @@ for item in ET.parse(args.original/'Content/Xmls/Letters.xml').getroot().find('A
         ox1=f(math.cos(d)*w-math.sin(d)*h);oy1=f(math.sin(d)*w+math.cos(d)*h)
         ox2=f(math.cos(d)*-w-math.sin(d)*h);oy2=f(math.sin(d)*-w+math.cos(d)*h)
         points.extend(map(f,[x-ox1,y-oy1,x-ox2,y-oy2,x+ox1,y+oy1,x+ox2,y+oy2]))
-    letters.append('new LetterData(new float[]{'+','.join(str(n)+'f' for n in points)+'})')
-stages=['new List<string>{'+','.join(json.dumps(row.text) for row in item)+'}' for item in ET.parse(args.original/'Content/Xmls/Stages.xml').getroot().find('Asset')]
-(out/'Data.cs').write_text('using System.Collections.Generic;\npublic static class MmData {\npublic static LetterData[] Letters(){return new LetterData[]{'+','.join(letters)+'};}\npublic static List<List<string>> Stages(){return new List<List<string>>{'+','.join(stages)+'};}\n}\n')
+    letters.append('        new LetterData { Points = ['+', '.join(str(n)+'f' for n in points)+'] },\n')
+stages=['        [\n'+''.join(f'            {json.dumps(row.text)},\n' for row in item)+'        ],\n' for item in ET.parse(args.original/'Content/Xmls/Stages.xml').getroot().find('Asset')]
+(out/'Data.cs').write_text('static class MmData\n{\n    public static List<LetterData> Letters() => [\n'+''.join(letters)+'    ];\n\n    public static List<List<string>> Stages() => [\n'+''.join(stages)+'    ];\n}\n')
 print(f'Compiled {len(letters)} Mazer Mayhem glyphs and {len(stages)} maze layouts')

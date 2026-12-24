@@ -2,8 +2,7 @@
 
 class Letter
 {
-    // TODO(tcs): give letters a value
-    static List<LetterData> letters;
+    static List<LetterData> letters = [];
     public static void Load()
     {
         letters = MmData.Letters();
@@ -12,16 +11,15 @@ class Letter
     public static float DrawQuadListShapestringfloatfloatfloat(QuadListShape shape, string s, float x, float y, float sz)
     {
         float lsz = 0;
-        var sBytes = s;
-        for (int letterIndex = 0; letterIndex < sBytes.ByteCount(); letterIndex++)
+        for (int letterIndex = 0; letterIndex < s.ByteCount(); letterIndex++)
         {
-            if (AsciiText.At(sBytes, letterIndex) != " ")
+            if (AsciiText.At(s, letterIndex) != " ")
             {
-                int ci = ConvertCharToInt(AsciiText.At(sBytes, letterIndex));
+                int ci = ConvertCharToInt(AsciiText.At(s, letterIndex));
                 lsz = 0.75f + (ci * 14992 % 50) * 0.01f;
                 lsz *= sz;
                 x += lsz;
-                letters[(ci)].Draw(shape, x, y + lsz, lsz);
+                letters[ci].Draw(shape, x, y + lsz, lsz);
             }
             else
             {
@@ -46,7 +44,7 @@ class Letter
                 s += 0.25f + ln * 0.05f;
             s *= sz;
             x -= s * 0.8f;
-            letters[(ln)].Draw(shape, x, y + s, s);
+            letters[ln].Draw(shape, x, y + s, s);
             x -= s * 0.8f;
             n /= 10;
             if (n <= 0)
@@ -67,7 +65,7 @@ class Letter
                 s += 0.25f + ln * 0.05f;
             s *= sz;
             x -= s * 0.8f;
-            letters[(ln)].Draw(shape, x, y + s, s);
+            letters[ln].Draw(shape, x, y + s, s);
             x -= s * 0.8f;
             n /= 10;
         }
@@ -81,7 +79,7 @@ class Letter
         {
             int ln = n % 10;
             x -= sz * 0.8f;
-            letters[(ln)].Draw(shape, x, y + sz, sz);
+            letters[ln].Draw(shape, x, y + sz, sz);
             x -= sz * 0.8f;
             n /= 10;
         }
@@ -98,26 +96,17 @@ class Letter
 
 class LetterData
 {
-    public List<float> Points = null;
+    // 4 つの角 (x と y) ずつの棒
+    public required List<float> Points;
 
     public void Draw(QuadListShape shape, float x, float y, float sz)
     {
         for (int i = 0; i < Points.Count / 8; i++)
         {
-            shape.Addfloatfloatfloat(x + Points[(i * 8 + 0)] * sz, y + Points[(i * 8 + 1)] * sz, 0);
-            shape.Addfloatfloatfloat(x + Points[(i * 8 + 2)] * sz, y + Points[(i * 8 + 3)] * sz, 0);
-            shape.Addfloatfloatfloat(x + Points[(i * 8 + 4)] * sz, y + Points[(i * 8 + 5)] * sz, 0);
-            shape.Addfloatfloatfloat(x + Points[(i * 8 + 6)] * sz, y + Points[(i * 8 + 7)] * sz, 0);
+            shape.Addfloatfloatfloat(x + Points[i * 8 + 0] * sz, y + Points[i * 8 + 1] * sz, 0);
+            shape.Addfloatfloatfloat(x + Points[i * 8 + 2] * sz, y + Points[i * 8 + 3] * sz, 0);
+            shape.Addfloatfloatfloat(x + Points[i * 8 + 4] * sz, y + Points[i * 8 + 5] * sz, 0);
+            shape.Addfloatfloatfloat(x + Points[i * 8 + 6] * sz, y + Points[i * 8 + 7] * sz, 0);
         }
-    }
-
-    public int BarNum()
-    {
-        return Points.Count / 8;
-    }
-
-    public LetterData Copy()
-    {
-        return new LetterData { Points = Points };
     }
 }

@@ -3,7 +3,7 @@ using Lub;
 class Record
 {
     public const int RankingNum = 10;
-    List<int> storedScores = MmArrays.Make(10, () => 0);
+    List<int> storedScores = Lists.Repeat(0, 10);
     int storedLastScore = 0;
     int storedLastRank = -1;
     public void Load()
@@ -61,7 +61,7 @@ static class MmPreference
         List<string> parts = text.SplitBy(",");
         if (parts.Count != 10)
             return;
-        List<int> values = MmArrays.Make(10, () => 0);
+        List<int> values = Lists.Repeat(0, 10);
         for (int i = 0; i < 10; i++)
         {
             values[i] = GameMath.parseNonnegative(parts[i]);

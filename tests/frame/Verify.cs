@@ -38,7 +38,14 @@ static class Verify
     public static List<float> Schedule(int hz, float seconds)
     {
         if (hz > 0)
-            return Lists.Repeat(1f / hz, (int)Math.Round(hz * seconds));
+        {
+            int count = (int)(hz * seconds + 0.001f);
+            var regular = Lists.Repeat(1f / hz, count);
+            float rest = seconds - count / (float)hz;
+            if (rest > 0.0001f)
+                regular.Add(rest);
+            return regular;
+        }
         List<float> jitter = [1f / 144, 1f / 90, 0.045f, 1f / 120, 0.004f];
         List<float> steps = [];
         float left = seconds;

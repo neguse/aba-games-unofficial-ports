@@ -2,15 +2,19 @@
 
 class BoardPool
 {
-    public required ActorPool<Board> pool;
-    public required List<Board> actors;
-    public static BoardPool Make(int n, MmFrame frame)
+    const int capacity = 4;
+    ActorPool<Board> pool = new ActorPool<Board> { Capacity = capacity };
+    // 番号ごとの形。その番号に加える board の絵を描いておく。
+    List<QuadListShape> shapes = [];
+
+    public void Init()
     {
-        var itsPool = ActorPool<Board>.Make(n, () => new Board { }, null);
-        var itsActors = itsPool.actors;
-        for (int i = 0; i < itsActors.Count; i++)
-            itsActors[(i)].Initialize(frame);
-        return new BoardPool { pool = itsPool, actors = itsActors };
+        for (int i = 0; i < capacity; i++)
+        {
+            var shape = new QuadListShape { };
+            shape.Initializeintbytebytebytebyte(48, 10, 10, 10, 150);
+            shapes.Add(shape);
+        }
     }
 
     public int AddForced(Board a)
@@ -20,28 +24,18 @@ class BoardPool
 
     public void Update()
     {
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        pool.ForEach((Board a) =>
-        {
-            UpdateT(a);
-        });
+        for (int i = 0; i < pool.actorNum; i++)
+            if (!pool.isRemoved[i])
+                UpdateT(i);
     }
 
-    public void Draw()
+    void UpdateT(int id)
     {
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        pool.ForEach((Board a) =>
-        {
-            DrawT(a);
-        });
-    }
-
-    public void UpdateT(Board a)
-    {
+        var a = pool.actors[id];
         a.Cnt -= SimulationTime.Step;
         if (a.Cnt <= 0)
         {
-            pool.RemoveT(a);
+            pool.Remove(id);
             return;
         }
 
@@ -49,112 +43,43 @@ class BoardPool
         a.Vel *= SimulationTime.Decay(0.95f);
     }
 
-    public QuadListShape GetShape(int id)
+    public void Draw()
     {
-        return actors[(id)].Shape;
+        for (int i = 0; i < pool.actorNum; i++)
+            if (!pool.isRemoved[i])
+                shapes[i].DrawVector3(pool.actors[i].Pos);
     }
 
-    public void DrawT(Board a)
+    // 次に AddForced する board の形
+    public QuadListShape NextShape()
     {
-        a.Shape.DrawVector3((a.Pos).Copy());
+        return shapes[pool.NextId()];
     }
 
+    // 原作は、後ろの board を空いた所に移さず、数だけを減らす。
     public void Gc()
     {
         for (int i = 0; i < pool.actorNum; i++)
-        {
-            if (!pool.isRemoved[(i)])
-                continue;
-            for (int j = pool.actorNum - 1; j < i; j--)
-            {
-                if (pool.isRemoved[(j)])
-                    continue;
-                QuadListShape s = actors[(i)].Shape;
-                actors[(i)] = (actors[(j)]).Copy();
-                actors[(i)].SetId(i);
-                pool.isRemoved[(i)] = false;
-                actors[(j)].Shape = s;
-                break;
-            }
-
-            pool.actorNum--;
-        }
+            if (pool.isRemoved[i])
+                pool.actorNum--;
     }
 
     public void ClearAll()
     {
         pool.Clear();
-        for (int i = 0; i < actors.Count; i++)
-            actors[(i)].Clear();
-    }
-
-    public int NextId()
-    {
-        if (pool.actorNum < actors.Count)
-            return pool.actorNum;
-        else
-            return pool.actorIdx;
     }
 }
 
-class Board : Actor<Board>
+class Board
 {
-    public Vector3 Pos = new Vector3 { };
-    public Vector3 Vel = new Vector3 { };
+    public Vector3 Pos = Vector3.Zero;
+    public Vector3 Vel = Vector3.Zero;
     public float Cnt = 0;
-    // TODO(tcs): give Shape a value
-    public QuadListShape Shape;
-    int storedId = 0;
-    public void Clear()
-    {
-        {
-            Pos.Z = 0;
-            Pos.Y = Pos.Z;
-            Pos.X = Pos.Y;
-        }
-
-        {
-            Vel.Z = 0;
-            Vel.Y = Vel.Z;
-            Vel.X = Vel.Y;
-        }
-
-        Cnt = 0;
-        storedId = -1;
-    }
-
-    public void Initialize(MmFrame frame)
-    {
-        Shape = QuadListShape.Make(frame);
-        Shape.Initializeintbytebytebytebyte(48, 10, 10, 10, 150);
-    }
 
     public void Set(Vector3 p, float vx, float vy, float vz)
     {
-        Pos = (p).Copy();
-        Vel.X = vx;
-        Vel.Y = vy;
-        Vel.Z = vz;
+        Pos = p;
+        Vel = new Vector3(vx, vy, vz);
         Cnt = 60;
-    }
-
-    public int GetId(){return storedId;}
-public void SetId(int value){storedId=value;}
-
-    public Board Copy()
-    {
-        return new Board
-        {
-            Pos = Pos.Copy(),
-            Vel = Vel.Copy(),
-            Cnt = Cnt,
-            Shape = Shape,
-            storedId = storedId
-        };
-    }
-
-    public Board CopyActor()
-    {
-        return Copy();
     }
 }

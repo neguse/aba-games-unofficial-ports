@@ -1,47 +1,28 @@
 // Copyright 2008 Kenta Cho. Some rights reserved.
-using Lub;
 
 class MmFrame
 {
     const float slowdownStartObjectNum = 150.0f;
-    // TODO(tcs): a field cannot start with a call: set it in Init(), or let Random be made with new
-    static Random random = Random.Make();
-    Vector4 storedLightVector = new Vector4 { };
-    Color storedBackgroundColor = new Color { };
-    // TODO(tcs): give pad a value
-    Pad pad;
-    Int32 randomSeed = 0;
-    // TODO(tcs): give field a value
-    Field field;
-    // TODO(tcs): give walls a value
-    WallPool walls;
-    // TODO(tcs): give turrets a value
-    TurretPool turrets;
-    // TODO(tcs): give bullets a value
-    BulletPool bullets;
-    // TODO(tcs): give balls a value
-    public BallPool balls;
-    // TODO(tcs): give particles a value
-    ParticlePool particles;
-    // TODO(tcs): give addedParticles a value
-    ParticlePool addedParticles;
-    // TODO(tcs): give bonuses a value
-    BonusPool bonuses;
-    // TODO(tcs): give addedBonuses a value
-    BonusPool addedBonuses;
-    // TODO(tcs): give player a value
-    public Player player;
-    // TODO(tcs): give shots a value
-    ShotPool shots;
-    // TODO(tcs): give grenades a value
-    public GrenadePool grenades;
-    // TODO(tcs): give playerBoards a value
-    BoardPool playerBoards;
-    // TODO(tcs): give ballBoards a value
-    BoardPool ballBoards;
-    // TODO(tcs): give stage a value
-    public Stage stage;
-    float cnt = 0;
+    static readonly Random random = new Random { };
+    public Pad pad = new Pad { };
+    int randomSeed = 0;
+    public Field field = new Field { };
+    public WallPool walls = new WallPool { };
+    public TurretPool turrets = new TurretPool { };
+    public BulletPool bullets = new BulletPool { };
+    public BallPool balls = new BallPool { };
+    public ParticlePool particles = new ParticlePool { };
+    public BonusPool bonuses = new BonusPool { };
+    // 次の step に加える particle と bonus
+    public ActorPool<Particle> addedParticles = new ActorPool<Particle> { Capacity = 256 };
+    public ActorPool<Bonus> addedBonuses = new ActorPool<Bonus> { Capacity = 360 };
+    public Player player = new Player { };
+    public ShotPool shots = new ShotPool { };
+    public GrenadePool grenades = new GrenadePool { };
+    public BoardPool playerBoards = new BoardPool { };
+    public BoardPool ballBoards = new BoardPool { };
+    public Stage stage = new Stage { };
+    public float cnt = 0;
     float phase = 0;
     float replaySeconds = 0;
     public float StepSeconds = 0;
@@ -87,63 +68,35 @@ class MmFrame
     public float storedPauseCnt = 0;
     public MmFrameGameState state = MmFrameGameState.Title;
     List<List<string>> stageData = [];
-    // TODO(tcs): give title a value
-    Title title;
+    Title title = new Title { };
     bool bPressed = false;
     bool sPressed = false;
-    // TODO(tcs): give entry a value
-    public Record entry;
-    // TODO(tcs): give replay a value
-    Replay replay;
-    // TODO(tcs): give sound a value
-    Sound sound;
+    public Record entry = new Record { };
+    public Replay replay = new Replay { };
+    public Sound sound = new Sound { };
     float delayRatio = 0;
-    int storedScreenWidth = 0;
-    int storedScreenHeight = 0;
+
     public void LoadContent()
     {
-        // TODO(tcs): LightVector is a method now: set it with a method of its own
-        LightVector() = new Vector4 { X = 0.4f, Y = 0.2f, Z = 0.6f, W = 0 };
-        // TODO(tcs): BackgroundColor is a method now: set it with a method of its own
-        BackgroundColor() = new Color { R = 210, G = 210, B = 210, A = 255 };
-        storedScreenWidth = 640;
-        storedScreenHeight = 480;
-        storedProjMatrix = (Matrix.CreatePerspectiveFieldOfView(Math.PI / 2, 640f / 480f, 0.1f, 100000)).Copy();
-        BallShape.Init();
+        random.SetSeed(1);
+        SetLightVector(new Vector4(0.4f, 0.2f, 0.6f, 0));
+        ProjMatrix = Matrix.CreatePerspectiveFieldOfView(Math.PI / 2, 640f / 480f, 0.1f, 100000);
         Letter.Load();
         stageData = MmData.Stages();
-        InitializeActors();
-        StartTitle();
-    }
-
-    void InitializeActors()
-    {
-        pad = new Pad { };
-        replay = new Replay { };
-        entry = new Record { };
         entry.Load();
-        sound = new Sound { };
-        sound.Initialize();
-        field = Field.Make(this, pad);
-        particles = ParticlePool.Make(512, this);
-        addedParticles = ParticlePool.Make(256, null);
-        walls = WallPool.Make(128, this, field);
-        stage = Stage.Make(this, walls, sound);
-        playerBoards = BoardPool.Make(4, this);
-        ballBoards = BoardPool.Make(4, this);
-        player = Player.Make(this, field, pad, stage, walls, playerBoards, ballBoards, addedParticles, entry, replay, sound);
-        bonuses = BonusPool.Make(360, this, player);
-        addedBonuses = BonusPool.Make(360, null, null);
-        bullets = BulletPool.Make(360, this, field, walls, addedParticles, addedBonuses, player);
-        turrets = TurretPool.Make(128, bullets);
-        balls = BallPool.Make(64, this, turrets, bullets, addedParticles, addedBonuses, player, field, stage, sound);
-        shots = ShotPool.Make(64, this, field, balls, walls, addedParticles, addedBonuses, player, sound);
-        grenades = GrenadePool.Make(8, this, balls, addedParticles, bullets, sound);
-        stage.SetParams(player, balls, turrets, bullets);
-        player.SetParams(balls, bullets, shots, grenades);
-        turrets.SetParams(balls);
-        bullets.SetParams(turrets, balls);
-        title = Title.Make(this, pad, entry);
+        particles.Init();
+        walls.Init();
+        stage.Init();
+        playerBoards.Init();
+        ballBoards.Init();
+        player.Init();
+        bonuses.Init();
+        bullets.Init();
+        balls.Init();
+        shots.Init();
+        grenades.Init();
+        title.Init();
+        StartTitle();
     }
 
     public void StartTitle()
@@ -184,7 +137,7 @@ class MmFrame
         Player.SetRandomSeed(randomSeed);
         BonusPool.SetRandomSeed(randomSeed);
         ClearActorPools();
-        stage.CreateMaze(stageData[(0)]);
+        stage.CreateMaze(stageData[0]);
         field.Initiazlize();
         player.Start();
         cnt = 0;
@@ -199,9 +152,9 @@ class MmFrame
         turrets.ClearAll();
         balls.ClearAll();
         particles.ClearAll();
-        addedParticles.ClearAll();
+        addedParticles.Clear();
         bonuses.ClearAll();
-        addedBonuses.ClearAll();
+        addedBonuses.Clear();
         shots.ClearAll();
         grenades.ClearAll();
         playerBoards.ClearAll();
@@ -210,9 +163,9 @@ class MmFrame
 
     public void Update()
     {
-        int an = bullets.Length() + GameMath.integer((bonuses.Length() * 0.66f));
+        int an = bullets.Length() + GameMath.integer(bonuses.Length() * 0.66f);
         if (an > slowdownStartObjectNum)
-            delayRatio = 1.0f + ((float)an - slowdownStartObjectNum) / slowdownStartObjectNum;
+            delayRatio = 1.0f + (an - slowdownStartObjectNum) / slowdownStartObjectNum;
         else
             delayRatio = 1.0f;
         entry.Update();
@@ -280,8 +233,8 @@ class MmFrame
     {
         if (storedPauseCnt < 0)
         {
-            addedParticles.AddToForced(particles);
-            addedBonuses.AddTo(bonuses);
+            addedParticles.AddToForced(particles.pool);
+            addedBonuses.AddTo(bonuses.pool);
             playerBoards.Gc();
             ballBoards.Gc();
             shots.Gc();
@@ -334,6 +287,8 @@ class MmFrame
                     break;
                 particles.Update();
                 break;
+            default:
+              break;
         }
     }
 
@@ -357,12 +312,9 @@ class MmFrame
     void DrawField()
     {
         field.SetEyePosition();
-        // TODO(tcs): EffectColor is a method now: set it with a method of its own
-        EffectColor() = new Vector4 { X = 0.5f, Y = 0.5f, Z = 1.0f, W = 0.75f };
-        // TODO(tcs): BlurColor is a method now: set it with a method of its own
-        BlurColor() = new Vector4 { X = 0, Y = 0, Z = 0.5f, W = 0.7f };
-        // TODO(tcs): BlurThickness is a method now: set it with a method of its own
-        BlurThickness() = 0.05f;
+        EffectColor = new Vector4(0.5f, 0.5f, 1.0f, 0.75f);
+        BlurColor = new Vector4(0, 0, 0.5f, 0.7f);
+        BlurThickness = 0.05f;
         walls.Draw();
         ChangeTechnique("SimpleFogTech");
         stage.Draw();
@@ -371,58 +323,40 @@ class MmFrame
     void DrawInGame()
     {
         field.SetEyePosition();
-        // TODO(tcs): EffectColor is a method now: set it with a method of its own
-        EffectColor() = new Vector4 { X = 1, Y = 0.5f, Z = 0.25f, W = 1.0f };
-        // TODO(tcs): BlurColor is a method now: set it with a method of its own
-        BlurColor() = new Vector4 { X = 0, Y = 0, Z = 0, W = 0.5f };
-        // TODO(tcs): BlurThickness is a method now: set it with a method of its own
-        BlurThickness() = 0.1f;
+        EffectColor = new Vector4(1, 0.5f, 0.25f, 1.0f);
+        BlurColor = new Vector4(0, 0, 0, 0.5f);
+        BlurThickness = 0.1f;
         balls.Draw();
         player.Draw();
-        // TODO(tcs): EffectColor is a method now: set it with a method of its own
-        EffectColor() = new Vector4 { X = 0.5f, Y = 0.5f, Z = 1.0f, W = 0.75f };
-        // TODO(tcs): BlurColor is a method now: set it with a method of its own
-        BlurColor() = new Vector4 { X = 0, Y = 0, Z = 0.5f, W = 0.7f };
-        // TODO(tcs): BlurThickness is a method now: set it with a method of its own
-        BlurThickness() = 0.05f;
+        EffectColor = new Vector4(0.5f, 0.5f, 1.0f, 0.75f);
+        BlurColor = new Vector4(0, 0, 0.5f, 0.7f);
+        BlurThickness = 0.05f;
         walls.Draw();
-        Vector4 lv = (storedLightVector).Copy();
-        lv.Z *= -1;
-        // TODO(tcs): LightVector is a method now: set it with a method of its own
-        LightVector() = (lv).Copy();
-        // TODO(tcs): EffectColor is a method now: set it with a method of its own
-        EffectColor() = new Vector4 { X = 1, Y = 0.5f, Z = 0.25f, W = 0.4f };
-        // TODO(tcs): BlurColor is a method now: set it with a method of its own
-        BlurColor() = new Vector4 { X = 0, Y = 0, Z = 0, W = 0.8f };
-        // TODO(tcs): BlurThickness is a method now: set it with a method of its own
-        BlurThickness() = 0.1f;
+        Vector4 lv = LightVector;
+        lv = lv with { Z = lv.Z * -1 };
+        SetLightVector(lv);
+        EffectColor = new Vector4(1, 0.5f, 0.25f, 0.4f);
+        BlurColor = new Vector4(0, 0, 0, 0.8f);
+        BlurThickness = 0.1f;
         balls.DrawReflection();
-        lv.Z *= -1;
-        // TODO(tcs): LightVector is a method now: set it with a method of its own
-        LightVector() = (lv).Copy();
+        lv = lv with { Z = lv.Z * -1 };
+        SetLightVector(lv);
         ChangeTechnique("BoardTech");
         DepthEnabled = false;
         playerBoards.Draw();
         ballBoards.Draw();
         DepthEnabled = true;
         ChangeTechnique("BlurTech");
-        // TODO(tcs): EffectColor is a method now: set it with a method of its own
-        EffectColor() = new Vector4 { X = 0.5f, Y = 0.5f, Z = 0.5f, W = 0.2f };
-        // TODO(tcs): BlurColor is a method now: set it with a method of its own
-        BlurColor() = new Vector4 { X = 0.1f, Y = 0.1f, Z = 0.1f, W = 0.1f };
-        // TODO(tcs): BlurThickness is a method now: set it with a method of its own
-        BlurThickness() = 0.2f;
+        EffectColor = new Vector4(0.5f, 0.5f, 0.5f, 0.2f);
+        BlurColor = new Vector4(0.1f, 0.1f, 0.1f, 0.1f);
+        BlurThickness = 0.2f;
         grenades.Draw();
         float bc = (Math.Sin((cnt % 60) * (Math.PI * 2 / 60)) + 1.0f) / 2;
-        // TODO(tcs): EffectColor is a method now: set it with a method of its own
-        EffectColor() = new Vector4 { X = 0.5f + bc * 0.5f, Y = 0.25f + bc * 0.75f, Z = 0.75f + bc * 0.25f, W = 1.0f };
+        EffectColor = new Vector4(0.5f + bc * 0.5f, 0.25f + bc * 0.75f, 0.75f + bc * 0.25f, 1.0f);
         bullets.Draw();
-        // TODO(tcs): EffectColor is a method now: set it with a method of its own
-        EffectColor() = new Vector4 { X = 0.75f, Y = 1, Z = 0.5f, W = 0.3f };
-        // TODO(tcs): BlurColor is a method now: set it with a method of its own
-        BlurColor() = new Vector4 { X = 0.5f, Y = 1, Z = 0, W = 0.6f };
-        // TODO(tcs): BlurThickness is a method now: set it with a method of its own
-        BlurThickness() = 0.2f;
+        EffectColor = new Vector4(0.75f, 1, 0.5f, 0.3f);
+        BlurColor = new Vector4(0.5f, 1, 0, 0.6f);
+        BlurThickness = 0.2f;
         bonuses.Draw();
         ChangeTechnique("SimpleFogTech");
         stage.Draw();
@@ -433,97 +367,22 @@ class MmFrame
         bullets.DrawShadow();
         ChangeTechnique("BoardTech");
         DepthEnabled = false;
-        LookAt(new Vector3 { X = 0, Y = 0, Z = -1 }, (Vector3.Zero()).Copy(), (Vector3.Up()).Copy());
+        LookAt(new Vector3(0, 0, -1), Vector3.Zero, Vector3.Up);
         balls.DrawState();
         player.DrawState();
         DepthEnabled = true;
-    }
-
-    // TODO(tcs): make this property two methods, or a field
-    public Matrix WorldMatrix()
-    {
-        set
-        {
-            storedWorldMatrix = (value).Copy();
-        }
-    }
-
-    public Matrix ViewMatrix()
-    {
-        return (storedViewMatrix).Copy();
-    }
-
-    public Matrix ProjMatrix()
-    {
-        return (storedProjMatrix).Copy();
     }
 
     public bool Hud = false;
     public void LookAt(Vector3 from, Vector3 to, Vector3 up)
     {
         Hud = from.X == 0 && from.Y == 0 && from.Z == -1 && to.X == 0 && to.Y == 0 && to.Z == 0;
-        storedViewMatrix = (Matrix.CreateLookAt((from).Copy(), (to).Copy(), (up).Copy())).Copy();
+        ViewMatrix = Matrix.CreateLookAt(from, to, up);
     }
 
-    // TODO(tcs): make this property two methods, or a field
-    public Vector4 LightVector()
+    public void SetLightVector(Vector4 value)
     {
-        set
-        {
-            storedLightVector = (value).Copy();
-            storedLightVector.Normalize();
-        }
-
-        get
-        {
-            return (storedLightVector).Copy();
-        }
-    }
-
-    // TODO(tcs): make this property two methods, or a field
-    public Vector4 EffectColor()
-    {
-        set
-        {
-            storedEffectColor = (value).Copy();
-        }
-    }
-
-    // TODO(tcs): make this property two methods, or a field
-    public Vector4 BlurColor()
-    {
-        set
-        {
-            storedBlurColor = (value).Copy();
-        }
-    }
-
-    // TODO(tcs): make this property two methods, or a field
-    public Color BackgroundColor()
-    {
-        set
-        {
-            storedBackgroundColor = (value).Copy();
-            Vector4 bgc = (new Vector4 { X = value.R, Y = value.G, Z = value.B, W = value.A } / 255.0f).Copy();
-        }
-    }
-
-    // TODO(tcs): make this property two methods, or a field
-    public Vector4 Velocity()
-    {
-        set
-        {
-            storedVelocity = (value).Copy();
-        }
-    }
-
-    // TODO(tcs): make this property two methods, or a field
-    public float BlurThickness()
-    {
-        set
-        {
-            storedBlurThickness = value;
-        }
+        LightVector = value.Normalize();
     }
 
     public int PauseCnt()
@@ -531,28 +390,20 @@ class MmFrame
         return (int)storedPauseCnt;
     }
 
-    public int ScreenWidth()
-    {
-        return storedScreenWidth;
-    }
-
-    public int ScreenHeight()
-    {
-        return storedScreenHeight;
-    }
-
     public bool IsInGame()
     {
         return (state == MmFrameGameState.InGame);
     }
 
-    public Matrix storedWorldMatrix = (Matrix.Identity()).Copy();
-    public Matrix storedViewMatrix = (Matrix.Identity()).Copy();
-    public Matrix storedProjMatrix = (Matrix.Identity()).Copy();
-    public Vector4 storedEffectColor = new Vector4 { X = 1, Y = 1, Z = 1, W = 1 };
-    public Vector4 storedBlurColor = new Vector4 { };
-    public Vector4 storedVelocity = new Vector4 { };
-    public float storedBlurThickness = 0;
+    // 次に描く形の値
+    public Matrix WorldMatrix = new Matrix { };
+    public Matrix ViewMatrix = new Matrix { };
+    public Matrix ProjMatrix = new Matrix { };
+    public Vector4 LightVector = Vector4.Zero;
+    public Vector4 EffectColor = new Vector4(1, 1, 1, 1);
+    public Vector4 BlurColor = Vector4.Zero;
+    public Vector4 Velocity = Vector4.Zero;
+    public float BlurThickness = 0;
     public bool DepthEnabled = true;
     public string Technique = "BlurLightingTech";
     public void ChangeTechnique(string name)
@@ -581,7 +432,7 @@ class MmFrame
 
     public void Seed(int seed)
     {
-        random = Random.Make(seed);
+        random.SetSeed(seed);
     }
 
     public void LoadScores(string text)
@@ -599,7 +450,7 @@ enum MmFrameGameState
 {
     Title,
     InGame,
-};
+}
 
 static class MmFrameGameStateNumbers
 {

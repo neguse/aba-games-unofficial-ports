@@ -2,54 +2,21 @@
 
 class BulletPool : IActorIdListener
 {
-    // TODO(tcs): give frame a value
-    MmFrame frame;
-    // TODO(tcs): give field a value
-    Field field;
-    // TODO(tcs): give walls a value
-    WallPool walls;
-    // TODO(tcs): give particles a value
-    ParticlePool particles;
-    // TODO(tcs): give bonuses a value
-    BonusPool bonuses;
-    // TODO(tcs): give turrets a value
-    TurretPool turrets;
-    // TODO(tcs): give balls a value
-    BallPool balls;
-    // TODO(tcs): give player a value
-    Player player;
-    // TODO(tcs): give shape a value
-    BlurNormalTextureCubeListShape shape;
-    // TODO(tcs): give shadowShape a value
-    QuadListShape shadowShape;
-    Quaternion dirVel = new Quaternion { };
-    Vector4 color = new Vector4 { };
-    Vector4 havingCollisionColor = new Vector4 { };
-    // TODO(tcs): give pool a value
-    public ActorPool<Bullet> pool;
-    // TODO(tcs): give actors a value
-    public List<Bullet> actors;
-    public static BulletPool Make(int n, MmFrame frame, Field field, WallPool walls, ParticlePool particles, BonusPool bonuses, Player player)
+    const int capacity = 360;
+    BlurNormalTextureCubeListShape shape = new BlurNormalTextureCubeListShape { };
+    QuadListShape shadowShape = new QuadListShape { };
+    Quaternion dirVel = Quaternion.Identity;
+    static readonly Vector4 color = new Vector4(0.15f, 0, 0.5f, 0.6f);
+    static readonly Vector4 havingCollisionColor = new Vector4(0.5f, 0, 0.5f, 0.1f);
+    public ActorPool<Bullet> pool = new ActorPool<Bullet> { Capacity = capacity };
+
+    public void Init()
     {
-        var bulletPool = new BulletPool { };
-        bulletPool.pool = ActorPool<Bullet>.Make(n, () => new Bullet { }, bulletPool);
-        bulletPool.actors = bulletPool.pool.actors;
-        bulletPool.frame = frame;
-        bulletPool.field = field;
-        bulletPool.walls = walls;
-        bulletPool.particles = particles;
-        bulletPool.bonuses = bonuses;
-        bulletPool.player = player;
-        bulletPool.shape = BlurNormalTextureCubeListShape.Make(frame);
-        bulletPool.shape.BeginAdd(1);
-        bulletPool.shape.AddVector3Vector3float((Vector3.Zero()).Copy(), (Vector3.Zero()).Copy(), 0.5f);
-        bulletPool.shape.EndAdd();
-        bulletPool.shadowShape = QuadListShape.Make(frame);
-        bulletPool.shadowShape.Initializeintbytebytebytebyte(n, 0, 0, 0, 160);
-        bulletPool.dirVel = (Quaternion.CreateFromYawPitchRoll(0.1f, 0.05f, 0.025f)).Copy();
-        bulletPool.color = new Vector4 { X = 0.15f, Y = 0, Z = 0.5f, W = 0.6f };
-        bulletPool.havingCollisionColor = new Vector4 { X = 0.5f, Y = 0, Z = 0.5f, W = 0.1f };
-        return bulletPool;
+        shape.BeginAdd(1);
+        shape.AddVector3Vector3float(Vector3.Zero, Vector3.Zero, 0.5f);
+        shape.EndAdd();
+        shadowShape.Initializeintbytebytebytebyte(capacity, 0, 0, 0, 160);
+        dirVel = Quaternion.CreateFromYawPitchRoll(0.1f, 0.05f, 0.025f);
     }
 
     public int Add(Bullet a)
@@ -57,9 +24,9 @@ class BulletPool : IActorIdListener
         return pool.Add(a);
     }
 
-    public Bullet Get(int idx)
+    public Bullet Get(int id)
     {
-        return pool.Get(idx);
+        return pool.Get(id);
     }
 
     public int Length()
@@ -74,279 +41,235 @@ class BulletPool : IActorIdListener
 
     public void Gc()
     {
-        pool.Gc();
+        pool.Gc(this);
     }
 
-    public void Removeint(int id)
+    public void Remove(int id)
     {
-        pool.Removeint(id);
+        pool.Remove(id);
     }
 
     public void Update()
     {
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        pool.ForEach((Bullet a) =>
-        {
-            UpdateT(a);
-        });
+        for (int i = 0; i < pool.actorNum; i++)
+            if (!pool.isRemoved[i])
+                UpdateT(i);
     }
 
     public void Draw()
     {
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        pool.ForEach((Bullet a) =>
-        {
-            DrawT(a);
-        });
+        for (int i = 0; i < pool.actorNum; i++)
+            if (!pool.isRemoved[i])
+                DrawT(pool.actors[i]);
     }
 
-    public void SetParams(TurretPool turrets, BallPool balls)
+    void UpdateT(int id)
     {
-        this.turrets = turrets;
-        this.balls = balls;
-    }
-
-    public void UpdateT(Bullet a)
-    {
+        var frame = Game.frame;
+        var a = pool.actors[id];
         if (!a.IsActivated)
             return;
-        a.PPos2.X = a.Pos2.X;
-        a.PPos2.Y = a.Pos2.Y;
+        a.PPos2 = a.Pos2;
         float sp = a.Speed;
         if (a.Cnt < 30)
             sp = sp * a.Cnt / 30;
         a.Pos += a.Vel * sp * SimulationTime.Step;
-        a.Pos2.X = a.Pos.X;
-        a.Pos2.Y = a.Pos.Y;
+        a.Pos2 = new Vector2(a.Pos.X, a.Pos.Y);
         a.Cnt += SimulationTime.Step;
-        if (!a.IsTop && (a.Pos.Z <= 0 || a.Pos.Z > 2.0f || a.Cnt >= 300 || !field.Contains((a.Pos2).Copy()) || walls.CheckHit((a.Pos).Copy())))
+        if (!a.IsTop && (a.Pos.Z <= 0 || a.Pos.Z > 2.0f || a.Cnt >= 300 || !frame.field.Contains(a.Pos2) || frame.walls.CheckHit(a.Pos)))
         {
             AddRemovedParticles(a);
-            pool.RemoveT(a);
+            pool.Remove(id);
             return;
         }
 
         a.HasCollision = (a.Pos.Z <= 2.0f);
         a.Dir *= MmTime.Rotation(dirVel);
         sp *= 20.0f;
-        a.BlurVel.X = a.Vel.X * sp;
-        a.BlurVel.Y = a.Vel.Y * sp;
-        a.BlurVel.Z = a.Vel.Z * sp;
+        a.BlurVel = new Vector4(a.Vel.X * sp, a.Vel.Y * sp, a.Vel.Z * sp, 0);
         bool v = a.Firing.IsValid;
         if (v && !a.Firing.IsFiringNear)
         {
-            if (Vector2.Distance((a.Pos2).Copy(), (player.Pos2()).Copy()) < 24.0f)
+            if (Vector2.Distance(a.Pos2, frame.player.Pos2) < 24.0f)
                 v = false;
         }
 
         if (v)
         {
-            if (!a.Firing.Update((a.Pos).Copy(), a.Deg, a.Speed, a.Vel.Z, a.NextFiring, a.SubBallAppearance, this, turrets, balls, a.BallId, a.GetId()))
-            {
-                pool.RemoveT(a);
-                return;
-            }
+            if (!a.Firing.Update(a.Pos, a.Deg, a.Speed, a.Vel.Z, a.NextFiring, a.SubBallAppearance, a.BallId, id))
+                pool.Remove(id);
         }
     }
 
     public bool CheckHit(Vector2 p, float r)
     {
-        bool v = false;
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        pool.ForEach((Bullet a) =>
+        for (int i = 0; i < pool.actorNum; i++)
         {
-            if (a.HasCollision && !a.IsTop && !v && Math.Abs(p.X - a.Pos2.X) < 2.0f && Math.Abs(p.Y - a.Pos2.Y) < 2.0f && MathUtil.CheckHitDist((p).Copy(), (a.Pos2).Copy(), (a.PPos2).Copy(), r))
-                v = true;
-        });
-        return v;
+            var a = pool.actors[i];
+            if (!pool.isRemoved[i] && a.HasCollision && !a.IsTop && Math.Abs(p.X - a.Pos2.X) < 2.0f && Math.Abs(p.Y - a.Pos2.Y) < 2.0f && MathUtil.CheckHitDist(p, a.Pos2, a.PPos2, r))
+                return true;
+        }
+
+        return false;
     }
 
     void AddRemovedParticles(Bullet a)
     {
         Particle p = new Particle { };
         float d = Math.Atan2(a.Vel.X, a.Vel.Y);
-        Quaternion qd = (Quaternion.CreateFromAxisAngle(new Vector3 { X = 0, Y = 0, Z = -1 }, d)).Copy();
-        p.SetFixed((a.Pos).Copy(), (qd).Copy(), a.Speed * 2, 60, 50, 0, 50, 200, 50, 200, 0.7f);
-        _ = particles.Add(p);
+        Quaternion qd = Quaternion.CreateFromAxisAngle(new Vector3(0, 0, -1), d);
+        p.SetFixed(a.Pos, qd, a.Speed * 2, 60, 50, 0, 50, 200, 50, 200, 0.7f);
+        _ = Game.frame.addedParticles.Add(p);
     }
 
     public void Activate(int id)
     {
-        actors[(id)].IsActivated = true;
+        pool.actors[id].IsActivated = true;
     }
 
     public void Deactivate(int id)
     {
-        actors[(id)].IsActivated = false;
+        pool.actors[id].IsActivated = false;
     }
 
-    public void DrawT(Bullet a)
+    void DrawT(Bullet a)
     {
         if (a.IsTop)
             return;
-        // TODO(tcs): BlurColor is a method now: set it with a method of its own
-        if (a.HasCollision)
-            frame.BlurColor() = (havingCollisionColor).Copy();
-        else
-            frame.BlurColor() = (color).Copy();
-        // TODO(tcs): Velocity is a method now: set it with a method of its own
-        frame.Velocity() = (a.BlurVel * a.BlurLength).Copy();
-        // TODO(tcs): BlurThickness is a method now: set it with a method of its own
-        frame.BlurThickness() = a.BlurThick;
-        shape.DrawVector3Quaternionfloat((a.Pos).Copy(), (a.Dir).Copy(), a.Size);
+        var frame = Game.frame;
+        frame.BlurColor = a.HasCollision ? havingCollisionColor : color;
+        frame.Velocity = a.BlurVel * a.BlurLength;
+        frame.BlurThickness = a.BlurThick;
+        shape.DrawVector3Quaternionfloat(a.Pos, a.Dir, a.Size);
     }
 
     public void DrawShadow()
     {
         shadowShape.BeginAdd();
-        Vector2 p = new Vector2 { };
-        Vector4 lv = (frame.LightVector()).Copy();
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        pool.ForEach((Bullet a) =>
+        Vector4 lv = Game.frame.LightVector;
+        for (int i = 0; i < pool.actorNum; i++)
         {
-            if (!a.IsTop)
-            {
-                float w = 1.0f;
-                float lr = a.Pos.Z / lv.Z;
-                p.X = a.Pos.X - lv.X * lr;
-                p.Y = a.Pos.Y - lv.Y * lr;
-                w /= (1 + lr * 0.1f);
-                shadowShape.Addfloatfloatfloat(p.X - w, p.Y - w, 0);
-                shadowShape.Addfloatfloatfloat(p.X - w, p.Y + w, 0);
-                shadowShape.Addfloatfloatfloat(p.X + w, p.Y + w, 0);
-                shadowShape.Addfloatfloatfloat(p.X + w, p.Y - w, 0);
-            }
-        });
+            var a = pool.actors[i];
+            if (pool.isRemoved[i] || a.IsTop)
+                continue;
+            float w = 1.0f;
+            float lr = a.Pos.Z / lv.Z;
+            Vector2 p = new Vector2(a.Pos.X - lv.X * lr, a.Pos.Y - lv.Y * lr);
+            w /= (1 + lr * 0.1f);
+            shadowShape.Addfloatfloatfloat(p.X - w, p.Y - w, 0);
+            shadowShape.Addfloatfloatfloat(p.X - w, p.Y + w, 0);
+            shadowShape.Addfloatfloatfloat(p.X + w, p.Y + w, 0);
+            shadowShape.Addfloatfloatfloat(p.X + w, p.Y - w, 0);
+        }
+
         shadowShape.EndAdd();
         shadowShape.Draw();
     }
 
-    public void DrawReflection()
-    {
-        Vector3 p = new Vector3 { };
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        pool.ForEach((Bullet a) =>
-        {
-            p.X = a.Pos.X;
-            p.Y = a.Pos.Y;
-            p.Z = -a.Pos.Z;
-            // TODO(tcs): Velocity is a method now: set it with a method of its own
-            frame.Velocity() = (a.BlurVel * a.BlurLength).Copy();
-            // TODO(tcs): BlurThickness is a method now: set it with a method of its own
-            frame.BlurThickness() = a.BlurThick;
-            shape.DrawVector3Quaternionfloat((a.Pos).Copy(), (a.Dir).Copy(), a.Size);
-        });
-    }
-
     public void UpdateTopBullet(int id, Vector3 p, float d, float vz)
     {
-        actors[(id)].Pos = (p).Copy();
-        actors[(id)].Deg = d;
-        actors[(id)].Vel.Z = vz;
+        var a = pool.actors[id];
+        a.Pos = p;
+        a.Deg = d;
+        a.Vel = a.Vel with { Z = vz };
     }
 
     public bool IsInFiringInterval(int id)
     {
-        return actors[(id)].Firing.IsInInterval;
+        return pool.actors[id].Firing.IsInInterval;
     }
 
     public void ChangeBallId(int before, int after)
     {
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        pool.ForEach((Bullet a) =>
+        for (int i = 0; i < pool.actorNum; i++)
         {
-            if (a.BallId == before)
+            var a = pool.actors[i];
+            if (!pool.isRemoved[i] && a.BallId == before)
                 a.BallId = after;
-        });
+        }
     }
 
-    public void ChangeToBonus(int id)
+    public void ChangeToBonus(int ballId)
     {
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        pool.ForEach((Bullet a) =>
+        for (int i = 0; i < pool.actorNum; i++)
         {
-            if (a.BallId == id && !a.IsTop)
-            {
-                AddBonus(a);
-            }
-        });
+            var a = pool.actors[i];
+            if (!pool.isRemoved[i] && a.BallId == ballId && !a.IsTop)
+                ChangeToBonusT(i);
+        }
     }
 
     public void ChangeToBonusInRange(Vector3 p, float range)
     {
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        pool.ForEach((Bullet a) =>
+        for (int i = 0; i < pool.actorNum; i++)
         {
-            if (!a.IsTop && Vector3.Distance((p).Copy(), (a.Pos).Copy()) <= range)
-            {
-                AddBonus(a);
-            }
-        });
+            var a = pool.actors[i];
+            if (!pool.isRemoved[i] && !a.IsTop && Vector3.Distance(p, a.Pos) <= range)
+                ChangeToBonusT(i);
+        }
     }
 
     public void ChangeToBonusAll()
     {
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        pool.ForEach((Bullet a) =>
-        {
-            if (!a.IsTop)
-            {
-                AddBonus(a);
-            }
-        });
+        for (int i = 0; i < pool.actorNum; i++)
+            if (!pool.isRemoved[i] && !pool.actors[i].IsTop)
+                ChangeToBonusT(i);
     }
 
-    void AddBonus(Bullet a)
+    void ChangeToBonusT(int id)
     {
+        var a = pool.actors[id];
         AddRemovedParticles(a);
         float d = Math.Atan2(a.Vel.X, a.Vel.Y);
-        Quaternion qd = (Quaternion.CreateFromAxisAngle(new Vector3 { X = 0, Y = 0, Z = -1 }, d)).Copy();
+        Quaternion qd = Quaternion.CreateFromAxisAngle(new Vector3(0, 0, -1), d);
         Bonus b = new Bonus { };
-        b.Set((a.Pos).Copy(), (qd).Copy(), a.Speed, 90);
-        _ = bonuses.Add(b);
-        pool.RemoveT(a);
+        b.Set(a.Pos, qd, a.Speed, 90);
+        _ = Game.frame.addedBonuses.Add(b);
+        pool.Remove(id);
     }
 
     public void RemoveAll()
     {
-        // TODO(tcs): a lambda is one expression: a loop, or data that is given back
-        pool.ForEach((Bullet a) =>
+        for (int i = 0; i < pool.actorNum; i++)
         {
-            if (!a.IsTop)
+            var a = pool.actors[i];
+            if (!pool.isRemoved[i] && !a.IsTop)
             {
                 AddRemovedParticles(a);
-                pool.RemoveT(a);
+                pool.Remove(i);
             }
-        });
+        }
     }
 
     public void OnIdChanged(int before, int after)
     {
-        turrets.ChangeBulletId(before, after);
+        // Ball.Movement.BulletId は付け替えない (原作のまま)。
+        // その番号が見る弾は、移した後に動かないので、所と向きだけを残した弾に替える。
+        var moved = pool.actors[after];
+        pool.actors[before] = new Bullet { Pos = moved.Pos, Deg = moved.Deg };
+        Game.frame.turrets.ChangeBulletId(before, after);
     }
 
     public void ClearAll()
     {
         pool.Clear();
-        for (int i = 0; i < actors.Count; i++)
-            actors[(i)].Clear();
     }
 }
 
-class Bullet : Actor<Bullet>
+class Bullet
 {
-    public Vector3 Pos = new Vector3 { };
-    public Vector2 Pos2 = new Vector2 { };
-    public Vector2 PPos2 = new Vector2 { };
-    public Vector3 Vel = new Vector3 { };
+    public Vector3 Pos = Vector3.Zero;
+    public Vector2 Pos2 = Vector2.Zero;
+    public Vector2 PPos2 = Vector2.Zero;
+    public Vector3 Vel = Vector3.Zero;
     public float Deg = 0;
     public float Speed = 0;
-    public Vector4 BlurVel = new Vector4 { };
+    public Vector4 BlurVel = Vector4.Zero;
     public Firing Firing = new Firing { };
     public Firing NextFiring = new Firing { };
     public BallAppearance SubBallAppearance = new BallAppearance { };
     public bool IsTop = false;
-    public Quaternion Dir = new Quaternion { };
+    public Quaternion Dir = Quaternion.Identity;
     public bool HasCollision = false;
     public float Cnt = 0;
     public int BallId = 0;
@@ -354,125 +277,25 @@ class Bullet : Actor<Bullet>
     public float BlurLength = 0;
     public float BlurThick = 0;
     public bool IsActivated = false;
-    int storedId = 0;
-    public void Clear()
-    {
-        {
-            Pos.Z = 0;
-            Pos.Y = Pos.Z;
-            Pos.X = Pos.Y;
-        }
-
-        {
-            Pos2.Y = 0;
-            Pos2.X = Pos2.Y;
-        }
-
-        {
-            PPos2.Y = 0;
-            PPos2.X = PPos2.Y;
-        }
-
-        {
-            Vel.Z = 0;
-            Vel.Y = Vel.Z;
-            Vel.X = Vel.Y;
-        }
-
-        Deg = 0;
-        Speed = 1.0f;
-        {
-            BlurVel.W = 0;
-            BlurVel.Z = BlurVel.W;
-            BlurVel.Y = BlurVel.Z;
-            BlurVel.X = BlurVel.Y;
-        }
-
-        Firing.Clear();
-        NextFiring.Clear();
-        SubBallAppearance.Clear();
-        IsTop = false;
-        Dir = (Quaternion.Identity()).Copy();
-        HasCollision = false;
-        Cnt = 0;
-        BallId = -1;
-        Size = 1.0f;
-        BlurLength = 1.0f;
-        BlurThick = 0.1f;
-        IsActivated = false;
-        storedId = -1;
-    }
 
     public void Set(Vector3 p, float d, float s, float vz, int bid, float sz, float bl, float bt)
     {
-        Pos = (p).Copy();
-        {
-            PPos2.X = p.X;
-            Pos2.X = PPos2.X;
-        }
-
-        {
-            PPos2.Y = p.Y;
-            Pos2.Y = PPos2.Y;
-        }
-
+        Pos = p;
+        Pos2 = new Vector2(p.X, p.Y);
+        PPos2 = Pos2;
         Deg = d;
         Speed = s;
         float vr = Math.Sqrt(1 - vz * vz);
-        Vel.X = Math.Sin(d) * vr;
-        Vel.Y = Math.Cos(d) * vr;
-        Vel.Z = vz * vr;
+        Vel = new Vector3(Math.Sin(d) * vr, Math.Cos(d) * vr, vz * vr);
         BallId = bid;
         Size = sz;
         BlurLength = bl;
         BlurThick = bt;
-        {
-            BlurVel.W = 0;
-            BlurVel.Z = BlurVel.W;
-            BlurVel.Y = BlurVel.Z;
-            BlurVel.X = BlurVel.Y;
-        }
-
-        Dir = (Quaternion.Identity()).Copy();
+        BlurVel = Vector4.Zero;
+        Dir = Quaternion.Identity;
         HasCollision = false;
         Cnt = 0;
         IsActivated = true;
-        storedId = -1;
-    }
-
-    public int GetId(){return storedId;}
-public void SetId(int value){storedId=value;}
-
-    public Bullet Copy()
-    {
-        return new Bullet
-        {
-            Pos = Pos.Copy(),
-            Pos2 = Pos2.Copy(),
-            PPos2 = PPos2.Copy(),
-            Vel = Vel.Copy(),
-            Deg = Deg,
-            Speed = Speed,
-            BlurVel = BlurVel.Copy(),
-            Firing = Firing.Copy(),
-            NextFiring = NextFiring.Copy(),
-            SubBallAppearance = SubBallAppearance.Copy(),
-            IsTop = IsTop,
-            Dir = Dir.Copy(),
-            HasCollision = HasCollision,
-            Cnt = Cnt,
-            BallId = BallId,
-            Size = Size,
-            BlurLength = BlurLength,
-            BlurThick = BlurThick,
-            IsActivated = IsActivated,
-            storedId = storedId
-        };
-    }
-
-    public Bullet CopyActor()
-    {
-        return Copy();
     }
 }
 
@@ -498,62 +321,30 @@ class Firing
     float blurLength = 0;
     float blurThick = 0;
     bool isFiringBalls = false;
-    public void Clear()
-    {
-        IsValid = false;
-        IsMorphed = false;
-        IsInInterval = false;
-        IntervalCnt = 0;
-        IsFiringNear = true;
-        num = 1;
-        interval = 120;
-        delay = 0;
-        cnt = 0;
-        {
-            baseSpeed = 1.0f;
-            speed = baseSpeed;
-        }
-
-        {
-            baseDegVel = 0;
-            degVel = baseDegVel;
-            deg = degVel;
-        }
-
-        storedSprayPattern = FiringSprayPattern.Nway;
-        speedVel = 0;
-        size = 1.0f;
-        blurLength = 1.0f;
-        blurThick = 0.1f;
-        isFiringBalls = false;
-    }
 
     public void Setfloatfloatintintfloatfloatfloat(float rank, float speedRatio, int type, int intervalCnt, float sz, float bl, float bt)
     {
         float r = rank;
         if (type == 3)
             r /= 5;
-        float nr = r * (0.3f + Stage.Random.NextDouble() * 0.3f);
+        float nr = r * (0.3f + Stage.random.NextDouble() * 0.3f);
         r -= nr;
         if (r < 0)
             r = 0;
-        float ir = r * (0.5f + Stage.Random.NextDouble() * 0.5f);
+        float ir = r * (0.5f + Stage.random.NextDouble() * 0.5f);
         float sr = r - ir;
         num = GameMath.integer(Math.Sqrt(nr * 3 + 1));
         baseSpeed = 0.25f + Math.Sqrt(sr * 0.1f);
         baseSpeed *= speedRatio;
         interval = 10 + GameMath.integer(120.0f / Math.Sqrt(ir + 1));
-        delay = GameMath.integer((interval * Stage.Random.NextDouble() / num));
-        {
-            degVel = 0;
-            deg = degVel;
-        }
-
-        baseDegVel = Math.PI * Stage.Random.NextDouble() / num;
-        float svr = Stage.Random.NextDouble() * 1.2f;
+        delay = GameMath.integer(interval * Stage.random.NextDouble() / num);
+        degVel = 0;
+        deg = 0;
+        baseDegVel = Math.PI * Stage.random.NextDouble() / num;
+        float svr = Stage.random.NextDouble() * 1.2f;
         speed = 0;
         speedVel = baseSpeed * svr / num;
-        int tr = Stage.Random.Nextint(6);
+        int tr = Stage.random.Nextint(6);
         if (type == 4)
             delay = interval / num;
         switch (tr)
@@ -583,6 +374,8 @@ class Firing
                 baseDegVel *= 2;
                 speedVel *= 2;
                 break;
+            default:
+              break;
         }
 
         switch (type)
@@ -608,6 +401,8 @@ class Firing
                 if (svr < 0.25f)
                     speedVel *= 2.0f;
                 break;
+            default:
+              break;
         }
 
         cnt = -2;
@@ -626,12 +421,9 @@ class Firing
         speed = 0;
         baseSpeed = sp;
         speedVel = 0;
-        {
-            baseDegVel = 0;
-            degVel = baseDegVel;
-            deg = degVel;
-        }
-
+        baseDegVel = 0;
+        degVel = 0;
+        deg = 0;
         num = 1;
         cnt = -2;
         IntervalCnt = 0;
@@ -644,11 +436,11 @@ class Firing
 
     public void SetIntervalRatio(float intervalRatio)
     {
-        cnt = GameMath.integer((interval * intervalRatio)) - 2;
+        cnt = GameMath.integer(interval * intervalRatio) - 2;
         StartInterval();
     }
 
-    public bool Update(Vector3 p, float d, float s, float vz, Firing firing, BallAppearance appearance, BulletPool bullets, TurretPool turrets, BallPool balls, int bid, int id)
+    public bool Update(Vector3 p, float d, float s, float vz, Firing firing, BallAppearance appearance, int bid, int id)
     {
         if (!SimulationTime.Emit) return true;
         cnt++;
@@ -670,7 +462,7 @@ class Firing
         }
         else
         {
-            if (GameMath.integer(((c + delay - 1) / delay)) >= num)
+            if ((c + delay - 1) / delay >= num)
             {
                 IsInInterval = false;
                 return !IsMorphed;
@@ -688,13 +480,13 @@ class Firing
         {
             if (isFiringBalls)
             {
-                FireBall((p).Copy(), d, speed, appearance, balls, turrets, bullets, bid, id);
+                FireBall(p, d, speed, appearance, bid, id);
             }
             else if (p.Z > 0.0f && p.Z < 2.0f)
             {
-                Fire((p).Copy(), d + deg, s + speed, vz, firing, bullets, bid);
+                Fire(p, d + deg, s + speed, vz, firing, bid);
                 if ((storedSprayPattern == FiringSprayPattern.LRAtATime || storedSprayPattern == FiringSprayPattern.LRAtATimeRev) && deg > 0.01f)
-                    Fire((p).Copy(), d - deg, s + speed, vz, firing, bullets, bid);
+                    Fire(p, d - deg, s + speed, vz, firing, bid);
             }
 
             deg += degVel;
@@ -704,30 +496,31 @@ class Firing
         return true;
     }
 
-    void Fire(Vector3 p, float d, float s, float vz, Firing firing, BulletPool bullets, int bid)
+    void Fire(Vector3 p, float d, float s, float vz, Firing firing, int bid)
     {
+        var bullets = Game.frame.bullets;
         if (bullets.RemainingActorNum() < 16)
             return;
         Bullet b = new Bullet { };
-        b.Set((p).Copy(), d, s, vz, bid, size, blurLength, blurThick);
+        b.Set(p, d, s, vz, bid, size, blurLength, blurThick);
         b.IsTop = false;
-        b.Firing = (firing).Copy();
+        b.Firing = firing.Copy();
         b.Firing.IntervalCnt = IntervalCnt - 1;
-        b.NextFiring.IsValid = false;
         _ = bullets.Add(b);
     }
 
-    void FireBall(Vector3 p, float d, float s, BallAppearance appearance, BallPool balls, TurretPool turrets, BulletPool bullets, int bid, int id)
+    void FireBall(Vector3 p, float d, float s, BallAppearance appearance, int bid, int id)
     {
+        var balls = Game.frame.balls;
         appearance.Firing.degVel *= -1;
         appearance.NextFiring.degVel *= -1;
         appearance.Firing.IntervalCnt++;
         appearance.NextFiring.IntervalCnt++;
         if (!balls.IsAbleToAdd())
             return;
-        Ball b = (appearance.CreateBall((p).Copy(), balls, turrets, bullets, bid, appearance)).Copy();
+        Ball b = appearance.CreateBall(p, bid, appearance);
         b.Movement.BulletId = id;
-        b.State.AddMasslessForce(new Vector3 { X = Math.Sin(d) * s, Y = Math.Cos(d) * s, Z = 0 });
+        b.State.AddMasslessForce(new Vector3(Math.Sin(d) * s, Math.Cos(d) * s, 0));
         _ = balls.Add(b);
     }
 

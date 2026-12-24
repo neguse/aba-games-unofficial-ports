@@ -18,7 +18,7 @@ static class MmVerification
     static List<float> Snapshot(MmFrame f)
     {
         var p = f.player;
-        return [f.cnt, p.storedPos.X, p.storedPos.Y, p.storedPos.Z, p.deg, f.balls.Length(), f.bullets.Length(), p.score, f.shots.Length(), p.shotCnt, p.left, p.bonusCnt];
+        return [f.cnt, p.Pos.X, p.Pos.Y, p.Pos.Z, p.deg, f.balls.Length(), f.bullets.Length(), p.score, f.shots.Length(), p.shotCnt, p.left, p.bonusCnt];
     }
     // Random.Next advances both indices and returns seed[storedNext] - seed[nextp]; this state makes its next raw sample `sample`.
     static void SetNextSample(Random random, int sample)
@@ -70,7 +70,7 @@ static class MmVerification
         [299, 68.9749f, 1.7490801f, 3.7861f, 69.262764f, 0.10674848f, 4.935716f, -0.7035141f, 0.002919197f, 0.0073537827f, -0.69277954f, -0.0011610761f, 0.01020956f, -0.97905034f, -0.16065128f, 0.11665595f, 0.045464925f],
         [359, 20.170341f, 1.0067157f, 4.877218f, 22.169682f, 0.63685524f, 5.136127f, -0.69311714f, -0.0024558306f, 0.011344433f, -0.6790104f, 0.002066791f, 0.008177757f, -0.9800714f, -0.16075704f, 0.116718546f, 0.004686686f],
         [419, 5.2509966f, 1.4626456f, 5.139726f, 6.7618084f, 0.3521582f, 5.9170647f, 0.21545458f, 0.005661249f, 0.0057868958f, 0.21440935f, -0.0035392344f, 0.012226582f, -0.9799417f, -0.16070202f, 0.116670825f, -0.017633151f],
-        [479, 40.813927f, 0.49773285f, 6.4024367f, 38.839962f, 1.0059594f, 6.046669f, 0.73337555f, -0.020887345f, 0.024438381f, 0.7303581f, 0.014053345f, -1.9550323E-05f, -0.9796634f, -0.16063797f, 0.116620034f, -0.029842649f],
+        [479, 40.813927f, 0.49773285f, 6.4024367f, 38.839962f, 1.0059594f, 6.046669f, 0.73337555f, -0.020887345f, 0.024438381f, 0.7303581f, 0.014053345f, -1.9550323e-5f, -0.9796634f, -0.16063797f, 0.116620034f, -0.029842649f],
         [539, 74.50911f, 0.74538076f, 6.8194156f, 72.417046f, 0.8466188f, 6.7485447f, 0.28385925f, -0.00014859438f, 0.009958744f, 0.2609253f, 0.00016927719f, 0.009736061f, -0.9794499f, -0.16059269f, 0.11658485f, -0.036521383f],
         [599, 68.44751f, 1.7341483f, 6.71927f, 67.7007f, 0.1905825f, 7.799744f, -0.4167099f, 0.022436857f, -0.0058293343f, -0.3319931f, -0.014919609f, 0.020318508f, -0.97931314f, -0.16056485f, 0.116563395f, -0.040175036f],
         [659, 42.30795f, 1.3933883f, 7.550689f, 44.075584f, 0.41946584f, 8.232438f, -0.3455391f, 0.013512731f, 0.00042963028f, -0.32712555f, -0.008987755f, 0.016179085f, -0.97923255f, -0.1605487f, 0.116551f, -0.042173926f],
@@ -88,7 +88,7 @@ static class MmVerification
     {
         // Saving waits for the record to load (FrameHost.Begin reads it).
         FrameHost.loaded = true;
-        var f = new MmFrame { }; f.LoadContent(); f.Seed(1); f.StartInGame();
+        var f = Game.frame; f.LoadContent(); f.Seed(1); f.StartInGame();
         for (int i = 1; i <= 3000; i++)
         {
             Tick(f, Input(i));
@@ -101,20 +101,17 @@ static class MmVerification
         }
         Section("original C# game: 3000 updates");
 
-        var a = new CircleParticle { }; var b = new CircleParticle { }; a.Clear(); b.Clear();
-        a.Set(new Vector3 { X = -1, Y = 0, Z = 3 }); b.Set(new Vector3 { X = 1, Y = 0, Z = 3 }); // TODO(tcs): Mass is a method now: set it with a method of its own
-        a.Mass() = 2; // TODO(tcs): Mass is a method now: set it with a method of its own
-        b.Mass() = 3;
+        var a = new CircleParticle { }; var b = new CircleParticle { };
+        a.Set(new Vector3(-1, 0, 3)); b.Set(new Vector3(1, 0, 3)); a.SetMass(2); b.SetMass(3);
         for (int i = 0; i <= 1199; i++)
         {
-            a.AddMasslessForce(new Vector3 { X = Math.Sin(i * 0.017f) * 2, Y = 0.3f, Z = -0.2f }); b.AddMasslessForce(new Vector3
-            {
-                X = Math.Cos(i * 0.023f) * -2,
-                Y = -0.2f,
-                Z = 0.15f,
-            });
+            a.AddMasslessForce(new Vector3(Math.Sin(i * 0.017f) * 2, 0.3f, -0.2f)); b.AddMasslessForce(new Vector3(Math.Cos(i * 0.023f) * -2, -0.2f, 0.15f));
             a.CheckCollision(b); a.Update(); b.Update();
-            if (i % 3 == 0) SpringConstraint.Resolve(a.Pos, b.Pos, a.InvMass(), b.InvMass(), 0.5f, 2);
+            if (i % 3 == 0)
+            {
+                var resolved = SpringConstraint.Resolve(a.Pos, b.Pos, a.InvMass(), b.InvMass(), 0.5f, 2);
+                a.Pos = resolved.P1; b.Pos = resolved.P2;
+            }
             if (i % 60 == 59)
             {
                 Vector3 av = a.Velocity();
@@ -124,24 +121,24 @@ static class MmVerification
                 for (int j = 0; j < expected.Count; j++) Near(actual[j], expected[j], 0.003f, $"physics {i} field {j + 1}");
             }
         }
-        var random = Random.Make(1);
+        var random = new Random { }; random.SetSeed(1);
         List<int> expecteds = [534011718, 237820880, 1002897798, 1657007234, 1412011072, 929393559, 760389092, 2026928803, 217468053, 1379662799];
         foreach (var expected in expecteds)
             Check(random.Next() == expected, $"Random(1).Next {expected}");
         List<int> samples = [0, 1073741823, 2147483646];
-        // TODO(tcs): give this list a name: [ … ] needs a place with a type
+        List<int> maxes = [2, 3, 6, 10, 180, 360];
         foreach (var sample in samples)
-            foreach (var max in [2, 3, 6, 10, 180, 360])
+            foreach (var max in maxes)
             {
                 SetNextSample(random, sample);
                 Check(random.Nextint(max) == (sample == 0 ? 0 : sample == 2147483646 ? max - 1 : (max - 1) / 2), $"Nextint {max} of sample {sample}");
             }
-        var pool = ParticlePool.Make(3, null); var particle = new Particle { }; particle.Pos.X = 10;
-        _ = pool.Add(particle); particle.Pos.X = 20; _ = pool.Add(particle); particle.Pos.X = 30; _ = pool.Add(particle);
-        Check(pool.Get(0).Pos.X == 10 && pool.Get(1).Pos.X == 20, "pool keeps copies of added actors");
-        var copy = pool.Get(0); copy.Pos.X = 99; Check(pool.Get(0).Pos.X == 10, "pool Get returns a copy");
-        pool.Removeint(0); pool.Gc(); Check(pool.Length() == 2 && pool.Get(0).GetId() == 0 && pool.Get(0).Pos.X == 30, "pool compaction moves the last actor");
-        particle.Pos.X = 40; _ = pool.Add(particle); Check(pool.Get(0).Pos.X == 30 && pool.Get(2).Pos.X == 40, "pool adds after compaction");
+        var pool = new ActorPool<Particle> { Capacity = 3 }; var particle = new Particle { }; particle.Pos = particle.Pos with { X = 10 };
+        _ = pool.Add(particle.Copy()); particle.Pos = particle.Pos with { X = 20 }; _ = pool.Add(particle.Copy()); particle.Pos = particle.Pos with { X = 30 }; _ = pool.Add(particle.Copy());
+        Check(pool.Get(0).Pos.X == 10 && pool.Get(1).Pos.X == 20, "a copy of an actor has its own values");
+        Check(pool.Add(particle.Copy()) == -1 && pool.Length() == 3, "a full pool takes no more actors");
+        pool.Remove(0); pool.Gc(null); Check(pool.Length() == 2 && pool.Get(0).Pos.X == 30, "pool compaction moves the last actor");
+        particle.Pos = particle.Pos with { X = 40 }; Check(pool.Add(particle.Copy()) == 2 && pool.Get(0).Pos.X == 30 && pool.Get(2).Pos.X == 40, "pool adds after compaction");
         Section("physics, RNG boundaries, actor value copies and compaction");
 
         f.Seed(1); f.StartInGame(); List<List<float>> recording = [];
@@ -157,29 +154,29 @@ static class MmVerification
         }
         f.StartInGame(); Tick(f, 0, 2);
         var p = f.player;
-        for (int i = 0; i < 110; i++) p.GetBonus(p.storedPos);
+        for (int i = 0; i < 110; i++) p.GetBonus(p.Pos);
         Check(p.multiplier == 100, "multiplier caps at 100");
-        Tick(f, 96, 3); Check(p.storedIsInHyper, "hyper mode starts");
-        for (int i = 0; i < 1000; i++) p.GetBonus(p.storedPos);
+        Tick(f, 96, 3); Check(p.IsInHyper, "hyper mode starts");
+        for (int i = 0; i < 1000; i++) p.GetBonus(p.Pos);
         Check(p.multiplier == 999, "hyper multiplier caps at 999");
         int score = p.score; p.AddScoreint(100); Check(p.score == score + 99900, "hyper multiplies the score");
-        p.EndHyperMode(); Check(!p.storedIsInHyper && p.multiplier == 0, "hyper mode ends");
+        p.EndHyperMode(); Check(!p.IsInHyper && p.multiplier == 0, "hyper mode ends");
         p.score = 999999; p.AddScoreint(1); Check(p.left == 3 && p.nextExtendScore == 3000000, "first extend");
         p.AddScoreint(2000000); Check(p.left == 3 && p.nextExtendScore == 6000000, "extend keeps three ships");
-        float x = p.storedPos.X;
-        float y = p.storedPos.Y;
+        float x = p.Pos.X;
+        float y = p.Pos.Y;
         Tick(f, 128); Check(f.storedPauseCnt >= 0, "pause");
-        Tick(f, 8, 10); Check(p.storedPos.X == x && p.storedPos.Y == y, "pause stops the player");
+        Tick(f, 8, 10); Check(p.Pos.X == x && p.Pos.Y == y, "pause stops the player");
         Tick(f, 128); Check(f.storedPauseCnt < 0, "resume");
         Tick(f, 0); Tick(f, 17); Check(p.dashCnt > 0 && f.grenades.Length() > 0, "dash throws a grenade");
         f.stage.appearanceWaitCnt = 0; f.stage.appearanceCntDec = 31; Tick(f, 0);
         int boss = -1;
-        for (int i = 0; i < f.balls.Length(); i++) if (f.balls.actors[i].BaseRadius > 5) { boss = i; break; }
+        for (int i = 0; i < f.balls.Length(); i++) if (f.balls.pool.actors[i].BaseRadius > 5) { boss = i; break; }
         Check(boss >= 0, "boss appearance");
         if (boss >= 0)
         {
-            f.balls.actors[boss].Hardness = 1e9f;
-            f.balls.actors[boss].BurstRadius = f.balls.actors[boss].State.Radius;
+            f.balls.pool.actors[boss].Hardness = 1e9f;
+            f.balls.pool.actors[boss].BurstRadius = f.balls.pool.actors[boss].State.Radius;
             f.balls.AddDamageintfloat(boss, 1);
         }
         Check(f.stage.appearanceWaitCnt == 180 && f.stage.appearanceCntDec == 10, "boss burst advances the stage");
