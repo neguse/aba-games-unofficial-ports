@@ -1,26 +1,25 @@
 using Lub;
 
-class Game : IGame
+static class Game
 {
-    // TODO(tcs): give manager a value
-    public static Frame manager;
-    float elapsed = 0;
-    float interval = 16;
-    bool scoresLoaded = false;
-    bool replayLoaded = false;
-    int inputMask = 0;
-    // TODO(tcs): give shader a value
-    public static ShaderRef shader;
-    string shaderSource = "";
-    public void Init()
+    public static Frame manager = new Frame { };
+    // この frame の shader。
+    public static ShaderRef shader = new ShaderRef(0);
+    static float elapsed = 0;
+    static float interval = 16;
+    static bool scoresLoaded = false;
+    static bool replayLoaded = false;
+    static int inputMask = 0;
+
+    public static void Init()
     {
-        manager = new Frame { };
         manager.init_0();
         manager.start_0();
-        manager.rand.setSeed(Random.Shared.Next());
+        // 起動するたびに違う種にする。
+        manager.rand.setSeed(Bits.OfFloat(Sys.Seconds()));
     }
 
-    public void applyInput()
+    static void applyInput()
     {
         manager.pad.state.dir = (inputMask & 15) | ((inputMask >> 8) & 15) | ((inputMask >> 12) & 15);
         manager.pad.state.button = inputMask & 48;
@@ -28,9 +27,8 @@ class Game : IGame
         manager.pad.escape = (inputMask & 128) != 0;
     }
 
-    public void Frame(float dt)
+    public static void Frame(float dt)
     {
-        if (App.Quitting()) OnQuit();
         inputMask = GameInput.Mask();
         if (!scoresLoaded && GameSave.Ready("scores"))
         {
@@ -67,21 +65,15 @@ class Game : IGame
                 interval = interval + ((16 - interval) * 0.08f);
         }
 
-        string source = $"{GameShaders.vertex}{GameShaders.fragment}";
-        // TODO(tcs): Version of ShaderRef is gone
         shader = Gfx.UseShader("titanion", GameShaders.vertex, GameShaders.fragment);
-        shaderSource = source;
         GameAudio.Update(dt);
-        if (shader == null) return;
         Gfx.BeginPass(new PassOptions { Target = Scene.Target, ClearColor = new Color(0, 0, 0) });
         manager.draw_0();
         Gfx.EndPass();
     }
 
-    // TODO(tcs): this runs in the last frame now, before anything is drawn
-    public void OnQuit()
+    public static void Quit()
     {
         manager.preference.save();
-        manager.quit();
     }
 }

@@ -2,8 +2,7 @@
 
 class ReplayData
 {
-    // TODO(tcs): give inputRecord a value
-    public InputRecord<PadState> inputRecord;
+    public InputRecord inputRecord = new InputRecord { };
     public int seed = 0;
     public int score = 0;
     public int mode = 0;
@@ -24,7 +23,7 @@ class ReplayData
         if (((((score < 0)) || ((mode < 0)))) || ((mode > 2)))
             return false;
         stageRandomized = parts[4] == "1";
-        inputRecord = new InputRecord<PadState> { replayData = new PadState { } };
+        inputRecord = new InputRecord { };
         inputRecord.decode(parts[5]);
         return true;
     }

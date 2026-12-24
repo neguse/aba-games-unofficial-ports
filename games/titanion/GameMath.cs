@@ -2,11 +2,6 @@
 
 static class GameMath
 {
-    public static float tan(float value)
-    {
-        return Math.Tan(value);
-    }
-
     public static float normalizeDeg(float value)
     {
         while (value < -PI)
@@ -24,30 +19,6 @@ static class GameMath
     }
 
     public const float PI = 3.1415927f;
-    public static float sin(float value)
-    {
-        return Math.Sin(value);
-    }
-
-    public static float cos(float value)
-    {
-        return Math.Cos(value);
-    }
-
-    public static float sqrt(float value)
-    {
-        return Math.Sqrt(value);
-    }
-
-    public static float fabs(float value)
-    {
-        return Math.Abs(value);
-    }
-
-    public static float atan2(float y, float x)
-    {
-        return Math.Atan2(y, x);
-    }
 
     public static float rtod(float value)
     {

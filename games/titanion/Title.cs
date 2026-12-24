@@ -5,26 +5,12 @@ class Title
 {
     public Mesh logo = new Mesh { key = "title-logo" };
     Mesh marker = new Mesh { key = "title-marker" };
-    public required Preference preference;
-    public required RecordablePad pad;
-    public required Frame frame;
     public int cnt = 0;
     public bool aPressed = false;
     public bool udPressed = false;
-    public required Vector titlePos;
+    public Vector titlePos = new Vector { };
     public float titleSize = 0;
-    public required int cursorIdx;
-    public static Title Make(Preference preference, RecordablePad pad, Frame frame)
-    {
-        return new Title
-        {
-            preference = preference,
-            pad = pad,
-            frame = frame,
-            titlePos = new Vector { },
-            cursorIdx = 0,
-        };
-    }
+    public int cursorIdx = 0;
 
     public void init_0()
     {
@@ -41,10 +27,6 @@ class Title
         marker.Vertex(1, 0, 0, [1, 1, 1, 1]);
         marker.Vertex(-1, 0, 0, [1, 1, 1, 1]);
         marker.LineStrip(3, 3, true);
-    }
-
-    public void close()
-    {
     }
 
     public void setMode(int mode)
@@ -64,8 +46,9 @@ class Title
 
     public void move_0()
     {
-        PadState input = null;
-        input = pad.getState(false);
+        var pad = Game.manager.pad;
+        var frame = Game.manager;
+        var input = pad.getState(false);
         if ((input.button & PadStateButton.A) != 0)
         {
             if (!((aPressed)))
@@ -111,7 +94,7 @@ class Title
         cnt++;
     }
 
-    public void draw_0(List<float> model, List<float> color, Blend? blend)
+    public void draw_0(List<float> model, List<float>? color, Blend? blend)
     {
         color = [1, 1, 1, 1];
         drawBoard(model, color, blend, titlePos.x, titlePos.y, 280 * titleSize, 64 * titleSize);
@@ -145,7 +128,7 @@ class Title
         Letter.drawString(model, color, blend, GameState.MODE_NAME[cursorIdx], 540, 400, 5);
     }
 
-    public void drawBoard(List<float> model, List<float> color, Blend? blend, float x, float y, float w, float h)
+    public void drawBoard(List<float> model, List<float>? color, Blend? blend, float x, float y, float w, float h)
     {
         List<float> parent1 = model;
         model = Transform.Translate(model, x, y, 0);
@@ -155,7 +138,7 @@ class Title
         model = parent1;
     }
 
-    public void drawTriangle(List<float> model, List<float> color, Blend? blend, float x, float y, float d)
+    public void drawTriangle(List<float> model, List<float>? color, Blend? blend, float x, float y, float d)
     {
         model = Transform.Translate(model, x, y, 0);
         model = Transform.Rotate(model, d, 0, 0, 1);
@@ -164,8 +147,9 @@ class Title
             new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
 
-    public void drawRanking(List<float> model, List<float> color, Blend? blend)
+    public void drawRanking(List<float> model, List<float>? color, Blend? blend)
     {
+        var preference = Game.manager.preference;
         int rn = GameMath.integer((cnt - 240) / 30);
         if (rn > Preference.RANKING_NUM)
             rn = Preference.RANKING_NUM;
@@ -174,7 +158,7 @@ class Title
         {
             if (cnt < 600)
             {
-                string rstr = null;
+                string rstr = $"{i + 1}TH";
                 switch (i)
                 {
                     case 0:
@@ -187,7 +171,6 @@ class Title
                         rstr = "3RD";
                         break;
                     default:
-                        rstr = $"{i + 1}TH";
                         break;
                 }
 

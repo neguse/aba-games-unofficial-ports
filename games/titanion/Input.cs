@@ -1,21 +1,13 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
 
-interface ReplayInput
-{
-    string encode();
-    void decode(string data);
-}
-
-class PadState : ReplayInput
+class PadState
 {
     public int dir = 0;
     public int button = 0;
     public void clear()
     {
-        {
-            button = 0;
-            dir = button;
-        }
+        button = 0;
+        dir = 0;
     }
 
     public string encode()
@@ -31,17 +23,15 @@ class PadState : ReplayInput
     }
 }
 
-// TODO(tcs): this is no TinyC#: where
-class InputRecord<T>
-    where T : ReplayInput
+class InputRecord
 {
     public List<string> records = [];
     public List<int> lengths = [];
     public int index = 0;
     public int remaining = 0;
-    public required T replayData;
+    PadState replayData = new PadState { };
 
-    public void add(T data)
+    public void add(PadState data)
     {
         string encoded = data.encode();
         int last = records.Count - 1;
@@ -56,10 +46,8 @@ class InputRecord<T>
 
     public void reset()
     {
-        {
-            remaining = 0;
-            index = remaining;
-        }
+        remaining = 0;
+        index = 0;
     }
 
     public bool hasNext()
@@ -67,11 +55,11 @@ class InputRecord<T>
         return index < records.Count;
     }
 
-    public T next()
+    // 終わりまで読んだら null。
+    public PadState? next()
     {
-        // TODO(tcs): this is no TinyC#: DefaultExpression
         if (index >= records.Count)
-            return default(T);
+            return null;
         if (remaining == 0)
             remaining = lengths[index];
         replayData.decode(records[index]);
@@ -113,8 +101,7 @@ class RecordablePad
     public PadState state = new PadState { };
     public bool pause = false;
     public bool escape = false;
-    // TODO(tcs): give inputRecord a value
-    public InputRecord<PadState> inputRecord;
+    public InputRecord inputRecord = new InputRecord { };
     public PadState getNullState()
     {
         state.clear();
@@ -123,10 +110,10 @@ class RecordablePad
 
     public void startRecord()
     {
-        inputRecord = new InputRecord<PadState> { replayData = new PadState { } };
+        inputRecord = new InputRecord { };
     }
 
-    public void startReplay_1(InputRecord<PadState> entry)
+    public void startReplay_1(InputRecord entry)
     {
         inputRecord = entry;
         entry.reset();
@@ -139,7 +126,7 @@ class RecordablePad
         return state;
     }
 
-    public PadState replay()
+    public PadState? replay()
     {
         return inputRecord.next();
     }

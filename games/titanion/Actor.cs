@@ -1,37 +1,22 @@
 // Copyright 2004-2005 Kenta Cho. Some rights reserved.
-using Lub;
 
-interface Actor
-{
-    public bool getExists();
-    public void setExists(bool v);
-    // TODO(tcs): this is no TinyC#: type object
-    public void init_1(List<object> args);
-    public void move_0();
-    public void draw_0(List<float> model, List<float> color, Blend? blend);
-}
-
-// TODO(tcs): this is no TinyC#: where
+// 決まった数の actor を始めに作り、使い回す。
+// 使っているかどうかは actor が持ち、動かすのと描くのは持ち主がする。
 class ActorPool<T>
-    where T : class, Actor
 {
-    public required List<T> actors;
-    public int actorIdx = 0;
-    public bool hasNoActor = false;
-    // TODO(tcs): this is no TinyC#: type object
-    public static ActorPool<T> Make(int n, List<object> args, Func<T> create)
+    public List<T> actors = [];
+    int actorIdx = 0;
+    // 空きが無いと分かったら、次に beginMove を呼ぶまで探さない。
+    bool hasNoActor = false;
+
+    public void fill(int n, Func<T> create)
     {
-        // TODO(tcs): fill this list: every item needs a value
-        var itsActors = [];
         for (int i = 0; i < n; i++)
-        {
-            itsActors[i] = create();
-            itsActors[i].init_1(args);
-        }
-        return new ActorPool<T> { actors = itsActors };
+            actors.Add(create());
     }
 
-    public T getInstance()
+    // 使っていない actor の番号。前に渡したものの 1 つ前から探す。全部使っていれば null。
+    public int? getInstance(Func<T, bool> isUsed)
     {
         if (hasNoActor)
             return null;
@@ -40,14 +25,15 @@ class ActorPool<T>
             actorIdx--;
             if (actorIdx < 0)
                 actorIdx = actors.Count - 1;
-            if (!((actors[actorIdx].getExists())))
-                return actors[actorIdx];
+            if (!isUsed(actors[actorIdx]))
+                return actorIdx;
         }
 
         hasNoActor = true;
         return null;
     }
 
+    // 使っていてもよい、次の actor。
     public T getInstanceForced()
     {
         actorIdx--;
@@ -56,48 +42,14 @@ class ActorPool<T>
         return actors[actorIdx];
     }
 
-    public List<T> getMultipleInstances(int n)
-    {
-        // TODO(tcs): fill this list: every item needs a value
-        List<T> result = [];
-        for (int i = 0; i < n; i++)
-        {
-            T item = getInstance();
-            if (item == null)
-            {
-                for (int j = 0; j < i; j++)
-                    result[j].setExists(false);
-                return null;
-            }
-
-            item.setExists(true);
-            result[i] = item;
-        }
-
-        for (int i = 0; i < n; i++)
-            result[i].setExists(false);
-        return result;
-    }
-
-    public void move_0()
+    public void beginMove()
     {
         hasNoActor = false;
-        foreach (var item in actors)
-            if (item.getExists())
-                item.move_0();
     }
 
-    public void draw_0(List<float> model, List<float> color, Blend? blend)
+    // actor を全部空けた後に呼ぶ。
+    public void rewind()
     {
-        foreach (var item in actors)
-            if (item.getExists())
-                item.draw_0(model, color, blend);
-    }
-
-    public void clear()
-    {
-        foreach (var item in actors)
-            item.setExists(false);
         actorIdx = 0;
     }
 }

@@ -3,13 +3,19 @@ using Lub;
 
 class ParticlePool
 {
-    public required ActorPool<Particle> pool;
-    public required List<Particle> actors;
-    // TODO(tcs): this is no TinyC#: type object
-    public static ParticlePool Make(int n, List<object> args)
+    public ActorPool<Particle> pool = new ActorPool<Particle> { };
+
+    public void init(int n, TriangleParticleSpec triangle, LineParticleSpec line, QuadParticleSpec quad, BonusParticleSpec bonus)
     {
-        var itsPool = ActorPool<Particle>.Make(n, args, () => new Particle { });
-        return new ParticlePool { pool = itsPool, actors = itsPool.actors };
+        pool.fill(n, () => new Particle
+        {
+            state = ParticleState.Make(),
+            spec = triangle,
+            triangleParticleSpec = triangle,
+            lineParticleSpec = line,
+            quadParticleSpec = quad,
+            bonusParticleSpec = bonus,
+        });
     }
 
     public Particle getInstanceForced()
@@ -19,67 +25,45 @@ class ParticlePool
 
     public void move_0()
     {
-        pool.move_0();
+        pool.beginMove();
+        foreach (var a in pool.actors)
+            if (a.exists)
+                a.move_0();
     }
 
-    public void draw_0(List<float> model, List<float> color, Blend? blend)
+    public void draw_0(List<float> model, List<float>? color, Blend? blend)
     {
-        pool.draw_0(model, color, blend);
+        foreach (var a in pool.actors)
+            if (a.exists)
+                a.draw_0(model, color, blend);
     }
 
     public void clear()
     {
-        pool.clear();
+        foreach (var a in pool.actors)
+            a.exists = false;
+        pool.rewind();
     }
 }
 
 class Particle
 {
     public bool exists = false;
-    // TODO(tcs): give state a value
-    public ParticleState state;
-    // TODO(tcs): give spec a value
-    public ParticleSpec spec;
-    public bool getExists()
-    {
-        return exists;
-    }
+    public required ParticleState state;
+    public required ParticleSpec spec;
+    public required TriangleParticleSpec triangleParticleSpec;
+    public required LineParticleSpec lineParticleSpec;
+    public required QuadParticleSpec quadParticleSpec;
+    public required BonusParticleSpec bonusParticleSpec;
 
-    public void setExists(bool v)
-    {
-        exists = v;
-    }
-
-    // TODO(tcs): give triangleParticleSpec a value
-    public TriangleParticleSpec triangleParticleSpec;
-    // TODO(tcs): give lineParticleSpec a value
-    public LineParticleSpec lineParticleSpec;
-    // TODO(tcs): give quadParticleSpec a value
-    public QuadParticleSpec quadParticleSpec;
-    // TODO(tcs): give bonusParticleSpec a value
-    public BonusParticleSpec bonusParticleSpec;
-    // TODO(tcs): this is no TinyC#: type object
-    public void init_1(List<object> args)
-    {
-        state = ParticleState.Make();
-        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
-        triangleParticleSpec = (args[0] is TriangleParticleSpec ? (TriangleParticleSpec)args[0] : null);
-        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
-        lineParticleSpec = (args[1] is LineParticleSpec ? (LineParticleSpec)args[1] : null);
-        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
-        quadParticleSpec = (args[2] is QuadParticleSpec ? (QuadParticleSpec)args[2] : null);
-        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
-        bonusParticleSpec = (args[3] is BonusParticleSpec ? (BonusParticleSpec)args[3] : null);
-    }
-
-    public void set_4(float x, float y, float deg, float speed)
+    public void setUp_4(float x, float y, float deg, float speed)
     {
         state.clear();
         state.pos.x = x;
         state.pos.y = y;
         state.deg = deg;
         state.speed = speed;
-        spec.set_1(state);
+        spec.setUp_1(state);
         exists = true;
     }
 
@@ -94,7 +78,7 @@ class Particle
         exists = false;
     }
 
-    public void draw_0(List<float> model, List<float> color, Blend? blend)
+    public void draw_0(List<float> model, List<float>? color, Blend? blend)
     {
         spec.draw_1(model, color, blend, state);
     }
@@ -104,7 +88,7 @@ class Particle
         return state.pos;
     }
 
-    public void set_13(int type, float x, float y, float deg, float speed, float sz, float r, float g, float b, int c = 60, bool ebg = true, float num = 0, int waitCnt = 0)
+    public void setUp_13(int type, float x, float y, float deg, float speed, float sz, float r, float g, float b, int c = 60, bool ebg = true, float num = 0, int waitCnt = 0)
     {
         switch (type)
         {
@@ -120,34 +104,31 @@ class Particle
             case ParticleShape.BONUS:
                 spec = bonusParticleSpec;
                 break;
+            default:
+                break;
         }
 
-        spec = spec;
-        set_4(x, y, deg, speed);
+        setUp_4(x, y, deg, speed);
         state.size = sz;
-        state.vel.x = -GameMath.sin(deg) * speed;
-        state.vel.y = GameMath.cos(deg) * speed;
+        state.vel.x = -Math.Sin(deg) * speed;
+        state.vel.y = Math.Cos(deg) * speed;
         state.r = r;
         state.g = g;
         state.b = b;
-        {
-            state.startCnt = c;
-            state.cnt = state.startCnt;
-        }
+        state.startCnt = c;
+        state.cnt = c;
 
         state.effectedByGravity = ebg;
         state.trgNum = num;
         state.waitCnt = waitCnt;
-        // TODO(tcs): this may not be there: take it out with is { } or is not { }
-        // TODO(tcs): a question about the kind of a class: a union, an enum of kinds or a method of an interface
         if (type == ParticleShape.BONUS)
-            ((spec is BonusParticleSpec ? (BonusParticleSpec)spec : null)).setSize(state, sz);
+            bonusParticleSpec.setSize(state, sz);
     }
 
     public void setByVelocity(float x, float y, float vx, float vy, float sz, float r, float g, float b, float a, int c = 60, bool ebg = true)
     {
         spec = triangleParticleSpec;
-        set_4(x, y, 0, 0);
+        setUp_4(x, y, 0, 0);
         state.vel.x = vx;
         state.vel.y = vy;
         state.size = sz;
@@ -155,10 +136,8 @@ class Particle
         state.g = g;
         state.b = b;
         state.a = a;
-        {
-            state.startCnt = c;
-            state.cnt = state.startCnt;
-        }
+        state.startCnt = c;
+        state.cnt = c;
 
         state.effectedByGravity = ebg;
     }
@@ -207,45 +186,30 @@ class ParticleState
 
     public void clear()
     {
-        {
-            vel.y = 0;
-            vel.x = vel.y;
-        }
+        vel.y = 0;
+        vel.x = 0;
 
         size = 1;
         cnt = 0;
-        {
-            {
-                b = 0;
-                g = b;
-            }
-
-            r = g;
-        }
+        b = 0;
+        g = 0;
+        r = 0;
 
         a = 1;
-        {
-            d2 = 0;
-            d1 = d2;
-        }
+        d2 = 0;
+        d1 = 0;
 
-        {
-            vd2 = 0;
-            vd1 = vd2;
-        }
+        vd2 = 0;
+        vd1 = 0;
 
         effectedByGravity = false;
-        {
-            trgNum = 1;
-            num = trgNum;
-        }
+        trgNum = 1;
+        num = 1;
 
         trgSize = 1;
         waitCnt = 0;
-        {
-            pos.y = 0;
-            pos.x = pos.y;
-        }
+        pos.y = 0;
+        pos.x = 0;
 
         deg = 0;
         speed = 0;
@@ -255,21 +219,22 @@ class ParticleState
 
 interface ParticleSpec
 {
-    public void set_1(ParticleState ps);
-    public bool move_1(ParticleState ps);
-    public void draw_1(List<float> model, List<float> color, Blend? blend, ParticleState ps);
+    void setUp_1(ParticleState ps);
+    bool move_1(ParticleState ps);
+    void draw_1(List<float> model, List<float>? color, Blend? blend, ParticleState ps);
 }
 
 static class ParticleSpecs
 {
-    public static TitanionRand rand = Titanionnew Rand { };
+    public static TitanionRand rand = new TitanionRand { };
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
     }
 
-    public static float calcNearPlayerAlpha(Player player, Vector pos)
+    public static float calcNearPlayerAlpha(Vector pos)
     {
+        var player = Game.manager.player;
         if ((!((player.isActive()))))
             return 1;
         float pd = player.pos().dist_1(pos);
@@ -282,28 +247,11 @@ static class ParticleSpecs
 
 class TriangleParticleSpec : ParticleSpec
 {
-    public required Field field;
-    // TODO(tcs): give player a value
-    public Player player;
     public const float SLOW_DOWN_RATIO = 0.05f;
     public const float GRAVITY = 0.003f;
-    public required Shape particleShape;
-    // TODO(tcs): give particles a value
-    public ParticlePool particles;
-    public static TriangleParticleSpec Make(Field field) =>
-        new TriangleParticleSpec { field = field, particleShape = MeshShape.Make(new TriangleParticleShape { }) };
+    public MeshShape particleShape = new MeshShape { builder = new TriangleParticleShape { } };
 
-    public void setPlayer(Player player)
-    {
-        this.player = player;
-    }
-
-    public void setParticles(ParticlePool particles)
-    {
-        this.particles = particles;
-    }
-
-    public void set_1(ParticleState ps)
+    public void setUp_1(ParticleState ps)
     {
         {
             ps.d1 = ParticleSpecs.rand.nextFloat(Math.PI * 2);
@@ -315,6 +263,8 @@ class TriangleParticleSpec : ParticleSpec
 
     public bool move_1(ParticleState ps)
     {
+        var field = Game.manager.field;
+        var particles = Game.manager.particles;
         {
             ps.pos.opAddAssign(ps.vel);
             ps.pos.x = field.normalizeX(ps.pos.x);
@@ -360,11 +310,12 @@ class TriangleParticleSpec : ParticleSpec
         }
     }
 
-    public void draw_1(List<float> model, List<float> color, Blend? blend, ParticleState ps)
+    public void draw_1(List<float> model, List<float>? color, Blend? blend, ParticleState ps)
     {
+        var field = Game.manager.field;
         {
             Vector3 p = field.calcCircularPos_1(ps.pos);
-            float aa = ps.a * ParticleSpecs.calcNearPlayerAlpha(player, ps.pos);
+            float aa = ps.a * ParticleSpecs.calcNearPlayerAlpha(ps.pos);
             color = [ps.r, ps.g, ps.b, aa];
             particleShape.draw_3(model, color, blend, p, ps.d1, ps.d2);
         }
@@ -373,17 +324,9 @@ class TriangleParticleSpec : ParticleSpec
 
 class LineParticleSpec : ParticleSpec
 {
-    public required Field field;
-    // TODO(tcs): give player a value
-    public Player player;
     public const float SLOW_DOWN_RATIO = 0.03f;
 
-    public void setPlayer(Player player)
-    {
-        this.player = player;
-    }
-
-    public void set_1(ParticleState ps)
+    public void setUp_1(ParticleState ps)
     {
         {
             ps.tailPos.x = ps.pos.x;
@@ -393,6 +336,7 @@ class LineParticleSpec : ParticleSpec
 
     public bool move_1(ParticleState ps)
     {
+        var field = Game.manager.field;
         {
             ps.stepForward();
             ps.tailPos.x = ps.tailPos.x + ((ps.pos.x - ps.tailPos.x) * 0.05f);
@@ -413,14 +357,14 @@ class LineParticleSpec : ParticleSpec
         }
     }
 
-    public void draw_1(List<float> model, List<float> color, Blend? blend, ParticleState ps)
+    public void draw_1(List<float> model, List<float>? color, Blend? blend, ParticleState ps)
     {
+        var field = Game.manager.field;
         {
-            Vector3 p = null;
             var part1 = new Mesh { key = $"Particle-draw_1-1-{ps.meshKey}" };
             float aa = ps.a;
             color = [ps.r, ps.g, ps.b, aa];
-            p = field.calcCircularPos_1(ps.pos);
+            Vector3 p = field.calcCircularPos_1(ps.pos);
             part1.Vertex(p.x, p.y, p.z, color);
             p = field.calcCircularPos_1(ps.tailPos);
             part1.Vertex(p.x, p.y, p.z, color);
@@ -433,23 +377,16 @@ class LineParticleSpec : ParticleSpec
 
 class QuadParticleSpec : ParticleSpec
 {
-    public required Field field;
-    // TODO(tcs): give player a value
-    public Player player;
     public const float SLOW_DOWN_RATIO = 0.07f;
     public const float GRAVITY = 0.002f;
 
-    public void setPlayer(Player player)
-    {
-        this.player = player;
-    }
-
-    public void set_1(ParticleState ps)
+    public void setUp_1(ParticleState ps)
     {
     }
 
     public bool move_1(ParticleState ps)
     {
+        var field = Game.manager.field;
         {
             ps.pos.opAddAssign(ps.vel);
             ps.pos.x = field.normalizeX(ps.pos.x);
@@ -471,15 +408,15 @@ class QuadParticleSpec : ParticleSpec
         }
     }
 
-    public void draw_1(List<float> model, List<float> color, Blend? blend, ParticleState ps)
+    public void draw_1(List<float> model, List<float>? color, Blend? blend, ParticleState ps)
     {
+        var field = Game.manager.field;
         {
-            Vector3 p = null;
             float sz = ps.size * 0.5f;
-            float aa = ps.a * ParticleSpecs.calcNearPlayerAlpha(player, ps.pos);
+            float aa = ps.a * ParticleSpecs.calcNearPlayerAlpha(ps.pos);
             color = [ps.r, ps.g, ps.b, aa];
             var part1 = new Mesh { key = $"Particle-draw_1-1-{ps.meshKey}" };
-            p = field.calcCircularPos_2(ps.pos.x - sz, ps.pos.y - sz);
+            Vector3 p = field.calcCircularPos_2(ps.pos.x - sz, ps.pos.y - sz);
             part1.Vertex(p.x, p.y, p.z, color);
             p = field.calcCircularPos_2(ps.pos.x + sz, ps.pos.y - sz);
             part1.Vertex(p.x, p.y, p.z, color);
@@ -511,17 +448,9 @@ class QuadParticleSpec : ParticleSpec
 
 class BonusParticleSpec : ParticleSpec
 {
-    public required Field field;
-    // TODO(tcs): give player a value
-    public Player player;
     public const float SLOW_DOWN_RATIO = 0.04f;
 
-    public void setPlayer(Player player)
-    {
-        this.player = player;
-    }
-
-    public void set_1(ParticleState ps)
+    public void setUp_1(ParticleState ps)
     {
     }
 
@@ -535,6 +464,7 @@ class BonusParticleSpec : ParticleSpec
 
     public bool move_1(ParticleState ps)
     {
+        var field = Game.manager.field;
         {
             if (ps.waitCnt > 0)
             {
@@ -551,7 +481,7 @@ class BonusParticleSpec : ParticleSpec
                 cfr = 0;
             ps.a = ps.a * (cfr);
             ps.num = ps.num + ((ps.trgNum - ps.num) * 0.2f);
-            if (GameMath.fabs(ps.trgNum - ps.num) < 0.5f)
+            if (Math.Abs(ps.trgNum - ps.num) < 0.5f)
                 ps.num = ps.trgNum;
             ps.size = ps.size + ((ps.trgSize - ps.size) * 0.1f);
             ps.cnt--;
@@ -561,14 +491,15 @@ class BonusParticleSpec : ParticleSpec
         }
     }
 
-    public void draw_1(List<float> model, List<float> color, Blend? blend, ParticleState ps)
+    public void draw_1(List<float> model, List<float>? color, Blend? blend, ParticleState ps)
     {
+        var field = Game.manager.field;
         {
             if (ps.waitCnt > 0)
                 return;
             List<float> parent1 = model;
             Vector3 p = field.calcCircularPos_1(ps.pos);
-            float aa = ps.a * ParticleSpecs.calcNearPlayerAlpha(player, ps.pos);
+            float aa = ps.a * ParticleSpecs.calcNearPlayerAlpha(ps.pos);
             blend = GlBlend.SrcAlphaOneMinusSrcAlpha;
             color = [1, 1, 1, aa * 0.5f];
             model = Transform.Translate(model, p.x, p.y, p.z);

@@ -44,7 +44,7 @@ class Vector
 
     public float vctSize()
     {
-        return GameMath.sqrt(x * x + y * y);
+        return Math.Sqrt(x * x + y * y);
     }
 
     public float dist_1(Vector v)
@@ -54,8 +54,8 @@ class Vector
 
     public float dist_2(float px = 0, float py = 0)
     {
-        float ax = GameMath.fabs(x - px);
-        float ay = GameMath.fabs(y - py);
+        float ax = Math.Abs(x - px);
+        float ay = Math.Abs(y - py);
         if (ax > ay)
             return ax + ay / 2;
         else
@@ -84,15 +84,15 @@ class Vector3
 
     public void rollX(float d)
     {
-        float ty = y * GameMath.cos(d) - z * GameMath.sin(d);
-        z = y * GameMath.sin(d) + z * GameMath.cos(d);
+        float ty = y * Math.Cos(d) - z * Math.Sin(d);
+        z = y * Math.Sin(d) + z * Math.Cos(d);
         y = ty;
     }
 
     public void rollY(float d)
     {
-        float tx = x * GameMath.cos(d) - z * GameMath.sin(d);
-        z = x * GameMath.sin(d) + z * GameMath.cos(d);
+        float tx = x * Math.Cos(d) - z * Math.Sin(d);
+        z = x * Math.Sin(d) + z * Math.Cos(d);
         x = tx;
     }
 

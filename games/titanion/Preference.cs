@@ -5,19 +5,19 @@ class Preference
 {
     public const int RANKING_NUM = 10;
     public const int MODE_NUM = 3;
-    // TODO(tcs): fill this list: every item needs a value
+    // mode ごとの順位。
     public List<List<int>> highScore = [];
     public int lastMode = 2;
-    public static Preference Make()
+
+    public void init()
     {
-        var preference = new Preference { };
-        for (int j = 0; j < 3; j++)
+        for (int j = 0; j < MODE_NUM; j++)
         {
-            preference.highScore[j] = Lists.Repeat(0, 10);
-            for (int i = 0; i < 10; i++)
-                preference.highScore[j][i] = (10 - i) * 10000;
+            List<int> ranking = [];
+            for (int i = 0; i < RANKING_NUM; i++)
+                ranking.Add((10 - i) * 10000);
+            highScore.Add(ranking);
         }
-        return preference;
     }
 
     public void load_1(string data)

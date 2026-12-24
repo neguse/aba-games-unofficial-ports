@@ -1,10 +1,9 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
 using Lub;
 
-class Letter
+static class Letter
 {
-    // TODO(tcs): fill this list: every item needs a value
-    public static List<Mesh> meshes = [];
+    static List<Mesh> meshes = [];
     public const float LETTER_WIDTH = 2.1f;
     public const float LETTER_HEIGHT = 3.0f;
     public const int LETTER_NUM = 44;
@@ -16,16 +15,10 @@ class Letter
             for (int i = 0; i < LETTER_NUM; i++)
             {
                 var mesh = new Mesh { key = $"letter-{i + j * LETTER_NUM}" };
-                setLetter(mesh, Transform.Identity(), null, 0, i, j);
-                meshes[i + j * LETTER_NUM] = mesh;
+                setLetter(mesh, Transform.Identity(), null, i, j);
+                meshes.Add(mesh);
             }
         }
-    }
-
-    public static void close()
-    {
-        // TODO(tcs): fill this list: every item needs a value
-        meshes = [];
     }
 
     public static float getWidth(int n, float s)
@@ -54,14 +47,14 @@ class Letter
         return s * LETTER_HEIGHT;
     }
 
-    public static void drawLetter_1(List<float> model, List<float> color, Blend? blend, int n)
+    public static void drawLetter_1(List<float> model, List<float>? color, Blend? blend, int n)
     {
         Mesh mesh = meshes[n];
         Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, color, 1),
             new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
 
-    public static void drawLetter_5(List<float> model, List<float> color, Blend? blend, int n, float x, float y, float s, float d)
+    public static void drawLetter_5(List<float> model, List<float>? color, Blend? blend, int n, float x, float y, float s, float d)
     {
         List<float> parent1 = model;
         model = Transform.Translate(model, x, y, 0);
@@ -73,7 +66,7 @@ class Letter
         model = parent1;
     }
 
-    public static void drawLetterRev(List<float> model, List<float> color, Blend? blend, int n, float x, float y, float s, float d)
+    public static void drawLetterRev(List<float> model, List<float>? color, Blend? blend, int n, float x, float y, float s, float d)
     {
         List<float> parent1 = model;
         model = Transform.Translate(model, x, y, 0);
@@ -90,7 +83,7 @@ class Letter
         return AsciiText.IndexOf("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ._-+  !/", c.ToUpperAscii());
     }
 
-    public static void drawString(List<float> model, List<float> color, Blend? blend, string str, float lx, float y, float s, int d = LetterDirection.TO_RIGHT, bool rev = false, float od = 0, float r = 1, float g = 1, float b = 1)
+    public static void drawString(List<float> model, List<float>? color, Blend? blend, string str, float lx, float y, float s, int d = LetterDirection.TO_RIGHT, bool rev = false, float od = 0, float r = 1, float g = 1, float b = 1)
     {
         lx = lx + (LETTER_WIDTH * s / 2);
         y = y + (LETTER_HEIGHT * s / 2);
@@ -110,6 +103,8 @@ class Letter
                 break;
             case LetterDirection.TO_UP:
                 ld = 270;
+                break;
+            default:
                 break;
         }
 
@@ -158,17 +153,19 @@ class Letter
                     case LetterDirection.TO_UP:
                         y = y - (s * LETTER_WIDTH);
                         break;
+                    default:
+                        break;
                 }
             }
             else
             {
-                x = x + (GameMath.cos(ld * Math.PI / 180) * s * LETTER_WIDTH);
-                y = y + (GameMath.sin(ld * Math.PI / 180) * s * LETTER_WIDTH);
+                x = x + (Math.Cos(ld * Math.PI / 180) * s * LETTER_WIDTH);
+                y = y + (Math.Sin(ld * Math.PI / 180) * s * LETTER_WIDTH);
             }
         }
     }
 
-    public static void drawNum(List<float> model, List<float> color, Blend? blend, int num, float lx, float y, float s, int dg = 0, int headChar = -1, int floatDigit = -1)
+    public static void drawNum(List<float> model, List<float>? color, Blend? blend, int num, float lx, float y, float s, int dg = 0, int headChar = -1, int floatDigit = -1)
     {
         lx = lx + (LETTER_WIDTH * s / 2);
         y = y + (LETTER_HEIGHT * s / 2);
@@ -206,7 +203,7 @@ class Letter
             drawLetter_5(model, color, blend, headChar, x + s * LETTER_WIDTH * 0.2f, y + s * LETTER_WIDTH * 0.2f, s * 0.6f, ld);
     }
 
-    public static void drawNumSign(List<float> model, List<float> color, Blend? blend, int num, float lx, float ly, float s, int headChar = -1, int floatDigit = -1, int type = 0)
+    public static void drawNumSign(List<float> model, List<float>? color, Blend? blend, int num, float lx, float ly, float s, int headChar = -1, int floatDigit = -1, int type = 0)
     {
         float x = lx;
         float y = ly;
@@ -240,7 +237,7 @@ class Letter
             drawLetterRev(model, color, blend, headChar + type * LETTER_NUM, x + s * LETTER_WIDTH * 0.2f, y - s * LETTER_WIDTH * 0.2f, s * 0.6f, 0);
     }
 
-    public static void drawTime(List<float> model, List<float> color, Blend? blend, int time, float lx, float y, float s)
+    public static void drawTime(List<float> model, List<float>? color, Blend? blend, int time, float lx, float y, float s)
     {
         int n = time;
         if (n < 0)
@@ -285,7 +282,7 @@ class Letter
         }
     }
 
-    public static void setLetter(Mesh mesh, List<float> model, List<float> color, int material, int idx, int type = LetterShape.NORMAL)
+    public static void setLetter(Mesh mesh, List<float> model, List<float>? color, int idx, int type = LetterShape.NORMAL)
     {
         float x = 0;
         float y = 0;
@@ -307,63 +304,64 @@ class Letter
             size = size * (1.4f);
             length = length * (1.05f);
             x = -x;
-            y = y;
             deg = deg % (180);
             switch (type)
             {
                 case LetterShape.NORMAL:
-                    appendSegment(mesh, model, color, material, x, y, size, length, deg);
+                    appendSegment(mesh, model, color, x, y, size, length, deg);
                     break;
                 case LetterShape.POLYGON:
-                    appendSegmentPolygon(mesh, model, color, material, x, y, size, length, deg);
+                    appendSegmentPolygon(mesh, model, color, x, y, size, length, deg);
                     break;
                 case LetterShape.LINE:
-                    appendSegmentLine(mesh, model, color, material, x, y, size, length, deg);
+                    appendSegmentLine(mesh, model, color, x, y, size, length, deg);
+                    break;
+                default:
                     break;
             }
             i++;
         }
     }
 
-    public static void appendSegment(Mesh mesh, List<float> model, List<float> color, int material, float x, float y, float width, float height, float deg)
+    public static void appendSegment(Mesh mesh, List<float> model, List<float>? color, float x, float y, float width, float height, float deg)
     {
         List<float> parent1 = model;
         model = Transform.Translate(model, x - width / 2, y, 0);
         model = Transform.Rotate(model, deg, 0, 0, 1);
         color = [1, 1, 1, 0.5f];
         int part2 = mesh.vertexCount(); int face2 = mesh.count();
-        appendSegmentPart(mesh, model, color, material, width, height);
-        mesh.Fan(part2, mesh.vertexCount() - part2); mesh.AddRange(face2, material);
+        appendSegmentPart(mesh, model, color, width, height);
+        mesh.Fan(part2, mesh.vertexCount() - part2); mesh.AddRange(face2);
         color = [1, 1, 1, 1];
         int part3 = mesh.vertexCount(); int face3 = mesh.count();
-        appendSegmentPart(mesh, model, color, material, width, height);
-        mesh.LineStrip(part3, mesh.vertexCount() - part3, true); mesh.AddRange(face3, material);
+        appendSegmentPart(mesh, model, color, width, height);
+        mesh.LineStrip(part3, mesh.vertexCount() - part3, true); mesh.AddRange(face3);
         model = parent1;
     }
 
-    public static void appendSegmentPolygon(Mesh mesh, List<float> model, List<float> color, int material, float x, float y, float width, float height, float deg)
+    public static void appendSegmentPolygon(Mesh mesh, List<float> model, List<float>? color, float x, float y, float width, float height, float deg)
     {
         List<float> parent1 = model;
         model = Transform.Translate(model, x - width / 2, y, 0);
         model = Transform.Rotate(model, deg, 0, 0, 1);
         int part2 = mesh.vertexCount(); int face2 = mesh.count();
-        appendSegmentPart(mesh, model, color, material, width, height);
-        mesh.Fan(part2, mesh.vertexCount() - part2); mesh.AddRange(face2, material);
+        appendSegmentPart(mesh, model, color, width, height);
+        mesh.Fan(part2, mesh.vertexCount() - part2); mesh.AddRange(face2);
         model = parent1;
     }
 
-    public static void appendSegmentLine(Mesh mesh, List<float> model, List<float> color, int material, float x, float y, float width, float height, float deg)
+    public static void appendSegmentLine(Mesh mesh, List<float> model, List<float>? color, float x, float y, float width, float height, float deg)
     {
         List<float> parent1 = model;
         model = Transform.Translate(model, x - width / 2, y, 0);
         model = Transform.Rotate(model, deg, 0, 0, 1);
         int part2 = mesh.vertexCount(); int face2 = mesh.count();
-        appendSegmentPart(mesh, model, color, material, width, height);
-        mesh.LineStrip(part2, mesh.vertexCount() - part2, true); mesh.AddRange(face2, material);
+        appendSegmentPart(mesh, model, color, width, height);
+        mesh.LineStrip(part2, mesh.vertexCount() - part2, true); mesh.AddRange(face2);
         model = parent1;
     }
 
-    public static void appendSegmentPart(Mesh mesh, List<float> model, List<float> color, int material, float width, float height)
+    public static void appendSegmentPart(Mesh mesh, List<float> model, List<float>? color, float width, float height)
     {
         mesh.Vertex(-width / 2, 0, 0, color, model);
         mesh.Vertex(-width / 3 * 1, -height / 2, 0, color, model);
@@ -373,50 +371,50 @@ class Letter
         mesh.Vertex(-width / 3 * 1, height / 2, 0, color, model);
     }
 
-    public static List<List<List<float>>> spData = [ 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.6f, 0.55f, 0.65f, 0.3f, 90f], [0.6f, 0.55f, 0.65f, 0.3f, 90f], [-0.6f, -0.55f, 0.65f, 0.3f, 90f], [0.6f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0.5f, 0.55f, 0.65f, 0.3f, 90f], [0.5f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[-0.18f, 1.15f, 0.45f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.45f, 0.55f, 0.65f, 0.3f, 90f], [-0.18f, 0f, 0.45f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[-0.15f, 1.15f, 0.45f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.45f, 0.45f, 0.65f, 0.3f, 90f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.05f, 0f, 0.3f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 0.55f, 0.65f, 0.3f, 90f], [0f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [-0.7f, -0.7f, 0.3f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.4f, 0.55f, 0.65f, 0.3f, 100f], [-0.25f, 0f, 0.45f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.6f, -0.55f, 0.65f, 0.3f, 80f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[-0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[-0.5f, 1.15f, 0.3f, 0.3f, 0f], [0.1f, 1.15f, 0.3f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0.55f, 0.65f, 0.3f, 90f], [0f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0.05f, -0.55f, 0.45f, 0.3f, 60f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.2f, 0f, 0.45f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.45f, -0.55f, 0.65f, 0.3f, 80f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[-0.5f, 1.15f, 0.55f, 0.3f, 0f], [0.5f, 1.15f, 0.55f, 0.3f, 0f], [0.1f, 0.55f, 0.65f, 0.3f, 90f], [0.1f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.5f, -0.55f, 0.65f, 0.3f, 90f], [0.5f, -0.55f, 0.65f, 0.3f, 90f], [-0.1f, -1.15f, 0.45f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [-0.5f, -1.15f, 0.3f, 0.3f, 0f], [0.1f, -1.15f, 0.3f, 0.3f, 0f], [0f, 0.55f, 0.65f, 0.3f, 90f], [0f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[-0.4f, 0.6f, 0.85f, 0.3f, 240f], [0.4f, 0.6f, 0.85f, 0.3f, 300f], [-0.4f, -0.6f, 0.85f, 0.3f, 120f], [0.4f, -0.6f, 0.85f, 0.3f, 60f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[-0.4f, 0.6f, 0.85f, 0.3f, 240f], [0.4f, 0.6f, 0.85f, 0.3f, 300f], [-0.1f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.15f, 0.65f, 0.3f, 0f], [0.3f, 0.4f, 0.65f, 0.3f, 120f], [-0.3f, -0.4f, 0.65f, 0.3f, 120f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, -1.15f, 0.3f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, -1.15f, 0.8f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 0f, 0.9f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[-0.5f, 0f, 0.45f, 0.3f, 0f], [0.45f, 0f, 0.45f, 0.3f, 0f], [0.1f, 0.55f, 0.65f, 0.3f, 90f], [0.1f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0f, 1.0f, 0.4f, 0.2f, 90f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[-0.19f, 1.0f, 0.4f, 0.2f, 90f], [0.2f, 1.0f, 0.4f, 0.2f, 90f], [0f, 0f, 0f, 0f, 99999f]], 
-        [[0.56f, 0.25f, 1.1f, 0.3f, 90f], [0f, -1.0f, 0.3f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]], 
+    public static List<List<List<float>>> spData = [
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.6f, 0.55f, 0.65f, 0.3f, 90f], [0.6f, 0.55f, 0.65f, 0.3f, 90f], [-0.6f, -0.55f, 0.65f, 0.3f, 90f], [0.6f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0.5f, 0.55f, 0.65f, 0.3f, 90f], [0.5f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]],
+        [[-0.18f, 1.15f, 0.45f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.45f, 0.55f, 0.65f, 0.3f, 90f], [-0.18f, 0f, 0.45f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[-0.15f, 1.15f, 0.45f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.45f, 0.45f, 0.65f, 0.3f, 90f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.05f, 0f, 0.3f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 0.55f, 0.65f, 0.3f, 90f], [0f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [-0.7f, -0.7f, 0.3f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.4f, 0.55f, 0.65f, 0.3f, 100f], [-0.25f, 0f, 0.45f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.6f, -0.55f, 0.65f, 0.3f, 80f], [0f, 0f, 0f, 0f, 99999f]],
+        [[-0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[-0.5f, 1.15f, 0.3f, 0.3f, 0f], [0.1f, 1.15f, 0.3f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0.55f, 0.65f, 0.3f, 90f], [0f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0.05f, -0.55f, 0.45f, 0.3f, 60f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.2f, 0f, 0.45f, 0.3f, 0f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.45f, -0.55f, 0.65f, 0.3f, 80f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0.65f, 0.3f, 0f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[-0.5f, 1.15f, 0.55f, 0.3f, 0f], [0.5f, 1.15f, 0.55f, 0.3f, 0f], [0.1f, 0.55f, 0.65f, 0.3f, 90f], [0.1f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]],
+        [[-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.5f, -0.55f, 0.65f, 0.3f, 90f], [0.5f, -0.55f, 0.65f, 0.3f, 90f], [-0.1f, -1.15f, 0.45f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[-0.65f, 0.55f, 0.65f, 0.3f, 90f], [0.65f, 0.55f, 0.65f, 0.3f, 90f], [-0.65f, -0.55f, 0.65f, 0.3f, 90f], [0.65f, -0.55f, 0.65f, 0.3f, 90f], [-0.5f, -1.15f, 0.3f, 0.3f, 0f], [0.1f, -1.15f, 0.3f, 0.3f, 0f], [0f, 0.55f, 0.65f, 0.3f, 90f], [0f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]],
+        [[-0.4f, 0.6f, 0.85f, 0.3f, 240f], [0.4f, 0.6f, 0.85f, 0.3f, 300f], [-0.4f, -0.6f, 0.85f, 0.3f, 120f], [0.4f, -0.6f, 0.85f, 0.3f, 60f], [0f, 0f, 0f, 0f, 99999f]],
+        [[-0.4f, 0.6f, 0.85f, 0.3f, 240f], [0.4f, 0.6f, 0.85f, 0.3f, 300f], [-0.1f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.15f, 0.65f, 0.3f, 0f], [0.3f, 0.4f, 0.65f, 0.3f, 120f], [-0.3f, -0.4f, 0.65f, 0.3f, 120f], [0f, -1.15f, 0.65f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, -1.15f, 0.3f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, -1.15f, 0.8f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 0f, 0.9f, 0.3f, 0f], [0f, 0f, 0f, 0f, 99999f]],
+        [[-0.5f, 0f, 0.45f, 0.3f, 0f], [0.45f, 0f, 0.45f, 0.3f, 0f], [0.1f, 0.55f, 0.65f, 0.3f, 90f], [0.1f, -0.55f, 0.65f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0f, 1.0f, 0.4f, 0.2f, 90f], [0f, 0f, 0f, 0f, 99999f]],
+        [[-0.19f, 1.0f, 0.4f, 0.2f, 90f], [0.2f, 1.0f, 0.4f, 0.2f, 90f], [0f, 0f, 0f, 0f, 99999f]],
+        [[0.56f, 0.25f, 1.1f, 0.3f, 90f], [0f, -1.0f, 0.3f, 0.3f, 90f], [0f, 0f, 0f, 0f, 99999f]],
         [[0.8f, 0f, 1.75f, 0.3f, 120f], [0f, 0f, 0f, 0f, 99999f]] ];
 
 }

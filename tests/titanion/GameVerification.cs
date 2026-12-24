@@ -2,13 +2,6 @@ static class TtnVerification
 {
     static int failures = 0;
     static void Check(bool condition, string message) { if (!condition) { failures++; Console.WriteLine($"FAIL {message}"); } }
-    // TODO(tcs): this is no TinyC#: where
-    static int Count<T>(ActorPool<T> pool) where T : class, Actor
-    {
-        int count = 0;
-        foreach (var item in pool.actors) if (item.getExists()) count++;
-        return count;
-    }
     static void Input(Frame game, int frame)
     {
         game.pad.state.dir = frame % 240 < 120 ? PadStateDir.LEFT : PadStateDir.RIGHT;
@@ -17,7 +10,7 @@ static class TtnVerification
     static string Snapshot(Frame game)
     {
         string value = $"{game.player.pos().x},{game.player.pos().y},{game.stage.rank},{game.gameState.score}";
-        foreach (var bullet in game.bullets.actors) if (bullet.exists) value = $"{value};{bullet.pos().x},{bullet.pos().y}";
+        foreach (var bullet in game.bullets.pool.actors) if (bullet.exists) value = $"{value};{bullet.pos().x},{bullet.pos().y}";
         return value;
     }
     static void Draw(Frame game) { game.draw_0(); }
@@ -29,8 +22,8 @@ static class TtnVerification
         game.player.move_0();
         Check(game.playerSpec.tractorBeam.length > 0 && game.player.state.isInvincible == (mode == 0), "mode beam invulnerability");
         int captured = game.player.state.capturedEnemyNum;
-        var enemy = game.enemies.getInstance();
-        enemy.set_5(game.stage.smallEnemy1Spec, game.player.pos().x, game.player.pos().y + 1, 0, 0);
+        var enemy = game.enemies.getInstance() ?? throw new Exception("the pool is full");
+        enemy.setUp_5(game.stage.smallEnemy1Spec, game.player.pos().x, game.player.pos().y + 1, 0, 0);
         enemy.spec.checkCaptured(enemy.state);
         Check(mode == 2 ? enemy.state.anger > 0 && game.player.state.capturedEnemyNum == captured : enemy.state.captureState == 1 && game.player.state.capturedEnemyNum == captured + 1, "capture or provocation");
         game.startInGame(mode);
@@ -54,35 +47,35 @@ static class TtnVerification
     {
         game.startInGame(2);
         for (int i = 0; i < 3; i++) {
-            Bullet bullet = game.bullets.getInstance();
-            bullet.set_5(game.stage.bulletSpec, i * 1.5f, 0, 0, 0.1f);
+            var bullet = game.bullets.getInstance() ?? throw new Exception("the pool is full");
+            bullet.setUp_5(game.stage.bulletSpec, i * 1.5f, 0, 0, 0.1f);
         }
-        int count = game.bullets.removeAround(1, new Vector { x = 0, y = 0 }, game.particles, game.bonusParticles, game.player);
-        Check(count == 4 && Count(game.bullets.pool) == 0 && game.gameState.score == 6, "recursive bullet chain scoring");
+        int count = game.bullets.removeAround(1, new Vector { x = 0, y = 0 });
+        Check(count == 4 && game.bullets.pool.actors.Count(a => a.exists) == 0 && game.gameState.score == 6, "recursive bullet chain scoring");
         game.startInGame(2);
         for (int i = 0; i < 3; i++) {
-            Bullet bullet = game.bullets.getInstance();
-            bullet.set_5(game.stage.bulletSpec, i * 1.5f, 0, 0, 0.1f);
+            var bullet = game.bullets.getInstance() ?? throw new Exception("the pool is full");
+            bullet.setUp_5(game.stage.bulletSpec, i * 1.5f, 0, 0, 0.1f);
         }
-        Enemy enemy = game.enemies.getInstance();
-        enemy.set_5(game.stage.middleEnemySpec, 0, 0, 0, 0);
+        var enemy = game.enemies.getInstance() ?? throw new Exception("the pool is full");
+        enemy.setUp_5(game.stage.middleEnemySpec, 0, 0, 0, 0);
         enemy.state.cnt = 123;
         enemy.spec.destroyed_2(enemy.state);
-        Check(Count(game.bullets.pool) == 0 && game.gameState.score == 6 + game.stage.middleEnemySpec.score * 4, "middle enemy chain multiplier uses removed bullets");
+        Check(game.bullets.pool.actors.Count(a => a.exists) == 0 && game.gameState.score == 6 + game.stage.middleEnemySpec.score * 4, "middle enemy chain multiplier uses removed bullets");
     }
-    public static void Main()
+    static void Main()
     {
-        var random = Titanionnew Rand { }; random.setSeed(5489);
+        var random = new TitanionRand { }; random.setSeed(5489);
         Check(random.nextBits() == -795755684 && random.nextBits() == 581869302 && random.nextBits() == -404620562, "MT19937 reference words");
         random.setSeed(5489);
         Check(Math.Abs(random.nextFloat(1) - 0.8147237f) < 0.000001f, "unsigned MT real conversion");
         random.setSeed(5489); _ = random.nextSignedInt(0);
         Check(random.nextBits() == -795755684, "zero signed bound preserves RNG state");
-        var game = new Frame { }; game.init_0(); game.start_0();
+        var game = Game.manager; game.init_0(); game.start_0();
         Draw(game);
         Check(game.title.logo.count() == 6, "title uses one textured quad");
-        var playerShape = MeshShape.Make(new PlayerShape { });
-        Check(playerShape.mesh.ranges.Count > 0 && playerShape.mesh.ranges[0].hasBlend && GlBlend.Same(playerShape.mesh.ranges[0].blend, GlBlend.SrcAlphaOneMinusSrcAlpha), "player shape preserves alpha blend");
+        var playerShape = game.playerSpec.shape.getMesh();
+        Check(playerShape.ranges.Count > 0 && playerShape.ranges[0].hasBlend && playerShape.ranges[0].blend == GlBlend.SrcAlphaOneMinusSrcAlpha, "player shape preserves alpha blend");
         Vector3 circular = game.field.calcCircularPos_2(0, 36);
         Check(Math.Abs(circular.z - 51.2f) < 0.0001f && Math.Abs(circular.y - 24.8f) < 0.0001f, "circular field curve");
         Check(Math.Abs(game.field.normalizeX(game.field.circularDistance() + 3) - 3) < 0.0001f, "circular wrapping");
@@ -93,7 +86,7 @@ static class TtnVerification
             for (int frame = 0; frame < 600; frame++)
             {
                 Input(game, frame); game.move_0();
-                maxShots = Math.Max(maxShots, Count(game.playerSpec.shots.pool));
+                maxShots = Math.Max(maxShots, game.playerSpec.shots.pool.actors.Count(a => a.exists));
                 if (frame % 150 == 0) Draw(game);
             }
             Check(maxShots > 0, "mode fires shots");
@@ -117,7 +110,7 @@ static class TtnVerification
             for (int frame = 0; frame < 7200; frame++)
             {
                 Input(game, frame); game.player.state.invincibleCnt = 300;
-                game.move_0(); maxBullets = Math.Max(maxBullets, Count(game.bullets.pool));
+                game.move_0(); maxBullets = Math.Max(maxBullets, game.bullets.pool.actors.Count(a => a.exists));
                 if (frame % 500 == 0) Draw(game);
             }
             Check(maxBullets > 0, "mode enemy attack");

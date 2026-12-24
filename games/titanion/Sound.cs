@@ -31,16 +31,12 @@ static class Sound
             marked[i] = false;
     }
 
-    public static TitanionRand rand = Titanionnew Rand { };
+    public static TitanionRand rand = new TitanionRand { };
     public static bool bgmDisabled = false;
     public static bool seDisabled = false;
     public static int currentBgm = 0;
     public static int prevBgmIdx = 0;
     public static int nextIdxMv = 0;
-    public static void load_0()
-    {
-    }
-
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);

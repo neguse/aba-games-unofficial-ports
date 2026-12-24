@@ -4,77 +4,42 @@ using Lub;
 class Frame
 {
     public const string LAST_REPLAY_FILE_NAME = "last.rpl";
-    // TODO(tcs): give pad a value
-    public RecordablePad pad;
-    // TODO(tcs): give field a value
-    public Field field;
-    // TODO(tcs): give player a value
-    public Player player;
-    // TODO(tcs): give playerSpec a value
-    public PlayerSpec playerSpec;
-    // TODO(tcs): give enemies a value
-    public EnemyPool enemies;
-    // TODO(tcs): give bullets a value
-    public BulletPool bullets;
-    // TODO(tcs): give particles a value
-    public ParticlePool particles;
-    // TODO(tcs): give bonusParticles a value
-    public ParticlePool bonusParticles;
-    // TODO(tcs): give pillars a value
-    public PillarPool pillars;
-    // TODO(tcs): give stage a value
-    public Stage stage;
-    // TODO(tcs): give title a value
-    public Title title;
-    // TODO(tcs): give preference a value
-    public Preference preference;
-    // TODO(tcs): give gameState a value
-    public GameState gameState;
-    // TODO(tcs): give replayData a value
-    public ReplayData replayData;
-    // TODO(tcs): give rand a value
-    public TitanionRand rand;
+    public RecordablePad pad = new RecordablePad { };
+    public Field field = new Field { };
+    public Player player = new Player { };
+    public PlayerSpec playerSpec = new PlayerSpec { };
+    public EnemyPool enemies = new EnemyPool { };
+    public BulletPool bullets = new BulletPool { };
+    public ParticlePool particles = new ParticlePool { };
+    public ParticlePool bonusParticles = new ParticlePool { };
+    public PillarPool pillars = new PillarPool { };
+    public Stage stage = new Stage { };
+    public Title title = new Title { };
+    public Preference preference = new Preference { };
+    public GameState gameState = new GameState { };
+    // 題の後ろで流す replay。まだ無ければ null。
+    public ReplayData? replayData = null;
+    public TitanionRand rand = new TitanionRand { };
+
     public void init_0()
     {
-        Sound.load_0();
-        preference = Preference.Make();
+        preference.init();
         Letter.init_0();
-        pad = new RecordablePad { };
-        field = Field.Make(this);
-        enemies = EnemyPool.Make(128);
-        _ = enemies.field(field);
-        bullets = BulletPool.Make(1024);
-        pillars = PillarPool.Make(48);
-        TriangleParticleSpec triangleParticleSpec = TriangleParticleSpec.Make(field);
-        LineParticleSpec lineParticleSpec = new LineParticleSpec { field = field };
-        QuadParticleSpec quadParticleSpec = new QuadParticleSpec { field = field };
-        BonusParticleSpec bonusParticleSpec = new BonusParticleSpec { field = field };
-        particles = ParticlePool.Make(1024, [triangleParticleSpec, lineParticleSpec, quadParticleSpec, bonusParticleSpec]);
-        bonusParticles = ParticlePool.Make(256, [triangleParticleSpec, lineParticleSpec, quadParticleSpec, bonusParticleSpec]);
-        triangleParticleSpec.setParticles(particles);
-        gameState = GameState.Make(this, preference);
-        title = Title.Make(preference, pad, this);
+        field.init();
+        enemies.init(128, playerSpec.ghostEnemySpec);
+        bullets.init(1024, stage.bulletSpec);
+        pillars.init(48, stage.pillarShapes[0]);
+        var triangleParticleSpec = new TriangleParticleSpec { };
+        var lineParticleSpec = new LineParticleSpec { };
+        var quadParticleSpec = new QuadParticleSpec { };
+        var bonusParticleSpec = new BonusParticleSpec { };
+        particles.init(1024, triangleParticleSpec, lineParticleSpec, quadParticleSpec, bonusParticleSpec);
+        bonusParticles.init(256, triangleParticleSpec, lineParticleSpec, quadParticleSpec, bonusParticleSpec);
+        gameState.init();
         title.setMode(preference.lastMode);
         title.init_0();
-        playerSpec = PlayerSpec.Make(pad, gameState, field, enemies, bullets, particles);
-        player = Player.Make(playerSpec);
-        triangleParticleSpec.setPlayer(player);
-        lineParticleSpec.setPlayer(player);
-        quadParticleSpec.setPlayer(player);
-        bonusParticleSpec.setPlayer(player);
-        stage = Stage.Make(field, enemies, bullets, player, particles, bonusParticles, pillars, gameState);
-        gameState.setStage(stage);
-        rand = Titanionnew Rand { };
+        playerSpec.init();
         loadLastReplay();
-    }
-
-    public void quit()
-    {
-        title.close();
-        playerSpec.close();
-        gameState.close();
-        stage.close();
-        Letter.close();
     }
 
     public void start_0()
@@ -86,15 +51,13 @@ class Frame
     {
         gameState.startInGame((int)mode);
         _ = player.replayMode(false);
-        RecordablePad rp = pad;
-        rp.startRecord();
-        replayData = new ReplayData { };
-        replayData.inputRecord = rp.inputRecord;
-        replayData.seed = rand.nextInt32();
+        pad.startRecord();
+        var data = new ReplayData { inputRecord = pad.inputRecord, seed = rand.nextInt32() };
+        replayData = data;
         clearAll();
-        field.set_0();
-        player.set_0();
-        stage.start_1(replayData.seed);
+        field.setUp_0();
+        player.setUp_0();
+        stage.start_1(data.seed);
         Sound.clearMarkedSes();
         Sound.playBgm();
     }
@@ -108,22 +71,21 @@ class Frame
     public void startReplay_0()
     {
         gameState.startTitle();
-        if ((replayData) != null)
+        if (replayData is { } recorded)
         {
             _ = player.replayMode(true);
-            RecordablePad rp = pad;
-            rp.startReplay_1(replayData.inputRecord);
+            pad.startReplay_1(recorded.inputRecord);
         }
 
         clearAll();
-        field.set_0();
-        if ((replayData) != null)
+        field.setUp_0();
+        if (replayData is { } replay)
         {
-            _ = gameState.mode_1((int)replayData.mode);
+            _ = gameState.mode_1(replay.mode);
             gameState.setExtendScore();
             _ = gameState.inReplay(true);
-            player.set_0();
-            stage.start_1(replayData.seed);
+            player.setUp_0();
+            stage.start_1(replay.seed);
         }
         else
         {
@@ -151,7 +113,7 @@ class Frame
     {
         gameState.move_0();
         field.move_0();
-        if ((((gameState.isInGame())) || (((replayData) != null))))
+        if (gameState.isInGame() || replayData != null)
         {
             if ((!((gameState.paused()))))
             {
@@ -182,8 +144,8 @@ class Frame
     public void draw_0()
     {
         List<float> model = field.setLookAt();
-        List<float> color = null; Blend? blend = GlBlend.SrcAlphaOne;
-        if ((((gameState.isInGame())) || (((replayData) != null))))
+        List<float>? color = null; Blend? blend = GlBlend.SrcAlphaOne;
+        if (gameState.isInGame() || replayData != null)
         {
             pillars.drawOutside(model, color, blend);
             field.drawBack(model, color, blend);
@@ -219,10 +181,12 @@ class Frame
     public float slowdownRatio = 0;
     public void saveLastReplay()
     {
-        replayData.score = gameState.score;
-        replayData.mode = gameState.mode_0();
-        replayData.stageRandomized = stage.randomized;
-        savedReplay = replayData.encode();
+        if (replayData is not { } data)
+            return;
+        data.score = gameState.score;
+        data.mode = gameState.mode_0();
+        data.stageRandomized = stage.randomized;
+        savedReplay = data.encode();
         GameSave.Save("replay", savedReplay);
     }
 
@@ -251,11 +215,7 @@ class GameState
     ];
     public static bool stageRandomized = false;
     public const int MAX_LEFT = 4;
-    public required Frame frame;
-    public required Preference preference;
     public int scene = 0;
-    // TODO(tcs): give stage a value
-    public Stage stage;
     public int score = 0;
     public int _lastGameScore = 0;
     public int _lastGameMode = 0;
@@ -268,40 +228,24 @@ class GameState
     public int pauseCnt = 0;
     public bool _isGameOver = false;
     public int gameOverCnt = 0;
-    public required MeshShape playerShape;
-    public required MeshShape playerLineShape;
+    public MeshShape playerShape = new MeshShape { builder = new PlayerShape { } };
+    public MeshShape playerLineShape = new MeshShape { builder = new PlayerLineShape { } };
     public bool _inReplay = false;
     public int _mode = 0;
     public int extendScore = 0;
     public int proximityMultiplier = 0;
     public int pmDispCnt = 0;
-    public static GameState Make(Frame frame, Preference preference)
-    {
-        var made = new GameState
-        {
-            frame = frame,
-            preference = preference,
-            playerShape = MeshShape.Make(new PlayerShape { }),
-            playerLineShape = MeshShape.Make(new PlayerLineShape { }),
-        };
-        made.clear();
-        made._lastGameScore = -1;
-        return made;
-    }
 
-    public void setStage(Stage stage)
+    public void init()
     {
-        this.stage = stage;
-    }
-
-    public void close()
-    {
-        playerShape.close();
-        playerLineShape.close();
+        clear();
+        _lastGameScore = -1;
     }
 
     public void startInGame(int m)
     {
+        var stage = Game.manager.stage;
+        var preference = Game.manager.preference;
         scene = GameStateScene.IN_GAME;
         clear();
         _mode = m;
@@ -322,6 +266,8 @@ class GameState
             case GameStateMode.BASIC or GameStateMode.MODERN:
                 extendScore = 1000000;
                 break;
+            default:
+                break;
         }
 
         nextExtendScore = extendScore;
@@ -340,10 +286,8 @@ class GameState
         _multiplier = 1.0f;
         left = 0;
         gameOverCnt = 0;
-        {
-            _paused = false;
-            _isGameOver = _paused;
-        }
+        _paused = false;
+        _isGameOver = false;
 
         _inReplay = false;
         pmDispCnt = 0;
@@ -351,6 +295,7 @@ class GameState
 
     public void startGameOver()
     {
+        var preference = Game.manager.preference;
         if ((!((isInGameAndNotGameOver()))))
             return;
         _isGameOver = true;
@@ -373,6 +318,7 @@ class GameState
 
     public void backToTitle()
     {
+        var frame = Game.manager;
         if (isTitle())
         {
             frame.startReplay_0();
@@ -388,6 +334,7 @@ class GameState
 
     public void move_0()
     {
+        var frame = Game.manager;
         handleEscKey();
         if (isInGameAndNotGameOver())
         {
@@ -434,6 +381,7 @@ class GameState
 
     public void handleEscKey()
     {
+        var frame = Game.manager;
         if (frame.pad.escape)
         {
             if (!((escPressed)))
@@ -458,6 +406,7 @@ class GameState
 
     public void handlePauseKey()
     {
+        var frame = Game.manager;
         if (frame.pad.pause)
         {
             if (!((pPressed)))
@@ -532,16 +481,19 @@ class GameState
 
     public void countShotFired()
     {
+        var stage = Game.manager.stage;
         stage.countShotFired();
     }
 
     public void countShotHit()
     {
+        var stage = Game.manager.stage;
         stage.countShotHit();
     }
 
-    public void draw_0(List<float> model, List<float> color, Blend? blend)
+    public void draw_0(List<float> model, List<float>? color, Blend? blend)
     {
+        var stage = Game.manager.stage;
         Letter.drawNum(model, color, blend, score, 132, 5, 7);
         Letter.drawNum(model, color, blend, nextExtendScore, 134, 25, 5);
         if (_lastGameScore >= 0)
@@ -575,7 +527,7 @@ class GameState
         }
     }
 
-    public void drawLeft(List<float> model, List<float> color, Blend? blend)
+    public void drawLeft(List<float> model, List<float>? color, Blend? blend)
     {
         for (int i = 0; i < left; i++)
         {
