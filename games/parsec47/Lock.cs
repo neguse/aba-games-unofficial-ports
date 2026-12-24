@@ -1,13 +1,10 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
 using Lub;
-public class Lock: Actor {
-  public string meshKey;
-  public bool isExist;
-  public Lock() { meshKey = ActorMesh.nextKey(); }
-  public bool getExist() { return isExist; }
-  public void setExist(bool value) { isExist = value; }
+class Lock {
+  public required string meshKey;
+  public bool isExist = false;
+  public static Lock Make() =>
+      new Lock { meshKey = ActorMesh.nextKey() };
 
     public const int SEARCH = 0;
   public const int SEARCHED = 1;
@@ -16,29 +13,30 @@ public class Lock: Actor {
   public const int FIRED = 4;
   public const int HIT_STATE = 5;
   public const int CANCELED = 6;
-  public int state;
+  public int state = 0;
   public const int LENGTH = 12;
-  public Vector[] pos = new Vector[LENGTH];
+  // TODO(tcs): fill this list: every item needs a value
+  public List<Vector> pos = [];
   public const int NO_COLLISION_CNT = 8;
-  public int cnt;
-  public float targetLockMinY;
+  public int cnt = 0;
+  public float targetLockMinY = 0;
+  // TODO(tcs): give targetLockedEnemy a value
   public Enemy targetLockedEnemy;
-  public int targetLockedPart;
-  public Vector targetLockedPos;
-  public bool released;
+  public int targetLockedPart = 0;
+  public Vector targetLockedPos = new Vector { };
+  public bool released = false;
 
-  public static P47Rand rand = new P47Rand();
-  public Vector vel;
+  public static P47Rand rand = new P47Rand { };
+  public Vector vel = new Vector { };
+  // TODO(tcs): give ship a value
   public Ship ship;
+  // TODO(tcs): give field a value
   public Field field;
+  // TODO(tcs): give manager a value
   public P47GameManager manager;
 
   public static void init_0() {
-    rand = new P47Rand();
-  }
-
-  public Actor newActor() {
-    return new Lock();
+    rand = new P47Rand { };
   }
 
   public void init(ActorInitializer ini) {
@@ -47,10 +45,8 @@ public class Lock: Actor {
     field = li.field;
     manager = li.manager;
     for (int index0 = 0; index0 < LENGTH; index0++) {
-      pos[index0] = new Vector();
+      pos[index0] = new Vector { };
     }
-    vel = new Vector();
-    targetLockedPos = new Vector();
   }
 
   public void reset() {
@@ -105,9 +101,7 @@ public class Lock: Actor {
 	cnt = 0;
       }
       break;
-    case LOCKED:
-    case FIRED:
-    case CANCELED:
+    case LOCKED or FIRED or CANCELED:
       if (state != CANCELED) {
 	if (!targetLockedEnemy.isExist ||
 	    targetLockedEnemy.shield <= 0 ||
@@ -163,33 +157,36 @@ public class Lock: Actor {
     cnt++;
   }
 
-  public void draw(float[] model, float[] color, Blend? blend, Mesh target = null) {
-    var mesh = new Mesh("Lock-draw" + "-" + meshKey);
+  public void draw(List<float> model, List<float> color, Blend? blend, Mesh target = null) {
+    var mesh = new Mesh { key = $"Lock-draw-{meshKey}" };
     switch (state) {
     case LOCKING: {
       float y = targetLockedPos.y - (LOCK_CNT - cnt) * 0.5f;
       float angle = (LOCK_CNT - cnt) * 0.1f;
       float radius = (LOCK_CNT - cnt) * 0.5f + 0.8f;
       P47Screen.setRetroParam(GameMath.integer((LOCK_CNT - cnt) / LOCK_CNT), 0.2f);
-      for (int index4 = 0; index4 < 3; index4++, angle += 6.28f / 3) {
+      int index4 = 0;
+      while (index4 < 3)
+      {
 	P47Screen.appendBoxRetro(mesh, targetLockedPos.x + sin(angle) * radius,
 			       y + cos(angle) * radius,
 			       0.2f, 1, angle + 3.14f / 2);
+          index4++;
+          angle += 6.28f / 3;
       }
       break; }
-    case LOCKED:
-    case FIRED:
-    case CANCELED:
-    case HIT_STATE:
+    case LOCKED or FIRED or CANCELED or HIT_STATE:
       float d = 0;
       float r = 0.8f;
       P47Screen.setRetroParam(0, 0.2f);
+      // TODO(tcs): a for has one variable, one condition and one step
       for (int index5 = 0; index5 < 3; index5++, d += 6.28f / 3) {
 	P47Screen.appendBoxRetro(mesh, targetLockedPos.x + sin(d) * r,
 			       targetLockedPos.y + cos(d) * r,
 			       0.2f, 1, d + 3.14f / 2);
       }
       r = cnt * 0.1f;
+      // TODO(tcs): a for has one variable, one condition and one step
       for (int index6 = 0; index6 < LENGTH - 1; index6++, r -= 0.1f) {
 	float rr = r;
 	if (rr < 0)
@@ -202,20 +199,8 @@ public class Lock: Actor {
       break;
     }
 
-    if (mesh.count > 0) Gfx.Draw(mesh.count, mesh.Bindings(model, color, 1),
-      new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+    if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, color, 1),
+        new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
   }
 }
 
-public class LockInitializer: ActorInitializer {
-
-  public Ship ship;
-  public Field field;
-  public P47GameManager manager;
-
-  public LockInitializer(Ship ship, Field field, P47GameManager manager) {
-    this.ship = ship;
-    this.field = field;
-    this.manager = manager;
-  }
-}

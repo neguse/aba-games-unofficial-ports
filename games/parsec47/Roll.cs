@@ -1,32 +1,33 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
 using Lub;
-public class Roll: Actor {
-  public string meshKey;
-  public bool isExist;
-  public Roll() { meshKey = ActorMesh.nextKey(); }
-  public bool getExist() { return isExist; }
-  public void setExist(bool value) { isExist = value; }
+class Roll {
+  public required string meshKey;
+  public bool isExist = false;
+  public static Roll Make() =>
+      new Roll { meshKey = ActorMesh.nextKey() };
 
-  public bool released;
+  public bool released = false;
   public const int LENGTH = 4;
-  public Vector[] pos = new Vector[LENGTH];
+  // TODO(tcs): fill this list: every item needs a value
+  public List<Vector> pos = [];
   public const int NO_COLLISION_CNT = 45;
-  public int cnt;
+  public int cnt = 0;
 
-  public const float BASE_LENGTH = 1.0f, BASE_RESISTANCE = 0.8f, BASE_SPRING = 0.2f;
-  public const float BASE_SIZE = 0.2f, BASE_DIST = 3;
+  public const float BASE_LENGTH = 1.0f;
+  public const float BASE_RESISTANCE = 0.8f;
+  public const float BASE_SPRING = 0.2f;
+  public const float BASE_SIZE = 0.2f;
+  public const float BASE_DIST = 3;
   public const float SPEED = 0.75f;
-  public Vector[] vel = new Vector[LENGTH];
+  // TODO(tcs): fill this list: every item needs a value
+  public List<Vector> vel = [];
+  // TODO(tcs): give ship a value
   public Ship ship;
+  // TODO(tcs): give field a value
   public Field field;
+  // TODO(tcs): give manager a value
   public P47GameManager manager;
-  public float dist;
-
-  public Actor newActor() {
-    return new Roll();
-  }
+  public float dist = 0;
 
   public void init(ActorInitializer ini) {
     RollInitializer ri = (RollInitializer) ini;
@@ -34,8 +35,8 @@ public class Roll: Actor {
     field = ri.field;
     manager = ri.manager;
     for (int index0 = 0; index0 < LENGTH; index0++) {
-      pos[index0] = new Vector();
-      vel[index0] = new Vector();
+      pos[index0] = new Vector { };
+      vel[index0] = new Vector { };
     }
   }
 
@@ -66,7 +67,9 @@ public class Roll: Actor {
       pos[0].x = ship.pos.x + sin(cnt * 0.1f) * this.dist;
       pos[0].y = ship.pos.y + cos(cnt * 0.1f) * this.dist;
     }
-    float dist=0, deg=0, v=0;
+    float dist=0;
+    float deg=0;
+    float v=0;
     for (int index2 = 1; index2 < LENGTH; index2++) {
       pos[index2].x += vel[index2].x;
       pos[index2].y += vel[index2].y;
@@ -82,8 +85,8 @@ public class Roll: Actor {
     cnt++;
   }
 
-  public void draw(float[] model, float[] color, Blend? blend, Mesh target = null) {
-    var mesh = new Mesh("Roll-draw" + "-" + meshKey);
+  public void draw(List<float> model, List<float> color, Blend? blend, Mesh target = null) {
+    var mesh = new Mesh { key = $"Roll-draw-{meshKey}" };
     if (released)
       P47Screen.setRetroParam(1, 0.2f);
     else
@@ -94,20 +97,8 @@ public class Roll: Actor {
 			     cnt * 0.1f);
     }
 
-    if (mesh.count > 0) Gfx.Draw(mesh.count, mesh.Bindings(model, color, 1),
-      new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+    if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, color, 1),
+        new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
   }
 }
 
-public class RollInitializer: ActorInitializer {
-
-  public Ship ship;
-  public Field field;
-  public P47GameManager manager;
-
-  public RollInitializer(Ship ship, Field field, P47GameManager manager) {
-    this.ship = ship;
-    this.field = field;
-    this.manager = manager;
-  }
-}

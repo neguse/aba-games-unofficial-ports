@@ -1,7 +1,5 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
 using Lub;
-public interface LuminousActor: Actor {
-  void drawLuminous(float[] model, float[] color, Blend? blend, Mesh target = null);
+interface LuminousActor: Actor {
+  void drawLuminous(List<float> model, List<float> color, Blend? blend, Mesh target = null);
 }

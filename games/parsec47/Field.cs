@@ -1,27 +1,30 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
 using Lub;
-public class Field {
+class Field {
 
   public const int TYPE_NUM = 4;
-  public Vector size;
-  public float eyeZ;
-  public float aimZ;
-  public float aimSpeed;
+  public Vector size = new Vector { };
+  public float eyeZ = 0;
+  public float aimZ = 0;
+  public float aimSpeed = 0;
 
-  public static Mesh[] meshes = new Mesh[1];
+  // TODO(tcs): fill this list: every item needs a value
+  public static List<Mesh> meshes = [];
   public const int RING_NUM = 16;
   public const float RING_ANGLE_INT = 10;
-  public float roll, yaw;
-  public float z;
-  public float speed;
-  public float yawYBase, yawZBase;
-  public float aimYawYBase, aimYawZBase;
-  public float r, g, b;
+  public float roll = 0;
+  public float yaw = 0;
+  public float z = 0;
+  public float speed = 0;
+  public float yawYBase = 0;
+  public float yawZBase = 0;
+  public float aimYawYBase = 0;
+  public float aimYawZBase = 0;
+  public float r = 0;
+  public float g = 0;
+  public float b = 0;
 
   public void init() {
-    size = new Vector();
     size.x = 11;
     size.y = 16;
     eyeZ = 20;
@@ -78,13 +81,13 @@ public class Field {
     }
   }
 
-  public void draw(float[] model, float[] color, Blend? blend) {
-    color = new float[] { r, g, b, 0.7f };
+  public void draw(List<float> model, List<float> color, Blend? blend) {
+    color = [r, g, b, 0.7f];
     float d = -RING_NUM * RING_ANGLE_INT / 2 + roll;
     for (int index0 = 0; index0 < RING_NUM; index0++) {
       for (int index1 = 1; index1 < 8; index1++) {
 	float sc = (float) index1 / 16 + 0.5f;
-	float[] parent1 = model;
+	List<float> parent1 = model;
 	model = Transform.Translate(model, 0, 0, z);
 	model = Transform.Rotate(model, d, 1, 0, 0);
 	model = Transform.Rotate(model, sin(yaw / 180 * PI) * yawYBase, 0, 1, 0);
@@ -92,8 +95,8 @@ public class Field {
 	model = Transform.Scale(model, 1, 1, sc);
 	{
       Mesh shape1 = meshes[0];
-      Gfx.Draw(shape1.count, shape1.Bindings(model, color, 1),
-        new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+      Gfx.Draw(Game.shader, shape1.count(), shape1.Bindings(model, color, 1),
+          new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
 	model = parent1;
       }
@@ -115,13 +118,14 @@ public class Field {
   }
 
   public const int RING_POS_NUM = 16;
-  public static Vector[] ringPos = new Vector[RING_POS_NUM];
+  // TODO(tcs): fill this list: every item needs a value
+  public static List<Vector> ringPos = [];
   public const float RING_DEG = PI / 3 / ((float) (RING_POS_NUM / 2) + 0.5f);
   public const float RING_RADIUS = 10;
   public const float RING_SIZE = 0.5f;
 
-  public static void appendRing(Mesh mesh, float[] color) {
-    int part1 = mesh.vertexCount;
+  public static void appendRing(Mesh mesh, List<float> color) {
+    int part1 = mesh.vertexCount();
     for (int index2 = 0; index2 <= GameMath.integer(RING_POS_NUM / 2) - 2; index2++) {
       mesh.Vertex(ringPos[index2].x, RING_SIZE, ringPos[index2].y, color);
     }
@@ -129,15 +133,15 @@ public class Field {
       mesh.Vertex(ringPos[index3].x, -RING_SIZE, ringPos[index3].y, color);
     }
     mesh.Vertex(ringPos[0].x, RING_SIZE, ringPos[0].y, color);
-    mesh.LineStrip(part1, mesh.vertexCount - part1);
-    int part2 = mesh.vertexCount;
+    mesh.LineStrip(part1, mesh.vertexCount() - part1);
+    int part2 = mesh.vertexCount();
     mesh.Vertex(ringPos[GameMath.integer(RING_POS_NUM / 2) - 1].x, RING_SIZE, ringPos[GameMath.integer(RING_POS_NUM / 2) - 1].y, color);
     mesh.Vertex(ringPos[GameMath.integer(RING_POS_NUM / 2)].x, RING_SIZE, ringPos[GameMath.integer(RING_POS_NUM / 2)].y, color);
     mesh.Vertex(ringPos[GameMath.integer(RING_POS_NUM / 2)].x, -RING_SIZE, ringPos[GameMath.integer(RING_POS_NUM / 2)].y, color);
     mesh.Vertex(ringPos[GameMath.integer(RING_POS_NUM / 2) - 1].x, -RING_SIZE, ringPos[GameMath.integer(RING_POS_NUM / 2) - 1].y, color);
     mesh.Vertex(ringPos[GameMath.integer(RING_POS_NUM / 2) - 1].x, RING_SIZE, ringPos[GameMath.integer(RING_POS_NUM / 2) - 1].y, color);
-    mesh.LineStrip(part2, mesh.vertexCount - part2);
-    int part3 = mesh.vertexCount;
+    mesh.LineStrip(part2, mesh.vertexCount() - part2);
+    int part3 = mesh.vertexCount();
     for (int index4 = GameMath.integer(RING_POS_NUM / 2) + 1;  index4 <= RING_POS_NUM - 1; index4++) {
       mesh.Vertex(ringPos[index4].x, RING_SIZE, ringPos[index4].y, color);
     }
@@ -145,23 +149,28 @@ public class Field {
       mesh.Vertex(ringPos[index5].x, -RING_SIZE, ringPos[index5].y, color);
     }
     mesh.Vertex(ringPos[GameMath.integer(RING_POS_NUM / 2) + 1].x, RING_SIZE, ringPos[GameMath.integer(RING_POS_NUM / 2) + 1].y, color);
-    mesh.LineStrip(part3, mesh.vertexCount - part3);
+    mesh.LineStrip(part3, mesh.vertexCount() - part3);
   }
 
   public static void createMeshes() {
     float d = -RING_DEG * ((float) (GameMath.integer(RING_POS_NUM / 2)) - 0.5f);
-    for (int index6 = 0; index6 < RING_POS_NUM; index6++, d += RING_DEG) {
-      ringPos[index6] = new Vector();
+    int index6 = 0;
+    while (index6 < RING_POS_NUM)
+    {
+      ringPos[index6] = new Vector { };
       ringPos[index6].x = sin(d) * RING_RADIUS;
       ringPos[index6].y = cos(d) * RING_RADIUS;
+        index6++;
+        d += RING_DEG;
     }
-    float[] color = null; Mesh mesh = null;
-    mesh = new Mesh("Field-ring");
+    List<float> color = null; Mesh mesh = null;
+    mesh = new Mesh { key = "Field-ring" };
     meshes[0] = mesh;
     appendRing(mesh, color);
   }
 
   public static void deleteMeshes() {
-    meshes = new Mesh[1];
+    // TODO(tcs): fill this list: every item needs a value
+    meshes = [];
   }
 }

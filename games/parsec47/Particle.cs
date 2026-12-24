@@ -1,33 +1,26 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
 using Lub;
-public class Particle: LuminousActor {
-  public string meshKey;
-  public bool isExist;
-  public Particle() { meshKey = ActorMesh.nextKey(); }
-  public bool getExist() { return isExist; }
-  public void setExist(bool value) { isExist = value; }
+class Particle: LuminousActor {
+  public required string meshKey;
+  public bool isExist = false;
+  public static Particle Make() =>
+      new Particle { meshKey = ActorMesh.nextKey() };
 
-  public const float R = 1, G = 1, B = 0.5f;
+  public const float R = 1;
+  public const float G = 1;
+  public const float B = 0.5f;
 
-  public static P47Rand rand = new P47Rand();
-  public Vector pos, ppos;
-  public Vector vel;
-  public float z, mz, pz;
-  public float lumAlp;
-  public int cnt;
-
-
-
-  public Actor newActor() {
-    return new Particle();
-  }
+  public static P47Rand rand = new P47Rand { };
+  public Vector pos = new Vector { };
+  public Vector ppos = new Vector { };
+  public Vector vel = new Vector { };
+  public float z = 0;
+  public float mz = 0;
+  public float pz = 0;
+  public float lumAlp = 0;
+  public int cnt = 0;
 
   public void init(ActorInitializer ini) {
-    pos = new Vector();
-    ppos = new Vector();
-    vel = new Vector();
   }
 
   public void set(Vector p, float d, float ofs, float speed) {
@@ -61,20 +54,18 @@ public class Particle: LuminousActor {
     lumAlp *= 0.98f;
   }
 
-  public void draw(float[] model, float[] color, Blend? blend, Mesh target = null) {
+  public void draw(List<float> model, List<float> color, Blend? blend, Mesh target = null) {
     Mesh mesh = target;
     mesh.Vertex(ppos.x, ppos.y, pz, color);
     mesh.Vertex(pos.x, pos.y, z, color);
   }
 
-  public void drawLuminous(float[] model, float[] color, Blend? blend, Mesh target = null) {
+  public void drawLuminous(List<float> model, List<float> color, Blend? blend, Mesh target = null) {
     Mesh mesh = target;
     if (lumAlp < 0.2f) return;
-    color = new float[] { R, G, B, lumAlp };
+    color = [R, G, B, lumAlp];
     mesh.Vertex(ppos.x, ppos.y, pz, color);
     mesh.Vertex(pos.x, pos.y, z, color);
   }
 }
 
-public class ParticleInitializer: ActorInitializer {
-}

@@ -1,63 +1,70 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
 using Lub;
-public class Enemy: Actor {
-  public string meshKey;
-  public bool isExist;
-  public Enemy() { meshKey = ActorMesh.nextKey(); }
-  public bool getExist() { return isExist; }
-  public void setExist(bool value) { isExist = value; }
-
-
+class Enemy {
+  public required string meshKey;
+  public bool isExist = false;
+  public static Enemy Make() =>
+      new Enemy { meshKey = ActorMesh.nextKey() };
 
   public const float FIELD_SPACE = 0.5f;
-  public Vector pos;
+  public Vector pos = new Vector { };
+  // TODO(tcs): give type a value
   public EnemyType type;
-  public Battery[] battery = new Battery[EnemyType.BATTERY_MAX];
-  public int shield;
+  // TODO(tcs): fill this list: every item needs a value
+  public List<Battery> battery = [];
+  public int shield = 0;
 
   public const int MOVE_POINT_MAX = 8;
-  public static P47Rand rand = new P47Rand();
+  public static P47Rand rand = new P47Rand { };
+  // TODO(tcs): give field a value
   public Field field;
+  // TODO(tcs): give bullets a value
   public BulletActorPool bullets;
+  // TODO(tcs): give shots a value
   public ActorPool shots;
+  // TODO(tcs): give rolls a value
   public ActorPool rolls;
+  // TODO(tcs): give targetLocks a value
   public ActorPool targetLocks;
+  // TODO(tcs): give ship a value
   public Ship ship;
+  // TODO(tcs): give manager a value
   public P47GameManager manager;
-  public int cnt;
+  public int cnt = 0;
+  // TODO(tcs): give topBullet a value
   public BulletActor topBullet;
+  // TODO(tcs): give moveBullet a value
   public BulletActor moveBullet;
-  public Vector[] movePoint = new Vector[MOVE_POINT_MAX];
-  public int movePointNum, movePointIdx;
-  public float speed, deg;
-  public bool onRoute;
-  public float baseDeg;
-  public int fireCnt, barragePatternIdx;
-  public float fieldLimitX, fieldLimitY;
+  // TODO(tcs): fill this list: every item needs a value
+  public List<Vector> movePoint = [];
+  public int movePointNum = 0;
+  public int movePointIdx = 0;
+  public float speed = 0;
+  public float deg = 0;
+  public bool onRoute = false;
+  public float baseDeg = 0;
+  public int fireCnt = 0;
+  public int barragePatternIdx = 0;
+  public float fieldLimitX = 0;
+  public float fieldLimitY = 0;
   public const int APPEARANCE_CNT = 90;
   public const float APPEARANCE_Z = -15;
   public const int DESTROYED_CNT = 90;
   public const float DESTROYED_Z = -10;
   public const int TIMEOUT_LIMIT = 90;
   public const int BOSS_TIMEOUT = 30 * 60;
-  public int appCnt, dstCnt, timeoutCnt;
-  public float z;
-  public bool isBoss;
-  public Vector vel;
-  public int velCnt;
-  public bool damaged;
-  public int bossTimer;
-
-
-
-  public Actor newActor() {
-    return new Enemy();
-  }
+  public int appCnt = 0;
+  public int dstCnt = 0;
+  public int timeoutCnt = 0;
+  public float z = 0;
+  public bool isBoss = false;
+  public Vector vel = new Vector { };
+  public int velCnt = 0;
+  public bool damaged = false;
+  public int bossTimer = 0;
 
   public void init(ActorInitializer ini) {
-    for (int index0 = 0; index0 < EnemyType.BATTERY_MAX; index0++) battery[index0] = new Battery();
+    for (int index0 = 0; index0 < EnemyType.BATTERY_MAX; index0++) battery[index0] = new Battery { };
     EnemyInitializer ei = (EnemyInitializer) ini;
     field = ei.field;
     bullets = ei.bullets;
@@ -66,11 +73,9 @@ public class Enemy: Actor {
     targetLocks = ei.targetLocks;
     ship = ei.ship;
     manager = ei.manager;
-    pos = new Vector();
     for (int index1 = 0; index1 < MOVE_POINT_MAX; index1++) {
-      movePoint[index1] = new Vector();
+      movePoint[index1] = new Vector { };
     }
-    vel = new Vector();
     velCnt = 0;
     fieldLimitX = field.size.x / 4 * 3;
     fieldLimitY = field.size.y / 4 * 3;
@@ -80,7 +85,7 @@ public class Enemy: Actor {
     pos.x = p.x;
     pos.y = p.y;
     this.type = type;
-    PatternState[] moveRunner = P47Bullet.createRunner(moveParser);
+    List<PatternState> moveRunner = P47Bullet.createRunner(moveParser);
     moveBullet = bullets.addBullet_11(moveRunner,
 				   pos.x, pos.y, d, 0, 0.5f,
 				   1, 0, 0, 1, 1);
@@ -155,9 +160,10 @@ public class Enemy: Actor {
   public BulletActor setBullet_3(Barrage br, Vector ofs, float xr) {
     if (br.rank <= 0)
       return null;
-    PatternState[] runner = P47Bullet.createRunner(br.parser);
+    List<PatternState> runner = P47Bullet.createRunner(br.parser);
     BulletActor ba=null;
-    float bx = pos.x, by = pos.y;
+    float bx = pos.x;
+    float by = pos.y;
     if (ofs != null) {
       bx += ofs.x;
       by += ofs.y;
@@ -211,7 +217,9 @@ public class Enemy: Actor {
 
   public void addWingFragments(BatteryType bt, int n, float z, float speed, float deg) {
     int ni = 1;
-    for (int index9 = 0; index9 < BatteryType.WING_SHAPE_POINT_NUM; index9++, ni++) {
+    int index9 = 0;
+    while (index9 < BatteryType.WING_SHAPE_POINT_NUM)
+    {
       if (ni >= BatteryType.WING_SHAPE_POINT_NUM)
 	ni = 0;
       manager.addFragments
@@ -219,12 +227,16 @@ public class Enemy: Actor {
 	 pos.x + bt.wingShapePos[index9].x, pos.y + bt.wingShapePos[index9].y,
 	 pos.x + bt.wingShapePos[ni].x, pos.y + bt.wingShapePos[ni].y,
 	 z, speed, deg);
+        index9++;
+        ni++;
     }
   }
 
   public void addFragments(int n, float z, float speed, float deg) {
     int ni = 1;
-    for (int index10 = 0; index10 < EnemyType.BODY_SHAPE_POINT_NUM; index10++, ni++) {
+    int index10 = 0;
+    while (index10 < EnemyType.BODY_SHAPE_POINT_NUM)
+    {
       if (ni >= EnemyType.BODY_SHAPE_POINT_NUM)
 	ni = 0;
       manager.addFragments
@@ -232,6 +244,8 @@ public class Enemy: Actor {
 	 pos.x + type.bodyShapePos[index10].x, pos.y + type.bodyShapePos[index10].y,
 	 pos.x + type.bodyShapePos[ni].x, pos.y + type.bodyShapePos[ni].y,
 	 z, speed, deg);
+        index10++;
+        ni++;
     }
     for (int index11 = 0; index11 < type.batteryNum; index11++) {
       if (battery[index11].shield > 0)
@@ -242,7 +256,7 @@ public class Enemy: Actor {
   public static int SHOT_DAMAGE = 1;
   public static int ROLL_DAMAGE = 1;
   public static int LOCK_DAMAGE = 7;
-  public static int[] ENEMY_TYPE_SCORE = new int[] {100, 500, 1000, 5000, 10000};
+  public static List<int> ENEMY_TYPE_SCORE = [100, 500, 1000, 5000, 10000];
   public const int ENEMY_WING_SCORE = 1000;
 
   public void addDamage(int dmg) {
@@ -350,8 +364,8 @@ public class Enemy: Actor {
   public void checkDamage() {
     int ch=0;
 
-    for (int index15 = 0; index15 < shots.actor.Length; index15++) {
-      if (!shots.actor[index15].getExist())
+    for (int index15 = 0; index15 < shots.actor.Count; index15++) {
+      if (!shots.actor[index15].isExist)
 	continue;
       Vector sp = ((Shot) shots.actor[index15]).pos;
       ch = checkHit(sp, 0.7f, 0);
@@ -368,8 +382,8 @@ public class Enemy: Actor {
     }
     if (manager.mode == P47GameManager.ROLL) {
 
-      for (int index16 = 0; index16 < rolls.actor.Length; index16++) {
-	if (!rolls.actor[index16].getExist())
+      for (int index16 = 0; index16 < rolls.actor.Count; index16++) {
+	if (!rolls.actor[index16].isExist)
 	  continue;
 	Roll rl = (Roll) rolls.actor[index16];
 	ch = checkHit(rl.pos[0], 1.0f, 1.0f);
@@ -384,15 +398,15 @@ public class Enemy: Actor {
 	      continue;
 	  }
 	  if (ch == HIT)
-	    addDamage(integer(rd));
+	    addDamage(GameMath.integer(rd));
 	  else
-	    addDamageBattery(ch, integer(rd));
+	    addDamageBattery(ch, GameMath.integer(rd));
 	}
       }
     } else if (type.type != EnemyType.SMALL) {
 
-      for (int index18 = 0; index18 < targetLocks.actor.Length; index18++) {
-	if (!targetLocks.actor[index18].getExist())
+      for (int index18 = 0; index18 < targetLocks.actor.Count; index18++) {
+	if (!targetLocks.actor[index18].isExist)
 	  continue;
 	Lock lk = (Lock) targetLocks.actor[index18];
 	if (lk.state == Lock.SEARCH || lk.state == Lock.SEARCHED) {
@@ -600,8 +614,8 @@ public class Enemy: Actor {
       checkDamage();
   }
 
-  public void draw(float[] model, float[] color, Blend? blend, Mesh target = null) {
-    var mesh = new Mesh("Enemy-draw" + "-" + meshKey);
+  public void draw(List<float> model, List<float> color, Blend? blend, Mesh target = null) {
+    var mesh = new Mesh { key = $"Enemy-draw-{meshKey}" };
     float ap=0;
     if (appCnt > 0) {
 
@@ -625,21 +639,25 @@ public class Enemy: Actor {
 	P47Screen.setRetroColor(1, 1, type.b, 1);
     }
     int ni = 1;
-    for (int index24 = 0; index24 < EnemyType.BODY_SHAPE_POINT_NUM; index24++, ni++) {
+    int index24 = 0;
+    while (index24 < EnemyType.BODY_SHAPE_POINT_NUM)
+    {
       if (ni >= EnemyType.BODY_SHAPE_POINT_NUM)
 	ni = 0;
       P47Screen.appendLineRetro(mesh, pos.x + type.bodyShapePos[index24].x, pos.y + type.bodyShapePos[index24].y,
 			      pos.x + type.bodyShapePos[ni].x, pos.y + type.bodyShapePos[ni].y);
+        index24++;
+        ni++;
     }
     if (type.type != EnemyType.SMALL) {
-      int part1 = mesh.vertexCount;
-      color = new float[] { P47Screen.retroR, P47Screen.retroG, P47Screen.retroB, 0 };
+      int part1 = mesh.vertexCount();
+      color = [P47Screen.retroR, P47Screen.retroG, P47Screen.retroB, 0];
       for (int index25 = 0; index25 < EnemyType.BODY_SHAPE_POINT_NUM; index25++) {
 	if (index25 == 2)
-	  color = new float[] { P47Screen.retroR, P47Screen.retroG, P47Screen.retroB, P47Screen.retroA };
+	  color = [P47Screen.retroR, P47Screen.retroG, P47Screen.retroB, P47Screen.retroA];
 	mesh.Vertex(pos.x + type.bodyShapePos[index25].x, pos.y + type.bodyShapePos[index25].y, z, color);
       }
-      mesh.Fan(part1, mesh.vertexCount - part1);
+      mesh.Fan(part1, mesh.vertexCount() - part1);
     }
     for (int index26 = 0; index26 < type.batteryNum; index26++) {
       BatteryType  bt = type.batteryType[index26];
@@ -658,55 +676,38 @@ public class Enemy: Actor {
 	P47Screen.appendLineRetro(mesh, pos.x + bt.wingShapePos[0].x, pos.y + bt.wingShapePos[0].y,
 				pos.x + bt.wingShapePos[1].x, pos.y + bt.wingShapePos[1].y);
       } else {
-	for (int index27 = 0; index27 < BatteryType.WING_SHAPE_POINT_NUM; index27++, ni++) {
+	int index27 = 0;
+	while (index27 < BatteryType.WING_SHAPE_POINT_NUM)
+	{
 	  if (ni >= BatteryType.WING_SHAPE_POINT_NUM)
 	    ni = 0;
 	  P47Screen.appendLineRetro(mesh, pos.x + bt.wingShapePos[index27].x, pos.y + bt.wingShapePos[index27].y,
 				  pos.x + bt.wingShapePos[ni].x, pos.y + bt.wingShapePos[ni].y);
+	    index27++;
+	    ni++;
 	}
 	if (type.type != EnemyType.SMALL) {
-	  int part2 = mesh.vertexCount;
-	  color = new float[] { P47Screen.retroR, P47Screen.retroG, P47Screen.retroB, P47Screen.retroA };
+	  int part2 = mesh.vertexCount();
+	  color = [P47Screen.retroR, P47Screen.retroG, P47Screen.retroB, P47Screen.retroA];
 	  for (int index28 = 0; index28 < BatteryType.WING_SHAPE_POINT_NUM; index28++) {
 	    if (index28 == 2)
-	      color = new float[] { P47Screen.retroR, P47Screen.retroG, P47Screen.retroB, 0 };
+	      color = [P47Screen.retroR, P47Screen.retroG, P47Screen.retroB, 0];
 	    mesh.Vertex(pos.x + bt.wingShapePos[index28].x, pos.y + bt.wingShapePos[index28].y, z, color);
 	  }
-	  mesh.Fan(part2, mesh.vertexCount - part2);
+	  mesh.Fan(part2, mesh.vertexCount() - part2);
 	}
       }
     }
     P47Screen.setRetroZ(0);
 
-    if (mesh.count > 0) Gfx.Draw(mesh.count, mesh.Bindings(model, color, 1),
-      new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+    if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, color, 1),
+        new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
   }
 }
 
-public class EnemyInitializer: ActorInitializer {
-
-  public Field field;
-  public BulletActorPool bullets;
-  public ActorPool shots;
-  public ActorPool rolls;
-  public ActorPool targetLocks;
-  public Ship ship;
-  public P47GameManager manager;
-
-  public EnemyInitializer(Field field, BulletActorPool bullets, ActorPool shots,
-	      ActorPool rolls, ActorPool targetLocks, Ship ship, P47GameManager manager) {
-    this.field = field;
-    this.bullets = bullets;
-    this.shots = shots;
-    this.rolls = rolls;
-    this.targetLocks = targetLocks;
-    this.ship = ship;
-    this.manager = manager;
-  }
-}
-
-  public class Battery {
-    public BulletActor[] topBullet = new BulletActor[BatteryType.WING_BATTERY_MAX];
-    public int shield;
-    public bool damaged;
+  class Battery {
+    // TODO(tcs): fill this list: every item needs a value
+    public List<BulletActor> topBullet = [];
+    public int shield = 0;
+    public bool damaged = false;
   }

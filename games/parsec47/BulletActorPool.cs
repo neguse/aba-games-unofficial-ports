@@ -1,30 +1,29 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
 using Lub;
-public class BulletActorPool {
-  ActorPool pool;
-  public Actor[] actor;
+class BulletActorPool {
+  public required ActorPool Pool;
+  public required List<Actor> actor;
 
-  public int cnt;
+  public int cnt = 0;
 
-  public BulletActorPool(int n, ActorInitializer ini) {
-    pool = new ActorPool(n, new BulletActor(), ini);
-    actor = pool.actor;
-    P47Bullet.world = new P47World(this);
-    BulletActor.init_0();
-    cnt = 0;
+  public static BulletActorPool Make(int n, ActorInitializer ini)
+  {
+      var pool = ActorPool.Make(n, BulletActor.Make(), ini);
+      var bulletActorPool = new BulletActorPool { Pool = pool, actor = pool.actor };
+      P47Bullet.world = new P47World { pool = bulletActorPool };
+      BulletActor.init_0();
+      bulletActorPool.cnt = 0;
+      return bulletActorPool;
   }
-  public Actor getInstance() { return pool.getInstance(); }
-  public void draw(float[] model, float[] color, Blend? blend, Mesh target = null) { pool.draw(model, color, blend, target); }
+  public Actor getInstance() { return Pool.getInstance(); }
+  public void draw(List<float> model, List<float> color, Blend? blend, Mesh target = null) { Pool.draw(model, color, blend, target); }
 
   public void addBullet_2(float deg, float speed) {
-    BulletActor ba = (BulletActor) getInstance();
-    if (ba == null)
+    if (getInstance() is not { } ba)
       return;
     P47Bullet rb = (P47Bullet) P47Bullet.now;
     if (rb.isMorph) {
-      PatternState[] runner = P47Bullet.createRunner(rb.morphParser[rb.morphIdx]);
+      List<PatternState> runner = P47Bullet.createRunner(rb.morphParser[rb.morphIdx]);
       ba.set_15(runner, P47Bullet.now.pos.x, P47Bullet.now.pos.y, deg, speed,
 	     P47Bullet.now.rankNum,
 	     rb.speedRank, rb.shape, rb.color, rb.bulletSize, rb.xReverse,
@@ -37,10 +36,9 @@ public class BulletActorPool {
   }
 
   public void addScriptBullet(PatternState state, float deg, float speed) {
-    BulletActor ba = (BulletActor) getInstance();
-    if (ba == null)
+    if (getInstance() is not { } ba)
       return;
-    PatternState[] runner = new PatternState[] {state};
+    List<PatternState> runner = [state];
     P47Bullet rb = (P47Bullet) P47Bullet.now;
     if (rb.isMorph)
       ba.set_15(runner, P47Bullet.now.pos.x, P47Bullet.now.pos.y, deg, speed,
@@ -53,12 +51,11 @@ public class BulletActorPool {
 	     rb.speedRank, rb.shape, rb.color, rb.bulletSize, rb.xReverse);
   }
 
-  public BulletActor addBullet_11(PatternState[] runner,
+  public BulletActor addBullet_11(List<PatternState> runner,
 			       float x, float y, float deg, float speed,
 			       float rank,
 			       float speedRank, int shape, int color, float size, float xReverse) {
-    BulletActor ba = (BulletActor) getInstance();
-    if (ba == null)
+    if (getInstance() is not { } ba)
       return null;
     ba.set_11(runner, x, y, deg, speed, rank, speedRank, shape, color, size, xReverse);
     ba.setInvisible();
@@ -66,7 +63,7 @@ public class BulletActorPool {
   }
 
   public BulletActor addBullet_12(int parser,
-			       PatternState[] runner,
+			       List<PatternState> runner,
 			       float x, float y, float deg, float speed,
 			       float rank,
 			       float speedRank, int shape, int color, float size, float xReverse) {
@@ -79,13 +76,12 @@ public class BulletActorPool {
   }
 
   public BulletActor addBullet_15(int parser,
-			       PatternState[] runner,
+			       List<PatternState> runner,
 			       float x, float y, float deg, float speed,
 			       float rank,
 			       float speedRank, int shape, int color, float size, float xReverse,
-			       int[] morph, int morphNum, int morphCnt) {
-    BulletActor ba = (BulletActor) getInstance();
-    if (ba == null)
+			       List<int> morph, int morphNum, int morphCnt) {
+    if (getInstance() is not { } ba)
       return null;
     ba.set_15(runner, x, y, deg, speed, rank,
 	   speedRank, shape, color, size, xReverse,
@@ -95,7 +91,7 @@ public class BulletActorPool {
   }
 
   public void move() {
-    pool.move();
+    Pool.move();
     cnt++;
   }
 
@@ -108,8 +104,8 @@ public class BulletActorPool {
   }
 
   public void clear() {
-    for (int index0 = 0; index0 < actor.Length; index0++) {
-      if (actor[index0].getExist())
+    for (int index0 = 0; index0 < actor.Count; index0++) {
+      if (actor[index0].isExist)
 	((BulletActor) actor[index0]).remove();
     }
   }

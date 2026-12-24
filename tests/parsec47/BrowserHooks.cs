@@ -1,8 +1,8 @@
 using Lub;
 
-public static class BrowserHooks
+static class BrowserHooks
 {
-    static int renderFrames;
+    static int renderFrames = 0;
 
     public static void Command(int command, float value)
     {
@@ -27,7 +27,6 @@ public static class BrowserHooks
     {
         var g = Game.manager;
         renderFrames++;
-        Host.Send("test.state", g.state + "," + g.mode + "," + g.title.mode + "," + g.stageManager.parsec + "," + g.ship.pos.x + ","
-            + g.ship.rollLockCnt + "," + g.cnt + "," + g.prefManager.hiScore[1][1][0] + "," + renderFrames);
+        Host.Send("test.state", $"{g.state},{g.mode},{g.title.mode},{g.stageManager.parsec},{g.ship.pos.x},{g.ship.rollLockCnt},{g.cnt},{g.prefManager.hiScore[1][1][0]},{renderFrames}");
     }
 }

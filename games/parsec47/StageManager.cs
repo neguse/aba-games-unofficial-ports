@@ -1,7 +1,5 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
-public class StageManager {
+class StageManager {
 
     public const int TOP = 0;
   public const int SIDE = 1;
@@ -18,49 +16,59 @@ public class StageManager {
   public const int MIDDLE = 1;
   public const int LARGE = 2;
 
-
-
   public const int STAGE_TYPE_NUM = 4;
-  public int parsec;
-  public bool bossSection;
+  public int parsec = 0;
+  public bool bossSection = false;
 
+  // TODO(tcs): give rand a value
   public P47Rand rand;
+  // TODO(tcs): give gameManager a value
   public P47GameManager gameManager;
+  // TODO(tcs): give barrageManager a value
   public BarrageManager barrageManager;
+  // TODO(tcs): give field a value
   public Field field;
   public const int SIMULTANEOUS_APPEARNCE_MAX = 4;
-  public EnemyAppearance[] appearance = new EnemyAppearance[SIMULTANEOUS_APPEARNCE_MAX];
+  // TODO(tcs): fill this list: every item needs a value
+  public List<EnemyAppearance> appearance = [];
   public const int SMALL_ENEMY_TYPE_MAX = 3;
-  public EnemyType[] smallType = new EnemyType[SMALL_ENEMY_TYPE_MAX];
+  // TODO(tcs): fill this list: every item needs a value
+  public List<EnemyType> smallType = [];
   public const int MIDDLE_ENEMY_TYPE_MAX = 4;
-  public EnemyType[] middleType = new EnemyType[MIDDLE_ENEMY_TYPE_MAX];
+  // TODO(tcs): fill this list: every item needs a value
+  public List<EnemyType> middleType = [];
   public const int LARGE_ENEMY_TYPE_MAX = 2;
-  public EnemyType[] largeType = new EnemyType[LARGE_ENEMY_TYPE_MAX];
+  // TODO(tcs): fill this list: every item needs a value
+  public List<EnemyType> largeType = [];
+  // TODO(tcs): give middleBossType a value
   public EnemyType middleBossType;
+  // TODO(tcs): give largeBossType a value
   public EnemyType largeBossType;
-  public int apNum;
-  public Vector apos;
-  public int sectionCnt, sectionIntervalCnt, section;
-  public float rank, rankInc;
-  public int middleRushSectionNum;
-  public bool middleRushSection;
-  public int stageType;
+  public int apNum = 0;
+  public Vector apos = new Vector { };
+  public int sectionCnt = 0;
+  public int sectionIntervalCnt = 0;
+  public int section = 0;
+  public float rank = 0;
+  public float rankInc = 0;
+  public int middleRushSectionNum = 0;
+  public bool middleRushSection = false;
+  public int stageType = 0;
 
   public void init(P47GameManager gm, BarrageManager bm, Field f) {
     gameManager = gm;
     barrageManager = bm;
     field = f;
-    rand = new P47Rand();
-    for (int index0 = 0; index0 < SIMULTANEOUS_APPEARNCE_MAX; index0++) appearance[index0] = new EnemyAppearance();
-    apos = new Vector();
+    rand = new P47Rand { };
+    for (int index0 = 0; index0 < SIMULTANEOUS_APPEARNCE_MAX; index0++) appearance[index0] = new EnemyAppearance { };
     for (int index1 = 0; index1 < SMALL_ENEMY_TYPE_MAX; index1++)
-      smallType[index1] = new EnemyType();
+      smallType[index1] = EnemyType.Make();
     for (int index2 = 0; index2 < MIDDLE_ENEMY_TYPE_MAX; index2++)
-      middleType[index2] = new EnemyType();
+      middleType[index2] = EnemyType.Make();
     for (int index3 = 0; index3 < LARGE_ENEMY_TYPE_MAX; index3++)
-      largeType[index3] = new EnemyType();
-    middleBossType = new EnemyType();
-    largeBossType = new EnemyType();
+      largeType[index3] = EnemyType.Make();
+    middleBossType = EnemyType.Make();
+    largeBossType = EnemyType.Make();
   }
 
   public void createEnemyData() {
@@ -79,12 +87,10 @@ public class StageManager {
     case 0:
       ap.pattern = ONE_SIDE;
       break;
-    case 1:
-    case 2:
+    case 1 or 2:
       ap.pattern = ALTERNATE;
       break;
-    case 3:
-    case 4:
+    case 3 or 4:
       ap.pattern = BOTH_SIDES;
       break;
     }
@@ -92,8 +98,7 @@ public class StageManager {
     case 0:
       ap.sequence = RANDOM;
       break;
-    case 1:
-    case 2:
+    case 1 or 2:
       ap.sequence = FIXED;
       break;
     }
@@ -124,8 +129,7 @@ public class StageManager {
       ap.groupInterval = 56 + rand.nextInt(10);
       ap.interval = 20 + rand.nextInt(5);
       break;
-    case 2:
-    case 3:
+    case 2 or 3:
       ap.num = 2 + rand.nextInt(2);
       ap.groupInterval = 45 + rand.nextInt(20);
       ap.interval = 25 + rand.nextInt(5);
@@ -205,7 +209,7 @@ public class StageManager {
   }
 
   public const int MIDDLE_RUSH_SECTION_PATTERN = 6;
-  public static int[][][] apparancePattern = new int[][][] {new int[][] {new int[] {1, 0, 0}, new int[] {2, 0, 0}, new int[] {1, 1, 0}, new int[] {1, 0, 1}, new int[] {2, 1, 0}, new int[] {2, 0, 1}, new int[] {0, 1, 1}}, new int[][] {new int[] {1, 0, 0}, new int[] {1, 1, 0}, new int[] {1, 1, 0}, new int[] {1, 0, 1}, new int[] {2, 1, 0}, new int[] {1, 1, 1}, new int[] {0, 1, 1}}};
+  public static List<List<List<int>>> apparancePattern = [[[1, 0, 0], [2, 0, 0], [1, 1, 0], [1, 0, 1], [2, 1, 0], [2, 0, 1], [0, 1, 1]], [[1, 0, 0], [1, 1, 0], [1, 1, 0], [1, 0, 1], [2, 1, 0], [1, 1, 1], [0, 1, 1]]];
 
   public void createSectionData() {
     apNum = 0;
@@ -214,7 +218,7 @@ public class StageManager {
     field.aimSpeed = 0.1f + section * 0.02f;
     if (section == 4) {
 
-      Vector pos = new Vector();
+      Vector pos = new Vector { };
       pos.x = 0; pos.y = field.size.y / 4 * 3;
       gameManager.addBoss(pos, PI, middleBossType);
       bossSection = true;
@@ -223,7 +227,7 @@ public class StageManager {
       return;
     } else if (section == 9) {
 
-      Vector pos = new Vector();
+      Vector pos = new Vector { };
       pos.x = 0; pos.y = field.size.y / 4 * 3;
       gameManager.addBoss(pos, PI, largeBossType);
       bossSection = true;
@@ -253,17 +257,29 @@ public class StageManager {
       ap = 0;
     else if (middleRushSection)
       ap = MIDDLE_RUSH_SECTION_PATTERN;
-    for (int index7 = 0; index7 < apparancePattern[gameManager.mode][ap][0]; index7++, apNum++) {
+    int index7 = 0;
+    while (index7 < apparancePattern[gameManager.mode][ap][0])
+    {
       EnemyAppearance next = appearance[apNum];
       setAppearance(next, SMALL);
+        index7++;
+        apNum++;
     }
-    for (int index8 = 0; index8 < apparancePattern[gameManager.mode][ap][1]; index8++, apNum++) {
+    int index8 = 0;
+    while (index8 < apparancePattern[gameManager.mode][ap][1])
+    {
       EnemyAppearance next = appearance[apNum];
       setAppearance(next, MIDDLE);
+        index8++;
+        apNum++;
     }
-    for (int index9 = 0; index9 < apparancePattern[gameManager.mode][ap][2]; index9++, apNum++) {
+    int index9 = 0;
+    while (index9 < apparancePattern[gameManager.mode][ap][2])
+    {
       EnemyAppearance next = appearance[apNum];
       setAppearance(next, LARGE);
+        index9++;
+        apNum++;
     }
   }
 
@@ -400,12 +416,19 @@ public class StageManager {
   }
 }
 
-public class EnemyAppearance {
+class EnemyAppearance {
 
+    // TODO(tcs): give type a value
     public EnemyType type;
-    public int moveParser;
-    public int point, pattern, sequence;
-    public float pos;
-    public int num, interval, groupInterval;
-    public int cnt, left, side;
+    public int moveParser = 0;
+    public int point = 0;
+    public int pattern = 0;
+    public int sequence = 0;
+    public float pos = 0;
+    public int num = 0;
+    public int interval = 0;
+    public int groupInterval = 0;
+    public int cnt = 0;
+    public int left = 0;
+    public int side = 0;
   }

@@ -1,10 +1,12 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
-public class P47Screen {
- public static P47Rand rand = new P47Rand();
-  public static float retro, retroSize;
-  public static float retroR, retroG, retroB, retroA;
+class P47Screen {
+ public static P47Rand rand = new P47Rand { };
+  public static float retro = 0;
+  public static float retroSize = 0;
+  public static float retroR = 0;
+  public static float retroG = 0;
+  public static float retroB = 0;
+  public static float retroA = 0;
   public static float retroZ = 0;
 
   public static void setRetroParam(float r, float sz) {
@@ -31,29 +33,33 @@ public class P47Screen {
       b *= 1.5f; if (b > 1) b = 1;
       a *= 1.5f; if (a > 1) a = 1;
     }
-    float[] color = new float[] { r, g, b, a };
+    List<float> color = [r, g, b, a];
     if (retro < 0.2f) {
-      int part1 = mesh.vertexCount;
+      int part1 = mesh.vertexCount();
       mesh.Vertex(x1, y1, retroZ, color);
       mesh.Vertex(x2, y2, retroZ, color);
-      for (int vi = part1; vi + 1 < mesh.vertexCount; vi += 2) mesh.Line(vi, vi + 1);
+      for (int vi = part1; vi + 1 < mesh.vertexCount(); vi += 2) mesh.Line(vi, vi + 1);
     } else {
       float ds = retroSize * retro;
       float ds2 = ds / 2;
       float lx = fabs(x2 - x1);
       float ly = fabs(y2 - y1);
-      int part2 = mesh.vertexCount;
+      int part2 = mesh.vertexCount();
       if (lx < ly) {
 	int n = GameMath.integer(ly / ds);
 	if (n > 0) {
-	  float xo = (x2 - x1) / n, xos  = 0;
+	  float xo = (x2 - x1) / n;
+	  float xos  = 0;
 	  float yo=0;
 	  if (y2 < y1)
 	    yo = -ds;
 	  else
 	    yo = ds;
-	  float x = x1, y = y1;
-	  for (int index0 = 0; index0 <= n; index0++, xos += xo, y += yo) {
+	  float x = x1;
+	  float y = y1;
+	  int index0 = 0;
+	  while (index0 <= n)
+	  {
 	    if (xos >= ds) {
 	      x += ds;
 	      xos -= ds;
@@ -65,19 +71,26 @@ public class P47Screen {
 	    mesh.Vertex(x + ds2, y - ds2, retroZ, color);
 	    mesh.Vertex(x + ds2, y + ds2, retroZ, color);
 	    mesh.Vertex(x - ds2, y + ds2, retroZ, color);
+	      index0++;
+	      xos += xo;
+	      y += yo;
 	  }
 	}
       } else {
 	int n = GameMath.integer(lx / ds);
 	if (n > 0) {
-	  float yo = (y2 - y1) / n, yos = 0;
+	  float yo = (y2 - y1) / n;
+	  float yos = 0;
 	  float xo=0;
 	  if (x2 < x1)
 	    xo = -ds;
 	  else
 	    xo = ds;
-	  float x = x1, y = y1;
-	  for (int index1 = 0; index1 <= n; index1++, x += xo, yos += yo) {
+	  float x = x1;
+	  float y = y1;
+	  int index1 = 0;
+	  while (index1 <= n)
+	  {
 	    if (yos >= ds) {
 	      y += ds;
 	      yos -= ds;
@@ -89,15 +102,21 @@ public class P47Screen {
 	    mesh.Vertex(x + ds2, y - ds2, retroZ, color);
 	    mesh.Vertex(x + ds2, y + ds2, retroZ, color);
 	    mesh.Vertex(x - ds2, y + ds2, retroZ, color);
+	      index1++;
+	      x += xo;
+	      yos += yo;
 	  }
 	}
       }
-      mesh.Quads(part2, mesh.vertexCount - part2);
+      mesh.Quads(part2, mesh.vertexCount() - part2);
     }
   }
 
   public static void appendBoxRetro(Mesh mesh, float x, float y, float width, float height, float deg) {
-    float w1=0, h1=0, w2=0, h2=0;
+    float w1=0;
+    float h1=0;
+    float w2=0;
+    float h2=0;
     w1 = width * cos(deg) - height * sin(deg);
     h1 = width * sin(deg) + height * cos(deg);
     w2 = -width * cos(deg) - height * sin(deg);
@@ -108,21 +127,21 @@ public class P47Screen {
     appendLineRetro(mesh, x - w1, y + h1, x + w2, y - h2);
   }
 
-  public static void appendBoxSolid(Mesh mesh, float[] color, float x, float y, float width, float height) {
-    int part1 = mesh.vertexCount;
+  public static void appendBoxSolid(Mesh mesh, List<float> color, float x, float y, float width, float height) {
+    int part1 = mesh.vertexCount();
     mesh.Vertex(x, y, 0, color);
     mesh.Vertex(x + width, y, 0, color);
     mesh.Vertex(x + width, y + height, 0, color);
     mesh.Vertex(x, y + height, 0, color);
-    mesh.Fan(part1, mesh.vertexCount - part1);
+    mesh.Fan(part1, mesh.vertexCount() - part1);
   }
 
-  public static void appendBoxLine(Mesh mesh, float[] color, float x, float y, float width, float height) {
-    int part1 = mesh.vertexCount;
+  public static void appendBoxLine(Mesh mesh, List<float> color, float x, float y, float width, float height) {
+    int part1 = mesh.vertexCount();
     mesh.Vertex(x, y, 0, color);
     mesh.Vertex(x + width, y, 0, color);
     mesh.Vertex(x + width, y + height, 0, color);
     mesh.Vertex(x, y + height, 0, color);
-    mesh.LineStrip(part1, mesh.vertexCount - part1, true);
+    mesh.LineStrip(part1, mesh.vertexCount() - part1, true);
   }
 }

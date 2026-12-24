@@ -1,33 +1,25 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
 using Lub;
-public class Shot: Actor {
-  public string meshKey;
-  public bool isExist;
-  public Shot() { meshKey = ActorMesh.nextKey(); }
-  public bool getExist() { return isExist; }
-  public void setExist(bool value) { isExist = value; }
+class Shot {
+  public required string meshKey;
+  public bool isExist = false;
+  public static Shot Make() =>
+      new Shot { meshKey = ActorMesh.nextKey() };
 
-  public Vector pos;
+  public Vector pos = new Vector { };
   public const float SPEED = 1;
 
   public const float FIELD_SPACE = 1;
+  // TODO(tcs): give field a value
   public Field field;
-  public Vector vel;
-  public float deg;
-  public int cnt;
+  public Vector vel = new Vector { };
+  public float deg = 0;
+  public int cnt = 0;
   public const int RETRO_CNT = 4;
-
-  public Actor newActor() {
-    return new Shot();
-  }
 
   public void init(ActorInitializer ini) {
     ShotInitializer si = (ShotInitializer) ini;
     field = si.field;
-    pos = new Vector();
-    vel = new Vector();
   }
 
   public void set(Vector p, float d) {
@@ -47,8 +39,8 @@ public class Shot: Actor {
     cnt++;
   }
 
-  public void draw(float[] model, float[] color, Blend? blend, Mesh target = null) {
-    var mesh = new Mesh("Shot-draw" + "-" + meshKey);
+  public void draw(List<float> model, List<float> color, Blend? blend, Mesh target = null) {
+    var mesh = new Mesh { key = $"Shot-draw-{meshKey}" };
     float r=0;
     if (cnt > RETRO_CNT)
       r = 1;
@@ -57,16 +49,8 @@ public class Shot: Actor {
     P47Screen.setRetroParam(r, 0.2f);
     P47Screen.appendBoxRetro(mesh, pos.x, pos.y, 0.2f, 1, deg);
 
-    if (mesh.count > 0) Gfx.Draw(mesh.count, mesh.Bindings(model, color, 1),
-      new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+    if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, color, 1),
+        new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
   }
 }
 
-public class ShotInitializer: ActorInitializer {
-
-  public Field field;
-
-  public ShotInitializer(Field field) {
-    this.field = field;
-  }
-}

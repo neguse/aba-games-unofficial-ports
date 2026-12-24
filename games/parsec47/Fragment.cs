@@ -1,39 +1,33 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
 using Lub;
-public class Fragment: LuminousActor {
-  public string meshKey;
-  public bool isExist;
-  public Fragment() { meshKey = ActorMesh.nextKey(); }
-  public bool getExist() { return isExist; }
-  public void setExist(bool value) { isExist = value; }
+class Fragment: LuminousActor {
+  public required string meshKey;
+  public bool isExist = false;
+  public static Fragment Make() =>
+      new Fragment { meshKey = ActorMesh.nextKey() };
 
-  public const float R = 1, G = 0.8f, B = 0.6f;
+  public const float R = 1;
+  public const float G = 0.8f;
+  public const float B = 0.6f;
 
-  public static P47Rand rand = new P47Rand();
+  public static P47Rand rand = new P47Rand { };
   public const int POINT_NUM = 2;
-  public Vector[] pos = new Vector[POINT_NUM];
-  public Vector[] vel = new Vector[POINT_NUM];
-  public Vector impact;
-  public float z;
-  public float lumAlp;
-  public float retro;
-  public int cnt;
-
-
-
-  public Actor newActor() {
-    return new Fragment();
-  }
+  // TODO(tcs): fill this list: every item needs a value
+  public List<Vector> pos = [];
+  // TODO(tcs): fill this list: every item needs a value
+  public List<Vector> vel = [];
+  public Vector impact = new Vector { };
+  public float z = 0;
+  public float lumAlp = 0;
+  public float retro = 0;
+  public int cnt = 0;
 
   public void init(ActorInitializer ini) {
     FragmentInitializer fi = (FragmentInitializer) ini;
     for (int index0 = 0; index0 < POINT_NUM; index0++) {
-      pos[index0] = new Vector();
-      vel[index0] = new Vector();
+      pos[index0] = new Vector { };
+      vel[index0] = new Vector { };
     }
-    impact = new Vector();
   }
 
   public void set(float x1, float y1, float x2, float y2, float z, float speed, float deg) {
@@ -72,24 +66,22 @@ public class Fragment: LuminousActor {
     retro *= 0.97f;
   }
 
-  public void draw(float[] model, float[] color, Blend? blend, Mesh target = null) {
-    var mesh = new Mesh("Fragment-draw" + "-" + meshKey);
+  public void draw(List<float> model, List<float> color, Blend? blend, Mesh target = null) {
+    var mesh = new Mesh { key = $"Fragment-draw-{meshKey}" };
     P47Screen.setRetroZ(z);
     P47Screen.setRetroParam(retro, 0.2f);
     P47Screen.appendLineRetro(mesh, pos[0].x, pos[0].y, pos[1].x, pos[1].y);
 
-    if (mesh.count > 0) Gfx.Draw(mesh.count, mesh.Bindings(model, color, 1),
-      new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+    if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, color, 1),
+        new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
   }
 
-  public void drawLuminous(float[] model, float[] color, Blend? blend, Mesh target = null) {
+  public void drawLuminous(List<float> model, List<float> color, Blend? blend, Mesh target = null) {
     Mesh mesh = target;
     if (lumAlp < 0.2f) return;
-    color = new float[] { R, G, B, lumAlp };
+    color = [R, G, B, lumAlp];
     mesh.Vertex(pos[0].x, pos[0].y, z, color);
     mesh.Vertex(pos[1].x, pos[1].y, z, color);
   }
 }
 
-public class FragmentInitializer: ActorInitializer {
-}
