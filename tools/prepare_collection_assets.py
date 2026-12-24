@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prepare native collection assets from checksum-pinned cached originals.
 
-No downloads, transpilation, WASM build, publication, or changes to dist/. Run
+No downloads, compilation of C#, WASM build, publication, or changes to dist/. Run
 this after the data/image generators, then pass --dist build/collection-assets
 to build_collection.py. Audio transformations match the existing native ports.
 """
@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import tarfile
 import wave
+from compile_game import SHARED
 
 ROOT = Path(__file__).resolve().parents[1]
 # Keep these pins identical to build.py and build_masashikun.py.
@@ -108,160 +109,116 @@ def validate_wave(path):
             raise ValueError(f'{path}: expected nonempty signed 16-bit PCM WAV')
 
 
-def tracked_sources(directory):
-    """Include current source bytes, including local fixes, but never Git history."""
-    names = subprocess.check_output(['git', '-C', str(directory), 'ls-files', '--recurse-submodules', '-z']).decode().split('\0')
+def lub_sources(lub):
+    """The files of the lub checkout that its build reads: what Git tracks, without the documents, the tests, the samples, the site and the settings of the repository."""
+    names = subprocess.check_output(['git', '-C', str(lub), 'ls-files', '--recurse-submodules', '-z']).decode().split('\0')
     for name in names:
-        if not name:
+        path = lub / name
+        if not name or name.startswith('.') or name.split('/')[0] in {'docs', 'samples', 'tests', 'web', 'AGENTS.md'}:
             continue
-        path = directory / name
         if path.is_file() and not path.is_symlink():
             yield path
-    # New files from this collection integration are not committed yet. Keep
-    # this explicit so unrelated untracked files can never enter the bundle.
-    for name in ['dotnet/Lub/LubSession.cs', 'tests/c/session_gamepad_smoke.c',
-                 'tests/c/session_test_host.c']:
-        if name not in names and (directory / name).is_file():
-            yield directory / name
+
+
+README = '''Masashikun Hi! native corresponding source
+=========================================
+The game and original data are GPL-2.0-or-later (see LICENSE.txt). Its C#
+adaptation was modified 2026-09-24 and 2026-12-24; this native integration and
+source packaging were added 2026-10-05 and modified 2026-12-24. Original Pascal
+sources and editable data are included. The launcher that opens the game, and
+the source of lub, the engine that runs both, are included with the work;
+dependency files retain their own notices and licenses.
+
+This archive contains only this game, its launcher, build support, and
+dependency source files. It contains no private repository history,
+credentials, or unrelated games. SOURCE-MANIFEST.json gives SHA-256 for each
+included file. DEPENDENCIES.json records the revision of lub.
+
+Rebuild the game and the launcher
+---------------------------------
+Requirements: Python 3 and .NET SDK 11. In the unpacked archive, regenerate the
+game data from the original, put this archive where the package takes it from,
+and compile:
+
+    python3 tools/compile_masashikun.py original
+    cp /path/to/source.tar.gz dist/masashikun-hi/
+    python3 tools/build_collection.py --lub lub --game masashikun-hi --bytecode-only --output publish
+
+publish/games/masashikun-hi/ replaces the folder of the same name in the
+collection. publish/ also has a launcher that lists this game alone.
+
+Rebuild lub
+-----------
+Requirements: CMake 3.22+, Ninja, a C/C++ compiler, Rust, .NET SDK 11 and the
+Linux development packages required by SDL3 and OpenXR.
+
+    bash lub/scripts/build-release.sh
+
+lub/build-release-linux/lub replaces native/lub of the collection. CMake
+retrieves the pinned Slang compiler release if it is absent. The source of Slang
+is available from https://github.com/shader-slang/slang/tree/v2026.24.2 and is
+Apache-2.0 WITH LLVM-exception.
+
+Run what was rebuilt, with native/ of the collection beside it:
+
+    ./publish/run.sh
+
+No original audio is required by this game. Keep source.tar.gz and
+SOURCE-README.txt alongside the native game. Do not distribute unrelated
+proprietary material or repository history.
+'''
 
 
 def source_bundle(target, original, lub):
-    """Ship the GPL game's editable source and a standalone native rebuild path."""
-    prefix = 'masashikun-hi-source/'
+    """Ship the GPL game's editable source, with what rebuilds it, the launcher and lub."""
     included = {}
-    def add(bundle, path, name):
-        data = path.read_bytes()
-        put(bundle, name, data, path.stat().st_mode & 0o777)
-    def put(bundle, name, data, mode=0o644):
-        if name in included:
-            raise ValueError(f'Duplicate source bundle entry: {name}')
-        entry = tarfile.TarInfo(prefix + name)
-        entry.size = len(data); entry.mode = mode; entry.mtime = 0
-        bundle.addfile(entry, io.BytesIO(data))
-        included[name] = hashlib.sha256(data).hexdigest()
-
-    readme = '''Masashikun Hi! native corresponding source
-=========================================
-The game and original data are GPL-2.0-or-later (see LICENSE.txt). Its C#
-adaptation was modified 2026-09-24; this native integration and source
-packaging were added 2026-10-05. Original Pascal sources and editable data
-are included. The native host and its rebuild script are included with the
-work; dependency files retain their own notices and licenses.
-
-This archive contains only this game, its shared native host, build support,
-and dependency source files. It contains no private repository history,
-credentials, or unrelated games. SOURCE-MANIFEST.json gives SHA-256 for each
-included file. DEPENDENCIES.json records the dependency revisions.
-
-Requirements: Python 3, .NET 10 SDK, and (to build the native graphics engine)
-CMake 3.22+, a C/C++ compiler and the Linux development packages required by
-SDL3/OpenXR. To rebuild the managed game and host without network access to
-the original repository:
-
-    python3 build-native.py --rid linux-x64
-
-Use linux-arm64 on an ARM64 builder. The script regenerates game data and
-shader wrappers, then builds only Masashikun and the host. The build may
-retrieve .NET SDK runtime packs from the configured NuGet source.
-
-To build native libraries from the supplied lub/ source:
-
-    cmake -S lub -B native-build -DCMAKE_BUILD_TYPE=Release
-    cmake --build native-build --target lub_shared --parallel 4
-
-CMake retrieves the pinned Slang compiler release if absent. Slang's source
-is available from https://github.com/shader-slang/slang/tree/v2026.24.2 and is
-Apache-2.0 WITH LLVM-exception. .NET runtime source is available from
-https://github.com/dotnet/runtime and carries its own MIT license/notices.
-Existing separately supplied native libraries can be used instead:
-
-    python3 build-native.py --rid linux-x64 --native /path/to/native-libraries
-    ./publish/run.sh
-
-The native directory must provide matching-architecture liblub.so,
-libSDL3.so.0, libopenxr_loader.so.1 and libslang-compiler.so.0.2026.24.2, with
-all their license/notice files. No original audio is required by this game.
-Keep source.tar.gz and SOURCE-README.txt alongside the native game binary.
-Do not distribute unrelated proprietary material or repository history.
-'''
-    builder = r'''#!/usr/bin/env python3
-"""Rebuild just the GPL game and its native host from this source bundle."""
-import argparse, json, pathlib, shutil, subprocess, sys
-import xml.etree.ElementTree as E
-root = pathlib.Path(__file__).resolve().parent
-p = argparse.ArgumentParser(); p.add_argument('--rid', default='linux-x64', choices=['linux-x64','linux-arm64']); p.add_argument('--native', type=pathlib.Path); a=p.parse_args()
-def run(*args): subprocess.run([str(x) for x in args], cwd=root, check=True)
-run(sys.executable, 'tools/compile_masashikun.py', 'original')
-shader=root/'build/shaders/masashikun-hi/Shaders.cs'; shader.parent.mkdir(parents=True,exist_ok=True)
-shader.write_text('public static class GameShaders {\n'+''.join('public static string '+n+' = '+json.dumps((root/('games/masashikun-hi/game.'+s+'.slang')).read_text())+';\n' for n,s in [('vertex','vs'),('fragment','fs')])+'}\n')
-project=E.Element('Project',Sdk='Microsoft.NET.Sdk'); props=E.SubElement(project,'PropertyGroup')
-for k,v in {'TargetFramework':'net11.0','AssemblyName':'AbaGame','EnableDefaultCompileItems':'false','ImplicitUsings':'enable','InvariantGlobalization':'true','GenerateDependencyFile':'true'}.items(): E.SubElement(props,k).text=v
-refs=E.SubElement(project,'ItemGroup')
-for source in [root/'lub/dotnet/Lub/Lub.csproj',root/'lub/src/tcs-system/tcs-system.csproj']: E.SubElement(refs,'ProjectReference',Include=str(source))
-shared=[root/'game'/n for n in ['Scene.cs','Standalone.cs','AsciiText.cs','GameInput.cs','GameAudio.cs','GameSave.cs']]+[root/'lub/cs-lib/lubx'/n for n in ['Assets.cs','Atlas.cs','Color.cs','Rect.cs','SpriteBatch.cs','Text.cs']]+sorted((root/'lub/cs-lib/lub').glob('*.cs'))
-for source in [*sorted((root/'games/masashikun-hi').glob('*.cs')),*sorted((root/'build/masashikun-hi').glob('*.cs')),*shared,shader]: E.SubElement(refs,'Compile',Include=str(source))
-proj=root/'build/Masashikun.csproj'; E.ElementTree(project).write(proj,encoding='unicode')
-out=root/'publish'; target=out/'games/masashikun-hi'
-run('dotnet','publish','native/Collection.csproj','-c','Release','-r',a.rid,'--self-contained','true','-p:LubRoot='+str(root/'lub'),'-o',out,'--disable-build-servers','-m:1','-p:UseSharedCompilation=false')
-run('dotnet','build',proj,'-c','Release','-o',target,'--disable-build-servers','-m:1','-p:UseSharedCompilation=false')
-shutil.copy2(root/'DISTRIBUTION-LICENSE.txt',target/'LICENSE.txt'); shutil.copy2(root/'README.txt',target/'SOURCE-README.txt')
-shutil.copytree(root/'fonts',target/'fonts',dirs_exist_ok=True)
-(out/'run.sh').chmod(0o755)
-if a.native:
-    shutil.copytree(a.native.resolve(),out/'native',dirs_exist_ok=True)
-print(out)
-'''
+    fonts = lub / 'samples/21_iroha/data/fonts'
     # Another build may copy assets concurrently; never expose a partial tar.
     temporary = target / 'source.tar.gz.tmp'
     with tarfile.open(temporary, 'w:gz') as bundle:
-        for directory in ['games/masashikun-hi', 'tests/masashikun-hi']:
-            for path in sorted((ROOT / directory).rglob('*')):
-                if path.is_file() and not any(x in {'bin','obj','__pycache__'} for x in path.relative_to(ROOT / directory).parts):
-                    add(bundle, path, path.relative_to(ROOT).as_posix())
+        def put(name, data, mode=0o644):
+            if name in included:
+                raise ValueError(f'Duplicate source bundle entry: {name}')
+            entry = tarfile.TarInfo('masashikun-hi-source/' + name)
+            entry.size, entry.mode, entry.mtime = len(data), mode, 0
+            bundle.addfile(entry, io.BytesIO(data))
+            included[name] = hashlib.sha256(data).hexdigest()
+
+        def add(path, name=None):
+            put(name or path.relative_to(ROOT).as_posix(), path.read_bytes(), path.stat().st_mode & 0o777)
+
+        for directory in ['games/masashikun-hi', 'tests/masashikun-hi', 'native']:
+            for path in sorted((ROOT / directory).iterdir()):
+                if path.is_file() and path.name != 'catalog.json':
+                    add(path)
+        put('native/catalog.json', b'[{"id":"masashikun-hi","title":"Masashikun Hi!","vr":false}]\n')
         for path in sorted(original.rglob('*')):
-            if path.is_file() and (path.suffix.lower() in {'.pas','.dpr','.dfm','.ldt'} or path.name.lower() in {'readme.txt','license.txt'}):
-                add(bundle, path, 'original/' + path.relative_to(original).as_posix())
-        for path in sorted((ROOT / 'native').iterdir()):
-            if path.is_file() and path.name not in {'catalog.json','MucadePhysics.cs','mucade_physics.c'}:
-                add(bundle, path, 'native/' + path.name)
-        put(bundle, 'native/catalog.json', b'[{"id":"masashikun-hi","title":"Masashikun Hi!","vr":false}]\n')
-        for name in ['compile_masashikun.py', 'compile_game.py', 'build_collection.py',
+            if path.is_file() and (path.suffix.lower() in {'.pas', '.dpr', '.dfm', '.ldt'} or path.name.lower() in {'readme.txt', 'license.txt'}):
+                add(path, 'original/' + path.relative_to(original).as_posix())
+        for name in ['Entry.cs', *SHARED['masashikun-hi']]:
+            add(ROOT / 'game' / name)
+        for name in ['compile_masashikun.py', 'compile_game.py', 'lub_tools.py', 'build_collection.py', 'build_mucade_native.py', 'mucade_ode.py',
                      'prepare_collection_assets.py', 'setup_lub.sh']:
-            add(bundle, ROOT / 'tools' / name, 'tools/' + name)
-        for path in sorted((ROOT / 'build/masashikun-hi').glob('*.cs')):
-            add(bundle, path, 'build/masashikun-hi/' + path.name)
-        for name in ['Scene.cs', 'Standalone.cs', 'GameInput.cs', 'GameAudio.cs', 'GameSave.cs']:
-            add(bundle, ROOT / 'game' / name, 'game/' + name)
-        # MasPanel.cs draws its menu with this font (SIL OFL).
-        add(bundle, lub / 'samples/data/fonts/MPLUS1p-subset.ttf', 'fonts/panel.ttf')
-        add(bundle, lub / 'samples/data/fonts/MPLUS1p-OFL.txt', 'fonts/OFL.txt')
-        add(bundle, ROOT / 'games/masashikun-hi/LICENSE.txt', 'LICENSE.txt')
-        add(bundle, target / 'LICENSE.txt', 'DISTRIBUTION-LICENSE.txt')
-        add(bundle, ROOT / 'LICENSE', 'SHARED-PORT-LICENSE.txt')
-        # The tracked public engine source includes vendored static dependencies,
-        # managed facade, tcs and TinySystem, headers and its original build scripts.
-        # Exclude examples/unrelated assets, history, and generated binaries.
-        allowed = {'src','include','cs-lib','dotnet','third_party','tools','scripts','tests'}
-        for path in tracked_sources(lub):
-            rel = path.relative_to(lub)
-            if len(rel.parts) == 1 or rel.parts[0] in allowed:
-                if rel.parts[0].startswith('.') or path.name in {'AGENTS.md','CLAUDE.md','tasks.md'}:
-                    continue
-                if path.suffix.lower() in {'.dll','.exe','.so','.a','.dylib','.pdb','.wasm'}:
-                    continue
-                add(bundle, path, 'lub/' + rel.as_posix())
-        # Native host's font is explicitly redistributable under OFL.
-        for name in ['MPLUS1p-subset.ttf','MPLUS1p-OFL.txt']:
-            add(bundle, lub / 'samples/data/fonts' / name, 'lub/samples/data/fonts/' + name)
-        revisions = {}
-        revisions['lub'] = subprocess.check_output(['git','-C',str(lub),'rev-parse','HEAD'],text=True).strip()
-        revisions['note'] = 'Source bytes include current local integration fixes; hashes are in SOURCE-MANIFEST.json.'
-        put(bundle, 'DEPENDENCIES.json', json.dumps(revisions,indent=2).encode())
-        put(bundle, 'README.txt', readme.encode())
-        put(bundle, 'build-native.py', builder.encode(), 0o755)
-        put(bundle, 'SOURCE-MANIFEST.json', json.dumps(included,indent=2,sort_keys=True).encode())
+            add(ROOT / 'tools' / name)
+        for name in ['check_game.py', 'null_lub.py', 'NullLub.ref.cs']:
+            add(ROOT / 'tests' / name)
+        add(ROOT / 'docs/collection.md')
+        add(ROOT / 'games/masashikun-hi/LICENSE.txt', 'LICENSE.txt')
+        add(ROOT / 'LICENSE', 'SHARED-PORT-LICENSE.txt')
+        for path in lub_sources(lub):
+            add(path, 'lub/' + path.relative_to(lub).as_posix())
+        # The launcher takes its font from lub, and the game has the same one (SIL OFL).
+        for name, copy in [('MPLUS1p-subset.ttf', 'panel.ttf'), ('MPLUS1p-OFL.txt', 'OFL.txt')]:
+            add(fonts / name, 'lub/samples/21_iroha/data/fonts/' + name)
+            add(fonts / name, 'dist/masashikun-hi/fonts/' + copy)
+        add(target / 'LICENSE.txt', 'dist/masashikun-hi/LICENSE.txt')
+        put('dist/masashikun-hi/SOURCE-README.txt', README.encode())
+        put('README.txt', README.encode())
+        revision = subprocess.check_output(['git', '-C', str(lub), 'rev-parse', 'HEAD'], text=True).strip()
+        put('DEPENDENCIES.json', json.dumps({'lub': revision}, indent=2).encode())
+        put('SOURCE-MANIFEST.json', json.dumps(included, indent=2, sort_keys=True).encode())
     temporary.replace(target / 'source.tar.gz')
-    (target / 'SOURCE-README.txt').write_text(readme, encoding='utf-8')
+    (target / 'SOURCE-README.txt').write_text(README, encoding='utf-8')
     return len(included)
 
 
@@ -325,8 +282,8 @@ def main():
         if game == 'masashikun-hi':
             # MasPanel.cs draws its menu with this font (SIL OFL).
             (target / 'fonts').mkdir(exist_ok=True)
-            shutil.copy2(lub / 'samples/data/fonts/MPLUS1p-subset.ttf', target / 'fonts/panel.ttf')
-            shutil.copy2(lub / 'samples/data/fonts/MPLUS1p-OFL.txt', target / 'fonts/OFL.txt')
+            shutil.copy2(lub / 'samples/21_iroha/data/fonts/MPLUS1p-subset.ttf', target / 'fonts/panel.ttf')
+            shutil.copy2(lub / 'samples/21_iroha/data/fonts/MPLUS1p-OFL.txt', target / 'fonts/OFL.txt')
         shaders = []
         if game in {'gear-toy-gear','mazer-mayhem'}:
             shaders = [ROOT / 'games' / game / name for name in ['game.vs.slang','game.fs.slang']]

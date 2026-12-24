@@ -12,9 +12,14 @@ buttons keep their original in-game meanings. From the list, Escape or B exits.
 
 GearToyGear, Torus Trooper and Mazer Mayhem retain their existing VR views.
 The other ten games appear on an anchored 2D screen. R recenters the selector.
-The runtime, desktop window and OpenXR session remain alive while switching.
-Each game receives a fresh managed assembly. Its sounds stop in the frame it is
-closed, and Lub releases its GPU resources once they are no longer declared.
+The desktop window and OpenXR session remain alive while switching.
+
+The collection is itself a lub game (`native/Collection.cs`). It opens each
+game, compiled to its own module, as an app inside it (`App.Use`), so every
+game starts with fresh state and has its own files, sounds and GPU resources.
+A game that is left has one last frame, in which it writes its record; its
+sounds and GPU resources are released with it. A game that stops on an error
+returns to the list, which shows the error.
 
 Each game saves to its own directory, `$XDG_DATA_HOME/<game id>/` (by default
 `~/.local/share/<game id>/`), the same place as the existing native games.
@@ -22,20 +27,28 @@ Do not delete these directories when updating the game files.
 
 ## Build
 
-Use .NET SDK 11 and the pinned Lub checkout (`tools/setup_lub.sh`).
-Prepare assets using `tools/build.py`, then build the Lub shared runtime using
-its `scripts/build-release.sh`. Stage its native libraries in one directory.
+Use .NET SDK 11 and the pinned lub checkout (`tools/setup_lub.sh`).
+Prepare assets using `tools/build.py`, then unpack the lub release of the same
+revision for the target, `lub-linux-x64.tar.gz` or `lub-linux-arm64.tar.gz`.
+It provides the player and its native libraries.
 
 ```
-python3 tools/build_collection.py --lub ../lub --native build/native --rid linux-x64
+python3 tools/build_collection.py --lub .cache/lub --native ../lub --rid linux-x64
 ```
 
-Use `linux-arm64` when building ARM64 native libraries on that architecture.
-The builder checks ELF architectures and does not install or register anything
-in Steam. `--managed-only` is a compiler check, not a playable release package.
+The games and the list are bytecode, which is the same on every machine. The
+native files are lub, the libraries it loads and `Ode.so`, the physics of
+Mu-cade. `tools/build_mucade_native.py` builds `Ode.so` for the machine it runs
+on; for another architecture, use `--physics` with a prebuilt library that has
+its ODE license files beside it. The builder checks ELF architectures and does
+not install or register anything in Steam. `--game` builds a package with a
+part of the list, and `--bytecode-only` leaves `native/` out; neither is a
+release package.
 
-The self-contained output is `build/collection/publish/`. Keep the native
-libraries, per-game data, fonts and all license files together.
+The output is `build/collection/publish/`. Keep the native libraries, per-game
+data, fonts and all license files together. `native/THIRD_PARTY_NOTICES.txt`,
+the notices inside the sources of the native libraries, comes from lub's list
+for its ARM64 libraries and is in the ARM64 package only.
 
 The existing Click-to-Install entry and release workflow still describe and
 package the three previously released games. They do not install this new
@@ -46,28 +59,32 @@ before an RC is published. Building the candidate never changes a Steam library.
 Native assets can be prepared independently of the WebAssembly build:
 
 ```
-python3 tools/prepare_collection_assets.py --lub ../lub
-python3 tools/build_collection.py --lub ../lub --dist build/collection-assets --native build/native --rid linux-x64
+python3 tools/prepare_collection_assets.py --lub .cache/lub
+python3 tools/build_collection.py --lub .cache/lub --dist build/collection-assets --native ../lub --rid linux-x64
 ```
 
-The verified cloud build uses .NET 10.0.401, GCC 14.2, CMake 4.4.4 and Slang
-2026.8.1. Both native candidates require GLIBC 2.38, GLIBCXX 3.4.32 and
-CXXABI 1.3.15 or newer. SDL, Lub and the OpenXR loader require GLIBC 2.38;
-the OpenXR loader requires the listed C++ runtime versions. These requirements
-come from inspecting the binaries, not from testing a particular SteamOS image.
-An older Linux baseline needs the native libraries rebuilt against its sysroot
-and C++ toolchain; changing a user's system libraries is not part of installation.
+## Check
 
-Desktop builds use Vulkan and X11, including XWayland where supplied by the OS.
-This candidate does not include SDL's native Wayland driver. VR needs an active
-OpenXR runtime and uses the existing dummy-window OpenXR path. Neither a Steam
-Deck nor a Steam Frame was used for these cloud builds.
+`tools/check_collection_package.py` verifies the final file set, ELF
+architectures, audio/images and dependency metadata. `tools/check_collection.py`
+plays a package for the machine it runs on, without a window and on a device
+that draws with the CPU: it opens every game, returns to the list, opens one
+again, and reads what they saved.
 
-ARM cross builds can select a separate Slang tree with CMake's `SLANG_ROOT`
-cache variable. Never replace a host x64 Slang tree with ARM libraries. Use
-`--physics` to package a prebuilt, matching-architecture Mu-cade bridge with
-its adjacent ODE license files. `tools/check_collection_package.py` verifies
-the final file set, ELF architectures, audio/images and dependency metadata.
+```
+python3 tools/check_collection_package.py build/collection/publish --rid linux-x64
+python3 tools/check_collection.py
+```
+
+The native files of lub v0.2.0-rc.9 for x64 and ARM64 require GLIBC 2.39,
+GLIBCXX 3.4.32 and CXXABI 1.3.9 or newer. These requirements come from
+inspecting the binaries, not from testing a particular SteamOS image. An older
+Linux baseline needs the native files rebuilt against its sysroot and C++
+toolchain; changing a user's system libraries is not part of installation.
+
+Desktop builds use Vulkan, on Wayland or X11. VR needs an active OpenXR runtime
+and uses the existing dummy-window OpenXR path. Neither a Steam Deck nor a Steam
+Frame was used to check this package.
 
 ## Web
 

@@ -22,8 +22,8 @@ def build(lub, output, cc, cxx):
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
         flags = ['-fPIC', '-fvisibility=hidden']
-        # Without it, the library stays in the process after lub has closed it.
-        if sys.platform == 'linux':
+        # Without it, the library that GCC makes stays in the process after lub has closed it. Clang has no such option, nor the need.
+        if sys.platform == 'linux' and 'clang' not in subprocess.check_output([cxx, '--version'], text=True):
             flags.append('-fno-gnu-unique')
         objects = compile_objects(ode, sources, folder, cxx, flags)
         host = folder / 'ode_host.o'

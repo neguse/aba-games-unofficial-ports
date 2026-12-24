@@ -7,33 +7,34 @@ from pathlib import Path
 import re
 import subprocess
 import wave
-from lub_tools import NATIVE
+from build_collection import MACHINES, RUNTIME
 
 ROOT=Path(__file__).resolve().parent.parent
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory',type=Path)
-    parser.add_argument('--rid',required=True,choices=['linux-x64','linux-arm64'])
+    parser.add_argument('--rid',required=True,choices=MACHINES)
     parser.add_argument('--report',type=Path)
     args=parser.parse_args();root=args.directory.resolve()
     catalog=json.loads((ROOT/'native/catalog.json').read_text())
     manifest=json.loads((root/'package.json').read_text())
     assert manifest['runtime']==args.rid
     assert manifest['games']==catalog and len(catalog)==13
-    machine=62 if args.rid=='linux-x64' else 183
-    required=['AbaCollection','AbaCollection.dll','AbaCollection.deps.json','AbaCollection.runtimeconfig.json','Lub.dll','run.sh','collection.slang','font.ttf','FONT-LICENSE.txt','DOTNET-LICENSE.TXT','DOTNET-THIRD-PARTY-NOTICES.TXT','README.md']
-    required += ['native/'+x for x in [*NATIVE,'libmucade_physics.so','THIRD_PARTY_NOTICES.txt','ODE-LICENSE.TXT','ODE-LICENSE-BSD.TXT']]
+    required=['Collection.tcsb','run.sh','collection.slang','font.ttf','FONT-LICENSE.txt','README.md']
+    required+=['native/'+x for x in [*RUNTIME,'Ode.so','ODE-LICENSE.TXT','ODE-LICENSE-BSD.TXT','LUB-LICENSE','LUB-THIRD_PARTY_LICENSES.md',
+        'licenses/SDL/LICENSE.txt','licenses/openxr/LICENSE','licenses/slang/LICENSE']]
+    if args.rid=='linux-arm64': required.append('native/THIRD_PARTY_NOTICES.txt')
     for name in required:
         p=root/name
         assert p.is_file() and p.stat().st_size>0, name
-    assert (root/'run.sh').stat().st_mode&0o111
+    for name in ['run.sh','native/lub']:
+        assert (root/name).stat().st_mode&0o111,name
     audio_count=image_count=0
     for game in catalog:
         directory=root/'games'/game['id']
-        for name in ['AbaGame.dll','AbaGame.deps.json','tcs-system.dll','LICENSE.txt']:
+        for name in ['Entry.tcsb','LICENSE.txt']:
             assert (directory/name).is_file(),f'{game["id"]}: {name}'
-        assert (directory/'Lub.dll').read_bytes()==(root/'Lub.dll').read_bytes(),f'{game["id"]}: shared Lub mismatch'
         for path in (directory/'audio').glob('*.wav'):
             with wave.open(str(path),'rb') as stream:
                 assert stream.getsampwidth()==2 and stream.getnframes()>0,path
@@ -50,7 +51,7 @@ def main():
         assert not path.is_symlink(),path
         with path.open('rb') as stream:header=stream.read(20)
         if not header.startswith(b'\x7fELF'):continue
-        assert int.from_bytes(header[18:20],'little')==machine,path
+        assert int.from_bytes(header[18:20],'little')==MACHINES[args.rid],path
         dynamic=subprocess.check_output(['readelf','-d',path],text=True,stderr=subprocess.DEVNULL)
         versions=subprocess.check_output(['readelf','--version-info',path],text=True,stderr=subprocess.DEVNULL)
         libraries.append({'path':str(path.relative_to(root)),
