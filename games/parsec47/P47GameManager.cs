@@ -5,46 +5,30 @@ class P47GameManager {
   public bool nowait = false;
   public int difficulty = 0;
   public int parsecSlot = 0;
-    public const int ROLL = 0;
+  public const int ROLL = 0;
   public const int LOCK = 1;
   public int mode = 0;
-    public const int TITLE_STATE = 0;
+  public const int TITLE_STATE = 0;
   public const int IN_GAME = 1;
   public const int GAMEOVER = 2;
   public const int PAUSE = 3;
   public int state = 0;
 
-  // TODO(tcs): give pad a value
-  public Pad pad;
+  public Pad pad = new Pad { };
   public const int ENEMY_MAX = 32;
-  // TODO(tcs): give prefManager a value
-  public P47PrefManager prefManager;
-  // TODO(tcs): give rand a value
-  public P47Rand rand;
-  // TODO(tcs): give field a value
-  public Field field;
-  // TODO(tcs): give ship a value
-  public Ship ship;
-  // TODO(tcs): give enemies a value
-  public ActorPool enemies;
-  // TODO(tcs): give particles a value
-  public LuminousActorPool particles;
-  // TODO(tcs): give fragments a value
-  public LuminousActorPool fragments;
-  // TODO(tcs): give bullets a value
-  public BulletActorPool bullets;
-  // TODO(tcs): give shots a value
-  public ActorPool shots;
-  // TODO(tcs): give rolls a value
-  public ActorPool rolls;
-  // TODO(tcs): give targetLocks a value
-  public ActorPool targetLocks;
-  // TODO(tcs): give bonuses a value
-  public ActorPool bonuses;
-  // TODO(tcs): give barrageManager a value
-  public BarrageManager barrageManager;
-  // TODO(tcs): give stageManager a value
-  public StageManager stageManager;
+  public P47PrefManager prefManager = new P47PrefManager { };
+  public P47Rand rand = new P47Rand { };
+  public Field field = new Field { };
+  public Ship ship = new Ship { };
+  public EnemyPool enemies = new EnemyPool { };
+  public ParticlePool particles = new ParticlePool { };
+  public FragmentPool fragments = new FragmentPool { };
+  public BulletActorPool bullets = new BulletActorPool { };
+  public ShotPool shots = new ShotPool { };
+  public RollPool rolls = new RollPool { };
+  public LockPool targetLocks = new LockPool { };
+  public BonusPool bonuses = new BonusPool { };
+  public StageManager stageManager = new StageManager { };
   public const int FIRST_EXTEND = 200000;
   public const int EVERY_EXTEND = 500000;
   public const int LEFT_MAX = 4;
@@ -58,64 +42,27 @@ class P47GameManager {
   public List<int> bossWingShield = Lists.Repeat(0, BOSS_WING_NUM);
   public static List<float> SLOWDOWN_START_BULLETS_SPEED = [30, 42];
   public float interval = 0;
-  // TODO(tcs): give title a value
-  public Title title;
+  public Title title = new Title { };
 
   public void init() {
-    pad = new Pad { };
-    prefManager = P47PrefManager.Make();
-    rand = new P47Rand { };
+    prefManager.init();
     Field.createMeshes();
-    field = new Field { };
     field.init();
     Ship.createMeshes();
-    ship = new Ship { };
-    ship.init(pad, field, this);
-    Particle particleClass = Particle.Make();
-    ParticleInitializer pi = new ParticleInitializer { };
-    particles = LuminousActorPool.Make(128, particleClass, pi);
-    Fragment fragmentClass = Fragment.Make();
-    FragmentInitializer fi = new FragmentInitializer { };
-    fragments = LuminousActorPool.Make(128, fragmentClass, fi);
+    ship.init();
+    particles.init(128);
+    fragments.init(128);
     BulletActor.createMeshes();
-    BulletActorInitializer bi = new BulletActorInitializer { field = field, ship = ship };
-    bullets = BulletActorPool.Make(512, bi);
+    bullets.init(512);
     LetterRender.createMeshes();
-    Shot shotClass = Shot.Make();
-    ShotInitializer shi = new ShotInitializer { field = field };
-    shots = ActorPool.Make(32, shotClass, shi);
-    Roll rollClass = Roll.Make();
-    RollInitializer ri = new RollInitializer { ship = ship, field = field, manager = this };
-    rolls = ActorPool.Make(4, rollClass, ri);
-    Lock.init_0();
-    Lock targetLockClass = Lock.Make();
-    LockInitializer li = new LockInitializer { ship = ship, field = field, manager = this };
-    targetLocks = ActorPool.Make(4, targetLockClass, li);
-    Enemy enemyClass = Enemy.Make();
-    EnemyInitializer ei = new EnemyInitializer
-    {
-        field = field,
-        bullets = bullets,
-        shots = shots,
-        rolls = rolls,
-        targetLocks = targetLocks,
-        ship = ship,
-        manager = this,
-    };
-    enemies = ActorPool.Make(ENEMY_MAX, enemyClass, ei);
-    Bonus.init_0();
-    Bonus bonusClass = Bonus.Make();
-    BonusInitializer bni = new BonusInitializer { field = field, ship = ship, manager = this };
-    bonuses = ActorPool.Make(128, bonusClass, bni);
-    barrageManager = new BarrageManager { };
-    barrageManager.loadBulletMLs();
-    EnemyType.init(barrageManager);
-    stageManager = new StageManager { };
-    stageManager.init(this, barrageManager, field);
-    title = new Title { };
-    title.init(pad, this, prefManager, field);
+    shots.init(32);
+    rolls.init(4);
+    targetLocks.init(4);
+    enemies.init(ENEMY_MAX);
+    bonuses.init(128);
+    stageManager.init();
+    title.init();
     interval = 16;
-    SoundManager.init(this);
   }
 
   public void start() {
@@ -123,8 +70,6 @@ class P47GameManager {
   }
 
   public void close() {
-    barrageManager.unloadBulletMLs();
-    title.close();
     SoundManager.close();
     LetterRender.deleteMeshes();
     Field.deleteMeshes();
@@ -177,11 +122,7 @@ class P47GameManager {
   }
 
   public void clearBullets() {
-    for (int index1 = 0; index1 < bullets.actor.Count; index1++) {
-      if (!bullets.actor[index1].isExist)
-	continue;
-      ((BulletActor) bullets.actor[index1]).toRetro();
-    }
+    foreach (var bullet in bullets.pool.actor) if (bullet.isExist) bullet.toRetro();
   }
 
   public void addBoss(Vector pos, float d, EnemyType type) {
@@ -209,22 +150,14 @@ class P47GameManager {
   }
 
   public void releaseRoll() {
-    for (int index2 = 0; index2 < rolls.actor.Count; index2++) {
-      if (!rolls.actor[index2].isExist)
-	continue;
-      ((Roll) rolls.actor[index2]).released = true;
-    }
+    foreach (var roll in rolls.pool.actor) if (roll.isExist) roll.released = true;
   }
 
   public void releaseLock() {
-    for (int index3 = 0; index3 < targetLocks.actor.Count; index3++) {
-      if (!targetLocks.actor[index3].isExist)
-	continue;
-      ((Lock) targetLocks.actor[index3]).released = true;
-    }
+    foreach (var targetLock in targetLocks.pool.actor) if (targetLock.isExist) targetLock.released = true;
   }
 
-  public void addBonus(Vector pos, Vector ofs, int num) {
+  public void addBonus(Vector pos, Vector? ofs, int num) {
     for (int index4 = 0; index4 < num; index4++) {
       if (bonuses.getInstance() is not { } bonus)
 	return;
@@ -235,13 +168,13 @@ class P47GameManager {
   public void setBossShieldMeter(int bs, int s1, int s2, int s3, int s4, float r) {
     r *= 0.7f;
     bossShield = GameMath.integer(bs * r);
-    bossWingShield[0] = GameMath.integer(s1 * r) ;
+    bossWingShield[0] = GameMath.integer(s1 * r);
     bossWingShield[1] = GameMath.integer(s2 * r);
     bossWingShield[2] = GameMath.integer(s3 * r);
     bossWingShield[3] = GameMath.integer(s4 * r);
   }
 
-    public const int PRACTICE = 0;
+  public const int PRACTICE = 0;
   public const int NORMAL = 1;
   public const int HARD = 2;
   public const int EXTREME = 3;
@@ -279,6 +212,8 @@ class P47GameManager {
       stageManager.setRank(0, 0, 0, 0);
       ship.setSpeedRate(1);
       Bonus.setSpeedRate(1);
+      break;
+    default:
       break;
     }
   }
@@ -364,16 +299,13 @@ class P47GameManager {
       pPrsd = false;
     }
     if (!nowait) {
-
       if (BulletActor.totalBulletsSpeed > SLOWDOWN_START_BULLETS_SPEED[mode]) {
 	float sm = BulletActor.totalBulletsSpeed / SLOWDOWN_START_BULLETS_SPEED[mode];
 	if (sm > 1.75f)
 	  sm = 1.75f;
 	interval += (sm * 16 - interval) * 0.1f;
-
       } else {
 	interval += (16 - interval) * 0.08f;
-
       }
     }
   }
@@ -469,76 +401,73 @@ class P47GameManager {
     cnt++;
   }
 
-  public void inGameDraw(List<float> model, List<float> color, Blend? blend) {
+  public void inGameDraw(List<float> model, List<float>? color, Blend? blend) {
     field.draw(model, color, blend);
     P47Screen.setRetroColor(0.2f, 0.7f, 0.5f, 1);
     blend = GlBlend.SrcAlphaOneMinusSrcAlpha;
-    bonuses.draw(model, color, blend, null);
+    bonuses.draw(model, color, blend);
     blend = GlBlend.SrcAlphaOne;
     color = [Particle.R, Particle.G, Particle.B, 1];
     var mesh = new Mesh { key = "inGameDraw-particles" };
-    particles.draw(model, color, blend, mesh);
+    particles.draw(mesh, color);
     for (int vi = 0; vi + 1 < mesh.vertexCount(); vi += 2) mesh.Line(vi, vi + 1);
     if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, color, 1),
         new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     P47Screen.setRetroColor(Fragment.R, Fragment.G, Fragment.B, 1);
-    fragments.draw(model, color, blend, null);
+    fragments.draw(model, color, blend);
     P47Screen.setRetroZ(0);
     ship.draw(model, color, blend);
     P47Screen.setRetroColor(0.8f, 0.8f, 0.2f, 0.8f);
-    shots.draw(model, color, blend, null);
+    shots.draw(model, color, blend);
     P47Screen.setRetroColor(1.0f, 0.8f, 0.5f, 1);
     if (mode == ROLL)
-      rolls.draw(model, color, blend, null);
+      rolls.draw(model, color, blend);
     else
-      targetLocks.draw(model, color, blend, null);
-    enemies.draw(model, color, blend, null);
-    bullets.draw(model, color, blend, null);
+      targetLocks.draw(model, color, blend);
+    enemies.draw(model, color, blend);
+    bullets.draw(model, color, blend);
   }
 
-  public void titleDraw(List<float> model, List<float> color, Blend? blend) {
+  public void titleDraw(List<float> model, List<float>? color, Blend? blend) {
     field.draw(model, color, blend);
-    enemies.draw(model, color, blend, null);
-    bullets.draw(model, color, blend, null);
+    enemies.draw(model, color, blend);
+    bullets.draw(model, color, blend);
   }
 
-  public void gameoverDraw(List<float> model, List<float> color, Blend? blend) {
+  public void gameoverDraw(List<float> model, List<float>? color, Blend? blend) {
     field.draw(model, color, blend);
     color = [Particle.R, Particle.G, Particle.B, 1];
     var mesh = new Mesh { key = "gameoverDraw-particles" };
-    particles.draw(model, color, blend, mesh);
+    particles.draw(mesh, color);
     for (int vi = 0; vi + 1 < mesh.vertexCount(); vi += 2) mesh.Line(vi, vi + 1);
     if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, color, 1),
         new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     P47Screen.setRetroColor(Fragment.R, Fragment.G, Fragment.B, 1);
-    fragments.draw(model, color, blend, null);
+    fragments.draw(model, color, blend);
     P47Screen.setRetroZ(0);
-    enemies.draw(model, color, blend, null);
-    bullets.draw(model, color, blend, null);
+    enemies.draw(model, color, blend);
+    bullets.draw(model, color, blend);
   }
 
-  public void inGameDrawLuminous(List<float> model, List<float> color, Blend? blend) {
+  public void inGameDrawLuminous(List<float> model, List<float>? color, Blend? blend) {
     var mesh = new Mesh { key = "inGameDrawLuminous-particles" };
-    particles.drawLuminous(model, color, blend, mesh);
-    fragments.drawLuminous(model, color, blend, mesh);
+    particles.drawLuminous(mesh);
+    fragments.drawLuminous(mesh);
     for (int vi = 0; vi + 1 < mesh.vertexCount(); vi += 2) mesh.Line(vi, vi + 1);
     if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, color, 1),
         new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
   }
 
-  public void titleDrawLuminous(List<float> model, List<float> color, Blend? blend) {
-  }
-
-  public void gameoverDrawLuminous(List<float> model, List<float> color, Blend? blend) {
+  public void gameoverDrawLuminous(List<float> model, List<float>? color, Blend? blend) {
     var mesh = new Mesh { key = "gameoverDrawLuminous-particles" };
-    particles.drawLuminous(model, color, blend, mesh);
-    fragments.drawLuminous(model, color, blend, mesh);
+    particles.drawLuminous(mesh);
+    fragments.drawLuminous(mesh);
     for (int vi = 0; vi + 1 < mesh.vertexCount(); vi += 2) mesh.Line(vi, vi + 1);
     if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, color, 1),
         new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
   }
 
-  public void drawBoard(List<float> model, List<float> color, Blend? blend, int x, int y, int width, int height) {
+  public void drawBoard(List<float> model, List<float>? color, Blend? blend, int x, int y, int width, int height) {
     var mesh = new Mesh { key = $"P47GameManager-drawBoard-{x}-{y}" };
     color = [0, 0, 0, 1];
     int part1 = mesh.vertexCount();
@@ -552,19 +481,19 @@ class P47GameManager {
         new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
   }
 
-  public void drawSideBoards(List<float> model, List<float> color, Blend? blend) {
+  public void drawSideBoards(List<float> model, List<float>? color, Blend? blend) {
     blend = null;
     drawBoard(model, color, blend, 0, 0, 160, 480);
     drawBoard(model, color, blend, 480, 0, 160, 480);
     blend = GlBlend.SrcAlphaOne;
   }
 
-  public void drawScore(List<float> model, List<float> color, Blend? blend) {
+  public void drawScore(List<float> model, List<float>? color, Blend? blend) {
     LetterRender.drawNum(model, color, blend, score, 120, 28, 25, LetterRender.TO_UP);
     LetterRender.drawNum(model, color, blend, Bonus.bonusScore, 24, 20, 12, LetterRender.TO_UP);
   }
 
-  public void drawLeft(List<float> model, List<float> color, Blend? blend) {
+  public void drawLeft(List<float> model, List<float>? color, Blend? blend) {
     if (left < 0)
       return;
     LetterRender.drawString(model, color, blend, "LEFT", 520, 260, 25, LetterRender.TO_DOWN);
@@ -573,7 +502,7 @@ class P47GameManager {
     LetterRender.changeColor(LetterRender.WHITE);
   }
 
-  public void drawParsec(List<float> model, List<float> color, Blend? blend) {
+  public void drawParsec(List<float> model, List<float>? color, Blend? blend) {
     int ps = stageManager.parsec;
     if (ps < 10)
       LetterRender.drawNum(model, color, blend, stageManager.parsec, 600, 26, 25, LetterRender.TO_DOWN);
@@ -583,7 +512,7 @@ class P47GameManager {
       LetterRender.drawNum(model, color, blend, stageManager.parsec, 600, 110, 25, LetterRender.TO_DOWN);
   }
 
-  public void drawBox(List<float> model, List<float> color, Blend? blend, int x, int y, int w, int h) {
+  public void drawBox(List<float> model, List<float>? color, Blend? blend, int x, int y, int w, int h) {
     var mesh = new Mesh { key = $"P47GameManager-drawBox-{x}-{y}" };
     if (w <= 0)
       return;
@@ -596,7 +525,7 @@ class P47GameManager {
         new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
   }
 
-  public void drawBossShieldMeter(List<float> model, List<float> color, Blend? blend) {
+  public void drawBossShieldMeter(List<float> model, List<float>? color, Blend? blend) {
     drawBox(model, color, blend, 165, 6, bossShield, 6);
     int y = 24;
     for (int index5 = 0; index5 < BOSS_WING_NUM; index5++) {
@@ -608,37 +537,39 @@ class P47GameManager {
 	drawBox(model, color, blend, 475 - bossWingShield[index5], y, bossWingShield[index5], 6);
 	y += 12;
 	break;
+      default:
+        break;
       }
     }
   }
 
-  public void drawSideInfo(List<float> model, List<float> color, Blend? blend) {
+  public void drawSideInfo(List<float> model, List<float>? color, Blend? blend) {
     drawSideBoards(model, color, blend);
     drawScore(model, color, blend);
     drawLeft(model, color, blend);
     drawParsec(model, color, blend);
   }
 
-  public void inGameDrawStatus(List<float> model, List<float> color, Blend? blend) {
+  public void inGameDrawStatus(List<float> model, List<float>? color, Blend? blend) {
     drawSideInfo(model, color, blend);
     if (stageManager.bossSection)
       drawBossShieldMeter(model, color, blend);
   }
 
-  public void titleDrawStatus(List<float> model, List<float> color, Blend? blend) {
+  public void titleDrawStatus(List<float> model, List<float>? color, Blend? blend) {
     drawSideBoards(model, color, blend);
     drawScore(model, color, blend);
     title.draw(model, color, blend);
   }
 
-  public void gameoverDrawStatus(List<float> model, List<float> color, Blend? blend) {
+  public void gameoverDrawStatus(List<float> model, List<float>? color, Blend? blend) {
     drawSideInfo(model, color, blend);
     if (cnt > 64) {
       LetterRender.drawString(model, color, blend, "GAME OVER", 220, 200, 15, LetterRender.TO_RIGHT);
     }
   }
 
-  public void pauseDrawStatus(List<float> model, List<float> color, Blend? blend) {
+  public void pauseDrawStatus(List<float> model, List<float>? color, Blend? blend) {
     drawSideInfo(model, color, blend);
     if ((pauseCnt % 60) < 30)
       LetterRender.drawString(model, color, blend, "PAUSE", 280, 220, 12, LetterRender.TO_RIGHT);
@@ -669,7 +600,7 @@ class P47GameManager {
 
   public void draw() {
     List<float> model = setEyepos();
-    List<float> color = null; Blend? blend = GlBlend.SrcAlphaOne;
+    List<float>? color = null; Blend? blend = GlBlend.SrcAlphaOne;
     switch (state) {
     case IN_GAME or PAUSE:
       inGameDraw(model, color, blend);
@@ -698,6 +629,5 @@ class P47GameManager {
       break;
     default: break;
     }
-
   }
 }

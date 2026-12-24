@@ -1,10 +1,10 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
 using Lub;
-class Fragment: LuminousActor {
+class Fragment {
   public required string meshKey;
   public bool isExist = false;
   public static Fragment Make() =>
-      new Fragment { meshKey = ActorMesh.nextKey() };
+      new Fragment { meshKey = ActorMesh.nextKey(), pos = Vector.zeros(POINT_NUM), vel = Vector.zeros(POINT_NUM) };
 
   public const float R = 1;
   public const float G = 0.8f;
@@ -12,23 +12,13 @@ class Fragment: LuminousActor {
 
   public static P47Rand rand = new P47Rand { };
   public const int POINT_NUM = 2;
-  // TODO(tcs): fill this list: every item needs a value
-  public List<Vector> pos = [];
-  // TODO(tcs): fill this list: every item needs a value
-  public List<Vector> vel = [];
+  public required List<Vector> pos;
+  public required List<Vector> vel;
   public Vector impact = new Vector { };
   public float z = 0;
   public float lumAlp = 0;
   public float retro = 0;
   public int cnt = 0;
-
-  public void init(ActorInitializer ini) {
-    FragmentInitializer fi = (FragmentInitializer) ini;
-    for (int index0 = 0; index0 < POINT_NUM; index0++) {
-      pos[index0] = new Vector { };
-      vel[index0] = new Vector { };
-    }
-  }
 
   public void set(float x1, float y1, float x2, float y2, float z, float speed, float deg) {
     float r1 = rand.nextFloat(1);
@@ -41,8 +31,8 @@ class Fragment: LuminousActor {
       vel[index1].x = rand.nextSignedFloat(1) * speed;
       vel[index1].y = rand.nextSignedFloat(1) * speed;
     }
-    impact.x = sin(deg) * speed * 4;
-    impact.y = cos(deg) * speed * 4;
+    impact.x = Math.Sin(deg) * speed * 4;
+    impact.y = Math.Cos(deg) * speed * 4;
     this.z = z;
     cnt = 32 + rand.nextInt(24);
     lumAlp = 0.8f + rand.nextFloat(0.2f);
@@ -66,7 +56,7 @@ class Fragment: LuminousActor {
     retro *= 0.97f;
   }
 
-  public void draw(List<float> model, List<float> color, Blend? blend, Mesh target = null) {
+  public void draw(List<float> model, List<float>? color, Blend? blend) {
     var mesh = new Mesh { key = $"Fragment-draw-{meshKey}" };
     P47Screen.setRetroZ(z);
     P47Screen.setRetroParam(retro, 0.2f);
@@ -76,12 +66,21 @@ class Fragment: LuminousActor {
         new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
   }
 
-  public void drawLuminous(List<float> model, List<float> color, Blend? blend, Mesh target = null) {
-    Mesh mesh = target;
+  // mesh に線の両端を足す。
+  public void drawLuminous(Mesh mesh) {
     if (lumAlp < 0.2f) return;
-    color = [R, G, B, lumAlp];
+    List<float> color = [R, G, B, lumAlp];
     mesh.Vertex(pos[0].x, pos[0].y, z, color);
     mesh.Vertex(pos[1].x, pos[1].y, z, color);
   }
 }
 
+class FragmentPool {
+  public ActorPool<Fragment> pool = new ActorPool<Fragment> { };
+
+  public void init(int n) { pool.fill(n, () => Fragment.Make()); }
+  public Fragment getInstanceForced() { return pool.getInstanceForced(); }
+  public void move() { foreach (var a in pool.actor) if (a.isExist) a.move(); }
+  public void draw(List<float> model, List<float>? color, Blend? blend) { foreach (var a in pool.actor) if (a.isExist) a.draw(model, color, blend); }
+  public void drawLuminous(Mesh mesh) { foreach (var a in pool.actor) if (a.isExist) a.drawLuminous(mesh); }
+}

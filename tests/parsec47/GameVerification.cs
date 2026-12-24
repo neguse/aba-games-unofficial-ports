@@ -5,19 +5,13 @@ static class P47Verification
     {
         if (!condition) { failures++; Console.WriteLine($"FAIL {name}"); }
     }
-    static int Count(List<Actor> actors)
-    {
-        int count = 0;
-        foreach (var actor in actors) if (actor.isExist) count++;
-        return count;
-    }
     public static void Main()
     {
         var first = new P47Rand { }; var second = new P47Rand { }; var reference = new Rand { };
         first.setSeed(123); reference.setSeed(123);
         Check(first.nextInt(10000) == reference.nextInt(10000), "MT first value");
         Check(second.nextInt(10000) == reference.nextInt(10000), "shared MT sequence");
-        var game = new P47GameManager { }; game.init(); game.start();
+        var game = Game.manager; game.init(); game.start();
         Check(game.state == P47GameManager.TITLE_STATE, "title");
         Check(game.stageManager.smallType[0].barrage[0].morphNum == 8, "eight morph patterns");
         game.draw();
@@ -34,18 +28,17 @@ static class P47Verification
         Check(game.ship.pos.x > x, "movement"); game.pad.directions = 0;
         game.pad.buttons = Pad.PAD_BUTTON1 | Pad.PAD_BUTTON2;
         for (int i = 0; i < 30; i++) game.ship.move();
-        Check(Count(game.targetLocks.actor) > 0 && Count(game.shots.actor) > 0, "LOCK and shots");
+        Check(game.targetLocks.pool.actor.Count(a => a.isExist) > 0 && game.shots.pool.actor.Count(a => a.isExist) > 0, "LOCK and shots");
         game.startPause(); int turn = game.bullets.getTurn(); game.move();
         Check(game.state == P47GameManager.PAUSE && game.bullets.getTurn() == turn, "pause freezes simulation");
         game.resumePause(); game.mode = 0; game.startInGame(); game.ship.cnt = 1;
         for (int i = 0; i < 30; i++) game.ship.move();
-        Check(Count(game.rolls.actor) > 0 && game.ship.rollCharged, "ROLL charges");
+        Check(game.rolls.pool.actor.Count(a => a.isExist) > 0 && game.ship.rollCharged, "ROLL charges");
         game.pad.buttons = 0; game.ship.move();
-        int released = 0;
-        foreach (var actor in game.rolls.actor) if (actor.isExist && actor.released) released++;
+        int released = game.rolls.pool.actor.Count(a => a.isExist && a.released);
         Check(released > 0 && !game.ship.rollCharged, "ROLL releases");
         Bonus.resetBonusScore();
-        var bonus = (Bonus)game.bonuses.getInstance(); bonus.set(game.ship.pos, null);
+        var bonus = game.bonuses.getInstance() ?? throw new Exception("the pool is full"); bonus.set(game.ship.pos, null);
         int score = game.score; bonus.getBonus();
         Check(game.score == score + 10 && Bonus.bonusScore == 20, "bonus chain");
         int lives = game.left; game.ship.cnt = 1; game.ship.destroyed();
@@ -62,7 +55,7 @@ static class P47Verification
                 game.pad.buttons = Pad.PAD_BUTTON1 | (frame % 180 < 100 ? Pad.PAD_BUTTON2 : 0);
                 game.move();
                 if (game.stageManager.bossSection) boss = true;
-                int bullets = Count(game.bullets.actor); if (bullets > maxBullets) maxBullets = bullets;
+                int bullets = game.bullets.pool.actor.Count(a => a.isExist); if (bullets > maxBullets) maxBullets = bullets;
                 if (frame % 600 == 0) game.draw();
                 frame++;
             }
@@ -72,7 +65,7 @@ static class P47Verification
             game.score = 1234567; game.startGameover();
             Check(game.prefManager.hiScore[mode][difficulty][0] == 1234567 && game.prefManager.reachedParsec[mode][difficulty] >= 12, "score and reached parsec");
         }
-        var pref = P47PrefManager.Make();
+        var pref = new P47PrefManager { }; pref.init();
         string saved = "";
         for (int i = 0; i < 88; i++) saved = $"{saved}123,";
         pref.load($"{saved}2,3,1");

@@ -1,17 +1,8 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
 using Lub;
 class Title {
-  // TODO(tcs): give logo a value
-  public Mesh logo;
+  public Mesh logo = new Mesh { key = "title-logo" };
 
-  // TODO(tcs): give pad a value
-  public Pad pad;
-  // TODO(tcs): give gameManager a value
-  public P47GameManager gameManager;
-  // TODO(tcs): give prefManager a value
-  public P47PrefManager prefManager;
-  // TODO(tcs): give field a value
-  public Field field;
   public List<List<int>> slotNum = [[0,0,0,0,0], [0,0,0,0,0]];
   public List<List<int>> startReachedParsec = [[0,0,0,0], [0,0,0,0]];
   public int curX = 0;
@@ -20,22 +11,18 @@ class Title {
   public const int BOX_COUNT = 16;
   public int boxCnt = 0;
 
-  public void init(Pad p, P47GameManager gm, P47PrefManager pm, Field fl) {
-    pad = p;
-    gameManager = gm;
-    prefManager = pm;
-    field = fl;
+  public void init() {
+    var gameManager = Game.manager;
+    var prefManager = Game.manager.prefManager;
     gameManager.difficulty = prefManager.selectedDifficulty;
     gameManager.parsecSlot = prefManager.selectedParsecSlot;
     gameManager.mode = prefManager.selectedMode;
-
-  }
-
-  public void close() {
-
   }
 
   public void start() {
+    var gameManager = Game.manager;
+    var prefManager = Game.manager.prefManager;
+    var field = Game.manager.field;
     for (int index0 = 0; index0 < P47PrefManager.MODE_NUM; index0++) {
       for (int index1 = 0; index1 < P47PrefManager.DIFFICULTY_NUM; index1++) {
 	slotNum[index0][index1] = GameMath.integer((prefManager.reachedParsec[index0][index1] - 1) / 10) + 1;
@@ -53,6 +40,7 @@ class Title {
   }
 
   public int getStartParsec(int dif, int psl) {
+    var prefManager = Game.manager.prefManager;
     if (psl < P47PrefManager.REACHED_PARSEC_SLOT_NUM - 1) {
       return psl * 10 + 1;
     } else {
@@ -68,6 +56,8 @@ class Title {
   public bool padPrsd = true;
 
   public void move() {
+    var pad = Game.manager.pad;
+    var gameManager = Game.manager;
     int ps = pad.getPadState();
     if (!padPrsd) {
       if ((ps & Pad.PAD_DOWN) != 0) {
@@ -105,6 +95,8 @@ class Title {
   }
 
   public void setStatus() {
+    var gameManager = Game.manager;
+    var prefManager = Game.manager.prefManager;
     gameManager.difficulty = curY;
     gameManager.parsecSlot = curX;
     gameManager.mode = mode;
@@ -116,6 +108,8 @@ class Title {
   }
 
   public void changeMode() {
+    var gameManager = Game.manager;
+    var field = Game.manager.field;
     mode++;
     if (mode >= P47PrefManager.MODE_NUM)
       mode = 0;
@@ -125,7 +119,7 @@ class Title {
     gameManager.startStage(curY, curX, getStartParsec(curY, curX), mode);
   }
 
-  public void drawBox(List<float> model, List<float> color, Blend? blend, int x, int y, int w, int h) {
+  public void drawBox(List<float> model, List<float>? color, Blend? blend, int x, int y, int w, int h) {
     var mesh = new Mesh { key = $"Title-drawBox-{x}-{y}" };
     color = [1, 1, 1, 1];
     P47Screen.appendBoxLine(mesh, color, x, y, w, h);
@@ -136,7 +130,7 @@ class Title {
         new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
   }
 
-  public void drawBoxLight(List<float> model, List<float> color, Blend? blend, int x, int y, int w, int h) {
+  public void drawBoxLight(List<float> model, List<float>? color, Blend? blend, int x, int y, int w, int h) {
     var mesh = new Mesh { key = $"Title-drawBoxLight-{x}-{y}" };
     color = [1, 1, 1, 0.7f];
     P47Screen.appendBoxLine(mesh, color, x, y, w, h);
@@ -152,8 +146,8 @@ class Title {
   public static List<string> DIFFICULTY_STR = ["PRACTICE", "NORMAL", "HARD", "EXTREME", "QUIT"];
   public static List<string> MODE_STR = ["ROLL", "LOCK"];
 
-  public void drawTitleBoard(List<float> model, List<float> color, Blend? blend) { if (logo == null) {
-      logo = new Mesh { key = "title-logo" };
+  public void drawTitleBoard(List<float> model, Blend? blend) {
+    if (logo.count() == 0) {
       logo.Vertex(180, 20, 0, [0, 0, 0, 1]);
       logo.Vertex(308, 20, 0, [1, 0, 0, 1]);
       logo.Vertex(308, 148, 0, [1, 1, 0, 1]);
@@ -161,11 +155,13 @@ class Title {
       logo.Quads(0, 4);
     }
     Gfx.Draw(Game.shader, logo.count(), logo.Bindings(model, [1, 1, 1, 1], 1, 0, TitleImage.title),
-        new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend }); }
+        new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
+  }
 
-  public void draw(List<float> model, List<float> color, Blend? blend) {
-    int sx=0;
-    int sy=0;
+  public void draw(List<float> model, List<float>? color, Blend? blend) {
+    var prefManager = Game.manager.prefManager;
+    int sx = 0;
+    int sy = 0;
     LetterRender.drawString(model, color, blend, DIFFICULTY_STR[curY], 470 - DIFFICULTY_STR[curY].ByteCount() * 14, 150,
        10, LetterRender.TO_RIGHT);
     LetterRender.drawString(model, color, blend, MODE_STR[mode], 470 - MODE_STR[mode].ByteCount() * 14, 450,
@@ -202,6 +198,6 @@ class Title {
       if (index2 == P47PrefManager.DIFFICULTY_NUM - 1)
 	sy += 15;
     }
-    drawTitleBoard(model, color, blend);
+    drawTitleBoard(model, blend);
   }
 }

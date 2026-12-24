@@ -4,9 +4,9 @@ class Lock {
   public required string meshKey;
   public bool isExist = false;
   public static Lock Make() =>
-      new Lock { meshKey = ActorMesh.nextKey() };
+      new Lock { meshKey = ActorMesh.nextKey(), pos = Vector.zeros(LENGTH) };
 
-    public const int SEARCH = 0;
+  public const int SEARCH = 0;
   public const int SEARCHED = 1;
   public const int LOCKING = 2;
   public const int LOCKED = 3;
@@ -15,41 +15,20 @@ class Lock {
   public const int CANCELED = 6;
   public int state = 0;
   public const int LENGTH = 12;
-  // TODO(tcs): fill this list: every item needs a value
-  public List<Vector> pos = [];
+  public required List<Vector> pos;
   public const int NO_COLLISION_CNT = 8;
   public int cnt = 0;
   public float targetLockMinY = 0;
-  // TODO(tcs): give targetLockedEnemy a value
-  public Enemy targetLockedEnemy;
+  public Enemy? targetLockedEnemy = null;
   public int targetLockedPart = 0;
   public Vector targetLockedPos = new Vector { };
   public bool released = false;
 
   public static P47Rand rand = new P47Rand { };
   public Vector vel = new Vector { };
-  // TODO(tcs): give ship a value
-  public Ship ship;
-  // TODO(tcs): give field a value
-  public Field field;
-  // TODO(tcs): give manager a value
-  public P47GameManager manager;
-
-  public static void init_0() {
-    rand = new P47Rand { };
-  }
-
-  public void init(ActorInitializer ini) {
-    LockInitializer li = (LockInitializer) ini;
-    ship = li.ship;
-    field = li.field;
-    manager = li.manager;
-    for (int index0 = 0; index0 < LENGTH; index0++) {
-      pos[index0] = new Vector { };
-    }
-  }
 
   public void reset() {
+    var ship = Game.manager.ship;
     for (int index1 = 0; index1 < LENGTH; index1++) {
       pos[index1].x = ship.pos.x;
       pos[index1].y = ship.pos.y;
@@ -60,6 +39,7 @@ class Lock {
   }
 
   public void set() {
+    var field = Game.manager.field;
     reset();
     state = SEARCH;
     targetLockMinY = field.size.y * 2;
@@ -76,6 +56,8 @@ class Lock {
   public const int LOCK_CNT = 8;
 
   public void move() {
+    var field = Game.manager.field;
+    var manager = Game.manager;
     if (state == LOCKED && cnt >= NO_COLLISION_CNT) state = FIRED;
     if (state == SEARCH) {
       isExist = false;
@@ -84,13 +66,13 @@ class Lock {
       state = LOCKING;
       SoundManager.playSe(SoundManager.LOCK);
     }
-    if (state != HIT_STATE && state != CANCELED) {
+    if (state != HIT_STATE && state != CANCELED && targetLockedEnemy is { } locked) {
       if (targetLockedPart < 0) {
-	targetLockedPos.x = targetLockedEnemy.pos.x;
-	targetLockedPos.y = targetLockedEnemy.pos.y;
+	targetLockedPos.x = locked.pos.x;
+	targetLockedPos.y = locked.pos.y;
       } else {
-	targetLockedPos.x = targetLockedEnemy.pos.x + targetLockedEnemy.type.batteryType[targetLockedPart].collisionPos.x;
-	targetLockedPos.y = targetLockedEnemy.pos.y + targetLockedEnemy.type.batteryType[targetLockedPart].collisionPos.y;
+	targetLockedPos.x = locked.pos.x + locked.type.batteryType[targetLockedPart].collisionPos.x;
+	targetLockedPos.y = locked.pos.y + locked.type.batteryType[targetLockedPart].collisionPos.y;
       }
     }
     switch (state) {
@@ -103,9 +85,9 @@ class Lock {
       break;
     case LOCKED or FIRED or CANCELED:
       if (state != CANCELED) {
-	if (!targetLockedEnemy.isExist ||
-	    targetLockedEnemy.shield <= 0 ||
-	    (targetLockedPart >= 0 && targetLockedEnemy.battery[targetLockedPart].shield <= 0) ) {
+	if (targetLockedEnemy is not { } enemy || !enemy.isExist ||
+	    enemy.shield <= 0 ||
+	    (targetLockedPart >= 0 && enemy.battery[targetLockedPart].shield <= 0) ) {
 	  state = CANCELED;
 	} else {
 	  vel.x += (targetLockedPos.x - pos[0].x) * SPEED;
@@ -134,7 +116,7 @@ class Lock {
 	  reset();
 	}
       }
-      float d = atan2(pos[1].x - pos[0].x, pos[1].y - pos[0].y);
+      float d = Math.Atan2(pos[1].x - pos[0].x, pos[1].y - pos[0].y);
       manager.addParticle(pos[0], d, 0, SPEED * 32);
       break;
     case HIT_STATE:
@@ -153,11 +135,13 @@ class Lock {
 	}
       }
       break;
+    default:
+      break;
     }
     cnt++;
   }
 
-  public void draw(List<float> model, List<float> color, Blend? blend, Mesh target = null) {
+  public void draw(List<float> model, List<float>? color, Blend? blend) {
     var mesh = new Mesh { key = $"Lock-draw-{meshKey}" };
     switch (state) {
     case LOCKING: {
@@ -165,29 +149,25 @@ class Lock {
       float angle = (LOCK_CNT - cnt) * 0.1f;
       float radius = (LOCK_CNT - cnt) * 0.5f + 0.8f;
       P47Screen.setRetroParam(GameMath.integer((LOCK_CNT - cnt) / LOCK_CNT), 0.2f);
-      int index4 = 0;
-      while (index4 < 3)
-      {
-	P47Screen.appendBoxRetro(mesh, targetLockedPos.x + sin(angle) * radius,
-			       y + cos(angle) * radius,
+      for (int index4 = 0; index4 < 3; index4++) {
+	P47Screen.appendBoxRetro(mesh, targetLockedPos.x + Math.Sin(angle) * radius,
+			       y + Math.Cos(angle) * radius,
 			       0.2f, 1, angle + 3.14f / 2);
-          index4++;
-          angle += 6.28f / 3;
+	angle += 6.28f / 3;
       }
       break; }
     case LOCKED or FIRED or CANCELED or HIT_STATE:
       float d = 0;
       float r = 0.8f;
       P47Screen.setRetroParam(0, 0.2f);
-      // TODO(tcs): a for has one variable, one condition and one step
-      for (int index5 = 0; index5 < 3; index5++, d += 6.28f / 3) {
-	P47Screen.appendBoxRetro(mesh, targetLockedPos.x + sin(d) * r,
-			       targetLockedPos.y + cos(d) * r,
+      for (int index5 = 0; index5 < 3; index5++) {
+	P47Screen.appendBoxRetro(mesh, targetLockedPos.x + Math.Sin(d) * r,
+			       targetLockedPos.y + Math.Cos(d) * r,
 			       0.2f, 1, d + 3.14f / 2);
+	d += 6.28f / 3;
       }
       r = cnt * 0.1f;
-      // TODO(tcs): a for has one variable, one condition and one step
-      for (int index6 = 0; index6 < LENGTH - 1; index6++, r -= 0.1f) {
+      for (int index6 = 0; index6 < LENGTH - 1; index6++) {
 	float rr = r;
 	if (rr < 0)
 	  rr = 0;
@@ -195,7 +175,10 @@ class Lock {
 	  rr = 1;
 	P47Screen.setRetroParam(rr, 0.33f);
 	P47Screen.appendLineRetro(mesh, pos[index6].x, pos[index6].y, pos[index6 + 1].x, pos[index6 + 1].y);
+	r -= 0.1f;
       }
+      break;
+    default:
       break;
     }
 
@@ -204,3 +187,12 @@ class Lock {
   }
 }
 
+class LockPool {
+  public ActorPool<Lock> pool = new ActorPool<Lock> { };
+
+  public void init(int n) { pool.fill(n, () => Lock.Make()); }
+  public Lock? getInstance() { return pool.getInstance(a => a.isExist) is { } i ? pool.actor[i] : null; }
+  public void move() { foreach (var a in pool.actor) if (a.isExist) a.move(); }
+  public void draw(List<float> model, List<float>? color, Blend? blend) { foreach (var a in pool.actor) if (a.isExist) a.draw(model, color, blend); }
+  public void clear() { foreach (var a in pool.actor) a.isExist = false; }
+}

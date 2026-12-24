@@ -3,21 +3,12 @@ using Lub;
 class BulletActor {
   public required string meshKey;
   public bool isExist = false;
-  public static BulletActor Make() =>
-      new BulletActor { meshKey = ActorMesh.nextKey() };
 
-  // TODO(tcs): give bullet a value
-  public P47Bullet bullet;
+  public P47Bullet bullet = new P47Bullet { };
   public static float totalBulletsSpeed = 0;
 
   public const float FIELD_SPACE = 0.5f;
   public static int BULLET_DISAPPEAR_CNT = 180;
-  // TODO(tcs): give field a value
-  public Field field;
-  // TODO(tcs): give ship a value
-  public Ship ship;
-  public static int nextId = 0;
-  // TODO(tcs): fill this list: every item needs a value
   public static List<Mesh> meshes = [];
   public bool isSimple = false;
   public bool isTop = false;
@@ -28,23 +19,10 @@ class BulletActor {
   public int cnt = 0;
   public const float RETRO_CNT = 24;
   public float rtCnt = 0;
-  public bool shouldBeRemoved = false;
   public bool backToRetro = false;
-
-  public static void init_0() {
-    nextId = 0;
-  }
 
   public static void resetTotalBulletsSpeed() {
     totalBulletsSpeed = 0;
-  }
-
-  public void init(ActorInitializer ini) {
-    BulletActorInitializer bi = (BulletActorInitializer) ini;
-    field = bi.field;
-    ship = bi.ship;
-    bullet = new P47Bullet { owner = this };
-    nextId++;
   }
 
   public void start(float speedRank, int shape, int color, float size, float xReverse) {
@@ -56,11 +34,11 @@ class BulletActor {
     bullet.setParam(speedRank, shape, color, size, xReverse);
     cnt = 0;
     rtCnt = 0;
-    shouldBeRemoved = false;
+    bullet.shouldBeRemoved = false;
     backToRetro = false;
   }
 
-  public void set_11(List<PatternState> runner,
+  public void setPattern(List<PatternState> runner,
 		  float x, float y, float deg, float speed, float rank,
 		  float speedRank, int shape, int color, float size, float xReverse) {
     bullet.setPattern(runner, x, y, deg, speed, rank);
@@ -69,7 +47,7 @@ class BulletActor {
     start(speedRank, shape, color, size, xReverse);
   }
 
-  public void set_15(List<PatternState> runner,
+  public void setMorphPattern(List<PatternState> runner,
 		  float x, float y, float deg, float speed, float rank,
 		  float speedRank, int shape, int color, float size, float xReverse,
 		  List<int> morph, int morphNum, int morphIdx, int morphCnt) {
@@ -79,7 +57,7 @@ class BulletActor {
     start(speedRank, shape, color, size, xReverse);
   }
 
-  public void set_10(float x, float y, float deg, float speed, float rank,
+  public void set(float x, float y, float deg, float speed, float rank,
 		  float speedRank, int shape, int color, float size, float xReverse) {
     bullet.set(x, y, deg, speed, rank);
     bullet.isMorph = false;
@@ -105,7 +83,7 @@ class BulletActor {
   }
 
   public void remove() {
-    shouldBeRemoved = true;
+    bullet.shouldBeRemoved = true;
   }
 
   public void removeForced() {
@@ -123,19 +101,20 @@ class BulletActor {
   }
 
   public void checkShipHit() {
-    float bmvx=0;
-    float bmvy=0;
-    float inaa=0;
+    var ship = Game.manager.ship;
+    float bmvx = 0;
+    float bmvy = 0;
+    float inaa = 0;
     bmvx = ppos.x;
     bmvy = ppos.y;
     bmvx -= bullet.pos.x;
     bmvy -= bullet.pos.y;
     inaa = bmvx * bmvx + bmvy * bmvy;
     if (inaa > 0.00001f) {
-      float sofsx=0;
-      float sofsy=0;
-      float inab=0;
-      float hd=0;
+      float sofsx = 0;
+      float sofsy = 0;
+      float inab = 0;
+      float hd = 0;
       sofsx = ship.pos.x;
       sofsy = ship.pos.y;
       sofsx -= bullet.pos.x;
@@ -151,6 +130,8 @@ class BulletActor {
   }
 
   public void move() {
+    var ship = Game.manager.ship;
+    var field = Game.manager.field;
     ppos.x = bullet.pos.x;
     ppos.y = bullet.pos.y;
     if (!isSimple) {
@@ -158,11 +139,11 @@ class BulletActor {
       if (isTop && bullet.isEnd())
 	rewind();
     }
-    if (shouldBeRemoved) {
+    if (bullet.shouldBeRemoved) {
       removeForced();
       return;
     }
-    float sr=0;
+    float sr = 0;
     if (rtCnt < RETRO_CNT) {
       sr = bullet.speedRank * (0.3f + (rtCnt / RETRO_CNT) * 0.7f);
       if (backToRetro) {
@@ -184,14 +165,14 @@ class BulletActor {
 	toRetro();
     }
     bullet.pos.x +=
-      (sin(bullet.deg) * bullet.velocity + bullet.acc.x) * sr * bullet.xReverse;
+      (Math.Sin(bullet.deg) * bullet.velocity + bullet.acc.x) * sr * bullet.xReverse;
     bullet.pos.y +=
-      (cos(bullet.deg) * bullet.velocity - bullet.acc.y) * sr;
+      (Math.Cos(bullet.deg) * bullet.velocity - bullet.acc.y) * sr;
     if (isVisible) {
       totalBulletsSpeed += bullet.velocity * sr;
       if (rtCnt > RETRO_CNT)
 	checkShipHit();
-      if (field.checkHit_2(bullet.pos, FIELD_SPACE))
+      if (field.checkHitInset(bullet.pos, FIELD_SPACE))
 	removeForced();
     }
     cnt++;
@@ -201,26 +182,26 @@ class BulletActor {
   public const int BULLET_COLOR_NUM = 4;
   public static List<List<List<float>>> shapePos = [[[-0.5f, -0.5f], [0.5f, -0.5f], [0f, 1f]], [[0f, -1f], [0.5f, 0f], [0f, 1f], [-0.5f, 0f]], [[-0.25f, -0.66f], [0.25f, -0.66f], [0.25f, 0.66f], [-0.25f, 0.66f]], [[-0.5f, -0.5f], [0.5f, -0.5f], [0.5f, 0.5f], [-0.5f, 0.5f]], [[-0.25f, -0.5f], [0.25f, -0.5f], [0.5f, -0.25f], [0.5f, 0.25f], [0.25f, 0.5f], [-0.25f, 0.5f], [-0.5f, 0.25f], [-0.5f, -0.25f]], [[-0.66f, -0.46f], [0f, 0.86f], [0.66f, -0.46f]], [[-0.5f, -0.5f], [0f, -0.5f], [0.5f, 0f], [0.5f, 0.5f], [0f, 0.5f], [-0.5f, 0f]]];
 
-  public void drawRetro(List<float> model, List<float> color, Blend? blend, float d) {
+  public void drawRetro(List<float> model, List<float>? color, Blend? blend, float d) {
     var mesh = new Mesh { key = $"BulletActor-drawRetro-{meshKey}" };
     float rt = 1 - rtCnt / RETRO_CNT;
     P47Screen.setRetroParam(rt, 0.4f * bullet.bulletSize);
     P47Screen.setRetroColor(bulletColor[bullet.color][0],
 			    bulletColor[bullet.color][1],
 			    bulletColor[bullet.color][2], 1);
-    float x=0;
-    float y=0;
-    float tx=0;
-    float px=0;
-    float py=0;
-    float fx=0;
-    float fy=0;
+    float x = 0;
+    float y = 0;
+    float tx = 0;
+    float px = 0;
+    float py = 0;
+    float fx = 0;
+    float fy = 0;
     for (int index0 = 0; index0 < shapePos[bullet.shape].Count; index0++) {
       px = x; py = y;
       tx = shapePos[bullet.shape][index0][0] * bullet.bulletSize;
       y = shapePos[bullet.shape][index0][1] * bullet.bulletSize;
-      x = tx * cos(d) - y * sin(d);
-      y = tx * sin(d) + y * cos(d);
+      x = tx * Math.Cos(d) - y * Math.Sin(d);
+      y = tx * Math.Sin(d) + y * Math.Cos(d);
       if (index0 > 0) {
 	P47Screen.appendLineRetro(mesh, px, py, x, y);
       } else {
@@ -233,10 +214,10 @@ class BulletActor {
         new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
   }
 
-  public void draw(List<float> model, List<float> color, Blend? blend, Mesh target = null) {
+  public void draw(List<float> model, List<float>? color, Blend? blend) {
     if (!isVisible)
       return;
-    float d=0;
+    float d = 0;
     switch (bullet.shape) {
     case 0 or 2 or 5:
       d = -bullet.deg * (bullet.xReverse);
@@ -253,29 +234,31 @@ class BulletActor {
     case 6:
       d = cnt * 0.08f;
       break;
+    default:
+      break;
     }
     List<float> parent1 = model;
     model = Transform.Translate(model, bullet.pos.x, bullet.pos.y, 0);
     if (rtCnt >= RETRO_CNT) {
       int di = bullet.color * (BULLET_SHAPE_NUM + 1);
       {
-      Mesh shape3 = meshes[di];
-      foreach (var range in shape3.ranges) {
-        Blend? rangeBlend = range.hasBlend ? range.blend : blend;
-        Gfx.Draw(Game.shader, range.count, shape3.Bindings(model, color, 1, range.first / 3),
-            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = rangeBlend });
+        Mesh shape3 = meshes[di];
+        foreach (var range in shape3.ranges) {
+          Blend? rangeBlend = range.hasBlend ? range.blend : blend;
+          Gfx.Draw(Game.shader, range.count, shape3.Bindings(model, color, 1, range.first / 3),
+              new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = rangeBlend });
+        }
       }
-    }
       model = Transform.Rotate(model, GameMath.rtod(d), 0, 0, 1);
       model = Transform.Scale(model, bullet.bulletSize, bullet.bulletSize, 1);
       {
-      Mesh shape6 = meshes[di + 1 + bullet.shape];
-      foreach (var range in shape6.ranges) {
-        Blend? rangeBlend = range.hasBlend ? range.blend : blend;
-        Gfx.Draw(Game.shader, range.count, shape6.Bindings(model, color, 1, range.first / 3),
-            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = rangeBlend });
+        Mesh shape6 = meshes[di + 1 + bullet.shape];
+        foreach (var range in shape6.ranges) {
+          Blend? rangeBlend = range.hasBlend ? range.blend : blend;
+          Gfx.Draw(Game.shader, range.count, shape6.Bindings(model, color, 1, range.first / 3),
+              new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = rangeBlend });
+        }
       }
-    }
     } else {
       drawRetro(model, color, blend, d);
     }
@@ -290,13 +273,12 @@ class BulletActor {
 
   public static void createMeshes() {
     int idx = 0;
-    float r=0;
-    float g=0;
-    float b=0;
+    float r = 0;
+    float g = 0;
+    float b = 0;
     float size = 1.0f;
-    float sz=0;
-    float sz2=0;
-    List<float> color = null; Mesh mesh = null;
+    float sz = 0;
+    float sz2 = 0;
     for (int index1 = 0; index1 < BULLET_COLOR_NUM; index1++) {
       r = bulletColor[index1][0];
       g = bulletColor[index1][1];
@@ -305,9 +287,9 @@ class BulletActor {
       g += (1 - g) * 0.5f;
       b += (1 - b) * 0.5f;
       for (int index2 = 0; index2 < BULLET_SHAPE_NUM + 1; index2++) {
-	mesh = new Mesh { key = $"BulletActor-{idx}" };
-    meshes[idx] = mesh;
-	color = [r, g, b, 1];
+	var mesh = new Mesh { key = $"BulletActor-{idx}" };
+	meshes.Add(mesh);
+	List<float> color = [r, g, b, 1];
 	switch (index2) {
 	case 0:
 	  int part1 = mesh.vertexCount(); int face1 = mesh.count();
@@ -315,7 +297,7 @@ class BulletActor {
 	  mesh.Vertex( SHAPE_POINT_SIZE, -SHAPE_POINT_SIZE,  0, color);
 	  mesh.Vertex( SHAPE_POINT_SIZE,  SHAPE_POINT_SIZE,  0, color);
 	  mesh.Vertex(-SHAPE_POINT_SIZE,  SHAPE_POINT_SIZE,  0, color);
-	  mesh.Fan(part1, mesh.vertexCount() - part1); mesh.AddRange(face1, 0);
+	  mesh.Fan(part1, mesh.vertexCount() - part1); mesh.AddRange(face1);
 	  break;
 	case 1:
 	  sz = size/2;
@@ -330,7 +312,7 @@ class BulletActor {
 	  mesh.Vertex( sz, -sz,  0, color);
 	  color = [SHAPE_BASE_COLOR_R, SHAPE_BASE_COLOR_G, SHAPE_BASE_COLOR_B, 0.55f];
 	  mesh.Vertex( 0, size,  0, color);
-	  mesh.Fan(part3, mesh.vertexCount() - part3); mesh.AddRange(face3, 0);
+	  mesh.Fan(part3, mesh.vertexCount() - part3); mesh.AddRange(face3);
 	  break;
 	case 2:
 	  sz = size/2;
@@ -347,7 +329,7 @@ class BulletActor {
 	  color = [SHAPE_BASE_COLOR_R, SHAPE_BASE_COLOR_G, SHAPE_BASE_COLOR_B, 0.55f];
 	  mesh.Vertex(  0,  size,  0, color);
 	  mesh.Vertex(-sz,     0,  0, color);
-	  mesh.Fan(part5, mesh.vertexCount() - part5); mesh.AddRange(face5, 0);
+	  mesh.Fan(part5, mesh.vertexCount() - part5); mesh.AddRange(face5);
 	  break;
 	case 3:
 	  sz = size/4; sz2 = size/3*2;
@@ -364,7 +346,7 @@ class BulletActor {
 	  color = [SHAPE_BASE_COLOR_R, SHAPE_BASE_COLOR_G, SHAPE_BASE_COLOR_B, 0.55f];
 	  mesh.Vertex( sz, sz2,  0, color);
 	  mesh.Vertex(-sz, sz2,  0, color);
-	  mesh.Fan(part7, mesh.vertexCount() - part7); mesh.AddRange(face7, 0);
+	  mesh.Fan(part7, mesh.vertexCount() - part7); mesh.AddRange(face7);
 	  break;
 	case 4:
 	  sz = size/2;
@@ -381,7 +363,7 @@ class BulletActor {
 	  color = [SHAPE_BASE_COLOR_R, SHAPE_BASE_COLOR_G, SHAPE_BASE_COLOR_B, 0.55f];
 	  mesh.Vertex( sz,  sz,  0, color);
 	  mesh.Vertex(-sz,  sz,  0, color);
-	  mesh.Fan(part9, mesh.vertexCount() - part9); mesh.AddRange(face9, 0);
+	  mesh.Fan(part9, mesh.vertexCount() - part9); mesh.AddRange(face9);
 	  break;
 	case 5:
 	  sz = size/2;
@@ -406,7 +388,7 @@ class BulletActor {
 	  mesh.Vertex(-sz/2,  sz,  0, color);
 	  mesh.Vertex(-sz,   sz/2,  0, color);
 	  mesh.Vertex(-sz,  -sz/2,  0, color);
-	  mesh.Fan(part11, mesh.vertexCount() - part11); mesh.AddRange(face11, 0);
+	  mesh.Fan(part11, mesh.vertexCount() - part11); mesh.AddRange(face11);
 	  break;
 	case 6:
 	  sz = size*2/3; sz2 = size/5;
@@ -421,7 +403,7 @@ class BulletActor {
 	  mesh.Vertex( sz, -sz+sz2,  0, color);
 	  color = [SHAPE_BASE_COLOR_R, SHAPE_BASE_COLOR_G, SHAPE_BASE_COLOR_B, 0.55f];
 	  mesh.Vertex( 0, sz+sz2,  0, color);
-	  mesh.Fan(part13, mesh.vertexCount() - part13); mesh.AddRange(face13, 0);
+	  mesh.Fan(part13, mesh.vertexCount() - part13); mesh.AddRange(face13);
 	  break;
 	case 7:
 	  sz = size/2;
@@ -442,17 +424,17 @@ class BulletActor {
 	  mesh.Vertex( sz,  sz,  0, color);
 	  mesh.Vertex(  0,  sz,  0, color);
 	  mesh.Vertex(-sz,   0,  0, color);
-	  mesh.Fan(part15, mesh.vertexCount() - part15); mesh.AddRange(face15, 0);
+	  mesh.Fan(part15, mesh.vertexCount() - part15); mesh.AddRange(face15);
+	  break;
+	default:
 	  break;
 	}
-
 	idx++;
       }
     }
   }
 
   public static void deleteMeshes() {
-    // TODO(tcs): fill this list: every item needs a value
     meshes = [];
   }
 }

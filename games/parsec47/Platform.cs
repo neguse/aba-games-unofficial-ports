@@ -22,27 +22,19 @@ class P47PrefManager
     public const int MODE_NUM = 2;
     public const int DIFFICULTY_NUM = 4;
     public const int REACHED_PARSEC_SLOT_NUM = 10;
-    // TODO(tcs): fill this list: every item needs a value
     public List<List<List<int>>> hiScore = [];
-    // TODO(tcs): fill this list: every item needs a value
     public List<List<int>> reachedParsec = [];
     public int selectedDifficulty = 1;
     public int selectedParsecSlot = 0;
     public int selectedMode = 0;
-    public static P47PrefManager Make()
+    public void init()
     {
-        var p47PrefManager = new P47PrefManager { };
-        for (int index0 = 0; index0 < 2; index0++)
+        for (int index0 = 0; index0 < MODE_NUM; index0++)
         {
-            // TODO(tcs): fill this list: every item needs a value
-            p47PrefManager.hiScore[index0] = []; p47PrefManager.reachedParsec[index0] = Lists.Repeat(0, 4);
-            for (int index1 = 0; index1 < 4; index1++)
-            {
-                p47PrefManager.reachedParsec[index0][index1] = 0; p47PrefManager.hiScore[index0][index1] = Lists.Repeat(0, 10);
-                for (int index2 = 0; index2 < 10; index2++) p47PrefManager.hiScore[index0][index1][index2] = 0;
-            }
+            List<List<int>> scores = [];
+            for (int index1 = 0; index1 < DIFFICULTY_NUM; index1++) scores.Add(Lists.Repeat(0, REACHED_PARSEC_SLOT_NUM));
+            hiScore.Add(scores); reachedParsec.Add(Lists.Repeat(0, DIFFICULTY_NUM));
         }
-        return p47PrefManager;
     }
     public void load(string data)
     {
@@ -90,12 +82,9 @@ static class SoundManager
     public const int LOCK = 9;
     public const int LASER = 10;
     public const int BGM_NUM = 4;
-    // TODO(tcs): give manager a value
-    static P47GameManager manager;
-    public static void init(P47GameManager game) { manager = game; }
     public static void close() { Sound.stopMusic(); }
-    public static void playBgm(int n) { if (manager.state == P47GameManager.IN_GAME) GameAudio.PlayMusic(n, true); }
-    public static void playSe(int n) { if (manager.state == P47GameManager.IN_GAME) GameAudio.Play(n); }
+    public static void playBgm(int n) { if (Game.manager.state == P47GameManager.IN_GAME) GameAudio.PlayMusic(n, true); }
+    public static void playSe(int n) { if (Game.manager.state == P47GameManager.IN_GAME) GameAudio.Play(n); }
     public static void stopSe(int n) { GameAudio.Stop(n); }
 }
 static class Sound

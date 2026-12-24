@@ -3,7 +3,6 @@ using Lub;
 class Ship {
 
   public static bool isSlow = false;
-  // TODO(tcs): fill this list: every item needs a value
   public static List<Mesh> meshes = [];
   public Vector pos = new Vector { };
   public const float SIZE = 0.3f;
@@ -13,12 +12,6 @@ class Ship {
   public int cnt = 0;
 
   public static P47Rand rand = new P47Rand { };
-  // TODO(tcs): give pad a value
-  public Pad pad;
-  // TODO(tcs): give field a value
-  public Field field;
-  // TODO(tcs): give manager a value
-  public P47GameManager manager;
   public Vector ppos = new Vector { };
   public const float INITIAL_SPEED = 0.6f;
   public const float SLOW_BASE_SPEED = 0.3f;
@@ -42,19 +35,18 @@ class Ship {
   public int rollLockCnt = 0;
   public bool rollCharged = false;
 
-  public void init(Pad pad, Field field, P47GameManager manager) {
-    this.pad = pad;
-    this.field = field;
-    this.manager = manager;
+  public void init() {
+    var field = Game.manager.field;
     ttlCnt = 0;
     fieldLimitX = field.size.x - FIELD_SPACE;
     fieldLimitY = field.size.y - FIELD_SPACE;
   }
 
   public void start() {
-    {pos.x = 0;    ppos.x = pos.x ;}
-    {pos.y = -field.size.y / 2;    ppos.y = pos.y ;}
-    {vel.y = 0;    vel.x = vel.y ;}
+    var field = Game.manager.field;
+    pos.x = 0; ppos.x = 0;
+    pos.y = -field.size.y / 2; ppos.y = pos.y;
+    vel.y = 0; vel.x = 0;
     speed = INITIAL_SPEED;
     fireWideDeg = FIRE_WIDE_BASE_DEG;
     restart = true;
@@ -75,18 +67,21 @@ class Ship {
   }
 
   public void destroyed() {
+    var manager = Game.manager;
     if (cnt <= 0)
       return;
     SoundManager.playSe(SoundManager.SHIP_DESTROYED);
     manager.shipDestroyed();
-    manager.addFragments(30, pos.x, pos.y, pos.x, pos.y, 0, 0.08f, PI);
+    manager.addFragments(30, pos.x, pos.y, pos.x, pos.y, 0, 0.08f, Math.PI);
     for (int index0 = 0; index0 < 45; index0++)
-      manager.addParticle(pos, rand.nextFloat(PI * 2), 0, 0.6f);
+      manager.addParticle(pos, rand.nextFloat(Math.PI * 2), 0, 0.6f);
     start();
     cnt = -RESTART_CNT;
   }
 
   public void move() {
+    var pad = Game.manager.pad;
+    var manager = Game.manager;
     cnt++;
     if (cnt < -INVINCIBLE_CNT) {
       return;
@@ -125,7 +120,7 @@ class Ship {
       }
     }
     int ps = pad.getPadState();
-    {vel.y = 0;    vel.x = vel.y ;}
+    vel.y = 0; vel.x = 0;
     if ((ps & Pad.PAD_UP) != 0)
       vel.y = speed;
     else if ((ps & Pad.PAD_DOWN) != 0)
@@ -152,7 +147,7 @@ class Ship {
     else if (pos.y > fieldLimitY)
       pos.y = fieldLimitY;
     if ((btn & Pad.PAD_BUTTON1) != 0) {
-      float td=0;
+      float td = 0;
       switch (fireCnt % 4) {
       case 0:
 	firePos.x = pos.x + TURRET_INTERVAL_LENGTH;
@@ -174,6 +169,8 @@ class Ship {
 	firePos.y = pos.y;
 	td = - fireWideDeg * (GameMath.integer(fireCnt / 4) % 5) * 0.2f;
 	break;
+      default:
+        break;
       }
       manager.addShot(firePos, td);
       SoundManager.playSe(SoundManager.SHOT);
@@ -184,7 +181,7 @@ class Ship {
     ttlCnt++;
   }
 
-  public void draw(List<float> model, List<float> color, Blend? blend) {
+  public void draw(List<float> model, List<float>? color, Blend? blend) {
     if (cnt < -INVINCIBLE_CNT || (cnt < 0 && (-cnt % 32) < 16))
       return;
     List<float> parent1 = model;
@@ -192,26 +189,26 @@ class Ship {
     {
       Mesh shape1 = meshes[1];
       Gfx.Draw(Game.shader, shape1.count(), shape1.Bindings(model, color, 1),
-          new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
+        new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
     model = Transform.Rotate(model, bank, 0, 1, 0);
     model = Transform.Translate(model, -0.5f, 0, 0);
     {
       Mesh shape2 = meshes[0];
       Gfx.Draw(Game.shader, shape2.count(), shape2.Bindings(model, color, 1),
-          new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
+        new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
     model = Transform.Translate(model, 0.2f, 0.3f, 0.2f);
     {
       Mesh shape3 = meshes[0];
       Gfx.Draw(Game.shader, shape3.count(), shape3.Bindings(model, color, 1),
-          new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
+        new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
     model = Transform.Translate(model, 0, 0, -0.4f);
     {
       Mesh shape4 = meshes[0];
       Gfx.Draw(Game.shader, shape4.count(), shape4.Bindings(model, color, 1),
-          new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
+        new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
     model = parent1;
     List<float> parent12 = model;
@@ -221,19 +218,19 @@ class Ship {
     {
       Mesh shape5 = meshes[0];
       Gfx.Draw(Game.shader, shape5.count(), shape5.Bindings(model, color, 1),
-          new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
+        new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
     model = Transform.Translate(model, -0.2f, 0.3f, 0.2f);
     {
       Mesh shape6 = meshes[0];
       Gfx.Draw(Game.shader, shape6.count(), shape6.Bindings(model, color, 1),
-          new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
+        new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
     model = Transform.Translate(model, 0, 0, -0.4f);
     {
       Mesh shape7 = meshes[0];
       Gfx.Draw(Game.shader, shape7.count(), shape7.Bindings(model, color, 1),
-          new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
+        new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
     model = parent12;
     for (int index1 = 0; index1 < 6; index1++) {
@@ -244,10 +241,10 @@ class Ship {
       model = Transform.Rotate(model, index1 * 180.0f / 3 - ttlCnt * 4, 1, 0, 0);
       model = Transform.Translate(model, 0, 0, 0.7f);
       {
-      Mesh shape8 = meshes[2];
-      Gfx.Draw(Game.shader, shape8.count(), shape8.Bindings(model, color, 1),
+        Mesh shape8 = meshes[2];
+        Gfx.Draw(Game.shader, shape8.count(), shape8.Bindings(model, color, 1),
           new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
-    }
+      }
       model = parent22;
       List<float> parent30 = model;
       model = Transform.Translate(model, pos.x + 0.7f, pos.y - 0.3f, 0);
@@ -256,41 +253,38 @@ class Ship {
       model = Transform.Rotate(model, index1 * 180.0f / 3 - ttlCnt * 4, 1, 0, 0);
       model = Transform.Translate(model, 0, 0, 0.7f);
       {
-      Mesh shape9 = meshes[2];
-      Gfx.Draw(Game.shader, shape9.count(), shape9.Bindings(model, color, 1),
+        Mesh shape9 = meshes[2];
+        Gfx.Draw(Game.shader, shape9.count(), shape9.Bindings(model, color, 1),
           new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
-    }
+      }
       model = parent30;
     }
   }
 
   public static void createMeshes() {
-    List<float> color = null; Mesh mesh = null;
-    mesh = new Mesh { key = $"Ship-{0}" };
-    meshes[0] = mesh;
-    color = [0.5f, 1, 0.5f, 0.2f];
+    var mesh = new Mesh { key = "Ship-0" };
+    meshes.Add(mesh);
+    List<float> color = [0.5f, 1, 0.5f, 0.2f];
     P47Screen.appendBoxSolid(mesh, color, -0.1f, -0.5f, 0.2f, 1);
     color = [0.5f, 1, 0.5f, 0.4f];
     P47Screen.appendBoxLine(mesh, color, -0.1f, -0.5f, 0.2f, 1);
 
-    mesh = new Mesh { key = $"Ship-{1}" };
-    meshes[1] = mesh;
+    mesh = new Mesh { key = "Ship-1" };
+    meshes.Add(mesh);
     color = [1, 0.2f, 0.2f, 1];
     P47Screen.appendBoxSolid(mesh, color, -0.2f, -0.2f, 0.4f, 0.4f);
     color = [1, 0.5f, 0.5f, 1];
     P47Screen.appendBoxLine(mesh, color, -0.2f, -0.2f, 0.4f, 0.4f);
 
-    mesh = new Mesh { key = $"Ship-{2}" };
-    meshes[2] = mesh;
+    mesh = new Mesh { key = "Ship-2" };
+    meshes.Add(mesh);
     color = [0.7f, 1, 0.5f, 0.3f];
     P47Screen.appendBoxSolid(mesh, color, -0.15f, -0.3f, 0.3f, 0.6f);
     color = [0.7f, 1, 0.5f, 0.6f];
     P47Screen.appendBoxLine(mesh, color, -0.15f, -0.3f, 0.3f, 0.6f);
-
   }
 
   public static void deleteMeshes() {
-    // TODO(tcs): fill this list: every item needs a value
     meshes = [];
   }
 }

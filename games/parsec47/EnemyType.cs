@@ -19,35 +19,22 @@ class BatteryType {
   public const int WING_SHAPE_POINT_NUM = 3;
   public const int WING_BATTERY_MAX = 3;
   public const int BARRAGE_PATTERN_MAX = 8;
-  // TODO(tcs): fill this list: every item needs a value
-  public List<Vector> wingShapePos = [];
+  public required List<Vector> wingShapePos;
   public Vector collisionPos = new Vector { };
   public Vector collisionSize = new Vector { };
-  // TODO(tcs): fill this list: every item needs a value
-  public List<Vector> batteryPos = [];
+  public required List<Vector> batteryPos;
   public int batteryNum = 0;
   public float r = 0;
   public float g = 0;
   public float b = 0;
-  // TODO(tcs): fill this list: every item needs a value
   public List<Barrage> barrage = [];
   public bool xReverseAlternate = false;
   public int shield = 0;
 
   public static BatteryType Make()
   {
-      var made = new BatteryType { };
-      for (int index0 = 0; index0 < BARRAGE_PATTERN_MAX; index0++) {
-      made.barrage[index0] = new Barrage { };
-    }
-      for (int index1 = 0; index1 < WING_SHAPE_POINT_NUM; index1++) {
-      made.wingShapePos[index1] = new Vector { };
-    }
-      made.collisionPos = new Vector { };
-      made.collisionSize = new Vector { };
-      for (int index2 = 0; index2 < WING_BATTERY_MAX; index2++) {
-      made.batteryPos[index2] = new Vector { };
-    }
+      var made = new BatteryType { wingShapePos = Vector.zeros(WING_SHAPE_POINT_NUM), batteryPos = Vector.zeros(WING_BATTERY_MAX) };
+      for (int index0 = 0; index0 < BARRAGE_PATTERN_MAX; index0++) made.barrage.Add(new Barrage { });
       return made;
   }
 }
@@ -60,9 +47,7 @@ class EnemyType {
   public const int ENEMY_TYPE_MAX = 32;
 
   public static List<bool> isExist = Lists.Repeat(false, ENEMY_TYPE_MAX);
-  // TODO(tcs): fill this list: every item needs a value
   public List<Barrage> barrage = [];
-  // TODO(tcs): fill this list: every item needs a value
   public List<Vector> bodyShapePos = [];
   public Vector collisionSize = new Vector { };
   public bool wingCollision = false;
@@ -70,7 +55,6 @@ class EnemyType {
   public float g = 0;
   public float b = 0;
   public float retroSize = 0;
-  // TODO(tcs): fill this list: every item needs a value
   public List<BatteryType> batteryType = [];
   public int batteryNum = 0;
   public int shield = 0;
@@ -78,26 +62,18 @@ class EnemyType {
   public int firePeriod = 0;
   public int barragePatternNum = 0;
   public int id = 0;
-    public const int SMALL = 0;
+  public const int SMALL = 0;
   public const int MIDDLE = 1;
   public const int LARGE = 2;
   public const int MIDDLEBOSS = 3;
   public const int LARGEBOSS = 4;
   public int type = 0;
 
-    public const int ROLL = 0;
+  public const int ROLL = 0;
   public const int LOCK = 1;
 
   public static P47Rand rand = new P47Rand { };
-  // TODO(tcs): give barrageManager a value
-  public static BarrageManager barrageManager;
   public static int idCnt = 0;
-
-  public static void init(BarrageManager manager) {
-    rand = new P47Rand { };
-    barrageManager = manager;
-    idCnt = 0;
-  }
 
   public static void clearIsExistList() {
     for (int index3 = 0; index3 < idCnt; index3++)
@@ -106,17 +82,9 @@ class EnemyType {
 
   public static EnemyType Make()
   {
-      var enemyType = new EnemyType { };
-      for (int index4 = 0; index4 < BODY_SHAPE_POINT_NUM; index4++) {
-      enemyType.bodyShapePos[index4] = new Vector { };
-    }
-      enemyType.collisionSize = new Vector { };
-      for (int index5 = 0; index5 < BARRAGE_PATTERN_MAX; index5++) {
-      enemyType.barrage[index5] = new Barrage { };
-    }
-      for (int index6 = 0; index6 < BATTERY_MAX; index6++) {
-      enemyType.batteryType[index6] = BatteryType.Make();
-    }
+      var enemyType = new EnemyType { bodyShapePos = Vector.zeros(BODY_SHAPE_POINT_NUM) };
+      for (int index5 = 0; index5 < BARRAGE_PATTERN_MAX; index5++) enemyType.barrage.Add(new Barrage { });
+      for (int index6 = 0; index6 < BATTERY_MAX; index6++) enemyType.batteryType.Add(BatteryType.Make());
       enemyType.id = idCnt;
       idCnt++;
       return enemyType;
@@ -125,16 +93,16 @@ class EnemyType {
   public static List<bool> usedMorphParser = Lists.Repeat(false, BarrageManager.BARRAGE_MAX);
 
   public void setBarrageType(Barrage br, int btn, int mode) {
-    br.parser = barrageManager.parser
+    br.parser = BarrageManager.parser
       [btn]
-      [rand.nextInt(barrageManager.parserNum[btn])];
+      [rand.nextInt(BarrageManager.parser[btn].Count)];
     for (int index7 = 0; index7< BarrageManager.BARRAGE_MAX; index7++)
       usedMorphParser[index7] = false;
-    int mpn=0;
+    int mpn = 0;
     if (mode == ROLL)
-      mpn = barrageManager.parserNum[BarrageManager.MORPH];
+      mpn = BarrageManager.parser[BarrageManager.MORPH].Count;
     else
-      mpn = barrageManager.parserNum[BarrageManager.MORPH_LOCK];
+      mpn = BarrageManager.parser[BarrageManager.MORPH_LOCK].Count;
     for (int index8 = 0; index8< br.morphParser.Count; index8++) {
       int mi = rand.nextInt(mpn);
       for (int index9 = 0; index9 < mpn; index9++) {
@@ -144,15 +112,15 @@ class EnemyType {
 	if (mi >= mpn) mi = 0;
       }
       if (mode == ROLL)
-	br.morphParser[index8] = barrageManager.parser[BarrageManager.MORPH][mi];
+	br.morphParser[index8] = BarrageManager.parser[BarrageManager.MORPH][mi];
       else
-	br.morphParser[index8] = barrageManager.parser[BarrageManager.MORPH_LOCK][mi];
+	br.morphParser[index8] = BarrageManager.parser[BarrageManager.MORPH_LOCK][mi];
       usedMorphParser[mi] = true;
     }
     br.morphNum = br.morphParser.Count;
   }
 
-    public const int NORMAL = 0;
+  public const int NORMAL = 0;
   public const int WEAK = 1;
   public const int VERYWEAK = 2;
   public const int MORPHWEAK = 3;
@@ -162,20 +130,20 @@ class EnemyType {
       br.rank = 0;
       return;
     }
-    br.rank = sqrt(rank) / (8 - rand.nextInt(3));
+    br.rank = Math.Sqrt(rank) / (8 - rand.nextInt(3));
     if (br.rank > 0.8f)
       br.rank = rand.nextFloat(0.2f) + 0.8f;
     rank /= (br.rank + 2);
     if (intense == WEAK)
       br.rank /= 2;
     if (mode == ROLL)
-      br.speedRank = sqrt(rank) * (rand.nextFloat(0.2f) + 1);
+      br.speedRank = Math.Sqrt(rank) * (rand.nextFloat(0.2f) + 1);
     else
-      br.speedRank = sqrt(rank * 0.66f) * (rand.nextFloat(0.2f) + 0.8f);
+      br.speedRank = Math.Sqrt(rank * 0.66f) * (rand.nextFloat(0.2f) + 0.8f);
     if (br.speedRank < 1)
       br.speedRank = 1;
     if (br.speedRank > 2)
-      br.speedRank = sqrt(br.speedRank) + 0.27f;
+      br.speedRank = Math.Sqrt(br.speedRank) + 0.27f;
     br.morphRank = rank / br.speedRank;
     br.morphCnt = 0;
     while (br.morphRank > 1) {
@@ -233,6 +201,8 @@ class EnemyType {
       eg = rand.nextFloat(0.7f) + 0.3f;
       eb = 1;
       break;
+    default:
+      break;
     }
   }
 
@@ -263,12 +233,14 @@ class EnemyType {
     case LARGE or LARGEBOSS:
       batteryNum = 4;
       break;
+    default:
+      break;
     }
-    float px=0;
-    float py=0;
-    float mpx=0;
-    float mpy=0;
-    int bsl=0;
+    float px = 0;
+    float py = 0;
+    float mpx = 0;
+    float mpy = 0;
+    int bsl = 0;
     if (x1 > x2)
       collisionSize.x = x1;
     else
@@ -291,13 +263,13 @@ class EnemyType {
 	    py = -rand.nextFloat(enemySize[size][7] / 2) - enemySize[size][7] / 2;
 	  }
 	}
-	float md=0;
+	float md = 0;
 	if (rand.nextInt(2) == 0)
-	  md = rand.nextFloat(PI / 2) - PI / 4;
+	  md = rand.nextFloat(Math.PI / 2) - Math.PI / 4;
 	else
-	  md = rand.nextFloat(PI / 2) + PI / 4 * 3;
-	mpx = px / 2 + sin(md) * (enemySize[size][8] / 2 + rand.nextFloat(enemySize[size][8]/2));
-	mpy = py / 2 + cos(md) * (enemySize[size][8] / 2 + rand.nextFloat(enemySize[size][8]/2));
+	  md = rand.nextFloat(Math.PI / 2) + Math.PI / 4 * 3;
+	mpx = px / 2 + Math.Sin(md) * (enemySize[size][8] / 2 + rand.nextFloat(enemySize[size][8]/2));
+	mpy = py / 2 + Math.Cos(md) * (enemySize[size][8] / 2 + rand.nextFloat(enemySize[size][8]/2));
 	switch (size) {
 	case SMALL or MIDDLE or LARGE:
 	  bsl = 1;
@@ -308,16 +280,18 @@ class EnemyType {
 	case LARGEBOSS:
 	  bsl = 200 + rand.nextInt(50);
 	  break;
+	default:
+	  break;
 	}
 	createEnemyColor();
 	wrl = -1;
 	if (!wingCollision) {
 	  if (px > collisionSize.x)
 	    collisionSize.x = px;
-	  float cpy = fabs(py);
+	  float cpy = Math.Abs(py);
 	  if (cpy > collisionSize.y)
 	    collisionSize.y = cpy;
-	  cpy = fabs(mpy);
+	  cpy = Math.Abs(mpy);
 	  if (cpy > collisionSize.y)
 	    collisionSize.y = cpy;
 	}
@@ -339,12 +313,14 @@ class EnemyType {
 	bt.wingShapePos[2].x = mpx * wrl;
 	bt.wingShapePos[2].y = mpy;
 	break;
+      default:
+        break;
       }
       bt.collisionPos.x = (px + px / 4) / 2 * wrl;
       bt.collisionPos.y = (py + mpy + py / 4) / 3;
       bt.collisionSize.x = px / 4 * 3 / 2;
-      float sy1 = fabs(py - mpy) / 2;
-      float sy2 = fabs(py - py / 4) / 2;
+      float sy1 = Math.Abs(py - mpy) / 2;
+      float sy2 = Math.Abs(py - py / 4) / 2;
       if (sy1 > sy2)
 	bt.collisionSize.y = sy1;
       else
@@ -352,7 +328,7 @@ class EnemyType {
       bt.r = er;
       bt.g = eg;
       bt.b = eb;
-      bt.shield =bsl;
+      bt.shield = bsl;
     }
   }
 
@@ -379,10 +355,7 @@ class EnemyType {
     br2.color = br.color;
     br2.bulletSize = br.bulletSize;
     br2.xReverse = -br.xReverse;
-    if (rand.nextInt(4) == 0)
-      {bt2.xReverseAlternate = true;      bt.xReverseAlternate = bt2.xReverseAlternate ;}
-    else
-      {bt2.xReverseAlternate = false;      bt.xReverseAlternate = bt2.xReverseAlternate ;}
+    bt2.xReverseAlternate = rand.nextInt(4) == 0; bt.xReverseAlternate = bt2.xReverseAlternate;
     float px = bt.wingShapePos[1].x;
     float py = bt.wingShapePos[1].y;
     float mpx = bt.wingShapePos[2].x;
@@ -395,7 +368,7 @@ class EnemyType {
       px += (mpx - px) / (n - 1);
       py += (mpy - py) / (n - 1);
     }
-    {bt2.batteryNum = n;    bt.batteryNum = bt2.batteryNum ;}
+    bt2.batteryNum = n; bt.batteryNum = bt2.batteryNum;
   }
 
   public void setSmallEnemyType(float rank, int mode) {
@@ -427,8 +400,8 @@ class EnemyType {
     setEnemyColorType();
     Barrage br = barrage[0];
     setBarrageType(br, BarrageManager.MIDDLE, mode);
-    float cr=0;
-    float sr=0;
+    float cr = 0;
+    float sr = 0;
     if (mode == ROLL) {
       switch (rand.nextInt(6)) {
       case 0 or 1:
@@ -443,6 +416,8 @@ class EnemyType {
 	cr = 0;
 	sr = rank / 2;
 	break;
+      default:
+        break;
       }
     } else {
       switch (rand.nextInt(6)) {
@@ -454,6 +429,8 @@ class EnemyType {
 	cr = 0;
 	sr = rank / 2;
 	break;
+      default:
+        break;
       }
     }
     setBarrageRank(br, cr, MORPHWEAK, mode);
@@ -482,14 +459,14 @@ class EnemyType {
     setEnemyColorType();
     Barrage br = barrage[0];
     setBarrageType(br, BarrageManager.LARGE, mode);
-    float cr=0;
-    float sr1=0;
-    float sr2=0;
+    float cr = 0;
+    float sr1 = 0;
+    float sr2 = 0;
     if (mode == ROLL) {
       switch (rand.nextInt(9)) {
       case 0 or 1 or 2 or 3:
 	cr = rank;
-	{sr2 = 0;	sr1 = sr2 ;}
+	sr2 = 0; sr1 = 0;
 	break;
       case 4:
 	cr = rank / 3 * 2;
@@ -506,12 +483,14 @@ class EnemyType {
 	sr1 = rank / 3 * 2;
 	sr2 = rank / 3 * 2;
 	break;
+      default:
+        break;
       }
     } else {
       switch (rand.nextInt(9)) {
       case 0:
 	cr = rank / 4 * 3;
-	{sr2 = 0;	sr1 = sr2 ;}
+	sr2 = 0; sr1 = 0;
 	break;
       case 1 or 2:
 	cr = rank / 4 * 2;
@@ -528,6 +507,8 @@ class EnemyType {
 	sr1 = rank / 3 * 2;
 	sr2 = rank / 3 * 2;
 	break;
+      default:
+        break;
       }
     }
     setBarrageRank(br, cr, WEAK, mode);
@@ -560,8 +541,8 @@ class EnemyType {
     for (int index13 = 0; index13 < barragePatternNum; index13++) {
       Barrage br = barrage[index13];
       setBarrageType(br, BarrageManager.LARGE, mode);
-      float cr=0;
-      float sr=0;
+      float cr = 0;
+      float sr = 0;
       switch (rand.nextInt(3)) {
       case 0:
 	cr = rank;
@@ -575,6 +556,8 @@ class EnemyType {
 	cr = 0;
 	sr = rank;
 	break;
+      default:
+        break;
       }
       setBarrageRankSlow(br, cr, NORMAL, mode, 0.9f);
       setBarrageShape(br, 0.9f);
@@ -599,13 +582,13 @@ class EnemyType {
     for (int index14 = 0; index14 < barragePatternNum; index14++) {
       Barrage br = barrage[index14];
       setBarrageType(br, BarrageManager.LARGE, mode);
-      float cr=0;
-      float sr1=0;
-      float sr2=0;
+      float cr = 0;
+      float sr1 = 0;
+      float sr2 = 0;
       switch (rand.nextInt(3)) {
       case 0:
 	cr = rank;
-	{sr2 = 0;	sr1 = sr2 ;}
+	sr2 = 0; sr1 = 0;
 	break;
       case 1:
 	cr = rank / 3;
@@ -617,6 +600,8 @@ class EnemyType {
 	sr1 = 0;
 	sr2 = rank / 3;
 	break;
+      default:
+        break;
       }
       setBarrageRankSlow(br, cr, NORMAL, mode, 0.9f);
       setBarrageShape(br, 1.0f);

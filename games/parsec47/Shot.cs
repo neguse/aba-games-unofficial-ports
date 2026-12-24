@@ -3,45 +3,37 @@ using Lub;
 class Shot {
   public required string meshKey;
   public bool isExist = false;
-  public static Shot Make() =>
-      new Shot { meshKey = ActorMesh.nextKey() };
 
   public Vector pos = new Vector { };
   public const float SPEED = 1;
 
   public const float FIELD_SPACE = 1;
-  // TODO(tcs): give field a value
-  public Field field;
   public Vector vel = new Vector { };
   public float deg = 0;
   public int cnt = 0;
   public const int RETRO_CNT = 4;
 
-  public void init(ActorInitializer ini) {
-    ShotInitializer si = (ShotInitializer) ini;
-    field = si.field;
-  }
-
   public void set(Vector p, float d) {
     pos.x = p.x; pos.y = p.y;
     deg = d;
-    vel.x = sin(deg) * SPEED;
-    vel.y = cos(deg) * SPEED;
+    vel.x = Math.Sin(deg) * SPEED;
+    vel.y = Math.Cos(deg) * SPEED;
     cnt = 0;
     isExist = true;
   }
 
   public void move() {
+    var field = Game.manager.field;
     pos.x += vel.x;
     pos.y += vel.y;
-    if (field.checkHit_2(pos, FIELD_SPACE))
+    if (field.checkHitInset(pos, FIELD_SPACE))
       isExist = false;
     cnt++;
   }
 
-  public void draw(List<float> model, List<float> color, Blend? blend, Mesh target = null) {
+  public void draw(List<float> model, List<float>? color, Blend? blend) {
     var mesh = new Mesh { key = $"Shot-draw-{meshKey}" };
-    float r=0;
+    float r = 0;
     if (cnt > RETRO_CNT)
       r = 1;
     else
@@ -54,3 +46,12 @@ class Shot {
   }
 }
 
+class ShotPool {
+  public ActorPool<Shot> pool = new ActorPool<Shot> { };
+
+  public void init(int n) { pool.fill(n, () => new Shot { meshKey = ActorMesh.nextKey() }); }
+  public Shot? getInstance() { return pool.getInstance(a => a.isExist) is { } i ? pool.actor[i] : null; }
+  public void move() { foreach (var a in pool.actor) if (a.isExist) a.move(); }
+  public void draw(List<float> model, List<float>? color, Blend? blend) { foreach (var a in pool.actor) if (a.isExist) a.draw(model, color, blend); }
+  public void clear() { foreach (var a in pool.actor) a.isExist = false; }
+}
