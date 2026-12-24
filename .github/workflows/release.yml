@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: neguse/lub
-          ref: fcc4d8a71b08f8357bd964e7339909540412fc96
+          ref: 652d4bf4672c859dcd06c7fb2d6734cfdf95e7bc
           submodules: recursive
           path: .cache/lub
           persist-credentials: false
@@ -68,7 +68,7 @@ jobs:
           cp -L .cache/lub/build-release-linux/liblub.so build/frame/native/
           cp -L .cache/lub/build-release-linux/deps/lib/libSDL3.so.0 build/frame/native/
           cp -L .cache/lub/build-release-linux/deps/lib/libopenxr_loader.so.1 build/frame/native/
-          cp -L .cache/lub/third_party/slang/lib/libslang-compiler.so.0.2026.8.1 build/frame/native/
+          cp -L .cache/lub/third_party/slang/lib/libslang-compiler.so.0.2026.24.2 build/frame/native/
           python3 tools/build_gtg_frame.py --lub .cache/lub \
             --original .cache/originals/GearToyGear/GearToyGear --native build/frame/native
           mv build/frame/publish build/frame/GearToyGear
@@ -90,7 +90,7 @@ jobs:
 
           root = Path('build/frame')
           native = {'liblub.so', 'libSDL3.so.0', 'libopenxr_loader.so.1',
-                    'libslang-compiler.so.0.2026.8.1', 'LICENSE-lub.txt', 'LICENSE-SDL.txt',
+                    'libslang-compiler.so.0.2026.24.2', 'LICENSE-lub.txt', 'LICENSE-SDL.txt',
                     'LICENSE-OpenXR.txt', 'LICENSE-Slang.txt', 'THIRD_PARTY_NOTICES.txt'}
           licenses = {'LICENSE.txt', 'DOTNET-LICENSE.TXT', 'DOTNET-THIRD-PARTY-NOTICES.TXT'}
           patterns = {
@@ -101,8 +101,7 @@ jobs:
           }
           for game in ('GearToyGear', 'TorusTrooper', 'MazerMayhem'):
               directory = root / game
-              required = licenses | {game, game + '.dll', 'Lub.dll', 'tcs-system.dll',
-                                     game + '.deps.json', game + '.runtimeconfig.json', 'run.sh'}
+              required = licenses | {game, game + '.dll', game + '.deps.json', game + '.runtimeconfig.json', 'run.sh'}
               if game == 'TorusTrooper':
                   required |= {'TorusTrooper-c', 'images/title-torus-trooper.png'}
               required |= {'native/' + name for name in native}
@@ -146,6 +145,54 @@ jobs:
             build/frame/*-steam-frame-arm64.zip
             build/frame/Install-ABA-Games.desktop
             build/frame/install_frame.py
+          compression-level: 0
+          if-no-files-found: error
+
+  collection:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            rid: linux-x64
+          - runner: ubuntu-24.04-arm
+            rid: linux-arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: 11.0.100
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build python3 ffmpeg unzip libvulkan-dev mesa-vulkan-drivers \
+            libasound2-dev libpulse-dev libpipewire-0.3-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+            libxfixes-dev libxi-dev libxss-dev libxtst-dev \
+            libxkbcommon-dev libwayland-dev libdecor-0-dev \
+            libdrm-dev libgbm-dev libgl1-mesa-dev libegl1-mesa-dev \
+            libdbus-1-dev libudev-dev
+      - name: Build the collection
+        run: |
+          bash tools/setup_lub.sh
+          python3 tools/prepare_collection_assets.py --lub .cache/lub
+          python3 tools/build_collection.py --lub .cache/lub
+      - name: Check the package
+        run: |
+          python3 tools/check_collection_package.py build/collection/publish --rid ${{ matrix.rid }}
+          python3 tests/check_game.py --lub .cache/lub --game mu-cade
+          python3 tools/check_collection.py
+      - name: Pack
+        run: tar -C build/collection --transform 's,^publish,aba-games,' -czf collection-${{ matrix.rid }}.tar.gz publish
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: collection-${{ matrix.rid }}
+          path: collection-${{ matrix.rid }}.tar.gz
           compression-level: 0
           if-no-files-found: error
 

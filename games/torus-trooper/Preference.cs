@@ -1,15 +1,15 @@
 // Copyright 2004 Kenta Cho. Some rights reserved.
 using Lub;
 
-public class PrefManager
+class PrefManager
 {
-    public PrefData prefData = new PrefData();
+    public PrefData prefData = new PrefData { };
     public void load(string text)
     {
-        string[] p = text.Split(",");
-        if (p.Length != 14)
+        List<string> p = text.SplitBy(",");
+        if (p.Count != 14)
             return;
-        int[] n = new int[14];
+        List<int> n = Lists.Repeat(0, 14);
         for (int i = 0; i < 14; i++)
         {
             n[i] = GameMath.parseNonnegative(p[i]);
@@ -44,24 +44,24 @@ public class PrefManager
         for (int i = 0; i < 3; i++)
         {
             var g = prefData.gradeData[i];
-            s = s + (g.reachedLevel.ToString() + "," + g.hiScore.ToString() + "," + g.startLevel.ToString() + "," + g.endLevel.ToString() + ",");
+            s = $"{s}{g.reachedLevel},{g.hiScore},{g.startLevel},{g.endLevel},";
         }
 
-        s = s + (prefData.selectedGrade.ToString() + "," + prefData.selectedLevel.ToString());
+        s = $"{s}{prefData.selectedGrade},{prefData.selectedLevel}";
         if (FrameHost.Available())
             FrameHost.Send("scores.save", s);
     }
 }
 
-public class PrefData
+class PrefData
 {
-    public GradeData[] gradeData = new GradeData[]
-    {
-        new GradeData(),
-        new GradeData(),
-        new GradeData()
-    };
-    public int selectedGrade, selectedLevel = 1;
+    public List<GradeData> gradeData = [
+        new GradeData { },
+        new GradeData { },
+        new GradeData { }
+    ];
+    public int selectedGrade = 0;
+    public int selectedLevel = 1;
     public void recordStartGame(int grade, int level)
     {
         selectedGrade = grade;
@@ -94,7 +94,10 @@ public class PrefData
     }
 }
 
-public class GradeData
+class GradeData
 {
-    public int reachedLevel = 1, hiScore, startLevel = 1, endLevel = 1;
+    public int reachedLevel = 1;
+    public int hiScore = 0;
+    public int startLevel = 1;
+    public int endLevel = 1;
 }

@@ -1,56 +1,48 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
-public class StageManager {
+class StageManager {
 
   public const int STAGE_NUM = 5;
-  public float rank, speedRank;
+  public float rank = 0;
+  public float speedRank = 0;
 
   public const int APPEARANCE_MAX = 8;
-  public GameManager manager;
-  public EnemyPool enemies;
-  public Field field;
-  public StagePattern[] stage = new StagePattern[STAGE_NUM];
-  public EnemyAppearancePattern[] current;
-  public int patternIndex;
-  public EnemyAppearancePattern nextApp;
-  public int cnt;
-  public EnemyAppearance[] appearance = new EnemyAppearance[APPEARANCE_MAX];
-  public int eaIdx;
-  public Rand rand;
-  public int warningCnt;
-  public bool bossComing;
+  public List<EnemyAppearancePattern> current = [];
+  public int patternIndex = 0;
+  // 次に出す敵。全部出したら null。
+  public EnemyAppearancePattern? nextApp = null;
+  public int cnt = 0;
+  public List<EnemyAppearance> appearance = [];
+  public int eaIdx = 0;
+  public Rand rand = new Rand { };
+  public int warningCnt = 0;
+  public bool bossComing = false;
 
-  public StageManager(GameManager manager, EnemyPool enemies, Field field) {
-    this.manager = manager;
-    this.enemies = enemies;
-    this.field = field;
-    rand = new Rand();
-    for (int _i = 0; _i < APPEARANCE_MAX; _i++) { appearance[_i] = new EnemyAppearance(); }
-    eaIdx = appearance.Length;
-    stage = GameData.stage;
+  public void init() {
+    for (int i = 0; i < APPEARANCE_MAX; i++) appearance.Add(new EnemyAppearance { });
+    eaIdx = appearance.Count;
   }
 
   public void start(int sn) {
-    current = stage[sn].pattern;
+    var stage = GameData.stage[sn];
+    current = stage.pattern;
     patternIndex = 0;
     nextApp = current[patternIndex];
     patternIndex++;
-    rand.setSeed(stage[sn].randSeed);
-    warningCnt = stage[sn].warningCnt;
-    BulletInst.setRandSeed(stage[sn].randSeed);
+    rand.setSeed(stage.randSeed);
+    warningCnt = stage.warningCnt;
+    BulletInst.setRandSeed(stage.randSeed);
     cnt = 0;
     bossComing = false;
     rank = 0;
     speedRank = 1;
-    foreach (EnemyAppearance ea in appearance)
+    foreach (var ea in appearance)
       ea.cnt = -1;
   }
 
   public void setAppearance(EnemyAppearancePattern eap, bool isBoss) {
     eaIdx--;
     if (eaIdx < 0)
-      eaIdx = appearance.Length - 1;
+      eaIdx = appearance.Count - 1;
     EnemyAppearance ea = appearance[eaIdx];
     ea.pattern = eap;
     ea.cnt = 0;
@@ -59,18 +51,18 @@ public class StageManager {
   }
 
   public void move() {
-    if (nextApp != null) {
-      while (nextApp.startTime <= cnt) {
-	setAppearance(nextApp, bossComing);
-	if (bossComing)
-	  bossComing = false;
-	if (patternIndex >= current.Length) {
-	  nextApp = null;
-	  break;
-	}
-	nextApp = current[patternIndex];
-    patternIndex++;
+    var manager = Game.manager;
+    var field = Game.manager.field;
+    while (nextApp is { } next && next.startTime <= cnt) {
+      setAppearance(next, bossComing);
+      if (bossComing)
+	bossComing = false;
+      if (patternIndex >= current.Count) {
+	nextApp = null;
+	break;
       }
+      nextApp = current[patternIndex];
+      patternIndex++;
     }
     cnt++;
     if (cnt == warningCnt) {
@@ -86,14 +78,14 @@ public class StageManager {
       else
 	SoundManager.playBgm(Bgm.BOSS);
     }
-    foreach (EnemyAppearance ea in appearance) {
-      if (ea.cnt < 0)
+    foreach (var ea in appearance) {
+      if (ea.cnt < 0 || ea.pattern is not { } p)
 	continue;
       if (ea.wait && Enemy.totalNum <= 0)
 	ea.wait = false;
-      if ((ea.cnt % ea.pattern.interval) == 0) {
-	EnemyAppearancePattern p = ea.pattern;
-	float x = 0, y = 0;
+      if ((ea.cnt % p.interval) == 0) {
+	float x = 0;
+	float y = 0;
 	switch (p.posType) {
 	case AppearancePos.FRONT:
 	  x = field.size.x - p.spec.sizeXm * 1.1f;
@@ -103,12 +95,14 @@ public class StageManager {
 	  x = field.size.x * (p.pos + rand.nextSignedFloat(p.width));
 	  y = field.size.y - p.spec.sizeYm * 1.1f;
 	  break;
+	default:
+	  break;
 	}
 	if (!ea.wait)
 	  addEnemy(x, y, p.spec, p.move, ea.isBoss);
       }
       ea.cnt++;
-      if (ea.cnt >= ea.pattern.duration) {
+      if (ea.cnt >= p.duration) {
 	ea.cnt = -1;
 	continue;
       }
@@ -116,8 +110,8 @@ public class StageManager {
   }
 
   public void addEnemy(float x, float y, EnemySpec spec, EnemyMovePattern move, bool isBoss) {
-    Enemy en = (Enemy) enemies.getInstance();
-    if (en == null)
+    var enemies = Game.manager.enemies;
+    if (enemies.getInstance() is not { } en)
       return;
     en.set(x, y, spec, move, isBoss);
   }
@@ -127,10 +121,10 @@ public class StageManager {
   }
 }
 
-public class EnemyAppearance {
+class EnemyAppearance {
 
-  public EnemyAppearancePattern pattern;
-  public int cnt;
-  public bool wait;
-  public bool isBoss;
+  public EnemyAppearancePattern? pattern = null;
+  public int cnt = 0;
+  public bool wait = false;
+  public bool isBoss = false;
 }

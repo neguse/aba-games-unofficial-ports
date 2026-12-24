@@ -32,7 +32,7 @@ function dispose() {
     stopFrames();
     window.Browser?.mainLoop?.pause?.();
     // OnQuit saves through lub (IndexedDB) before the runtime is released.
-    try { window.Module?._lub_tcs_shutdown?.(); } catch (error) { console.warn(error); }
+    try { window.Module?._lub_player_shutdown?.(); } catch (error) { console.warn(error); }
     if (window.Module) window.Module.noInitialRun = true;
     queue.length = 0;
     requests.abort();
@@ -136,7 +136,7 @@ async function boot() {
     const shaders = await shadersResponse.json();
     if (disposed) return;
     window.slangCompile = (source, entry) => (Array.isArray(shaders)
-        ? shaders.find(shader => shader.entry === entry && source.replaceAll('\r', '').endsWith(shader.source.replaceAll('\r', '')))
+        ? shaders.find(shader => shader.entry === entry && source.replaceAll('\r', '').includes(shader.source.replaceAll('\r', '')))
         : shaders[entry]) || { error: `Unknown shader: ${entry}` };
     compiled = await import('./compiled.js');
     if (disposed) return;

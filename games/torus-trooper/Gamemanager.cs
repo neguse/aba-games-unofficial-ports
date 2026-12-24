@@ -1,87 +1,57 @@
 // Copyright 2004 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class GameManager
+class GameManager
 {
-    readonly SimulationClock clock = new SimulationClock();
-    Action advanceUpdate;
-    Func<float> replayStep;
+    SimulationClock clock = new SimulationClock { };
     public void Advance(float seconds)
     {
-        if (state == titleState && titleState.replayData != null)
-            clock.AdvanceReplay(seconds, .016f, replayStep, advanceUpdate);
-        else clock.Advance(seconds, .016f, advanceUpdate);
+        if (!inGame && titleState.replayData != null)
+        {
+            clock.BeginReplay(seconds, 0.016f);
+            while (clock.NextReplay(pad.padRecord.NextStep())) move();
+        }
+        else
+        {
+            clock.Begin(seconds, 0.016f);
+            while (clock.Next()) move();
+        }
     }
-    public RecordablePad pad;
-    public PrefManager prefManager;
-    public Tunnel tunnel;
-    public Ship ship;
-    public ShotPool shots;
-    public BulletActorPool bullets;
-    public EnemyPool enemies;
-    public ParticlePool particles;
-    public FloatLetterPool floatLetters;
-    public StageManager stageManager;
-    public TitleManager titleManager;
-    public EnemyPool passedEnemies;
-    public Rand rand;
-    public float interval;
-    public GameState state;
-    public TitleState titleState;
-    public InGameState inGameState;
-    public bool escPressed;
+    public RecordablePad pad = new RecordablePad { };
+    public PrefManager prefManager = new PrefManager { };
+    public Tunnel tunnel = new Tunnel { };
+    public Ship ship = new Ship { };
+    public ShotPool shots = new ShotPool { };
+    public BulletActorPool bullets = new BulletActorPool { };
+    public EnemyPool enemies = new EnemyPool { };
+    public ParticlePool particles = new ParticlePool { };
+    public FloatLetterPool floatLetters = new FloatLetterPool { };
+    public StageManager stageManager = new StageManager { };
+    public TitleManager titleManager = new TitleManager { };
+    public EnemyPool passedEnemies = new EnemyPool { };
+    public Rand rand = new Rand { };
+    public float interval = 0;
+    // 遊んでいる間は inGameState、そうでなければ titleState が動く。
+    public bool inGame = false;
+    public TitleState titleState = new TitleState { };
+    public InGameState inGameState = new InGameState { };
+    public bool escPressed = false;
     public void init_0()
     {
-        advanceUpdate = () => move();
-        replayStep = () => pad.padRecord.NextStep();
-        BarrageManager.load();
         Letter.init_0();
         Shot.init_0();
-        pad = new RecordablePad();
-        prefManager = new PrefManager();
         interval = 16;
-        tunnel = new Tunnel();
-        ship = new Ship(pad, tunnel);
-        List<object> fargs = new List<object>();
-        fargs.Add(tunnel);
-        floatLetters = new FloatLetterPool(16, fargs);
-        List<object> bargs = new List<object>();
-        bargs.Add(tunnel);
-        bargs.Add(ship);
-        bullets = new BulletActorPool(512, bargs);
-        List<object> pargs = new List<object>();
-        pargs.Add(tunnel);
-        pargs.Add(ship);
-        particles = new ParticlePool(1024, pargs);
-        List<object> eargs = new List<object>();
-        eargs.Add(tunnel);
-        eargs.Add(bullets);
-        eargs.Add(ship);
-        eargs.Add(particles);
-        enemies = new EnemyPool(64, eargs);
-        passedEnemies = new EnemyPool(64, eargs);
-        enemies.setPassedEnemies(passedEnemies);
-        List<object> sargs = new List<object>();
-        sargs.Add(tunnel);
-        sargs.Add(enemies);
-        sargs.Add(bullets);
-        sargs.Add(floatLetters);
-        sargs.Add(particles);
-        sargs.Add(ship);
-        shots = new ShotPool(64, sargs);
-        ship.setParticles(particles);
-        ship.setShots(shots);
-        stageManager = new StageManager(tunnel, enemies, ship);
-        SoundManager.loadSounds();
-        titleManager = new TitleManager(prefManager, pad, ship, this);
-        rand = new Rand();
-        inGameState = new InGameState(tunnel, ship, shots, bullets, enemies, particles, floatLetters, stageManager, pad, prefManager, this);
-        titleState = new TitleState(tunnel, ship, shots, bullets, enemies, particles, floatLetters, stageManager, pad, titleManager, passedEnemies, inGameState);
+        tunnel.init();
+        ship.init();
+        floatLetters.init(16);
+        bullets.init(512);
+        particles.init(1024);
+        enemies.init(64);
+        passedEnemies.init(64);
+        shots.init(64);
+        stageManager.init();
+        titleManager.init();
         inGameState.setSeed(rand.nextInt32());
-        ship.setGameState(inGameState);
     }
 
     public void start()
@@ -94,25 +64,33 @@ public class GameManager
     {
         if (fromGameover)
             saveLastReplay();
-        titleState.setReplayData(inGameState.replayData);
+        titleState.setReplayData(inGameState.replayData());
         clock.Reset();
-        state = titleState;
+        inGame = false;
         startState();
     }
 
     public void startInGame()
     {
         clock.Reset();
-        state = inGameState;
+        inGame = true;
         startState();
+    }
+
+    public GameState state()
+    {
+        if (inGame)
+            return inGameState;
+        return titleState;
     }
 
     public void startState()
     {
-        state.setGrade(prefManager.prefData.selectedGrade);
-        state.setLevel(prefManager.prefData.selectedLevel);
-        state.setSeed(rand.nextInt32());
-        state.start();
+        var now = state();
+        now.setGrade(prefManager.prefData.selectedGrade);
+        now.setLevel(prefManager.prefData.selectedLevel);
+        now.setSeed(rand.nextInt32());
+        now.start();
     }
 
     public void close()
@@ -122,12 +100,11 @@ public class GameManager
         ship.close();
         Shot.close();
         Letter.close();
-        BarrageManager.unload();
     }
 
     public void saveErrorReplay()
     {
-        if (state == inGameState)
+        if (inGame)
             inGameState.saveReplay("error.rpl");
     }
 
@@ -148,12 +125,9 @@ public class GameManager
             if (!(escPressed))
             {
                 escPressed = true;
-                if (state == inGameState)
+                if (inGame)
                 {
                     startTitle();
-                }
-                else
-                {
                 }
 
                 return;
@@ -164,42 +138,35 @@ public class GameManager
             escPressed = false;
         }
 
-        state.move();
+        state().move();
     }
 
     public void draw()
     {
-        float[] model = ship.setEyepos();
-        state.draw(model, null, GlBlend.SrcAlphaOne, Gfx.Cull.None, 1);
-        state.drawFront(Transform.Ortho(), null, GlBlend.SrcAlphaOne, Gfx.Cull.None, 1);
+        List<float> model = ship.setEyepos();
+        var now = state();
+        now.draw(model, null, GlBlend.SrcAlphaOne, GfxCull.None, 1);
+        now.drawFront(Transform.Ortho(), null, GlBlend.SrcAlphaOne, GfxCull.None, 1);
     }
 }
 
-public interface GameState
+interface GameState
 {
     void start();
     void move();
-    void draw(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth);
-    void drawLuminous(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth);
-    void drawFront(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth);
+    void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth);
+    void drawLuminous(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth);
+    void drawFront(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth);
     void setLevel(float value);
     void setGrade(int value);
     void setSeed(int value);
 }
 
-public class InGameState : GameState
+class InGameState : GameState
 {
-    public Tunnel tunnel;
-    public Ship ship;
-    public ShotPool shots;
-    public BulletActorPool bullets;
-    public EnemyPool enemies;
-    public ParticlePool particles;
-    public FloatLetterPool floatLetters;
-    public StageManager stageManager;
-    public float _level;
-    public int _grade;
-    public int _seed;
+    public float _level = 0;
+    public int _grade = 0;
+    public int _seed = 0;
     public const int DEFAULT_EXTEND_SCORE = 100000;
     public const int MAX_EXTEND_SCORE = 500000;
     public const int DEFAULT_TIME = 120000;
@@ -213,37 +180,19 @@ public class InGameState : GameState
     public const int NEXT_LEVEL_ADDITION_TIME = 45000;
     public const string NEXT_LEVEL_ADDITION_TIME_MSG = "+45 SEC.";
     public const int BEEP_START_TIME = 15000;
-    public RecordablePad pad;
-    public PrefManager prefManager;
-    public GameManager gameManager;
-    public int score;
-    public int nextExtend;
-    public float time;
-    public int nextBeepTime;
-    public float startBgmCnt;
-    public string timeChangedMsg;
-    public float timeChangedShowCnt;
-    public float gameOverCnt;
-    public bool btnPressed;
-    public float pauseCnt;
-    public bool pausePressed;
-    public ReplayData _replayData;
-    public InGameState(Tunnel tunnel, Ship ship, ShotPool shots, BulletActorPool bullets, EnemyPool enemies, ParticlePool particles, FloatLetterPool floatLetters, StageManager stageManager, RecordablePad pad, PrefManager prefManager, GameManager gameManager)
-    {
-        this.tunnel = tunnel;
-        this.ship = ship;
-        this.shots = shots;
-        this.bullets = bullets;
-        this.enemies = enemies;
-        this.particles = particles;
-        this.floatLetters = floatLetters;
-        this.stageManager = stageManager;
-        this.pad = pad;
-        this.prefManager = prefManager;
-        this.gameManager = gameManager;
-        _replayData = null;
-    }
-
+    public int score = 0;
+    public int nextExtend = 0;
+    public float time = 0;
+    public int nextBeepTime = 0;
+    public float startBgmCnt = 0;
+    public string timeChangedMsg = "";
+    public float timeChangedShowCnt = 0;
+    public float gameOverCnt = 0;
+    public bool btnPressed = false;
+    public float pauseCnt = 0;
+    public bool pausePressed = false;
+    // 遊ぶまで、または記録を読むまでは null。
+    public ReplayData? _replayData = null;
     public void setLevel(float value)
     {
         _level = value;
@@ -261,19 +210,23 @@ public class InGameState : GameState
 
     public void start()
     {
+        var tunnel = Game.manager.tunnel;
+        var enemies = Game.manager.enemies;
+        var bullets = Game.manager.bullets;
+        var floatLetters = Game.manager.floatLetters;
+        var particles = Game.manager.particles;
+        var ship = Game.manager.ship;
+        var shots = Game.manager.shots;
+        var stageManager = Game.manager.stageManager;
+        var pad = Game.manager.pad;
         Ship.replayMode = false;
         shots.clear();
         bullets.clear();
         enemies.clear();
         particles.clear();
         floatLetters.clear();
-        RecordablePad rp = pad;
-        rp.startRecord();
-        _replayData = new ReplayData();
-        _replayData.padRecord = rp.padRecord;
-        _replayData.level = _level;
-        _replayData.grade = _grade;
-        _replayData.seed = _seed;
+        pad.startRecord();
+        _replayData = new ReplayData { padRecord = pad.padRecord, level = _level, grade = _grade, seed = _seed };
         Barrage.setRandSeed(_seed);
         Bullet.setRandSeed(_seed);
         Enemy.setRandSeed(_seed);
@@ -305,6 +258,7 @@ public class InGameState : GameState
 
     public void gotoNextZone(bool isFirst = false)
     {
+        var stageManager = Game.manager.stageManager;
         clearVisibleBullets();
         if (isFirst)
         {
@@ -313,7 +267,7 @@ public class InGameState : GameState
         }
         else
         {
-            if (stageManager.middleBossZone)
+            if (stageManager.middleBossZone())
             {
                 changeTime(NEXT_ZONE_ADDITION_TIME, NEXT_ZONE_ADDITION_TIME_MSG);
             }
@@ -328,6 +282,16 @@ public class InGameState : GameState
 
     public void move()
     {
+        var enemies = Game.manager.enemies;
+        var bullets = Game.manager.bullets;
+        var floatLetters = Game.manager.floatLetters;
+        var particles = Game.manager.particles;
+        var ship = Game.manager.ship;
+        var shots = Game.manager.shots;
+        var stageManager = Game.manager.stageManager;
+        var pad = Game.manager.pad;
+        var prefManager = Game.manager.prefManager;
+        var gameManager = Game.manager;
         if (pad.pause)
         {
             if (!(pausePressed))
@@ -375,7 +339,7 @@ public class InGameState : GameState
                 btnPressed = true;
                 SoundManager.fadeBgm();
                 SoundManager.disableSe();
-                prefManager.prefData.recordResult(GameMath.integer(stageManager.level), score);
+                prefManager.prefData.recordResult(GameMath.integer(stageManager.level()), score);
                 prefManager.save();
             }
 
@@ -401,13 +365,14 @@ public class InGameState : GameState
         }
         else if (time <= nextBeepTime)
         {
-            SoundManager.playSe("timeup_beep.wav");
+            SoundManager.playSe("timeup_beep");
             nextBeepTime = nextBeepTime - (1000);
         }
     }
 
     public void decrementTime()
     {
+        var ship = Game.manager.ship;
         time = time - (17 * SimulationTime.Step);
         if (timeChangedShowCnt >= 0)
             timeChangedShowCnt -= SimulationTime.Step;
@@ -416,11 +381,18 @@ public class InGameState : GameState
                 ship.isGameOver = true;
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth)
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
-        cull = Gfx.Cull.Front;
+        var tunnel = Game.manager.tunnel;
+        var enemies = Game.manager.enemies;
+        var bullets = Game.manager.bullets;
+        var floatLetters = Game.manager.floatLetters;
+        var particles = Game.manager.particles;
+        var ship = Game.manager.ship;
+        var shots = Game.manager.shots;
+        cull = GfxCull.Front;
         tunnel.draw(model, tint, blend, cull, lineWidth);
-        cull = Gfx.Cull.None;
+        cull = GfxCull.None;
         particles.draw(model, tint, blend, cull, lineWidth);
         enemies.draw(model, tint, blend, cull, lineWidth);
         ship.draw(model, tint, blend, cull, lineWidth);
@@ -433,13 +405,16 @@ public class InGameState : GameState
         shots.draw(model, tint, blend, cull, lineWidth);
     }
 
-    public void drawLuminous(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth)
+    public void drawLuminous(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
+        var particles = Game.manager.particles;
         particles.drawLuminous(model, tint, blend, cull, lineWidth);
     }
 
-    public void drawFront(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth)
+    public void drawFront(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
+        var ship = Game.manager.ship;
+        var stageManager = Game.manager.stageManager;
         ship.drawFront(model, tint, blend, cull, lineWidth);
         Letter.drawNum(model, tint, blend, cull, lineWidth, score, 610, 0, 15);
         Letter.drawString(model, tint, blend, cull, lineWidth, "/", 510, 40, 7);
@@ -451,7 +426,7 @@ public class InGameState : GameState
         if ((timeChangedShowCnt >= 0) && ((timeChangedShowCnt % 64) > 32))
             Letter.drawString(model, tint, blend, cull, lineWidth, timeChangedMsg, 250, 24, 7, LetterDirection.TO_RIGHT, 1);
         Letter.drawString(model, tint, blend, cull, lineWidth, "LEVEL", 20, 410, 8, LetterDirection.TO_RIGHT, 1);
-        Letter.drawNum(model, tint, blend, cull, lineWidth, GameMath.integer(stageManager.level), 135, 410, 8);
+        Letter.drawNum(model, tint, blend, cull, lineWidth, GameMath.integer(stageManager.level()), 135, 410, 8);
         if (ship.isGameOver)
             Letter.drawString(model, tint, blend, cull, lineWidth, "GAME OVER", 140, 180, 20);
         if ((pauseCnt > 0) && ((pauseCnt % 64) < 32))
@@ -466,11 +441,13 @@ public class InGameState : GameState
 
     public void clearVisibleBullets()
     {
+        var bullets = Game.manager.bullets;
         bullets.clearVisible();
     }
 
     public void addScore(int sc)
     {
+        var ship = Game.manager.ship;
         if (ship.isGameOver)
             return;
         score = score + (sc);
@@ -483,7 +460,8 @@ public class InGameState : GameState
 
     public void setNextExtend()
     {
-        float es = GameMath.integer((GameMath.integer((stageManager.level * 0.5f)) + 10) * DEFAULT_EXTEND_SCORE / 10);
+        var stageManager = Game.manager.stageManager;
+        float es = GameMath.integer((GameMath.integer((stageManager.level() * 0.5f)) + 10) * DEFAULT_EXTEND_SCORE / 10);
         if (es > MAX_EXTEND_SCORE)
             es = MAX_EXTEND_SCORE;
         nextExtend = GameMath.integer(nextExtend + (es));
@@ -492,7 +470,7 @@ public class InGameState : GameState
     public void extendShip()
     {
         changeTime(EXTEND_TIME, EXTEND_TIME_MSG);
-        SoundManager.playSe("extend.wav");
+        SoundManager.playSe("extend");
     }
 
     public void changeTime(int ct, string msg)
@@ -509,13 +487,15 @@ public class InGameState : GameState
 
     public void saveReplay(string fileName)
     {
-        _replayData.save(fileName);
+        if (_replayData is { } data)
+            data.save(fileName);
     }
 
     public void loadReplay(string fileName)
     {
-        _replayData = new ReplayData();
-        _replayData.load(fileName);
+        var data = new ReplayData { };
+        data.load(fileName);
+        _replayData = data;
     }
 
     public void resetReplay()
@@ -523,56 +503,28 @@ public class InGameState : GameState
         _replayData = null;
     }
 
-    public ReplayData replayData
+    public ReplayData? replayData()
     {
-        get
-        {
-            return _replayData;
-        }
+        return _replayData;
     }
 }
 
-public class TitleState : GameState
+class TitleState : GameState
 {
-    public Tunnel tunnel;
-    public Ship ship;
-    public ShotPool shots;
-    public BulletActorPool bullets;
-    public EnemyPool enemies;
-    public ParticlePool particles;
-    public FloatLetterPool floatLetters;
-    public StageManager stageManager;
-    public float _level;
-    public int _grade;
-    public int _seed;
-    public RecordablePad pad;
-    public TitleManager titleManager;
-    public EnemyPool passedEnemies;
-    public InGameState inGameState;
-    public ReplayData replayData;
-    public float gameOverCnt;
-    public TitleState(Tunnel tunnel, Ship ship, ShotPool shots, BulletActorPool bullets, EnemyPool enemies, ParticlePool particles, FloatLetterPool floatLetters, StageManager stageManager, RecordablePad pad, TitleManager titleManager, EnemyPool passedEnemies, InGameState inGameState)
-    {
-        this.tunnel = tunnel;
-        this.ship = ship;
-        this.shots = shots;
-        this.bullets = bullets;
-        this.enemies = enemies;
-        this.particles = particles;
-        this.floatLetters = floatLetters;
-        this.stageManager = stageManager;
-        this.pad = pad;
-        this.titleManager = titleManager;
-        this.passedEnemies = passedEnemies;
-        this.inGameState = inGameState;
-    }
+    public float _level = 0;
+    public int _grade = 0;
+    public int _seed = 0;
+    // 見せる記録。無ければ null。
+    public ReplayData? replayData = null;
+    public float gameOverCnt = 0;
 
     public void close()
     {
+        var titleManager = Game.manager.titleManager;
         titleManager.close();
     }
 
-    public void setReplayData(ReplayData rd)
+    public void setReplayData(ReplayData? rd)
     {
         replayData = rd;
     }
@@ -594,16 +546,23 @@ public class TitleState : GameState
 
     public void start()
     {
+        var titleManager = Game.manager.titleManager;
         SoundManager.haltBgm();
         SoundManager.disableSe();
         titleManager.start();
         clearAll();
-        if ((replayData != null))
-            startReplay();
+        if (replayData is { } data)
+            startReplay(data);
     }
 
     public void clearAll()
     {
+        var enemies = Game.manager.enemies;
+        var bullets = Game.manager.bullets;
+        var floatLetters = Game.manager.floatLetters;
+        var particles = Game.manager.particles;
+        var shots = Game.manager.shots;
+        var passedEnemies = Game.manager.passedEnemies;
         shots.clear();
         bullets.clear();
         enemies.clear();
@@ -612,14 +571,18 @@ public class TitleState : GameState
         passedEnemies.clear();
     }
 
-    public void startReplay()
+    public void startReplay(ReplayData data)
     {
+        var tunnel = Game.manager.tunnel;
+        var ship = Game.manager.ship;
+        var stageManager = Game.manager.stageManager;
+        var pad = Game.manager.pad;
+        var inGameState = Game.manager.inGameState;
         Ship.replayMode = true;
-        RecordablePad rp = pad;
-        rp.startReplay(replayData.padRecord);
-        _level = replayData.level;
-        _grade = replayData.grade;
-        _seed = replayData.seed;
+        pad.startReplay(data.padRecord);
+        _level = data.level;
+        _grade = data.grade;
+        _seed = data.seed;
         Barrage.setRandSeed(_seed);
         Bullet.setRandSeed(_seed);
         Enemy.setRandSeed(_seed);
@@ -639,17 +602,28 @@ public class TitleState : GameState
 
     public void move()
     {
+        var enemies = Game.manager.enemies;
+        var bullets = Game.manager.bullets;
+        var floatLetters = Game.manager.floatLetters;
+        var particles = Game.manager.particles;
+        var ship = Game.manager.ship;
+        var shots = Game.manager.shots;
+        var stageManager = Game.manager.stageManager;
+        var titleManager = Game.manager.titleManager;
+        var passedEnemies = Game.manager.passedEnemies;
+        var inGameState = Game.manager.inGameState;
         if (ship.isGameOver)
         {
             gameOverCnt += SimulationTime.Step;
             if (gameOverCnt > 120)
             {
                 clearAll();
-                startReplay();
+                if (replayData is { } data)
+                    startReplay(data);
             }
         }
 
-        if ((replayData != null))
+        if (replayData != null)
         {
             ship.move();
             stageManager.move();
@@ -668,20 +642,29 @@ public class TitleState : GameState
         }
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth)
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
-        if ((replayData != null))
+        var tunnel = Game.manager.tunnel;
+        var enemies = Game.manager.enemies;
+        var bullets = Game.manager.bullets;
+        var floatLetters = Game.manager.floatLetters;
+        var particles = Game.manager.particles;
+        var ship = Game.manager.ship;
+        var shots = Game.manager.shots;
+        var titleManager = Game.manager.titleManager;
+        var passedEnemies = Game.manager.passedEnemies;
+        if (replayData != null)
         {
-            float rcr = titleManager.replayChangeRatio * 2.4f;
+            float rcr = titleManager.replayChangeRatio() * 2.4f;
             if (rcr > 1)
                 rcr = 1;
             float ratio = (3 + rcr) / 4;
-            float[] viewport = Transform.Identity(); viewport[0] = ratio; viewport[12] = ratio - 1;
+            List<float> viewport = Transform.Identity(); viewport[0] = ratio; viewport[12] = ratio - 1;
             model = Transform.Multiply(viewport, model);
-            cull = Gfx.Cull.Front;
+            cull = GfxCull.Front;
             tunnel.draw(model, tint, blend, cull, lineWidth);
             tunnel.drawBackward(model, tint, blend, cull, lineWidth);
-            cull = Gfx.Cull.None;
+            cull = GfxCull.None;
             particles.draw(model, tint, blend, cull, lineWidth);
             enemies.draw(model, tint, blend, cull, lineWidth);
             passedEnemies.draw(model, tint, blend, cull, lineWidth);
@@ -698,14 +681,16 @@ public class TitleState : GameState
         titleManager.draw(model, tint, blend, cull, lineWidth);
     }
 
-    public void drawLuminous(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth)
+    public void drawLuminous(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
     }
 
-    public void drawFront(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth)
+    public void drawFront(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
+        var titleManager = Game.manager.titleManager;
+        var inGameState = Game.manager.inGameState;
         titleManager.drawFront(model, tint, blend, cull, lineWidth);
-        if ((!(Ship.drawFrontMode)) || (titleManager.replayChangeRatio < 1))
+        if ((!(Ship.drawFrontMode)) || (titleManager.replayChangeRatio() < 1))
             return;
         inGameState.drawFront(model, tint, blend, cull, lineWidth);
     }

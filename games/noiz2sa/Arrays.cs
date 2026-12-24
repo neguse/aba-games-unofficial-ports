@@ -1,8 +1,7 @@
-using System;
-public static class NrArrays {
-    public static T[] Make<T>(int n, Func<T> create) {
-        var a = new T[n];
-        for (int i = 0; i < n; i++) a[i] = create();
+static class NrArrays {
+    public static List<T> Make<T>(int n, Func<T> create) {
+        List<T> a = [];
+        for (int i = 0; i < n; i++) a.Add(create());
         return a;
     }
 }

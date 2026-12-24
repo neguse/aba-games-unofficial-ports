@@ -1,105 +1,95 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System.Collections.Generic;
 using Lub;
 
-public class BulletPool
+class BulletPool
 {
-    public ActorPool<BulletActor> pool;
-    public BulletActor[] actor;
-    public int cnt;
-    public McdPatternWorld world;
-    public SimpleBulletPool simpleBullets;
-    public BulletPool(int n, int sn, object[] args)
+    public ActorPool<BulletActor> pool = new ActorPool<BulletActor> { };
+    public SimpleBulletPool simpleBullets = new SimpleBulletPool { };
+    public int cnt = 0;
+
+    public void init_2(int n, int sn)
     {
-        pool = new ActorPool<BulletActor>(n, args, () => new BulletActor());
-        actor = pool.actor;
-        Bullet.manager = this;
-        world = new McdPatternWorld(this);
-        simpleBullets = new SimpleBulletPool(sn, args);
-        simpleBullets.init_1_World((World)args[4]);
+        for (int i = 0; i < n; i++)
+            pool.actor.Add(BulletActor.Make(i));
+        simpleBullets.init_1(sn);
     }
 
-    public void addSimpleBullet(float deg, float speed)
+    // parent が撃つ、まっすぐ飛ぶ弾。
+    public void addSimpleBullet(BulletImpl parent, float deg, float speed)
     {
-        var parent = (BulletImpl)Bullet.now;
-        if (parent.rootBullet != null && !(parent.rootBullet.activated))
+        if (parent.rootBullet is { } root && !root.activated)
             return;
-        var ba = getInstance();
-        if (ba == null)
+        if (getInstance() is not { } ba)
             return;
         ba.bullet.setParam(parent);
         if (ba.bullet.gotoNextParser())
         {
-            ba.set_5__Single_Single_Single_Single(Bullet.createRunner(ba.bullet.getParser()), parent.pos.x, parent.pos.y, deg, speed);
+            ba.setUp(Bullet.createRunner(ba.bullet.getParser()), parent.pos.x, parent.pos.y, deg, speed);
             ba.setMorphSeed();
         }
-        else
+        else if (simpleBullets.getInstance() is { } sb)
         {
-            var sb = simpleBullets.getInstance();
-            if (sb != null)
-                sb.set_4_Single_Single_Single_Single(parent.pos.x, parent.pos.y, deg, speed * ba.bullet.getSpeedRank());
+            sb.setUp(parent.pos.x, parent.pos.y, deg, speed * ba.bullet.getSpeedRank());
         }
     }
 
-    public void addScriptBullet(PatternState state, float deg, float speed)
+    // parent が撃つ、弾幕で動く弾。
+    public void addScriptBullet(BulletImpl parent, PatternState state, float deg, float speed)
     {
-        var parent = (BulletImpl)Bullet.now;
-        if (parent.rootBullet != null && !(parent.rootBullet.activated))
+        if (parent.rootBullet is { } root && !root.activated)
             return;
-        var ba = getInstance();
-        if (ba == null)
+        if (getInstance() is not { } ba)
             return;
         ba.bullet.setParam(parent);
-        ba.set_5__Single_Single_Single_Single(new PatternState[] { state }, parent.pos.x, parent.pos.y, deg, speed);
+        ba.setUp([state], parent.pos.x, parent.pos.y, deg, speed);
     }
 
-    public BulletActor addTopBullet_10(List<ParserParam> parsers, float x, float y, float deg, float speed, float xr, float yr, BulletTarget target, int prevWait, int postWait)
+    public BulletActor? addTopBullet_10(List<ParserParam> parsers, float x, float y, float deg, float speed, float xr, float yr, BulletTarget target, int prevWait, int postWait)
     {
-        var ba = getInstance();
-        if (ba == null)
+        if (getInstance() is not { } ba)
             return null;
         ba.bullet.setParamFirst(parsers, xr, yr, target, ba);
-        ba.set_5__Single_Single_Single_Single(Bullet.createRunner(ba.bullet.getParser()), x, y, deg, speed);
+        ba.setUp(Bullet.createRunner(ba.bullet.getParser()), x, y, deg, speed);
         ba.setWait(prevWait, postWait);
         ba.setTop();
         return ba;
     }
 
-    public BulletActor getInstance()
+    BulletActor? getInstance()
     {
-        return pool.getInstance();
+        return pool.getInstance(a => a.exists) is { } i ? pool.actor[i] : null;
     }
 
     public void move_0()
     {
         simpleBullets.move_0();
-        pool.move_0();
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.move_0();
         cnt++;
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key)
     {
-        simpleBullets.draw(model, tint, blend, key + "-draw-1");
+        simpleBullets.draw(model, tint, blend, $"{key}-draw-1");
     }
 
-    public void drawShadow_0(float[] model, float[] tint, Blend? blend, string key)
+    public void drawShadow_0(List<float> model, string key)
     {
-        blend = GlBlend.SrcAlphaOneMinusSrcAlpha;
-        simpleBullets.drawShadow_0(model, tint, blend, key + "-drawShadow_0-1");
-        blend = GlBlend.SrcAlphaOne;
+        simpleBullets.drawShadow_0(model, GlBlend.SrcAlphaOneMinusSrcAlpha, $"{key}-drawShadow_0-1");
     }
 
-    public void drawSpectrum(float[] model, float[] tint, Blend? blend, string key)
+    public void drawSpectrum(List<float> model, List<float> tint, Blend? blend, string key)
     {
-        simpleBullets.drawSpectrum(model, tint, blend, key + "-drawSpectrum-1");
+        simpleBullets.drawSpectrum(model, tint, blend, $"{key}-drawSpectrum-1");
     }
 
     public void clear()
     {
-        foreach (var a in actor)
+        foreach (var a in pool.actor)
             if (a.exists)
                 a.removeForced();
-        pool.actorIdx = 0;
+        pool.rewind();
         cnt = 0;
         simpleBullets.clear();
     }
@@ -115,35 +105,34 @@ public class BulletPool
     }
 }
 
-public class SimpleBulletPool
+class SimpleBulletPool
 {
-    public OdeActorPool<SimpleBullet> pool;
-    public SimpleBullet[] actor;
-    public SimpleBulletPool(int n, object[] args)
+    public ActorPool<SimpleBullet> pool = new ActorPool<SimpleBullet> { };
+
+    public void init_1(int n)
     {
-        pool = new OdeActorPool<SimpleBullet>(n, args, () => new SimpleBullet());
-        actor = pool.actor;
+        pool.fill(n, () => SimpleBullet.Make());
     }
 
-    public void drawShadow_0(float[] model, float[] tint, Blend? blend, string key)
+    public void drawShadow_0(List<float> model, Blend? blend, string key)
     {
-        foreach (var a in actor)
-            if (a.exists)
-                a.drawShadow_0(model, tint, blend, key + "-drawShadow_0-1" + "-" + a.meshKey);
+        foreach (var a in pool.actor)
+            if (a.ode.exists)
+                a.drawShadow_0(model, blend, $"{key}-drawShadow_0-1-{a.meshKey}");
     }
 
-    public void drawSpectrum(float[] model, float[] tint, Blend? blend, string key)
+    public void drawSpectrum(List<float> model, List<float> tint, Blend? blend, string key)
     {
-        foreach (var a in actor)
-            if (a.exists)
-                a.drawSpectrum(model, tint, blend, key + "-drawSpectrum-1" + "-" + a.meshKey);
+        foreach (var a in pool.actor)
+            if (a.ode.exists)
+                a.drawSpectrum(model, tint, blend, $"{key}-drawSpectrum-1-{a.meshKey}");
     }
 
     public int collapseIntoParticle()
     {
         int n = 0;
-        foreach (var a in actor)
-            if (a.exists)
+        foreach (var a in pool.actor)
+            if (a.ode.exists)
             {
                 a.collapseIntoParticle();
                 n++;
@@ -154,33 +143,35 @@ public class SimpleBulletPool
 
     public void slowdown()
     {
-        foreach (var a in actor)
-            if (a.exists)
+        foreach (var a in pool.actor)
+            if (a.ode.exists)
                 a.slowdown();
     }
 
-    public SimpleBullet getInstance()
+    public SimpleBullet? getInstance()
     {
-        return pool.getInstance();
+        return pool.getInstance(a => a.ode.exists) is { } i ? pool.actor[i] : null;
     }
 
     public void move_0()
     {
-        pool.move_0();
+        foreach (var a in pool.actor)
+            if (a.ode.exists)
+                a.move_0();
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key)
     {
-        pool.draw(model, tint, blend, key, target);
+        foreach (var a in pool.actor)
+            if (a.ode.exists)
+                a.draw(model, tint, blend, $"{key}-{a.meshKey}");
     }
 
     public void clear()
     {
-        pool.clear();
-    }
-
-    public void init_1_World(World world)
-    {
-        pool.init_1_World(world);
+        foreach (var a in pool.actor)
+            if (a.ode.exists)
+                a.remove_0();
+        pool.rewind();
     }
 }

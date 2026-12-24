@@ -1,6 +1,6 @@
 using Lub;
 
-public static class BrowserHooks
+static class BrowserHooks
 {
     public static void Command(int command, float value)
     {
@@ -8,19 +8,26 @@ public static class BrowserHooks
             MasKak.setkakhiscore(12345);
     }
 
-    static int lastMotion, presses, holds;
+    static int lastMotion = 0;
+    static int presses = 0;
+    static int holds = 0;
 
     static void Observe()
     {
-        if (MasForm.mousemv > 0) lastMotion = MasForm.mousemv;
-        if (MasForm.mousebt == 1) presses++;
-        if (MasForm.mousebt == 2) holds++;
+        foreach (var step in Game.steps)
+        {
+            if (step.Motion > 0)
+                lastMotion = step.Motion;
+            if (step.Button == 1)
+                presses++;
+            if (step.Button == 2)
+                holds++;
+        }
     }
 
     public static void Report()
     {
-        Game.beforeMove = Observe;
-        Host.Send("test.state", MasMain.mlspe + "," + MasKak.kakcou + "," + MasKak.myx + "," + MasKak.myp + "," + MasKak.speed + ","
-            + lastMotion + "," + presses + "," + holds + "," + (MasScores.hscsf ? 1 : 0) + "," + MasKak.kakhsc[1].rec);
+        Observe();
+        Host.Send("test.state", $"{MasMain.mlspe},{MasKak.kakcou},{MasKak.myx},{MasKak.myp},{MasKak.speed},{lastMotion},{presses},{holds},{(MasScores.hscsf ? 1 : 0)},{MasKak.kakhsc[1].rec}");
     }
 }

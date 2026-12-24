@@ -1,56 +1,15 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class Crystal : Actor
+class Crystal
 {
-    public bool exists;
-    public int poolIndex;
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public void setPoolIndex(int poolIndex)
-    {
-        this.poolIndex = poolIndex;
-    }
-
+    public bool exists = false;
     public const int COUNT = 60;
-    public static int PULLIN_COUNT = GameMath.integer((COUNT * 0.8f));
-    public static CrystalShape _shape;
-    public Ship ship;
-    public Vector pos;
-    public Vector vel;
-    public int cnt;
-    public static void init_0()
-    {
-        _shape = new CrystalShape();
-    }
-
-    public static void close()
-    {
-        _shape.close();
-    }
-
-    public Crystal()
-    {
-        pos = new Vector();
-        vel = new Vector();
-    }
-
-    public void init(List<object> args)
-    {
-        ship = (Ship)args[0];
-    }
-
+    public static int PULLIN_COUNT = (int)Math.Floor(COUNT * 0.8f);
+    public static CrystalShape shape = new CrystalShape { };
+    public Vector pos = new Vector { };
+    public Vector vel = new Vector { };
+    public int cnt = 0;
     public void set(Vector p)
     {
         pos.x = p.x;
@@ -63,6 +22,7 @@ public class Crystal : Actor
 
     public void move()
     {
+        var ship = Game.manager.ship;
         cnt--;
         float dist = pos.dist_1(ship.midstPos());
         if (dist < 0.1f)
@@ -82,7 +42,7 @@ public class Crystal : Actor
         pos.opAddAssign(vel);
     }
 
-    public void draw(float[] model, Mesh particles = null)
+    public void draw(List<float> model)
     {
         float r = 0.25f;
         float d = cnt * 0.1f;
@@ -90,40 +50,48 @@ public class Crystal : Actor
             r = r * (((float)(COUNT - cnt)) / (COUNT - PULLIN_COUNT));
         for (int i = 0; i < 4; i++)
         {
-            float[] parent1 = model;
-            model = Transform.Translate(model, pos.x + sin(d) * r, pos.y + cos(d) * r, 0);
-            _shape.draw(model, null, GlBlend.SrcAlphaOneMinusSrcAlpha);
+            List<float> parent1 = model;
+            model = Transform.Translate(model, pos.x + Math.Sin(d) * r, pos.y + Math.Cos(d) * r, 0);
+            shape.draw(model, null, GlBlend.SrcAlphaOneMinusSrcAlpha);
             model = parent1;
-            d = d + (PI / 2);
+            d = d + (Math.PI / 2);
         }
     }
 }
 
-public class CrystalPool
+class CrystalPool
 {
-    public ActorPool<Crystal> pool;
-    public CrystalPool(int n, List<object> args)
+    public ActorPool<Crystal> pool = new ActorPool<Crystal> { };
+
+    public void init(int n)
     {
-        pool = new ActorPool<Crystal>(n, args, () => new Crystal());
+        pool.fill(n, () => new Crystal { });
     }
 
-    public Crystal getInstance()
+    // 空きが無ければ null。
+    public Crystal? getInstance()
     {
-        return pool.getInstance();
+        return pool.getInstance(a => a.exists) is { } i ? pool.actor[i] : null;
     }
 
     public void move()
     {
-        pool.move();
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.move();
     }
 
-    public void draw(float[] model, Mesh particles = null)
+    public void draw(List<float> model)
     {
-        pool.draw(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.draw(model);
     }
 
     public void clear()
     {
-        pool.clear();
+        foreach (var a in pool.actor)
+            a.exists = false;
+        pool.rewind();
     }
 }

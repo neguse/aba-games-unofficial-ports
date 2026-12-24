@@ -21,5 +21,5 @@ export function unlockAudio() {
 }
 
 export function volume(module, value) {
-    if (module?.calledRun) module.ccall('lub_tcs_volume', null, ['number'], [value]);
+    if (module?.calledRun) module.ccall('lub_player_volume', null, ['number'], [value]);
 }

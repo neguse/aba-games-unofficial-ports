@@ -21,7 +21,7 @@ def expression(text, parameters, precise=False):
             if node.id == "var_rank":
                 return "new PatternNumber(b.GetRank(), 0)" if precise else "b.GetRank()"
             if node.id == "var_rand":
-                return "new PatternNumber(w.RandomValue(), 0)" if precise else "w.RandomValue()"
+                return "new PatternNumber(b.RandomValue(), 0)" if precise else "b.RandomValue()"
             if node.id.startswith("var_") and node.id[4:].isdigit():
                 value = parameters[int(node.id[4:]) - 1]
                 return f"new PatternNumber({value}, 0)" if precise else value
@@ -29,7 +29,7 @@ def expression(text, parameters, precise=False):
             if precise:
                 value = emit(node.operand)
                 return f"PatternNumber.Negate({value})" if isinstance(node.op, ast.USub) else value
-            return "(" + ("-" if isinstance(node.op, ast.USub) else "+") + emit(node.operand) + ")"
+            return f"(-{emit(node.operand)})" if isinstance(node.op, ast.USub) else emit(node.operand)
         if isinstance(node, ast.BinOp):
             operators = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.Div: "/"}
             if type(node.op) in operators:
@@ -103,7 +103,7 @@ class Program:
         elif tag == "wait":
             self.state([f"s.Wake += Math.Max(0, {self.integer(node, env)});"])
         elif tag == "vanish":
-            self.state(["w.Vanish(b);"])
+            self.state(["b.Vanish();"])
         elif tag == "fire":
             self.state(["s.BeginShot();"])
             for kind, method in (("speed", "ShotSpeed"), ("direction", "ShotDirection")):
@@ -120,8 +120,8 @@ class Program:
                     self.state([getattr(self, kind)(value, bullet_env, method)])
             actions = [e for e in bullet if e.tag == "action"] + [e for e in bullet if e.tag == "actionRef"]
             child = self.compiler.program(actions) if actions else -1
-            args = "new float[] { " + ", ".join(bullet_env) + " }" if actions and bullet_env else f"new float[{self.compiler.parameter_count}]"
-            self.state([f"s.Fire(w, b, {child}, {args});"])
+            args = "[" + ", ".join(bullet_env) + "]" if actions and bullet_env else f"Lists.Repeat(0f, {self.compiler.parameter_count})"
+            self.state([f"s.Fire(b, {child}, {args});"])
         elif tag in ("changeDirection", "changeSpeed", "accel"):
             self.state([f"s.Term = {self.integer(node.find('term'), env)};"])
             if tag == "changeDirection":
@@ -140,16 +140,16 @@ class Program:
     def compile(self):
         for i, action in enumerate(self.actions):
             if i:
-                self.state([f"s.Pc = {len(self.states) + 1};", "s.Resume = w.GetTurn() + 1;", "return;"], gated=False)
+                self.state([f"s.Pc = {len(self.states) + 1};", "s.Resume = b.GetTurn() + 1;", "return;"], gated=False)
             self.compile_node(action, [f"s.Args[{i}]" for i in range(self.compiler.parameter_count)], [])
         self.state(["s.Pc = -1;", "return;"], gated=False)
 
     def emit(self, index):
-        lines = [f"static void Run{index}(PatternState s, PatternBody b, PatternWorld w)", "{", "while (true)", "{", "switch (s.Pc)", "{"]
+        lines = [f"static void Run{index}(PatternState s, PatternBody b)", "{", "while (true)", "{", "switch (s.Pc)", "{"]
         for pc, (code, gated) in enumerate(self.states):
             lines.append(f"case {pc}:")
             if gated:
-                lines.append("if (s.Wake > w.GetTurn()) return;")
+                lines.append("if (s.Wake > b.GetTurn()) return;")
             lines += code
             if not code or code[-1] not in ("return;", "continue;"):
                 lines += [f"s.Pc = {pc + 1};", "break;"]
@@ -191,22 +191,22 @@ class Compiler:
             self.patterns.append((path.relative_to(root).as_posix(), [self.program([e]) for e in tops]))
 
     def emit(self):
-        lines = ["using System;", "using System.Collections.Generic;", "public static class BarrageCode", "{"]
+        lines = ["static class BarrageCode", "{"]
         # The number of $n parameters the patterns read: a root program starts with this many zeros.
         lines += [f"public const int ParameterCount = {self.parameter_count};"]
         lines += ["public static int Find(string name)", "{", "switch (name)", "{"]
         lines += [f"case {json.dumps(name)}: return {i};" for i, (name, _) in enumerate(self.patterns)]
         lines += ['default: return -1;', "}", "}"]
-        lines += ["public static int[] Roots(int pattern)", "{", "switch (pattern)", "{"]
-        lines += [f"case {i}: return new int[] {{ {', '.join(map(str, roots))} }};" for i, (_, roots) in enumerate(self.patterns)]
-        lines += ["default: return new int[0];", "}", "}"]
-        lines += ["public static PatternState Create(int program, float[] args)", "{", "var s = new PatternState();", "s.Program = program;", "s.Args = args;", "switch (program)", "{"]
+        lines += ["public static List<int> Roots(int pattern)", "{", "switch (pattern)", "{"]
+        lines += [f"case {i}: return [{', '.join(map(str, roots))}];" for i, (_, roots) in enumerate(self.patterns)]
+        lines += ["default: return [];", "}", "}"]
+        lines += ["public static PatternState Create(int program, List<float> args)", "{", "var s = new PatternState { Program = program, Args = args };", "switch (program)", "{"]
         for i, p in enumerate(self.programs):
-            lines += [f"case {i}: s.Values = new float[{p.slots}]; s.Counts = new int[{p.loops}]; s.Limits = new int[{p.loops}]; break;"]
-        lines += ["}", "return s;", "}"]
-        lines += ["public static void Run(PatternState s, PatternBody b, PatternWorld w)", "{", "switch (s.Program)", "{"]
-        lines += [f"case {i}: Run{i}(s, b, w); break;" for i in range(len(self.programs))]
-        lines += ["}", "}"]
+            lines += [f"case {i}: s.Values = Lists.Repeat(0f, {p.slots}); s.Counts = Lists.Repeat(0, {p.loops}); s.Limits = Lists.Repeat(0, {p.loops}); break;"]
+        lines += ["default: break;", "}", "return s;", "}"]
+        lines += ["public static void Run(PatternState s, PatternBody b)", "{", "switch (s.Program)", "{"]
+        lines += [f"case {i}: Run{i}(s, b); break;" for i in range(len(self.programs))]
+        lines += ["default: break;", "}", "}"]
         lines += [p.emit(i) for i, p in enumerate(self.programs)]
         return "\n".join(lines + ["}", ""])
 

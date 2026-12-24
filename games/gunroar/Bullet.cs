@@ -1,86 +1,31 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 
-public class Bullet : Actor
+class Bullet
 {
-    public bool exists;
-    public int poolIndex;
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public void setPoolIndex(int poolIndex)
-    {
-        this.poolIndex = poolIndex;
-    }
-
-    public GameManager gameManager;
-    public Field field;
-    public Ship ship;
-    public SmokePool smokes;
-    public WakePool wakes;
-    public CrystalPool crystals;
-    public Vector pos;
-    public Vector ppos;
-    public float deg, speed;
-    public float trgDeg, trgSpeed;
-    public float size;
-    public int cnt;
-    public float range;
-    public bool _destructive;
-    public BulletShape shape;
-    public int _enemyIdx;
-    public Bullet()
-    {
-        pos = new Vector();
-        ppos = new Vector();
-        shape = new BulletShape();
-        {
-            trgDeg = 0;
-            deg = trgDeg;
-        }
-
-        {
-            trgSpeed = 1;
-            speed = trgSpeed;
-        }
-
-        size = 1;
-        range = 1;
-    }
-
-    public void init(List<object> args)
-    {
-        gameManager = (GameManager)args[0];
-        field = (Field)args[1];
-        ship = (Ship)args[2];
-        smokes = (SmokePool)args[3];
-        wakes = (WakePool)args[4];
-        crystals = (CrystalPool)args[5];
-    }
-
+    public bool exists = false;
+    public Vector pos = new Vector { };
+    public Vector ppos = new Vector { };
+    public float deg = 0;
+    public float speed = 1;
+    public float trgDeg = 0;
+    public float trgSpeed = 1;
+    public float size = 1;
+    public int cnt = 0;
+    public float range = 1;
+    public bool destructive = false;
+    public BulletShape shape = new BulletShape { };
+    public int enemyIdx = 0;
     public void set(int enemyIdx, Vector p, float deg, float speed, float size, int shapeType, float range, float startSpeed = 0, float startDeg = -99999, bool destructive = false)
     {
+        var field = Game.manager.field;
         if (!field.checkInOuterFieldExceptTop(p))
             return;
-        _enemyIdx = enemyIdx;
-        {
-            pos.x = p.x;
-            ppos.x = pos.x;
-        }
+        this.enemyIdx = enemyIdx;
+        pos.x = p.x;
+        ppos.x = pos.x;
 
-        {
-            pos.y = p.y;
-            ppos.y = pos.y;
-        }
+        pos.y = p.y;
+        ppos.y = pos.y;
 
         this.speed = startSpeed;
         if (startDeg == -99999)
@@ -91,8 +36,8 @@ public class Bullet : Actor
         trgSpeed = speed;
         this.size = size;
         this.range = range;
-        _destructive = destructive;
-        shape.set(shapeType);
+        this.destructive = destructive;
+        shape.type = shapeType;
         shape.size = size;
         cnt = 0;
         exists = true;
@@ -100,13 +45,15 @@ public class Bullet : Actor
 
     public void move()
     {
+        var field = Game.manager.field;
+        var ship = Game.manager.ship;
         ppos.x = pos.x;
         ppos.y = pos.y;
         if (cnt < 30)
         {
             speed = speed + ((trgSpeed - speed) * 0.066f);
             float md = trgDeg - deg;
-            md = normalizeDeg(md);
+            md = GameMath.normalizeDeg(md);
             deg = deg + (md * 0.066f);
             if (cnt == 29)
             {
@@ -116,9 +63,9 @@ public class Bullet : Actor
         }
 
         if (field.checkInOuterField_1(pos))
-            gameManager.addSlowdownRatio(speed * 0.24f);
-        float mx = sin(deg) * speed;
-        float my = cos(deg) * speed;
+            Game.manager.addSlowdownRatio(speed * 0.24f);
+        float mx = Math.Sin(deg) * speed;
+        float my = Math.Cos(deg) * speed;
         pos.x = pos.x + (mx);
         pos.y = pos.y + (my);
         pos.y = pos.y - (field.lastScrollY);
@@ -138,10 +85,13 @@ public class Bullet : Actor
 
     public void startDisappear()
     {
+        var field = Game.manager.field;
+        var smokes = Game.manager.smokes;
+        var wakes = Game.manager.wakes;
         if (field.getBlock_1(pos) >= 0)
         {
             Smoke s = smokes.getInstanceForced();
-            s.set_7(pos, sin(deg) * speed * 0.2f, cos(deg) * speed * 0.2f, 0, SmokeSmokeType.SAND, 30, size * 0.5f);
+            s.setUp_7(pos, Math.Sin(deg) * speed * 0.2f, Math.Cos(deg) * speed * 0.2f, 0, SmokeSmokeType.SAND, 30, size * 0.5f);
         }
         else
         {
@@ -154,8 +104,8 @@ public class Bullet : Actor
 
     public void changeToCrystal()
     {
-        Crystal c = crystals.getInstance();
-        if (c != null)
+        var crystals = Game.manager.crystals;
+        if (crystals.getInstance() is { } c)
             c.set(pos);
         remove();
     }
@@ -165,18 +115,19 @@ public class Bullet : Actor
         exists = false;
     }
 
-    public void draw(float[] model, Mesh particles = null)
+    public void draw(List<float> model)
     {
+        var field = Game.manager.field;
         if (!field.checkInOuterField_1(pos))
             return;
         model = Transform.Translate(model, pos.x, pos.y, 0);
-        if (_destructive)
+        if (destructive)
         {
             model = Transform.Rotate(model, cnt * 13, 0, 0, 1);
         }
         else
         {
-            model = Transform.Rotate(model, -deg * 180 / PI, 0, 0, 1);
+            model = Transform.Rotate(model, -deg * 180 / Math.PI, 0, 0, 1);
             model = Transform.Rotate(model, cnt * 13, 0, 1, 0);
         }
 
@@ -185,78 +136,59 @@ public class Bullet : Actor
 
     public void checkShotHit(Vector p, Collidable s, Shot shot)
     {
-        float ox = fabs(pos.x - p.x), oy = fabs(pos.y - p.y);
+        var smokes = Game.manager.smokes;
+        float ox = Math.Abs(pos.x - p.x);
+        float oy = Math.Abs(pos.y - p.y);
         if (ox + oy < 0.5f)
         {
             shot.removeHitToBullet();
-            Smoke smoke = smokes.getInstance();
-            if (smoke != null)
-                smoke.set_7(pos, sin(deg) * speed, cos(deg) * speed, 0, SmokeSmokeType.SPARK, 30, size * 0.5f);
+            if (smokes.getInstance() is { } smoke)
+                smoke.setUp_7(pos, Math.Sin(deg) * speed, Math.Cos(deg) * speed, 0, SmokeSmokeType.SPARK, 30, size * 0.5f);
             remove();
-        }
-    }
-
-    public bool destructive
-    {
-        get
-        {
-            return _destructive;
-        }
-
-        set
-        {
-            _destructive = value;
-        }
-    }
-
-    public int enemyIdx
-    {
-        get
-        {
-            return _enemyIdx;
-        }
-
-        set
-        {
-            _enemyIdx = value;
         }
     }
 }
 
-public class BulletPool
+class BulletPool
 {
-    public ActorPool<Bullet> pool;
-    public Bullet[] actor;
-    public BulletPool(int n, List<object> args)
+    public ActorPool<Bullet> pool = new ActorPool<Bullet> { };
+
+    public void init(int n)
     {
-        pool = new ActorPool<Bullet>(n, args, () => new Bullet());
-        actor = pool.actor;
+        pool.fill(n, () => new Bullet { });
     }
 
-    public Bullet getInstance()
+    // 空きが無ければ null。
+    public Bullet? getInstance()
     {
-        return pool.getInstance();
+        return pool.getInstance(a => a.exists) is { } i ? pool.actor[i] : null;
     }
 
     public void move()
     {
-        pool.move();
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.move();
     }
 
-    public void draw(float[] model, Mesh particles = null)
+    public void draw(List<float> model)
     {
-        pool.draw(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.draw(model);
     }
 
     public void clear()
     {
-        pool.clear();
+        foreach (var a in pool.actor)
+            a.exists = false;
+        pool.rewind();
     }
 
     public int removeIndexedBullets(int idx)
     {
         int n = 0;
-        foreach (Bullet b in actor)
+        foreach (var b in pool.actor)
         {
             if (b.exists && (b.enemyIdx == idx))
             {
@@ -270,7 +202,7 @@ public class BulletPool
 
     public void checkShotHit(Vector pos, Collidable shape, Shot shot)
     {
-        foreach (Bullet b in actor)
+        foreach (var b in pool.actor)
             if (b.exists && b.destructive)
                 b.checkShotHit(pos, shape, shot);
     }

@@ -1,53 +1,22 @@
 // Copyright 2009 Kenta Cho. Some rights reserved.
-using System;
 
-public class TurretPool
+class TurretPool : IActorUpdater<Turret>
 {
-    private ActorPool<Turret> pool;
-    public Turret[] Actors;
-    private const float LaserBaseLength = 7.0f;
-    private GtgFrame frame;
-    private Field field;
-    private LaserPool lasers;
-    private PillarPool pillars;
-    private Player player;
-    private ParticlePool particles;
-    private Sound sound;
-    private MiddleEnemyPool enemies;
-    public TurretPool(int n, GtgFrame frame, Field field, LaserPool lasers, PillarPool pillars, Player player, ParticlePool particles, Sound sound)
-    {
-        pool = new ActorPool<Turret>(n, () => new Turret(), a => UpdateT(a), a => { }, i => Remove(i));
-        Actors = pool.Actors;
-        this.frame = frame;
-        this.field = field;
-        this.lasers = lasers;
-        this.pillars = pillars;
-        this.player = player;
-        this.particles = particles;
-        this.sound = sound;
-    }
-
-    public void SetParams(MiddleEnemyPool enemies)
-    {
-        this.enemies = enemies;
-    }
-
+    public ActorPool<Turret> pool = new ActorPool<Turret> { Capacity = 16 };
+    const float LaserBaseLength = 7.0f;
     public void Clear()
     {
-        pool.ForEach((Turret a) =>
-        {
-            if (a.Cue != null)
-                a.Cue.Stop(AudioStopOptions.Immediate);
-        });
+        foreach (var a in pool.Actors)
+            if (a.Cue is { } cue) cue.Stop(AudioStopOptions.Immediate);
         pool.Clear();
     }
 
     public int Add(Vector3 pos, Vector3 vel, bool hasLaser)
     {
-        Turret a = new Turret();
-        a.Pos = (pos).Copy();
-        a.TargetVel = (vel).Copy();
-        a.Vel = (vel * 14).Copy();
+        Turret a = new Turret { };
+        a.Pos = pos;
+        a.TargetVel = vel;
+        a.Vel = vel * 14;
         if (hasLaser)
         {
             a.HasLaser = true;
@@ -60,6 +29,11 @@ public class TurretPool
 
     public bool UpdateT(Turret a)
     {
+        var player = Game.frame.actors.player;
+        var lasers = Game.frame.actors.lasers;
+        var pillars = Game.frame.actors.pillars;
+        var particles = Game.frame.actors.particles;
+        var sound = Game.frame.sound;
         float pl = a.Pos.Length();
         bool isInTube = (pl < Tube.Radius * 1.2f);
         if (isInTube)
@@ -80,60 +54,61 @@ public class TurretPool
             return true;
         if (a.Cue == null)
         {
-            a.Cue = sound.GetCue("Laser");
-            a.Listener = new AudioListener();
-            a.Emitter = new AudioEmitter();
-            a.Cue.Apply3D(a.Listener, a.Emitter);
-            a.Listener.Position = (sound.ListenerPos).Copy();
-            a.Cue.Play();
+            var started = sound.GetCue("Laser");
+            started.Apply3D(a.Listener, a.Emitter);
+            a.Listener.Position = sound.ListenerPos;
+            started.Play();
+            a.Cue = started;
         }
 
         a.LaserLength += (a.LaserSpeed * Stage.GameSpeed) * SimulationTime.Step;
-        Vector3 v = (a.Pos - a.SourcePos).Copy();
-        v.Normalize();
-        Vector3 p = (a.SourcePos).Copy();
+        Vector3 v = a.Pos - a.SourcePos;
+        v = v.Normalize();
+        Vector3 p = a.SourcePos;
         float l = a.LaserLength % LaserBaseLength;
         p += v * l;
         v *= LaserBaseLength;
-        int i = GameMath.integer((float)(a.LaserLength));
-        for (;; l += LaserBaseLength)
+        int i = GameMath.integer(a.LaserLength);
+        while (true)
         {
-            if (p.X * p.X + p.Y * p.Y > Tube.Radius * Tube.Radius || pillars.CheckHit((p).Copy()))
+            if (p.X * p.X + p.Y * p.Y > Tube.Radius * Tube.Radius || pillars.CheckHit(p))
             {
                 a.LaserLength = l;
-                if (SimulationTime.Emit) particles.AddintVector3Vector3floatfloatfloatfloatfloatfloat(4, (p).Copy(), (v).Copy(), 0.2f, 15, 0.2f, 1, 0.4f, 0.8f);
-                a.Emitter.Position = (p).Copy();
+                if (SimulationTime.Emit) particles.AddintVector3Vector3floatfloatfloatfloatfloatfloat(4, p, v, 0.2f, 15, 0.2f, 1, 0.4f, 0.8f);
+                a.Emitter.Position = p;
                 break;
             }
 
-            if (p.Z > -10 && Vector3.Distance((p).Copy(), (player.Pos).Copy()) < 5.0f)
+            if (p.Z > -10 && Vector3.Distance(p, player.Pos) < 5.0f)
             {
                 player.Destroy();
             }
 
-            lasers.AddVector3Vector3float((p).Copy(), (v).Copy(), LaserBaseLength * 0.8f);
+            lasers.AddVector3Vector3float(p, v, LaserBaseLength * 0.8f);
             if (SimulationTime.Emit && i % 12 == 0)
-                particles.AddintVector3Vector3floatfloatfloatfloatfloatfloat(1, (p).Copy(), (v).Copy(), 0.1f, 7, 0.2f, 1, 0.4f, 0.8f);
+                particles.AddintVector3Vector3floatfloatfloatfloatfloatfloat(1, p, v, 0.1f, 7, 0.2f, 1, 0.4f, 0.8f);
             p += v;
             i++;
             if (l > a.LaserLength || p.Z > Field.FrontDepth)
             {
-                a.Emitter.Position = (p).Copy();
+                a.Emitter.Position = p;
                 break;
             }
+            l += LaserBaseLength;
         }
 
-        a.Listener.Position = (sound.ListenerPos).Copy();
-        a.Cue.Apply3D(a.Listener, a.Emitter);
+        a.Listener.Position = sound.ListenerPos;
+        if (a.Cue is { } cue) cue.Apply3D(a.Listener, a.Emitter);
         return true;
     }
 
     public void Remove(int i)
     {
-        if (Actors[(i)].HasLaser)
+        var enemies = Game.frame.actors.middleEnemies;
+        if (pool.Actors[i].HasLaser)
         {
-            Actors[(i)].Cue.Stop(AudioStopOptions.Immediate);
-            Actors[(i)].Cue = null;
+            if (pool.Actors[i].Cue is { } cue) cue.Stop(AudioStopOptions.Immediate);
+            pool.Actors[i].Cue = null;
         }
 
         enemies.OnTurretRemovedint(i);
@@ -142,43 +117,22 @@ public class TurretPool
 
     public void Update()
     {
-        pool.Update();
+        pool.Update(this);
     }
 }
 
-public class Turret : ActorCopy<Turret>
+class Turret
 {
-    public Vector3 Pos = new Vector3();
-    public Vector3 TargetVel = new Vector3();
-    public Vector3 Vel = new Vector3();
-    public bool IsInTube;
-    public bool HasLaser;
-    public float LaserLength;
-    public float LaserSpeed;
-    public Vector3 SourcePos = new Vector3();
-    public Cue Cue;
-    public AudioListener Listener;
-    public AudioEmitter Emitter;
-    public Turret Copy()
-    {
-        return new Turret
-        {
-            Pos = Pos.Copy(),
-            TargetVel = TargetVel.Copy(),
-            Vel = Vel.Copy(),
-            IsInTube = IsInTube,
-            HasLaser = HasLaser,
-            LaserLength = LaserLength,
-            LaserSpeed = LaserSpeed,
-            SourcePos = SourcePos.Copy(),
-            Cue = Cue,
-            Listener = Listener,
-            Emitter = Emitter
-        };
-    }
-
-    public Turret CopyActor()
-    {
-        return Copy();
-    }
+    public Vector3 Pos = Vector3.Zero;
+    public Vector3 TargetVel = Vector3.Zero;
+    public Vector3 Vel = Vector3.Zero;
+    public bool IsInTube = false;
+    public bool HasLaser = false;
+    public float LaserLength = 0;
+    public float LaserSpeed = 0;
+    public Vector3 SourcePos = Vector3.Zero;
+    // 鳴り始めるまで null
+    public Cue? Cue = null;
+    public AudioListener Listener = new AudioListener { };
+    public AudioEmitter Emitter = new AudioEmitter { };
 }

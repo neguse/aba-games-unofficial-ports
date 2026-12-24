@@ -18,7 +18,7 @@ if len(compiler.patterns) != 68:
 patterns = []
 for directory in ['normal', 'reversible', 'morph', 'simple', 'morph_heavy', 'psy']:
     indices = [str(i) for i, (name, _) in enumerate(compiler.patterns) if name.startswith(directory + '/')]
-    patterns.append('new int[] {' + ','.join(indices) + '}')
+    patterns.append('[' + ','.join(indices) + ']')
 sine = [int(math.sin(i * (6.28 / 1024)) * 256) for i in range(1280)]
 d = 0
 tangent = []
@@ -54,12 +54,16 @@ for width, height, rows in images:
 png(output / 'images/atlas.png', atlas_width, atlas_height,
     [value for color in pixels for value in (color & 255, color >> 8 & 255, color >> 16 & 255, 255)])
 def array(values):
-    return 'new int[] {' + ','.join(map(str, values)) + '}'
-source = 'using System.Collections.Generic;\npublic static class RrData {\n'
-source += 'public static int[][] barrages = new int[][] {' + ','.join(patterns) + '};\n'
-source += 'public static int[] sine=' + array(sine) + ', tangent=' + array(tangent) + ';\n'
-source += f'public const int atlasWidth={atlas_width},atlasHeight={atlas_height};\n'
-source += 'public static int[] textureWidth=' + array([w for w, _, _ in images]) + ',textureHeight=' + array([h for _, h, _ in images]) + ',textureY=' + array(ys) + ';\n'
+    return '[' + ','.join(map(str, values)) + ']'
+source = 'static class RrData {\n'
+source += 'public static List<List<int>> barrages = [' + ','.join(patterns) + '];\n'
+source += 'public static List<int> sine=' + array(sine) + ';\n'
+source += 'public static List<int> tangent=' + array(tangent) + ';\n'
+source += f'public const int atlasWidth={atlas_width};\n'
+source += f'public const int atlasHeight={atlas_height};\n'
+source += 'public static List<int> textureWidth=' + array([w for w, _, _ in images]) + ';\n'
+source += 'public static List<int> textureHeight=' + array([h for _, h, _ in images]) + ';\n'
+source += 'public static List<int> textureY=' + array(ys) + ';\n'
 source += '}\n'
 (output / 'Data.cs').write_text(source)
 print('Compiled 68 rRootage patterns, lookup tables and texture atlas')

@@ -1,69 +1,60 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
 
-public interface ReplayInput
+class PadState
 {
-    string encode();
-    void decode(string data);
-}
-
-public class PadState : ReplayInput
-{
-    public int dir, button;
+    public int dir = 0;
+    public int button = 0;
     public void clear()
     {
-        {
-            button = 0;
-            dir = button;
-        }
+        button = 0;
+        dir = 0;
     }
 
     public string encode()
     {
-        return (dir | button).ToString();
+        return $"{dir | button}";
     }
 
     public void decode(string data)
     {
-        int v = int.Parse(data);
+        int v = data.ToIntOrNull() ?? 0;
         dir = v & 15;
         button = v & 48;
     }
 }
 
-public class TwinStickState : ReplayInput
+class TwinStickState
 {
-    public Vector left = new Vector(), right = new Vector();
+    public Vector left = new Vector { };
+    public Vector right = new Vector { };
     public void clear()
     {
-        {
-            right.y = 0;
-            right.x = right.y;
-            left.y = right.x;
-            left.x = left.y;
-        }
+        right.y = 0;
+        right.x = 0;
+        left.y = 0;
+        left.x = 0;
     }
 
     public string encode()
     {
-        return left.x.ToString() + "," + left.y.ToString() + "," + right.x.ToString() + "," + right.y.ToString();
+        return $"{left.x},{left.y},{right.x},{right.y}";
     }
 
     public void decode(string data)
     {
-        string[] v = data.Split(",");
-        left.x = float.Parse(v[0]);
-        left.y = float.Parse(v[1]);
-        right.x = float.Parse(v[2]);
-        right.y = float.Parse(v[3]);
+        List<string> v = data.SplitBy(",");
+        left.x = v[0].ToFloatOrNull() ?? 0;
+        left.y = v[1].ToFloatOrNull() ?? 0;
+        right.x = v[2].ToFloatOrNull() ?? 0;
+        right.y = v[3].ToFloatOrNull() ?? 0;
     }
 }
 
-public class MouseState : ReplayInput
+class MouseState
 {
-    public float x, y;
-    public int button;
+    public float x = 0;
+    public float y = 0;
+    public int button = 0;
     public void clear()
     {
         button = 0;
@@ -71,50 +62,45 @@ public class MouseState : ReplayInput
 
     public string encode()
     {
-        return x.ToString() + "," + y.ToString() + "," + button.ToString();
+        return $"{x},{y},{button}";
     }
 
     public void decode(string data)
     {
-        string[] v = data.Split(",");
-        x = float.Parse(v[0]);
-        y = float.Parse(v[1]);
-        button = int.Parse(v[2]);
+        List<string> v = data.SplitBy(",");
+        x = v[0].ToFloatOrNull() ?? 0;
+        y = v[1].ToFloatOrNull() ?? 0;
+        button = v[2].ToIntOrNull() ?? 0;
     }
 }
 
-public class MouseAndPadState : ReplayInput
+class MouseAndPadState
 {
-    public MouseState mouseState = new MouseState();
-    public PadState padState = new PadState();
+    public MouseState mouseState = new MouseState { };
+    public PadState padState = new PadState { };
     public string encode()
     {
-        return mouseState.encode() + ":" + padState.encode();
+        return $"{mouseState.encode()}:{padState.encode()}";
     }
 
     public void decode(string data)
     {
-        string[] v = data.Split(":");
+        List<string> v = data.SplitBy(":");
         mouseState.decode(v[0]);
         padState.decode(v[1]);
     }
 }
 
-public class InputRecord<T>
-    where T : ReplayInput
+// 続けて同じ入力は、数と 1 つの行にまとめる。
+class InputRecord
 {
-    public List<string> records = new List<string>();
-    public List<int> lengths = new List<int>();
-    public int index, remaining;
-    public T replayData;
-    public InputRecord(T state)
-    {
-        replayData = state;
-    }
+    public List<string> records = [];
+    public List<int> lengths = [];
+    public int index = 0;
+    public int remaining = 0;
 
-    public void add(T data)
+    public void add(string encoded)
     {
-        string encoded = data.encode();
         int last = records.Count - 1;
         if ((last >= 0) && (records[last] == encoded))
             lengths[last]++;
@@ -127,10 +113,8 @@ public class InputRecord<T>
 
     public void reset()
     {
-        {
-            remaining = 0;
-            index = remaining;
-        }
+        remaining = 0;
+        index = 0;
     }
 
     public bool hasNext()
@@ -138,51 +122,54 @@ public class InputRecord<T>
         return index < records.Count;
     }
 
-    public T next()
+    // 次の入力の行。終わりまで読んだら null。
+    public string? next()
     {
         if (index >= records.Count)
-            return default(T);
+            return null;
+        string encoded = records[index];
         if (remaining == 0)
             remaining = lengths[index];
-        replayData.decode(records[index]);
         remaining--;
         if (remaining == 0)
             index++;
-        return replayData;
+        return encoded;
     }
 
     public string encode()
     {
         string data = "";
         for (int i = 0; i < records.Count; i++)
-            data = data + (lengths[i].ToString() + "/" + records[i] + ";");
+            data = $"{data}{lengths[i]}/{records[i]};";
         return data;
     }
 
     public void decode(string data)
     {
-        string[] rows = data.Split(";");
+        List<string> rows = data.SplitBy(";");
         records.Clear();
         lengths.Clear();
         reset();
-        for (int i = 0; i < rows.Length - 1; i++)
+        for (int i = 0; i < rows.Count - 1; i++)
         {
-            string[] parts = rows[i].Split("/");
-            int n = int.Parse(parts[0]);
+            List<string> parts = rows[i].SplitBy("/");
+            int n = parts[0].ToIntOrNull() ?? 0;
             if (n <= 0)
                 return;
-            replayData.decode(parts[1]);
             records.Add(parts[1]);
             lengths.Add(n);
         }
     }
 }
 
-public class RecordablePad
+class RecordablePad
 {
-    public PadState state = new PadState();
-    public bool pause, escape;
-    public InputRecord<PadState> inputRecord;
+    public PadState state = new PadState { };
+    public bool pause = false;
+    public bool escape = false;
+    // replay で読んだ入力。
+    PadState replayState = new PadState { };
+    public InputRecord inputRecord = new InputRecord { };
     public PadState getNullState()
     {
         state.clear();
@@ -191,32 +178,36 @@ public class RecordablePad
 
     public void startRecord()
     {
-        inputRecord = new InputRecord<PadState>(new PadState());
+        inputRecord = new InputRecord { };
     }
 
-    public void startReplay(InputRecord<PadState> record)
+    public void startReplay(InputRecord entry)
     {
-        inputRecord = record;
-        record.reset();
+        inputRecord = entry;
+        entry.reset();
     }
 
     public PadState getState(bool doRecord = true)
     {
         if (doRecord)
-            inputRecord.add(state);
+            inputRecord.add(state.encode());
         return state;
     }
 
     public PadState replay()
     {
-        return inputRecord.next();
+        if (inputRecord.next() is { } encoded)
+            replayState.decode(encoded);
+        return replayState;
     }
 }
 
-public class RecordableTwinStick
+class RecordableTwinStick
 {
-    public TwinStickState state = new TwinStickState();
-    public InputRecord<TwinStickState> inputRecord;
+    public TwinStickState state = new TwinStickState { };
+    // replay で読んだ入力。
+    TwinStickState replayState = new TwinStickState { };
+    public InputRecord inputRecord = new InputRecord { };
     public TwinStickState getNullState()
     {
         state.clear();
@@ -225,31 +216,33 @@ public class RecordableTwinStick
 
     public void startRecord()
     {
-        inputRecord = new InputRecord<TwinStickState>(new TwinStickState());
+        inputRecord = new InputRecord { };
     }
 
-    public void startReplay(InputRecord<TwinStickState> record)
+    public void startReplay(InputRecord entry)
     {
-        inputRecord = record;
-        record.reset();
+        inputRecord = entry;
+        entry.reset();
     }
 
     public TwinStickState getState(bool doRecord = true)
     {
         if (doRecord)
-            inputRecord.add(state);
+            inputRecord.add(state.encode());
         return state;
     }
 
     public TwinStickState replay()
     {
-        return inputRecord.next();
+        if (inputRecord.next() is { } encoded)
+            replayState.decode(encoded);
+        return replayState;
     }
 }
 
-public class RecordableMouse
+class RecordableMouse
 {
-    public MouseState state = new MouseState();
+    public MouseState state = new MouseState { };
     public MouseState getNullState()
     {
         state.clear();
@@ -262,55 +255,57 @@ public class RecordableMouse
     }
 }
 
-public class RecordableMouseAndPad
+class RecordableMouseAndPad
 {
-    public InputRecord<MouseAndPadState> inputRecord;
-    public MouseAndPadState state = new MouseAndPadState();
-    public RecordableMouse mouse;
-    public RecordablePad pad;
-    public RecordableMouseAndPad(RecordableMouse mouse, RecordablePad pad)
-    {
-        this.mouse = mouse;
-        this.pad = pad;
-    }
-
+    // replay で読んだ入力。
+    MouseAndPadState replayState = new MouseAndPadState { };
+    public InputRecord inputRecord = new InputRecord { };
+    public MouseAndPadState state = new MouseAndPadState { };
     public void startRecord()
     {
-        inputRecord = new InputRecord<MouseAndPadState>(new MouseAndPadState());
+        inputRecord = new InputRecord { };
     }
 
-    public void startReplay(InputRecord<MouseAndPadState> record)
+    public void startReplay(InputRecord entry)
     {
-        inputRecord = record;
-        record.reset();
+        inputRecord = entry;
+        entry.reset();
     }
 
     public MouseAndPadState getState(bool doRecord = true)
     {
-        state.mouseState = mouse.state;
-        state.padState = pad.state;
+        state.mouseState = Game.manager.mouse.state;
+        state.padState = Game.manager.pad.state;
         if (doRecord)
-            inputRecord.add(state);
+            inputRecord.add(state.encode());
         return state;
     }
 
     public MouseAndPadState replay()
     {
-        return inputRecord.next();
+        if (inputRecord.next() is { } encoded)
+            replayState.decode(encoded);
+        return replayState;
     }
 }
 
-public static class MouseStateButton
+static class MouseStateButton
 {
-    public const int LEFT = 1, RIGHT = 2;
+    public const int LEFT = 1;
+    public const int RIGHT = 2;
 }
 
-public static class PadStateButton
+static class PadStateButton
 {
-    public const int A = 16, B = 32, ANY = 48;
+    public const int A = 16;
+    public const int B = 32;
+    public const int ANY = 48;
 }
 
-public static class PadStateDir
+static class PadStateDir
 {
-    public const int UP = 1, DOWN = 2, LEFT = 4, RIGHT = 8;
+    public const int UP = 1;
+    public const int DOWN = 2;
+    public const int LEFT = 4;
+    public const int RIGHT = 8;
 }

@@ -1,9 +1,8 @@
 using Lub;
 
-public class Sound
+class Sound
 {
-    public static string[] names = new string[]
-    {
+    public static List<string> names = [
         "Bonus",
         "BurstBig",
         "BurstSmall",
@@ -15,7 +14,7 @@ public class Sound
         "PlayerDestroyed",
         "Shot",
         "ShotHyper"
-    };
+    ];
     float fadeoutCnt = -1;
     public void Initialize()
     {
@@ -25,9 +24,9 @@ public class Sound
     {
         if (fadeoutCnt > 0)
         {
-            fadeoutCnt = System.Math.Max(0, fadeoutCnt - SimulationTime.Step);
+            fadeoutCnt = Math.Max(0, fadeoutCnt - SimulationTime.Step);
             if (FrameHost.Available())
-                FrameHost.Send("music.volume", (fadeoutCnt / 120f).ToString());
+                FrameHost.Send("music.volume", $"{fadeoutCnt / 120f}");
             if (fadeoutCnt == 0)
                 StopBgm();
         }
@@ -39,7 +38,7 @@ public class Sound
         fadeoutCnt = -1;
         int index = name == "Mm1" ? 0 : name == "Mm2" ? 1 : 2;
         if (FrameHost.Available())
-            FrameHost.Send("music.loop", index.ToString());
+            FrameHost.Send("music.loop", $"{index}");
     }
 
     public void StopBgm()
@@ -55,8 +54,8 @@ public class Sound
 
     public void PlaySe(string name)
     {
-        for (int i = 0; i < names.Length; i++)
+        for (int i = 0; i < names.Count; i++)
             if (names[i] == name && FrameHost.Available())
-                FrameHost.Send("sound.play", i.ToString());
+                FrameHost.Send("sound.play", $"{i}");
     }
 }

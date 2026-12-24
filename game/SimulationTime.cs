@@ -1,59 +1,61 @@
-using System;
-using TinySystem.Text;
-
-public class SimulationClock
+// 1 フレームの時間を、原作の 1 tick 以下の step に分ける。
+// Begin の後、Next が true の間、1 step ずつ動かす: `clock.Begin(dt, 1f / 60); while (clock.Next()) Update();`
+// 記録した step の通りに動かすときは、BeginReplay と NextReplay を使う。
+class SimulationClock
 {
-    float phase;
-    float replayTime;
+    float phase = 0;
+    float remaining = 0;
+    float replayTime = 0;
+    // 動かしている途中に呼んでも、そのフレームの残りの step は続けて動く。
     public void Reset() { phase = 0; replayTime = 0; }
-    public void AdvanceReplay(float seconds, float tickSeconds, Func<float> nextStep, Action update)
+    public void Begin(float seconds, float tickSeconds)
     {
-        if (!(seconds > 0)) return;
-        replayTime += Math.Min(seconds, .1f) / tickSeconds;
-        float step = nextStep();
-        while (replayTime + .0001f >= step)
-        {
-            SetStep(step);
-            update();
-            replayTime -= step;
-            step = nextStep();
-        }
-        Restore();
+        remaining = seconds > 0 ? Math.Min(seconds, 0.1f) / tickSeconds : 0;
+    }
+    public bool Next()
+    {
+        if (remaining <= 0.000001f) return End();
+        float step = Math.Min(remaining, 1);
+        remaining -= step;
+        SetStep(step);
+        return true;
+    }
+    public void BeginReplay(float seconds, float tickSeconds)
+    {
+        if (seconds > 0) replayTime += Math.Min(seconds, 0.1f) / tickSeconds;
+    }
+    // step は、次に動かす分の記録した長さ。
+    public bool NextReplay(float step)
+    {
+        if (replayTime + 0.0001f < step) return End();
+        replayTime -= step;
+        SetStep(step);
+        return true;
     }
     void SetStep(float step)
     {
         SimulationTime.Step = step;
         phase += step;
-        SimulationTime.Emit = phase >= 1 - .0001f;
+        SimulationTime.Emit = phase >= 1 - 0.0001f;
         if (SimulationTime.Emit) phase -= 1;
         SimulationTime.Variable = true;
     }
-    static void Restore()
+    static bool End()
     {
         SimulationTime.Step = 1;
         SimulationTime.Emit = true;
         SimulationTime.Variable = false;
-    }
-    public void Advance(float seconds, float tickSeconds, Action update)
-    {
-        if (!(seconds > 0)) return;
-        float remaining = Math.Min(seconds, .1f) / tickSeconds;
-        while (remaining > .000001f)
-        {
-            SetStep(Math.Min(remaining, 1));
-            update();
-            remaining -= SimulationTime.Step;
-        }
-        Restore();
+        return false;
     }
 }
 
-public static class SimulationTime
+static class SimulationTime
 {
     // Existing tuning values use one original game tick as their time unit.
     public static float Step = 1;
-    public static bool Emit = true, Variable;
-    public static float Decay(float rate) => Step == 1 ? rate : (float)Math.Pow(rate, Step);
+    public static bool Emit = true;
+    public static bool Variable = false;
+    public static float Decay(float rate) => Step == 1 ? rate : Math.Pow(rate, Step);
     public static float Blend(float ratio) => Step == 1 ? ratio : 1 - Decay(1 - ratio);
     public static float FollowAndDecay(float value, float target, float ratio, float decay)
     {
@@ -68,29 +70,34 @@ public static class SimulationTime
         => Math.Floor(time / period) != Math.Floor((time + Step) / period);
     public static float ParseStep(string text)
     {
-        var bytes = new Utf8Bytes(text);
-        if (bytes.Length == 0 || bytes.Length > 24) return -1;
-        bool dot = false, digitSeen = false;
+        int count = text.ByteCount();
+        if (count == 0 || count > 24) return -1;
+        bool dot = false;
+        bool digitSeen = false;
         int i = 0;
-        for (; i < bytes.Length; i++)
+        while (i < count)
         {
-            byte c = bytes[i];
+            byte c = text.ByteAt(i);
             if (c == 'E' || c == 'e') break;
-            if (c == '.' && !dot) { dot = true; continue; }
-            if (c < '0' || c > '9') return -1;
-            digitSeen = true;
+            if (c == '.' && !dot) dot = true;
+            else if (c < '0' || c > '9') return -1;
+            else digitSeen = true;
+            i++;
         }
         if (!digitSeen) return -1;
-        if (i < bytes.Length)
+        if (i < count)
         {
             i++;
-            if (i >= bytes.Length || bytes[i] != '-') return -1;
+            if (i >= count || text.ByteAt(i) != '-') return -1;
             i++;
-            if (i >= bytes.Length || bytes.Length - i > 2) return -1;
-            for (; i < bytes.Length; i++)
-                if (bytes[i] < '0' || bytes[i] > '9') return -1;
+            if (i >= count || count - i > 2) return -1;
+            while (i < count)
+            {
+                if (text.ByteAt(i) < '0' || text.ByteAt(i) > '9') return -1;
+                i++;
+            }
         }
-        return float.Parse(text);
+        return text.ToFloatOrNull() ?? -1;
     }
     public static float Repeat(float remaining, float interval)
         => Variable ? remaining + interval : interval;

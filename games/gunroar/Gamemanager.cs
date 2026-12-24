@@ -1,128 +1,64 @@
 using Lub;
 // Copyright 2005 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 
-public class GameManager
+class GameManager
 {
-    public float interval = 16, slowdownRatio;
+    public float interval = 16;
+    public float slowdownRatio = 0;
     public static float shipTurnSpeed = 1;
     public static bool shipReverseFire = false;
-    public RecordablePad pad;
-    public RecordableTwinStick twinStick;
-    public RecordableMouse mouse;
-    public RecordableMouseAndPad mouseAndPad;
-    public PrefManager prefManager;
-    public GrScreen screen;
-    public Field field;
-    public Ship ship;
-    public ShotPool shots;
-    public BulletPool bullets;
-    public EnemyPool enemies;
-    public SparkPool sparks;
-    public SmokePool smokes;
-    public FragmentPool fragments;
-    public SparkFragmentPool sparkFragments;
-    public WakePool wakes;
-    public CrystalPool crystals;
-    public NumIndicatorPool numIndicators;
-    public StageManager stageManager;
-    public TitleManager titleManager;
-    public ScoreReel scoreReel;
-    public GameState state;
-    public TitleState titleState;
-    public InGameState inGameState;
-    public bool escPressed;
+    public RecordablePad pad = new RecordablePad { };
+    public RecordableTwinStick twinStick = new RecordableTwinStick { };
+    public RecordableMouse mouse = new RecordableMouse { };
+    public RecordableMouseAndPad mouseAndPad = new RecordableMouseAndPad { };
+    public PrefManager prefManager = new PrefManager { };
+    public GrScreen screen = new GrScreen { };
+    public Field field = new Field { };
+    public Ship ship = new Ship { };
+    public ShotPool shots = new ShotPool { };
+    public BulletPool bullets = new BulletPool { };
+    public EnemyPool enemies = new EnemyPool { };
+    public SparkPool sparks = new SparkPool { };
+    public SmokePool smokes = new SmokePool { };
+    public FragmentPool fragments = new FragmentPool { };
+    public SparkFragmentPool sparkFragments = new SparkFragmentPool { };
+    public WakePool wakes = new WakePool { };
+    public CrystalPool crystals = new CrystalPool { };
+    public NumIndicatorPool numIndicators = new NumIndicatorPool { };
+    public StageManager stageManager = new StageManager { };
+    public TitleManager titleManager = new TitleManager { };
+    public ScoreReel scoreReel = new ScoreReel { };
+    public TitleState titleState = new TitleState { };
+    public InGameState inGameState = new InGameState { };
+    // 遊んでいるか。false なら題の画面。
+    public bool isInGame = false;
+    public bool escPressed = false;
     public void init()
     {
         Letter.init();
-        Shot.init_0();
-        BulletShape.init();
-        EnemyShape.init();
-        Turret.init();
-        TurretShape.init();
-        Fragment.init_0();
-        SparkFragment.init_0();
-        Crystal.init_0();
-        prefManager = new PrefManager();
-        screen = new GrScreen();
-        pad = new RecordablePad();
-        twinStick = new RecordableTwinStick();
-        mouse = new RecordableMouse();
-        mouseAndPad = new RecordableMouseAndPad(mouse, pad);
-        field = new Field();
-        List<object> pargs = new List<object>();
-        sparks = new SparkPool(120, pargs);
-        pargs.Add(field);
-        wakes = new WakePool(100, pargs);
-        pargs.Add(wakes);
-        smokes = new SmokePool(200, pargs);
-        List<object> fargs = new List<object>();
-        fargs.Add(field);
-        fargs.Add(smokes);
-        fragments = new FragmentPool(60, fargs);
-        sparkFragments = new SparkFragmentPool(40, fargs);
-        ship = new Ship(pad, twinStick, mouse, mouseAndPad, field, screen, sparks, smokes, fragments, wakes);
-        List<object> cargs = new List<object>();
-        cargs.Add(ship);
-        CrystalPool crystals = new CrystalPool(80, cargs);
-        scoreReel = new ScoreReel();
-        List<object> nargs = new List<object>();
-        nargs.Add(scoreReel);
-        NumIndicatorPool numIndicators = new NumIndicatorPool(50, nargs);
-        List<object> bargs = new List<object>();
-        bargs.Add(this);
-        bargs.Add(field);
-        bargs.Add(ship);
-        bargs.Add(smokes);
-        bargs.Add(wakes);
-        bargs.Add(crystals);
-        bullets = new BulletPool(240, bargs);
-        List<object> eargs = new List<object>();
-        eargs.Add(field);
-        eargs.Add(screen);
-        eargs.Add(bullets);
-        eargs.Add(ship);
-        eargs.Add(sparks);
-        eargs.Add(smokes);
-        eargs.Add(fragments);
-        eargs.Add(sparkFragments);
-        eargs.Add(numIndicators);
-        eargs.Add(scoreReel);
-        enemies = new EnemyPool(40, eargs);
-        List<object> sargs = new List<object>();
-        sargs.Add(field);
-        sargs.Add(enemies);
-        sargs.Add(sparks);
-        sargs.Add(smokes);
-        sargs.Add(bullets);
-        shots = new ShotPool(50, sargs);
-        ship.setShots(shots);
-        ship.setEnemies(enemies);
-        stageManager = new StageManager(field, enemies, ship, bullets, sparks, smokes, fragments, wakes);
-        ship.setStageManager(stageManager);
-        field.setStageManager(stageManager);
-        field.setShip(ship);
-        enemies.setStageManager(stageManager);
-        SoundManager.loadSounds();
-        titleManager = new TitleManager(prefManager, pad, mouse, field, this);
-        inGameState = new InGameState(this, screen, pad, twinStick, mouse, mouseAndPad, field, ship, shots, bullets, enemies, sparks, smokes, fragments, sparkFragments, wakes, crystals, numIndicators, stageManager, scoreReel, prefManager);
-        titleState = new TitleState(this, screen, pad, twinStick, mouse, mouseAndPad, field, ship, shots, bullets, enemies, sparks, smokes, fragments, sparkFragments, wakes, crystals, numIndicators, stageManager, scoreReel, titleManager, inGameState);
-        ship.setGameState(inGameState);
+        Shot.init();
+        Fragment.init();
+        SparkFragment.init();
+        field.init();
+        scoreReel.init();
+        sparks.init(120);
+        wakes.init(100);
+        smokes.init(200);
+        fragments.init(60);
+        sparkFragments.init(40);
+        crystals.init(80);
+        numIndicators.init(50);
+        bullets.init(240);
+        enemies.init(40);
+        shots.init(50);
+        titleManager.init();
     }
 
-    public void close()
+    GameState state()
     {
-        ship.close();
-        BulletShape.close();
-        EnemyShape.close();
-        TurretShape.close();
-        Fragment.close();
-        SparkFragment.close();
-        Crystal.close();
-        titleState.close();
-        Letter.close();
+        if (isInGame)
+            return inGameState;
+        return titleState;
     }
 
     public void start()
@@ -136,25 +72,25 @@ public class GameManager
         if (fromGameover)
             saveLastReplay();
         titleState.replayData = inGameState.replayData;
-        state = titleState;
+        isInGame = false;
         startState();
     }
 
     public void startInGame(int gameMode)
     {
-        state = inGameState;
+        isInGame = true;
         inGameState.gameMode = gameMode;
         startState();
     }
 
     public void startState()
     {
-        state.start();
+        state().start();
     }
 
     public void saveErrorReplay()
     {
-        if (state == inGameState)
+        if (isInGame)
             inGameState.saveReplay("error.rpl");
     }
 
@@ -187,7 +123,7 @@ public class GameManager
             if (!escPressed)
             {
                 escPressed = true;
-                if (state == inGameState)
+                if (isInGame)
                 {
                     startTitle();
                 }
@@ -204,153 +140,108 @@ public class GameManager
             escPressed = false;
         }
 
-        state.move();
+        state().move();
     }
 
     public void draw()
     {
-        state.draw(screen.eye());
-        float[] model = screen.eye();
+        state().draw(screen.eye());
+        List<float> model = screen.eye();
         field.drawSideWalls(model);
-        state.drawFront(model);
-        state.drawOrtho(Transform.Ortho());
+        state().drawFront(model);
+        state().drawOrtho(Transform.Ortho());
     }
 }
 
-public interface GameState
+interface GameState
 {
-    public void start();
-    public void move();
-    public void draw(float[] model);
-    public void drawLuminous(float[] model);
-    public void drawFront(float[] model);
-    public void drawOrtho(float[] model);
+    void start();
+    void move();
+    void draw(List<float> model);
+    void drawLuminous(List<float> model);
+    void drawFront(List<float> model);
+    void drawOrtho(List<float> model);
 }
 
-public class InGameState : GameState
+class InGameState : GameState
 {
-    public GameManager gameManager;
-    public GrScreen screen;
-    public RecordablePad pad;
-    public RecordableTwinStick twinStick;
-    public RecordableMouse mouse;
-    public RecordableMouseAndPad mouseAndPad;
-    public Field field;
-    public Ship ship;
-    public ShotPool shots;
-    public BulletPool bullets;
-    public EnemyPool enemies;
-    public SparkPool sparks;
-    public SmokePool smokes;
-    public FragmentPool fragments;
-    public SparkFragmentPool sparkFragments;
-    public WakePool wakes;
-    public CrystalPool crystals;
-    public NumIndicatorPool numIndicators;
-    public StageManager stageManager;
-    public ScoreReel scoreReel;
-    public ReplayData _replayData;
+    // 今の、または最後の遊びの記録。まだ無ければ null。
+    public ReplayData? replayData = null;
     public static int GAME_MODE_NUM = 4;
-    public static string[] gameModeText = new string[]
-    {
+    public static List<string> gameModeText = [
         "NORMAL",
         "TWIN STICK",
         "DOUBLE PLAY",
         "MOUSE"
-    };
-    public bool isGameOver;
+    ];
+    public bool isGameOver = false;
     public const float SCORE_REEL_SIZE_DEFAULT = 0.5f;
     public const float SCORE_REEL_SIZE_SMALL = 0.01f;
-    public GunroarRand rand;
-    public PrefManager prefManager;
-    public int left;
-    public int time;
-    public int gameOverCnt;
-    public bool btnPressed;
-    public int pauseCnt;
-    public bool pausePressed;
-    public float scoreReelSize;
-    public int _gameMode;
-    public InGameState(GameManager gameManager, GrScreen screen, RecordablePad pad, RecordableTwinStick twinStick, RecordableMouse mouse, RecordableMouseAndPad mouseAndPad, Field field, Ship ship, ShotPool shots, BulletPool bullets, EnemyPool enemies, SparkPool sparks, SmokePool smokes, FragmentPool fragments, SparkFragmentPool sparkFragments, WakePool wakes, CrystalPool crystals, NumIndicatorPool numIndicators, StageManager stageManager, ScoreReel scoreReel, PrefManager prefManager)
-    {
-        this.gameManager = gameManager;
-        this.screen = screen;
-        this.pad = pad;
-        this.twinStick = twinStick;
-        this.mouse = mouse;
-        this.mouseAndPad = mouseAndPad;
-        this.field = field;
-        this.ship = ship;
-        this.shots = shots;
-        this.bullets = bullets;
-        this.enemies = enemies;
-        this.sparks = sparks;
-        this.smokes = smokes;
-        this.fragments = fragments;
-        this.sparkFragments = sparkFragments;
-        this.wakes = wakes;
-        this.crystals = crystals;
-        this.numIndicators = numIndicators;
-        this.stageManager = stageManager;
-        this.scoreReel = scoreReel;
-        this.prefManager = prefManager;
-        rand = new GunroarRand();
-        _replayData = null;
-        left = 0;
-        {
-            pauseCnt = 0;
-            gameOverCnt = pauseCnt;
-        }
-
-        scoreReelSize = SCORE_REEL_SIZE_DEFAULT;
-    }
-
+    public GunroarRand rand = new GunroarRand { };
+    public int left = 0;
+    public int time = 0;
+    public int gameOverCnt = 0;
+    public bool btnPressed = false;
+    public int pauseCnt = 0;
+    public bool pausePressed = false;
+    public float scoreReelSize = SCORE_REEL_SIZE_DEFAULT;
+    public int gameMode = 0;
     public void start()
     {
+        var ship = Game.manager.ship;
+        var pad = Game.manager.pad;
+        var twinStick = Game.manager.twinStick;
+        var mouseAndPad = Game.manager.mouseAndPad;
+        var prefManager = Game.manager.prefManager;
         ship.unsetReplayMode();
-        _replayData = new ReplayData();
-        prefManager.prefData.recordGameMode(_gameMode);
+        var data = new ReplayData { };
+        replayData = data;
+        prefManager.prefData.recordGameMode(gameMode);
         prefManager.save();
-        switch (_gameMode)
+        switch (gameMode)
         {
             case InGameStateGameMode.NORMAL:
             {
                 RecordablePad rp = pad;
                 rp.startRecord();
-                _replayData.padInputRecord = rp.inputRecord;
+                data.padInputRecord = rp.inputRecord;
                 break;
             }
 
-            case InGameStateGameMode.TWIN_STICK:
-            case InGameStateGameMode.DOUBLE_PLAY:
+            case InGameStateGameMode.TWIN_STICK or InGameStateGameMode.DOUBLE_PLAY:
             {
                 RecordableTwinStick rts = twinStick;
                 rts.startRecord();
-                _replayData.twinStickInputRecord = rts.inputRecord;
+                data.twinStickInputRecord = rts.inputRecord;
                 break;
             }
 
             case InGameStateGameMode.MOUSE:
             {
                 mouseAndPad.startRecord();
-                _replayData.mouseAndPadInputRecord = mouseAndPad.inputRecord;
+                data.mouseAndPadInputRecord = mouseAndPad.inputRecord;
                 break;
             }
+            default:
+                break;
         }
 
-        _replayData.seed = rand.nextInt32();
-        _replayData.shipTurnSpeed = GameManager.shipTurnSpeed;
-        _replayData.shipReverseFire = GameManager.shipReverseFire;
-        _replayData.gameMode = _gameMode;
+        data.seed = rand.nextInt32();
+        data.shipTurnSpeed = GameManager.shipTurnSpeed;
+        data.shipReverseFire = GameManager.shipReverseFire;
+        data.gameMode = gameMode;
         SoundManager.enableBgm();
         SoundManager.enableSe();
-        startInGame();
+        startInGame(data.seed);
     }
 
-    public void startInGame()
+    public void startInGame(int seed)
     {
+        var field = Game.manager.field;
+        var ship = Game.manager.ship;
+        var screen = Game.manager.screen;
+        var stageManager = Game.manager.stageManager;
         clearAll();
-        int seed = _replayData.seed;
         field.setRandSeed(seed);
         EnemyState.setRandSeed(seed);
         EnemySpec.setRandSeed(seed);
@@ -369,7 +260,7 @@ public class InGameState : GameState
         SoundManager.setRandSeed(seed);
         stageManager.start(1);
         field.start();
-        ship.start(_gameMode);
+        ship.start(gameMode);
         initGameState();
         screen.setScreenShake(0, 0);
         gameOverCnt = 0;
@@ -381,6 +272,7 @@ public class InGameState : GameState
 
     public void initGameState()
     {
+        var scoreReel = Game.manager.scoreReel;
         time = 0;
         left = 2;
         scoreReel.clear(9);
@@ -389,6 +281,9 @@ public class InGameState : GameState
 
     public void move()
     {
+        var pad = Game.manager.pad;
+        var mouse = Game.manager.mouse;
+        var gameManager = Game.manager;
         if (pad.pause)
         {
             if (!pausePressed)
@@ -442,6 +337,21 @@ public class InGameState : GameState
 
     public void moveInGame()
     {
+        var field = Game.manager.field;
+        var ship = Game.manager.ship;
+        var sparks = Game.manager.sparks;
+        var smokes = Game.manager.smokes;
+        var fragments = Game.manager.fragments;
+        var wakes = Game.manager.wakes;
+        var screen = Game.manager.screen;
+        var shots = Game.manager.shots;
+        var enemies = Game.manager.enemies;
+        var stageManager = Game.manager.stageManager;
+        var bullets = Game.manager.bullets;
+        var numIndicators = Game.manager.numIndicators;
+        var scoreReel = Game.manager.scoreReel;
+        var sparkFragments = Game.manager.sparkFragments;
+        var crystals = Game.manager.crystals;
         field.move();
         ship.move();
         stageManager.move();
@@ -463,20 +373,33 @@ public class InGameState : GameState
         SoundManager.playMarkedSe();
     }
 
-    public void draw(float[] model)
+    public void draw(List<float> model)
     {
+        var field = Game.manager.field;
+        var ship = Game.manager.ship;
+        var sparks = Game.manager.sparks;
+        var smokes = Game.manager.smokes;
+        var fragments = Game.manager.fragments;
+        var wakes = Game.manager.wakes;
+        var shots = Game.manager.shots;
+        var enemies = Game.manager.enemies;
+        var bullets = Game.manager.bullets;
+        var sparkFragments = Game.manager.sparkFragments;
+        var crystals = Game.manager.crystals;
         field.draw(model);
-        var particles = new Mesh("sparks-wakes");
+        var particles = new Mesh { key = "sparks-wakes" };
         wakes.draw(model, particles);
         sparks.draw(model, particles);
-        for (int i = 0; i < particles.vertexCount; i += 3) particles.Triangle(i, i + 1, i + 2);
-        if (particles.count > 0)
-            Gfx.Draw(particles.count, particles.Bindings(model, null, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = GlBlend.SrcAlphaOne });
-        var smoke = new Mesh("smoke");
+        for (int i = 0; i < particles.vertexCount(); i += 3) particles.Triangle(i, i + 1, i + 2);
+        if (particles.count() > 0)
+            Gfx.Draw(Game.shader, particles.count(), particles.Bindings(model, null, 1),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOne });
+        var smoke = new Mesh { key = "smoke" };
         smokes.draw(model, smoke);
-        smoke.Quads(0, smoke.vertexCount);
-        if (smoke.count > 0)
-            Gfx.Draw(smoke.count, smoke.Bindings(model, null, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = GlBlend.SrcAlphaOneMinusSrcAlpha });
+        smoke.Quads(0, smoke.vertexCount());
+        if (smoke.count() > 0)
+            Gfx.Draw(Game.shader, smoke.count(), smoke.Bindings(model, null, 1),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOneMinusSrcAlpha });
         fragments.draw(model);
         sparkFragments.draw(model);
         crystals.draw(model);
@@ -486,14 +409,17 @@ public class InGameState : GameState
         bullets.draw(model);
     }
 
-    public void drawFront(float[] model)
+    public void drawFront(List<float> model)
     {
+        var ship = Game.manager.ship;
+        var numIndicators = Game.manager.numIndicators;
+        var scoreReel = Game.manager.scoreReel;
         ship.drawFront(model);
         scoreReel.draw(model, 11.5f + (SCORE_REEL_SIZE_DEFAULT - scoreReelSize) * 3, -8.2f - (SCORE_REEL_SIZE_DEFAULT - scoreReelSize) * 3, scoreReelSize);
         float x = -12;
         for (int i = 0; i < left; i++)
         {
-            float[] parent3 = model;
+            List<float> parent3 = model;
             model = Transform.Translate(model, x, -9, 0);
             model = Transform.Scale(model, 0.7f, 0.7f, 0.7f);
             ship.drawShape(model);
@@ -504,12 +430,13 @@ public class InGameState : GameState
         numIndicators.draw(model);
     }
 
-    public void drawGameParams(float[] model)
+    public void drawGameParams(List<float> model)
     {
+        var stageManager = Game.manager.stageManager;
         stageManager.draw(model);
     }
 
-    public void drawOrtho(float[] model)
+    public void drawOrtho(List<float> model)
     {
         drawGameParams(model);
         if (isGameOver)
@@ -518,23 +445,33 @@ public class InGameState : GameState
             Letter.drawString(model, "PAUSE", 265, 210, 12);
     }
 
-    public void drawLuminous(float[] model)
+    public void drawLuminous(List<float> model)
     {
-        var particles = new Mesh("luminous-sparks");
+        var sparks = Game.manager.sparks;
+        var smokes = Game.manager.smokes;
+        var sparkFragments = Game.manager.sparkFragments;
+        var particles = new Mesh { key = "luminous-sparks" };
         sparks.drawLuminous(model, particles);
-        for (int i = 0; i < particles.vertexCount; i += 3) particles.Triangle(i, i + 1, i + 2);
-        if (particles.count > 0)
-            Gfx.Draw(particles.count, particles.Bindings(model, null, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = GlBlend.SrcAlphaOne });
+        for (int i = 0; i < particles.vertexCount(); i += 3) particles.Triangle(i, i + 1, i + 2);
+        if (particles.count() > 0)
+            Gfx.Draw(Game.shader, particles.count(), particles.Bindings(model, null, 1),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOne });
         sparkFragments.drawLuminous(model);
-        var smoke = new Mesh("luminous-smoke");
+        var smoke = new Mesh { key = "luminous-smoke" };
         smokes.drawLuminous(model, smoke);
-        smoke.Quads(0, smoke.vertexCount);
-        if (smoke.count > 0)
-            Gfx.Draw(smoke.count, smoke.Bindings(model, null, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = GlBlend.SrcAlphaOne });
+        smoke.Quads(0, smoke.vertexCount());
+        if (smoke.count() > 0)
+            Gfx.Draw(Game.shader, smoke.count(), smoke.Bindings(model, null, 1),
+                new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOne });
     }
 
     public void shipDestroyed()
     {
+        var ship = Game.manager.ship;
+        var stageManager = Game.manager.stageManager;
+        var prefManager = Game.manager.prefManager;
+        var scoreReel = Game.manager.scoreReel;
+        var gameManager = Game.manager;
         clearBullets();
         stageManager.shipDestroyed();
         gameManager.initInterval();
@@ -548,15 +485,17 @@ public class InGameState : GameState
             if (!ship.replayMode())
             {
                 SoundManager.disableSe();
-                prefManager.prefData.recordResult(scoreReel.actualScore, _gameMode);
+                prefManager.prefData.recordResult(scoreReel.actualScore, gameMode);
                 prefManager.save();
-                _replayData.score = scoreReel.actualScore;
+                if (replayData is { } data)
+                    data.score = scoreReel.actualScore;
             }
         }
     }
 
     public void clearBullets()
     {
+        var bullets = Game.manager.bullets;
         bullets.clear();
     }
 
@@ -567,29 +506,27 @@ public class InGameState : GameState
 
     public void saveReplay(string fileName)
     {
-        _replayData.save(fileName);
+        if (replayData is { } data)
+            data.save(fileName);
     }
 
     public void resetReplay()
     {
-        _replayData = null;
-    }
-
-    public int gameMode
-    {
-        get
-        {
-            return _gameMode;
-        }
-
-        set
-        {
-            _gameMode = value;
-        }
+        replayData = null;
     }
 
     public void clearAll()
     {
+        var sparks = Game.manager.sparks;
+        var smokes = Game.manager.smokes;
+        var fragments = Game.manager.fragments;
+        var wakes = Game.manager.wakes;
+        var shots = Game.manager.shots;
+        var enemies = Game.manager.enemies;
+        var bullets = Game.manager.bullets;
+        var numIndicators = Game.manager.numIndicators;
+        var sparkFragments = Game.manager.sparkFragments;
+        var crystals = Game.manager.crystals;
         shots.clear();
         bullets.clear();
         enemies.clear();
@@ -601,132 +538,76 @@ public class InGameState : GameState
         crystals.clear();
         numIndicators.clear();
     }
-
-    public ReplayData replayData
-    {
-        get
-        {
-            return _replayData;
-        }
-
-        set
-        {
-            _replayData = value;
-        }
-    }
 }
 
-public class TitleState : GameState
+class TitleState : GameState
 {
-    public GameManager gameManager;
-    public GrScreen screen;
-    public RecordablePad pad;
-    public RecordableTwinStick twinStick;
-    public RecordableMouse mouse;
-    public RecordableMouseAndPad mouseAndPad;
-    public Field field;
-    public Ship ship;
-    public ShotPool shots;
-    public BulletPool bullets;
-    public EnemyPool enemies;
-    public SparkPool sparks;
-    public SmokePool smokes;
-    public FragmentPool fragments;
-    public SparkFragmentPool sparkFragments;
-    public WakePool wakes;
-    public CrystalPool crystals;
-    public NumIndicatorPool numIndicators;
-    public StageManager stageManager;
-    public ScoreReel scoreReel;
-    public ReplayData _replayData;
-    public TitleManager titleManager;
-    public InGameState inGameState;
-    public int gameOverCnt;
-    public TitleState(GameManager gameManager, GrScreen screen, RecordablePad pad, RecordableTwinStick twinStick, RecordableMouse mouse, RecordableMouseAndPad mouseAndPad, Field field, Ship ship, ShotPool shots, BulletPool bullets, EnemyPool enemies, SparkPool sparks, SmokePool smokes, FragmentPool fragments, SparkFragmentPool sparkFragments, WakePool wakes, CrystalPool crystals, NumIndicatorPool numIndicators, StageManager stageManager, ScoreReel scoreReel, TitleManager titleManager, InGameState inGameState)
-    {
-        this.gameManager = gameManager;
-        this.screen = screen;
-        this.pad = pad;
-        this.twinStick = twinStick;
-        this.mouse = mouse;
-        this.mouseAndPad = mouseAndPad;
-        this.field = field;
-        this.ship = ship;
-        this.shots = shots;
-        this.bullets = bullets;
-        this.enemies = enemies;
-        this.sparks = sparks;
-        this.smokes = smokes;
-        this.fragments = fragments;
-        this.sparkFragments = sparkFragments;
-        this.wakes = wakes;
-        this.crystals = crystals;
-        this.numIndicators = numIndicators;
-        this.stageManager = stageManager;
-        this.scoreReel = scoreReel;
-        this.titleManager = titleManager;
-        this.inGameState = inGameState;
-        gameOverCnt = 0;
-    }
-
-    public void close()
-    {
-        titleManager.close();
-    }
-
+    // 後ろで流す replay。無ければ null。
+    public ReplayData? replayData = null;
+    public int gameOverCnt = 0;
     public void start()
     {
+        var titleManager = Game.manager.titleManager;
         SoundManager.haltBgm();
         SoundManager.disableBgm();
         SoundManager.disableSe();
         titleManager.start();
-        if (replayData != null)
-            startReplay();
+        if (replayData is { } replay)
+            startReplay(replay);
         else
             titleManager.replayData = null;
     }
 
-    public void startReplay()
+    void startReplay(ReplayData replay)
     {
-        ship.setReplayMode(_replayData.shipTurnSpeed, _replayData.shipReverseFire);
-        switch (_replayData.gameMode)
+        var ship = Game.manager.ship;
+        var pad = Game.manager.pad;
+        var twinStick = Game.manager.twinStick;
+        var mouseAndPad = Game.manager.mouseAndPad;
+        var titleManager = Game.manager.titleManager;
+        var inGameState = Game.manager.inGameState;
+        ship.setReplayMode(replay.shipTurnSpeed, replay.shipReverseFire);
+        switch (replay.gameMode)
         {
             case InGameStateGameMode.NORMAL:
             {
                 RecordablePad rp = pad;
-                rp.startReplay(_replayData.padInputRecord);
+                rp.startReplay(replay.padInputRecord);
                 break;
             }
 
-            case InGameStateGameMode.TWIN_STICK:
-            case InGameStateGameMode.DOUBLE_PLAY:
+            case InGameStateGameMode.TWIN_STICK or InGameStateGameMode.DOUBLE_PLAY:
             {
                 RecordableTwinStick rts = twinStick;
-                rts.startReplay(_replayData.twinStickInputRecord);
+                rts.startReplay(replay.twinStickInputRecord);
                 break;
             }
 
             case InGameStateGameMode.MOUSE:
             {
-                mouseAndPad.startReplay(_replayData.mouseAndPadInputRecord);
+                mouseAndPad.startReplay(replay.mouseAndPadInputRecord);
                 break;
             }
+            default:
+                break;
         }
 
-        titleManager.replayData = _replayData;
-        inGameState.gameMode = _replayData.gameMode;
-        inGameState.startInGame();
+        titleManager.replayData = replay;
+        inGameState.gameMode = replay.gameMode;
+        inGameState.startInGame(replay.seed);
     }
 
     public void move()
     {
-        if (_replayData != null)
+        var titleManager = Game.manager.titleManager;
+        var inGameState = Game.manager.inGameState;
+        if (replayData is { } replay)
         {
             if (inGameState.isGameOver)
             {
                 gameOverCnt++;
                 if (gameOverCnt > 120)
-                    startReplay();
+                    startReplay(replay);
             }
 
             inGameState.moveInGame();
@@ -735,9 +616,11 @@ public class TitleState : GameState
         titleManager.move();
     }
 
-    public void draw(float[] model)
+    public void draw(List<float> model)
     {
-        if (_replayData != null)
+        var field = Game.manager.field;
+        var inGameState = Game.manager.inGameState;
+        if (replayData != null)
         {
             inGameState.draw(model);
         }
@@ -747,39 +630,30 @@ public class TitleState : GameState
         }
     }
 
-    public void drawFront(float[] model)
+    public void drawFront(List<float> model)
     {
-        if (_replayData != null)
+        var inGameState = Game.manager.inGameState;
+        if (replayData != null)
             inGameState.drawFront(model);
     }
 
-    public void drawOrtho(float[] model)
+    public void drawOrtho(List<float> model)
     {
-        if (_replayData != null)
+        var titleManager = Game.manager.titleManager;
+        var inGameState = Game.manager.inGameState;
+        if (replayData != null)
             inGameState.drawGameParams(model);
         titleManager.draw(model);
     }
 
-    public void drawLuminous(float[] model)
+    public void drawLuminous(List<float> model)
     {
+        var inGameState = Game.manager.inGameState;
         inGameState.drawLuminous(model);
-    }
-
-    public ReplayData replayData
-    {
-        get
-        {
-            return _replayData;
-        }
-
-        set
-        {
-            _replayData = value;
-        }
     }
 }
 
-public static class InGameStateGameMode
+static class InGameStateGameMode
 {
     public const int NORMAL = 0;
     public const int TWIN_STICK = 1;

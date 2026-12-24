@@ -1,53 +1,72 @@
 using Lub;
+using Lubx;
 
-static class RenderingTests
+// game.vs.slang と game.fs.slang が、原作の重ね方で描くか。
+class RenderingTests : IRenderingSteps
 {
-    public static void Run()
+    const float background = 210 / 255f;
+    static readonly TextureOptions target = new TextureOptions { Target = true };
+    // 1 つの描画に渡す数。4 つの行列は単位行列で、87 番が 1 なら XR の眼に描く。
+    List<float> data = Lists.Repeat(0f, 88);
+
+    public void Init()
     {
-        var shader = Gfx.UseShader("mm-render-test", File.ReadAllText("game.vs.slang"), File.ReadAllText("game.fs.slang"), 1);
-        if (shader == null) throw new Exception("MM shaders must compile");
-        var scene = Gfx.UseTexture("mm-scene-test", 16, 16, Gfx.PixelFormat.Rgba8, null, 1, new TextureOpts { Target = true });
-        var depth = Gfx.UseTexture("mm-depth-test", 16, 16, Gfx.PixelFormat.Depth24Stencil8, null, 1, new TextureOpts { Target = true });
-        var data = new List<float>(new float[88]);
-        foreach (int offset in new[] { 0,16,32,48 }) for (int i = 0; i < 4; i++) data[offset+i*5] = 1;
+        for (int matrix = 0; matrix < 4; matrix++)
+            for (int i = 0; i < 4; i++)
+                data[matrix * 16 + i * 5] = 1;
         data[87] = 1;
-        var bindings = new Bindings();
-        bindings.Set("parameters", Gfx.UseBuffer("mm-test-parameters", Gfx.BufferType.Storage, data, 1));
-        bindings.Set("eye", Gfx.UseBuffer("mm-test-eye", Gfx.BufferType.Storage, new List<float>(Matrix.Identity.M), 1));
-        var options = new DrawOpts { Shader = shader, Depth = true, DepthWrite = true, Blend = MmRender.AlphaBlend, Cull = Gfx.Cull.None };
-        void Draw(float z, float[] color)
+    }
+
+    static ShaderRef? Shader() => Assets.Shader("mm-render-test", "game.vs.slang", "game.fs.slang");
+
+    public bool Ready() => Shader() != null;
+
+    public int StepCount() => 2;
+
+    public void Draw(int step, RenderingReadback readback)
+    {
+        var scene = Gfx.UseTextureEmpty("mm-scene-test", 16, 16, GfxPixelFormat.Rgba8, target);
+        var depth = Gfx.UseTextureEmpty("mm-depth-test", 16, 16, GfxPixelFormat.Depth24Stencil8, target);
+        if (step == 0)
         {
-            var vertices = new List<float>();
-            foreach (var p in new float[][] { [-1,-1], [3,-1], [-1,3] })
-            {
-                vertices.AddRange([p[0]/.06f,p[1]/.06f,z/.06f,1, 0,0,1,1]);
-                vertices.AddRange(color); vertices.AddRange([0,0,0,0]);
-            }
-            bindings.Set("vertices", Gfx.FrameBuffer(Gfx.BufferType.Storage, vertices));
-            Gfx.Draw(3, bindings, options);
+            Gfx.BeginPass(new PassOptions { Target = scene, DepthTarget = depth, ClearDepth = 1, ClearColor = new Color(background, background, background) });
+            Triangle(0.2f, new Vector4(0.6f, 0.2f, 0.1f, 0.25f), true);
+            Triangle(0.8f, new Vector4(0, 1, 0, 1), true);
+            Gfx.EndPass();
+            readback.Read(scene, "mm-depth-read", "MM original alpha over gray and rear occlusion",
+                [0.6f * 0.25f + background * 0.75f, 0.2f * 0.25f + background * 0.75f, 0.1f * 0.25f + background * 0.75f]);
+            readback.Output(scene);
+            return;
         }
-        float background = 210/255f;
-        RenderingReadback.Step(() =>
+        Gfx.BeginPass(new PassOptions { Target = scene, DepthTarget = depth, ClearDepth = 1 });
+        Triangle(0.8f, new Vector4(0, 1, 0, 1), true);
+        Triangle(0.9f, new Vector4(1, 0, 0, 0.5f), false);
+        Gfx.EndPass();
+        readback.Read(scene, "mm-hud-read", "MM depth reset and HUD draw order", [0.5f, 0.5f, 0]);
+    }
+
+    // 画面を覆う三角形 1 つ
+    void Triangle(float z, Vector4 color, bool depth)
+    {
+        if (Shader() is not { } shader)
+            return;
+        List<Vector2> corners = [new Vector2(-1, -1), new Vector2(3, -1), new Vector2(-1, 3)];
+        List<float> vertices = [];
+        foreach (var p in corners)
         {
-            Gfx.BeginPass(new PassOpts { Target = scene, DepthTarget = depth, ClearDepth = 1, ClearColor = [background,background,background,1] });
-            Draw(.2f, [.6f,.2f,.1f,.25f]);
-            Draw(.8f, [0,1,0,1]);
-            Gfx.EndPass();
-            RenderingReadback.Read(scene, "mm-depth-read", p => RenderingReadback.Pixel(p, [.6f*.25f+background*.75f,.2f*.25f+background*.75f,.1f*.25f+background*.75f], "MM original alpha over gray and rear occlusion"));
-            RenderingReadback.Output(scene);
-        });
-        RenderingReadback.Step(() =>
-        {
-            Gfx.BeginPass(new PassOpts { Target = scene, DepthTarget = depth, ClearDepth = 1 });
-            Draw(.8f, [0,1,0,1]);
-            options.Depth = false; options.DepthWrite = false;
-            Draw(.9f, [1,0,0,.5f]);
-            Gfx.EndPass();
-            RenderingReadback.Read(scene, "mm-hud-read", p =>
-            {
-                RenderingReadback.Pixel(p, [.5f,.5f,0], "MM depth reset and HUD draw order");
-                Console.WriteLine("PASS MM GPU original alpha, depth, HUD order and XR output transfer");
-            });
-        });
+            List<float> vertex = [
+                p.X / 0.06f, p.Y / 0.06f, z / 0.06f, 1,
+                0, 0, 1, 1,
+                color.X, color.Y, color.Z, color.W,
+                0, 0, 0, 0,
+            ];
+            foreach (var value in vertex)
+                vertices.Add(value);
+        }
+        Gfx.Draw(shader, 3, [
+            new Binding("vertices", Gfx.FrameData(vertices)),
+            new Binding("parameters", Gfx.FrameData(data)),
+            new Binding("eye", Gfx.FrameData([Mat4.Identity])),
+        ], new DrawOptions { Cull = GfxCull.None, Blend = MmRender.AlphaBlend, Depth = depth, DepthWrite = depth });
     }
 }

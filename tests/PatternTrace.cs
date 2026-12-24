@@ -1,81 +1,96 @@
-using System;
-using System.Collections.Generic;
+using Lub;
 
-public class TraceBody : PatternBody
+class TraceBody : PatternBody
 {
-    public int Id;
+    public required int Id;
+    public required TraceWorld World;
     public bool Alive = true;
-    public float X, Y;
-    public float Direction, Speed, AccelX, AccelY, Aim, Rank;
-    public List<PatternState> Scripts = new List<PatternState>();
-    public float GetDirection() { return Direction; }
+    public float X = 0;
+    public float Y = 0;
+    public required float Direction;
+    public required float Speed;
+    public float AccelX = 0;
+    public float AccelY = 0;
+    public float Aim = 0;
+    public required float Rank;
+    public List<PatternState> Scripts = [];
+    public float GetDirection() => Direction;
     public void SetDirection(float value) { Direction = value; }
-    public float GetSpeed() { return Speed; }
+    public float GetSpeed() => Speed;
     public void SetSpeed(float value) { Speed = value; }
-    public float GetAccelX() { return AccelX; }
+    public float GetAccelX() => AccelX;
     public void SetAccelX(float value) { AccelX = value; }
-    public float GetAccelY() { return AccelY; }
+    public float GetAccelY() => AccelY;
     public void SetAccelY(float value) { AccelY = value; }
-    public float GetAim() { return Aim; }
-    public float GetRank() { return Rank; }
+    public float GetAim() => Aim;
+    public float GetRank() => Rank;
+    public float GetTurn() => World.Turn;
+    public float RandomValue() => World.RandomValue();
+
+    public void Fire(float direction, float speed, int program, List<float> args)
+    {
+        int id = program < 0 ? -1 : World.Bodies.Count;
+        Console.WriteLine($"F {World.Turn} {Id} {id} {direction} {speed}");
+        if (program < 0) return;
+        World.Bodies.Add(new TraceBody
+        {
+            Id = id,
+            World = World,
+            Direction = direction,
+            Speed = speed,
+            Rank = Rank,
+            X = X,
+            Y = Y,
+            Scripts = [BarrageCode.Create(program, args)],
+        });
+    }
+
+    public void Vanish()
+    {
+        Alive = false;
+        Console.WriteLine($"V {World.Turn} {Id}");
+    }
 }
 
-public class TraceWorld : PatternWorld
+class TraceWorld
 {
-    public List<TraceBody> Bodies = new List<TraceBody>();
-    public float Turn;
+    public List<TraceBody> Bodies = [];
+    public float Turn = 0;
     int randomState = 123;
-    public float GetTurn() { return Turn; }
+
     public float RandomValue()
     {
         randomState = (randomState * 25173 + 13849) & 65535;
         return randomState / 65536f;
     }
-    public void Fire(PatternBody parent, float direction, float speed, int program, float[] args)
-    {
-        var b = (TraceBody)parent;
-        int id = program < 0 ? -1 : Bodies.Count;
-        Console.WriteLine($"F {Turn} {b.Id} {id} {direction} {speed}");
-        if (program >= 0)
-        {
-            var child = new TraceBody();
-            child.Id = id; child.Direction = direction; child.Speed = speed;
-            child.Rank = b.Rank; child.X = b.X; child.Y = b.Y;
-            child.Scripts.Add(BarrageCode.Create(program, args));
-            Bodies.Add(child);
-        }
-    }
-    public void Vanish(PatternBody body)
-    {
-        var b = (TraceBody)body; b.Alive = false;
-        Console.WriteLine($"V {Turn} {b.Id}");
-    }
 }
 
-public static class PatternTrace
+// 弾幕 1 つを動かし、発射、消滅、弾の動きを 1 行ずつ書く。
+// 引数は、弾幕の名前、難しさ (0 から 1)、動かす turn の数。
+static class PatternTrace
 {
-    public static void Main()
+    static void Main()
     {
-        var world = new TraceWorld();
-        var body = new TraceBody();
-        body.Direction = 270; body.Speed = 1;
-        body.Rank = float.Parse(Environment.GetEnvironmentVariable("PATTERN_RANK") ?? "0.5");
-        PatternRunner.Start(body.Scripts, BarrageCode.Find(Environment.GetEnvironmentVariable("PATTERN_NAME") ?? "basic/nway.xml"));
-        world.Bodies.Add(body);
-        int turns = int.Parse(Environment.GetEnvironmentVariable("PATTERN_TURNS") ?? "240");
-        for (world.Turn = 0; world.Turn < turns; world.Turn++)
+        var args = App.Args();
+        var world = new TraceWorld { };
+        var first = new TraceBody { Id = 0, World = world, Direction = 270, Speed = 1, Rank = args[1].ToFloatOrNull() ?? 0 };
+        PatternRunner.Start(first.Scripts, BarrageCode.Find(args[0]));
+        world.Bodies.Add(first);
+        int turns = args[2].ToIntOrNull() ?? 0;
+        for (int turn = 0; turn < turns; turn++)
         {
+            world.Turn = turn;
             int count = world.Bodies.Count;
             for (int i = 0; i < count; i++)
             {
                 var b = world.Bodies[i];
                 if (!b.Alive) continue;
-                b.Aim = 200 + (world.Turn % 113) * 0.25f;
-                if (!PatternRunner.Ended(b.Scripts)) PatternRunner.Run(b.Scripts, b, world);
-                b.X += (float)Math.Sin(b.Direction * 0.017453292f) * b.Speed + b.AccelX;
-                b.Y += (float)Math.Cos(b.Direction * 0.017453292f) * b.Speed - b.AccelY;
+                b.Aim = 200 + (turn % 113) * 0.25f;
+                if (!PatternRunner.Ended(b.Scripts)) PatternRunner.Run(b.Scripts, b);
+                b.X += Math.Sin(b.Direction * 0.017453292f) * b.Speed + b.AccelX;
+                b.Y += Math.Cos(b.Direction * 0.017453292f) * b.Speed - b.AccelY;
                 int ended = PatternRunner.Ended(b.Scripts) ? 1 : 0;
-                Console.WriteLine($"B {world.Turn} {b.Id} {b.Direction} {b.Speed} {b.AccelX} {b.AccelY} {ended} {b.X} {b.Y}");
+                Console.WriteLine($"B {turn} {b.Id} {b.Direction} {b.Speed} {b.AccelX} {b.AccelY} {ended} {b.X} {b.Y}");
             }
         }
     }

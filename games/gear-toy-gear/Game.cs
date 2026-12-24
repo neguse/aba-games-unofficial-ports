@@ -1,44 +1,40 @@
-using System;
 using Lub;
 
-public static class Game
+static class Game
 {
-    public static GtgFrame frame;
-    static readonly XrView desktop = new();
-    static readonly bool profile = Environment.GetEnvironmentVariable("LUB_PROFILE") == "1";
-    public static void OnInit()
+    public static GtgFrame frame = new GtgFrame { };
+    public static void Init()
     {
-        frame = new GtgFrame();
         frame.LoadContent();
         FrameHost.Load();
     }
 
-    public static void OnFrame(float dt)
-        => DrawInput(dt, Xr.Input(0), Xr.Input(1), Xr.Focused());
+    public static void Frame(float dt)
+        => DrawInput(dt, Xr.Input(XrHand.Left), Xr.Input(XrHand.Right), Xr.Focused());
 
-    public static void DrawInput(float dt, XrInput leftHand, XrInput rightHand, bool focused)
+    public static void DrawInput(float dt, XrInput? leftHand, XrInput? rightHand, bool focused)
     {
         FrameHost.Begin();
-        var left = Xr.View(0, .05f, 100);
-        var right = Xr.View(1, .05f, 100);
+        XrView? left = null;
+        XrView? right = null;
         bool immersive = Xr.Active();
         if (immersive)
         {
+            left = Xr.View(XrEye.Left, 0.05f, 100);
+            right = Xr.View(XrEye.Right, 0.05f, 100);
             if (left == null || right == null) return;
-            Pad.Read(leftHand, rightHand, frame.IsInGame && frame.PauseTicks >= 0);
+            Pad.Read(leftHand, rightHand, frame.IsInGame() && frame.PauseTicks() >= 0);
         }
         else
         {
-            Gfx.Size(out int width, out int height);
-            desktop.Width = width; desktop.Height = height;
-            left = desktop; right = null; focused = true;
+            focused = true;
             Pad.ReadDesktop();
         }
         if (focused)
         {
-            if (profile) Profiler.BeginScope("gtg.update");
+            Profiler.BeginScope("gtg.update");
             frame.Advance(dt);
-            if (profile) Profiler.EndScope("gtg.update");
+            Profiler.EndScope("gtg.update");
         }
         GtgRender.Immersive = immersive;
         frame.Draw();
@@ -46,8 +42,7 @@ public static class Game
         FrameHost.End(focused);
     }
 
-    public static void OnEvent(EventData e) { }
-    public static void OnQuit()
+    public static void Quit()
     {
         frame.SaveScores();
     }

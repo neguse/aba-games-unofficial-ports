@@ -1,12 +1,14 @@
-namespace Aba;
-
-/// <summary>Consume a transition's held buttons before either screen accepts a new action.</summary>
-public sealed class SelectionGate
+// 画面が替わった後、前の画面で押していたボタンを全部離すまで、新しい操作を受けない。
+class SelectionGate
 {
-    public bool Armed { get; private set; }
-    public void Reset() => Armed=false;
+    bool armed = false;
+
+    public bool Armed() => armed;
+
+    public void Reset() { armed = false; }
+
     public void Update(bool select, bool returnToList, bool exitMenu)
     {
-        if(!select&&!returnToList&&!exitMenu) Armed=true;
+        if (!select && !returnToList && !exitMenu) armed = true;
     }
 }

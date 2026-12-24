@@ -1,22 +1,20 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24).
-using System;
-using static MasMath;
-using TinySystem.Text;
+// TinyC# browser adaptation (2026-09-24, 2026-12-24).
 
-public static class MasResult
+static class MasResult
 {
     public static int resultcou = 0;
-    public static Hscdat[] ttlhsc = MasArrays.Make((3 + 1), () => new Hscdat());
+    public static List<Hscdat> ttlhsc = [new Hscdat { }, new Hscdat { }, new Hscdat { }, new Hscdat { }];
     public static void clearttlhsc()
     {
         int i = 0;
         {
             i = 1;
-            for (; i <= 3; i++)
+            while (i <= 3)
             {
                 ttlhsc[i].rec = 0;
                 ttlhsc[i].name = "---";
+                i++;
             }
         }
     }
@@ -28,31 +26,40 @@ public static class MasResult
         n = 0;
         {
             i = 1;
-            for (; i <= 3; i++)
+            while (i <= 3)
+            {
                 if ((rec > ttlhsc[i].rec))
                 {
                     n = i;
                     break;
                 }
+                i++;
+            }
         }
 
         if ((n == 0))
             return;
         {
             i = 3;
-            for (; i >= (n + 1); i--)
+            while (i >= (n + 1))
+            {
                 ttlhsc[i] = ttlhsc[(i - 1)].Copy();
+                i--;
+            }
         }
 
         ttlhsc[n].rec = rec;
         {
             i = 1;
-            for (; i <= 3; i++)
-                MasScores.sethiscore(i, ((ttlhsc[i].rec).ToString() + "point"), ttlhsc[i].name);
+            while (i <= 3)
+            {
+                MasScores.sethiscore(i, ($"{ttlhsc[i].rec}point"), ttlhsc[i].name);
+                i++;
+            }
         }
 
         MasScores.settitle("Best of Masashi");
-        ttlhsc[n].name = MasScores.entername(n, ((rec).ToString() + "point"));
+        ttlhsc[n].name = MasScores.entername(n, ($"{rec}point"));
     }
 
     public static void putttlhiscore()
@@ -60,8 +67,11 @@ public static class MasResult
         int i = 0;
         {
             i = 1;
-            for (; i <= 3; i++)
-                MasScores.sethiscore(i, ((ttlhsc[i].rec).ToString() + "point"), ttlhsc[i].name);
+            while (i <= 3)
+            {
+                MasScores.sethiscore(i, ($"{ttlhsc[i].rec}point"), ttlhsc[i].name);
+                i++;
+            }
         }
 
         MasScores.settitle("Best of Masashi");
@@ -72,19 +82,18 @@ public static class MasResult
     {
         MasHira.clearhira();
         resultcou = 0;
-        MasMain.setmainloopspe(16);
+        _ = MasMain.setmainloopspe(16);
     }
 
     public static void moveresult()
     {
-        string[] kyonum = new string[]
-        {
+        List<string> kyonum = [
             "ｶｹﾇｹﾛ",
             "ﾄﾋﾞﾊﾞｺ",
             "ｵｵｵｶ",
             "ﾋﾄﾅｹﾞ",
             "ﾌｱｲﾔｰ"
-        };
+        ];
         int i = 0;
         int y = 0;
         int sc = 0;
@@ -101,13 +110,14 @@ public static class MasResult
         if ((resultcou >= 16))
         {
             i = 0;
-            for (; i <= c; i++)
+            while (i <= c)
             {
                 MasHira.sethira2(kyonum[i], 0, y, 42, 1);
-                s = (MasMain.score[i]).ToString();
-                MasHira.sethira2(s, (540 - (s.RuneCount() * 50)), (y - 8), 50, 1);
+                s = $"{MasMain.score[i]}";
+                MasHira.sethira2(s, (540 - (MasText.Length(s) * 50)), (y - 8), 50, 1);
                 MasHira.sethira2("ﾃﾝ", 540, y, 42, 1);
                 y = y + (64);
+                i++;
             }
         }
 
@@ -116,12 +126,15 @@ public static class MasResult
             sc = 0;
             {
                 i = 0;
-                for (; i <= 4; i++)
+                while (i <= 4)
+                {
                     sc = sc + (MasMain.score[i]);
+                    i++;
+                }
             }
 
-            s = (sc).ToString();
-            MasHira.sethira2(s, (540 - (s.RuneCount() * 50)), (380 - 8), 50, 9999);
+            s = $"{sc}";
+            MasHira.sethira2(s, (540 - (MasText.Length(s) * 50)), (380 - 8), 50, 9999);
             MasHira.sethira2("ﾃﾝ", 540, 380, 42, 9999);
             setttlhiscore(sc);
         }
@@ -139,7 +152,7 @@ public static class MasResult
             if ((choice1 >= 96 && choice1 <= 350))
             {
                 MasPut.setthicklinefirst2(8, 365);
-                MasPut.putthickline2(632, 365);
+                _ = MasPut.putthickline2(632, 365);
             }
         }
     }

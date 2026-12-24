@@ -1,14 +1,13 @@
 // Copyright 2009 Kenta Cho. Some rights reserved.
-using System;
 
-public class MathUtil
+class MathUtil
 {
     public static float NormalizeDirection(float d)
     {
         float rd = d;
         if (rd < -Math.PI)
-            rd = (float)(Math.PI * 2 - (-rd % (Math.PI * 2)));
-        return (float)((rd + Math.PI) % (Math.PI * 2) - Math.PI);
+            rd = Math.PI * 2 - (-rd % (Math.PI * 2));
+        return (rd + Math.PI) % (Math.PI * 2) - Math.PI;
     }
 
     public static bool ContainsVector2Vector2(Vector2 p, Vector2 size)
@@ -28,23 +27,19 @@ public class MathUtil
 
     public static Vector2 GetVectorElement(Vector2 v1, Vector2 v2)
     {
-        Vector2 rsl = new Vector2();
-        float ll = Vector2.Dot((v2).Copy(), (v2).Copy());
+        Vector2 rsl = Vector2.Zero;
+        float ll = Vector2.Dot(v2, v2);
         if (ll != 0)
         {
-            float mag = Vector2.Dot((v1).Copy(), (v2).Copy());
-            rsl.X = mag * v2.X / ll;
-            rsl.Y = mag * v2.Y / ll;
+            float mag = Vector2.Dot(v1, v2);
+            rsl = new Vector2(mag * v2.X / ll, mag * v2.Y / ll);
         }
         else
         {
-            {
-                rsl.Y = 0;
-                rsl.X = rsl.Y;
-            }
+            rsl = new Vector2(0, 0);
         }
 
-        return (rsl).Copy();
+        return rsl;
     }
 
     public static float CheckVectorSide(Vector2 p, Vector2 pos1, Vector2 pos2)
@@ -82,12 +77,14 @@ public class MathUtil
         float b = -(p2.X - p1.X);
         float c = p2.X * p1.Y - p1.X * p2.Y;
         //return (float)(Math.Abs(a * p.X + b * p.Y + c) / Math.Sqrt(a * a + b * b));
-        return (float)((a * p.X + b * p.Y + c) / Math.Sqrt(a * a + b * b));
+        return (a * p.X + b * p.Y + c) / Math.Sqrt(a * a + b * b);
     }
 
     public static bool CheckHitDistance(Vector2 pos, Vector2 p, Vector2 pp, float distance)
     {
-        float bmvx, bmvy, inaa;
+        float bmvx = 0;
+        float bmvy = 0;
+        float inaa = 0;
         bmvx = pp.X;
         bmvy = pp.Y;
         bmvx -= p.X;
@@ -95,7 +92,10 @@ public class MathUtil
         inaa = bmvx * bmvx + bmvy * bmvy;
         if (inaa > 0.00001f)
         {
-            float sofsx, sofsy, inab, hd;
+            float sofsx = 0;
+            float sofsy = 0;
+            float inab = 0;
+            float hd = 0;
             sofsx = pos.X;
             sofsy = pos.Y;
             sofsx -= p.X;

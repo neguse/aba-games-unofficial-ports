@@ -1,143 +1,45 @@
 // Copyright 2004-2005 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
 
-public interface Actor
+// 決まった数の actor を始めに作り、使い回す。
+// 使っているかどうかは actor が持ち、動かすのと描くのは持ち主がする。
+class ActorPool<T>
 {
-    public bool getExists();
-    public void setExists(bool exists);
-    public void setPoolIndex(int poolIndex);
-    public void init(List<object> args);
-    public void move();
-    public void draw(float[] model, Mesh particles = null);
-}
+    public List<T> actor = [];
+    int actorIdx = 0;
 
-public interface LuminousActor : Actor
-{
-    public void drawLuminous(float[] model, Mesh particles = null);
-}
-
-public class ActorPool<T>
-    where T : Actor
-{
-    public T[] actor;
-    public int actorIdx;
-    public ActorPool(int n, List<object> args, Func<T> create)
+    public void fill(int n, Func<T> create)
     {
-        actor = new T[n];
         for (int i = 0; i < n; i++)
-        {
-            actor[i] = create();
-            actor[i].setPoolIndex(i);
-            actor[i].init(args);
-        }
+            actor.Add(create());
     }
 
-    public T getInstance()
+    // 使っていない actor の番号。前に渡したものの 1 つ前から探す。全部使っていれば null。
+    public int? getInstance(Func<T, bool> isUsed)
     {
-        for (int i = 0; i < actor.Length; i++)
+        for (int i = 0; i < actor.Count; i++)
         {
             actorIdx--;
             if (actorIdx < 0)
-                actorIdx = actor.Length - 1;
-            if (!actor[actorIdx].getExists())
-                return actor[actorIdx];
+                actorIdx = actor.Count - 1;
+            if (!isUsed(actor[actorIdx]))
+                return actorIdx;
         }
 
-        return default(T);
+        return null;
     }
 
+    // 使っていてもよい、次の actor。
     public T getInstanceForced()
     {
         actorIdx--;
         if (actorIdx < 0)
-            actorIdx = actor.Length - 1;
+            actorIdx = actor.Count - 1;
         return actor[actorIdx];
     }
 
-    public T[] getMultipleInstances(int n)
+    // actor を全部空けた後に呼ぶ。
+    public void rewind()
     {
-        T[] result = new T[n];
-        for (int i = 0; i < n; i++)
-        {
-            T item = getInstance();
-            if (item == null)
-            {
-                for (int j = 0; j < i; j++)
-                    result[j].setExists(false);
-                return null;
-            }
-
-            item.setExists(true);
-            result[i] = item;
-        }
-
-        for (int i = 0; i < n; i++)
-            result[i].setExists(false);
-        return result;
-    }
-
-    public void move()
-    {
-        foreach (T item in actor)
-            if (item.getExists())
-                item.move();
-    }
-
-    public void draw(float[] model, Mesh particles = null)
-    {
-        foreach (T item in actor)
-            if (item.getExists())
-                item.draw(model, particles);
-    }
-
-    public void clear()
-    {
-        foreach (T item in actor)
-            item.setExists(false);
         actorIdx = 0;
-    }
-}
-
-public class LuminousActorPool<T> where T : LuminousActor
-{
-    public ActorPool<T> pool;
-    public T[] actor;
-    public LuminousActorPool(int n, List<object> args, Func<T> create)
-    {
-        pool = new ActorPool<T>(n, args, create);
-        actor = pool.actor;
-    }
-
-    public T getInstance()
-    {
-        return pool.getInstance();
-    }
-
-    public T getInstanceForced()
-    {
-        return pool.getInstanceForced();
-    }
-
-    public void move()
-    {
-        pool.move();
-    }
-
-    public void draw(float[] model, Mesh particles = null)
-    {
-        pool.draw(model, particles);
-    }
-
-    public void clear()
-    {
-        pool.clear();
-    }
-
-    public void drawLuminous(float[] model, Mesh particles = null)
-    {
-        foreach (T item in actor)
-            if (item.getExists())
-                item.drawLuminous(model, particles);
     }
 }

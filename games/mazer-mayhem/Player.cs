@@ -1,165 +1,108 @@
 // Copyright 2008 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
 
-public class Player
+class Player
 {
-    private const float collisionWidth = 0.5f;
-    private const int fireInterval = 2;
-    private const float shotSpeed = 2.5f;
-    private const int invincibleInterval = 240;
-    private const int restartInterval = 60;
-    private const int maxLeft = 3;
-    private const int firstExtendScore = 1000000;
-    private static Random random;
-    private MmFrame frame;
-    private Field field;
-    private Pad pad;
-    private Stage stage;
-    private WallPool walls;
-    private BallPool balls;
-    private ShotPool shots;
-    private GrenadePool grenades;
-    private BoardPool playerBoards;
-    private BoardPool ballBoards;
-    private BulletPool bullets;
-    private ParticlePool particles;
-    private Record record;
-    private Replay replay;
-    private Sound sound;
-    public Vector3 storedPos = new Vector3();
-    private Vector2 storedPos2 = new Vector2();
-    public float deg;
-    private float tiresDeg;
-    private Vector2 blurVel = new Vector2();
-    private BlurNormalTextureCubeListShape shape, shapeTurret, shapeTires;
-    private Vector4 bv = new Vector4();
-    private int storedAreaX, storedAreaY;
-    private Vector2 areaOfs = new Vector2();
-    private int fireCnt;
-    public int shotCnt;
-    public float cnt;
-    private QuadListShape shadowShape;
-    private Vector2 dashVel = new Vector2();
-    public float dashCnt;
-    private bool aPressed;
-    private float multiplier;
-    private float baseMultiplier;
-    private float bonusCnt;
-    public int score;
-    public int left;
-    private int nextExtendScore;
-    private int addedExtendScore;
-    public bool storedIsInHyper;
-    private int hyperStartCnt;
-    private int bonusCntLength;
-    private float baseRank;
-    private float hyperRank;
-    private QuadListShape stateShape;
-    private float restartCnt;
-    private float blinkCnt;
-    private int blinkInterval;
-    private bool hasShape;
-    private float velZ;
-    public float gameoverCnt;
-    private float turnMessageCnt;
-    private float hyperMessageCnt;
-    private float dashMessageCnt;
-    private int dashNumCnt;
-    private bool isPlayedBonusGetSe;
-    public bool isInReplay;
-    private ReplayData replayData = new ReplayData();
-    private ReplayCursor replayDataEnumerator;
-    public static void SetRandomSeed(Int32 s)
+    const float collisionWidth = 0.5f;
+    const int fireInterval = 2;
+    const float shotSpeed = 2.5f;
+    const int invincibleInterval = 240;
+    const int restartInterval = 60;
+    const int maxLeft = 3;
+    const int firstExtendScore = 1000000;
+    static readonly Random random = new Random { };
+    public Vector3 Pos = Vector3.Zero;
+    public Vector2 Pos2 = Vector2.Zero;
+    public float deg = 0;
+    float tiresDeg = 0;
+    Vector2 blurVel = Vector2.Zero;
+    BlurNormalTextureCubeListShape shape = new BlurNormalTextureCubeListShape { };
+    BlurNormalTextureCubeListShape shapeTurret = new BlurNormalTextureCubeListShape { };
+    BlurNormalTextureCubeListShape shapeTires = new BlurNormalTextureCubeListShape { };
+    int areaX = 0;
+    int areaY = 0;
+    Vector2 areaOfs = Vector2.Zero;
+    public int fireCnt = 0;
+    public int shotCnt = 0;
+    public float cnt = 0;
+    Vector2 dashVel = Vector2.Zero;
+    public float dashCnt = 0;
+    public bool aPressed = false;
+    public float multiplier = 0;
+    float baseMultiplier = 0;
+    public float bonusCnt = 0;
+    public int score = 0;
+    public int left = 0;
+    public int nextExtendScore = 0;
+    int addedExtendScore = 0;
+    public bool IsInHyper = false;
+    int hyperStartCnt = 0;
+    int bonusCntLength = 0;
+    public float baseRank = 0;
+    float hyperRank = 0;
+    QuadListShape stateShape = new QuadListShape { };
+    public float restartCnt = 0;
+    float blinkCnt = 0;
+    int blinkInterval = 0;
+    bool hasShape = false;
+    float velZ = 0;
+    public float gameoverCnt = 0;
+    float turnMessageCnt = 0;
+    float hyperMessageCnt = 0;
+    float dashMessageCnt = 0;
+    int dashNumCnt = 0;
+    bool isPlayedBonusGetSe = false;
+    public bool isInReplay = false;
+    ReplayData replayData = new ReplayData(1, 1f / 60, true, Vector2.Zero, 0, 0, false);
+
+    public static void SetRandomSeed(int s)
     {
-        random = new Random(s);
+        random.SetSeed(s);
     }
 
-    public Player(MmFrame frame, Field field, Pad pad, Stage stage, WallPool walls, BoardPool playerBoards, BoardPool ballBoards, ParticlePool particles, Record record, Replay replay, Sound sound)
+    public void Init()
     {
-        this.frame = frame;
-        this.field = field;
-        this.pad = pad;
-        this.stage = stage;
-        this.walls = walls;
-        this.playerBoards = playerBoards;
-        this.ballBoards = ballBoards;
-        this.particles = particles;
-        this.record = record;
-        this.replay = replay;
-        this.sound = sound;
-        shape = new BlurNormalTextureCubeListShape(frame);
         shape.BeginAdd(1);
-        shape.AddVector3Vector3float((Vector3.Zero).Copy(), new Vector3(0, 0, -1), 0.75f);
+        shape.AddVector3Vector3float(Vector3.Zero, new Vector3(0, 0, -1), 0.75f);
         shape.EndAdd();
-        shapeTurret = new BlurNormalTextureCubeListShape(frame);
         shapeTurret.BeginAdd(2);
         shapeTurret.AddVector3Vector3float(new Vector3(0, 1.25f, 0), new Vector3(0, 0, -1), 0.5f);
         shapeTurret.AddVector3Vector3float(new Vector3(0, 2.25f, 0), new Vector3(0, 0, -1), 0.5f);
         shapeTurret.EndAdd();
-        shapeTires = new BlurNormalTextureCubeListShape(frame);
         shapeTires.BeginAdd(4);
-        shapeTires.AddVector3Vector3float(new Vector3(1.5f, 1.5f, 0), (Vector3.Zero).Copy(), 0.5f);
-        shapeTires.AddVector3Vector3float(new Vector3(-1.5f, 1.5f, 0), (Vector3.Zero).Copy(), 0.5f);
-        shapeTires.AddVector3Vector3float(new Vector3(-1.5f, -1.5f, 0), (Vector3.Zero).Copy(), 0.5f);
-        shapeTires.AddVector3Vector3float(new Vector3(1.5f, -1.5f, 0), (Vector3.Zero).Copy(), 0.5f);
+        shapeTires.AddVector3Vector3float(new Vector3(1.5f, 1.5f, 0), Vector3.Zero, 0.5f);
+        shapeTires.AddVector3Vector3float(new Vector3(-1.5f, 1.5f, 0), Vector3.Zero, 0.5f);
+        shapeTires.AddVector3Vector3float(new Vector3(-1.5f, -1.5f, 0), Vector3.Zero, 0.5f);
+        shapeTires.AddVector3Vector3float(new Vector3(1.5f, -1.5f, 0), Vector3.Zero, 0.5f);
         shapeTires.EndAdd();
-        shadowShape = new QuadListShape(frame);
-        shadowShape.Initializeintbytebytebytebyte(1, 0, 0, 0, 160);
-        stateShape = new QuadListShape(frame);
         stateShape.Initializeintbytebytebytebyte(512, 10, 10, 10, 255);
-    }
-
-    public void SetParams(BallPool balls, BulletPool bullets, ShotPool shots, GrenadePool grenades)
-    {
-        this.balls = balls;
-        this.bullets = bullets;
-        this.shots = shots;
-        this.grenades = grenades;
     }
 
     public void SetStartPos(int x, int y)
     {
-        storedAreaX = x;
-        storedAreaY = y;
-        {
-            storedPos2.X = Stage.AreaSize * storedAreaX * 2;
-            storedPos.X = storedPos2.X;
-        }
-
-        {
-            storedPos2.Y = Stage.AreaSize * storedAreaY * 2;
-            storedPos.Y = storedPos2.Y;
-        }
+        areaX = x;
+        areaY = y;
+        Pos2 = new Vector2(Stage.AreaSize * areaX * 2, Stage.AreaSize * areaY * 2);
+        Pos = Pos with { X = Pos2.X, Y = Pos2.Y };
     }
 
     public void Start()
     {
-        field.Offset = (storedPos2).Copy();
-        {
-            areaOfs.Y = 0;
-            areaOfs.X = areaOfs.Y;
-        }
-
+        var field = Game.frame.field;
+        field.Offset = Pos2;
+        areaOfs = Vector2.Zero;
         deg = 0;
         tiresDeg = 0;
         field.Deg = 0;
         cnt = 0;
         bonusCnt = 0;
         score = 0;
-        {
-            hyperRank = 0;
-            baseRank = hyperRank;
-        }
-
+        hyperRank = 0;
+        baseRank = 0;
         Respawn();
         restartCnt = invincibleInterval;
         left = 2;
-        {
-            addedExtendScore = firstExtendScore;
-            nextExtendScore = addedExtendScore;
-        }
-
+        addedExtendScore = firstExtendScore;
+        nextExtendScore = firstExtendScore;
         bonusCntLength = 1;
         gameoverCnt = 0;
         turnMessageCnt = -300;
@@ -171,76 +114,66 @@ public class Player
         isInReplay = false;
     }
 
-    private void SetStartAreas()
+    void SetStartAreas()
     {
-        stage.AddAreas(storedAreaX - Stage.AreaCenterOffset, storedAreaY - Stage.AreaCenterOffset, Stage.AreaWidth, Stage.AreaWidth);
-        stage.SetFloorShape(storedAreaX, storedAreaY);
+        var stage = Game.frame.stage;
+        stage.AddAreas(areaX - Stage.AreaCenterOffset, areaY - Stage.AreaCenterOffset, Stage.AreaWidth, Stage.AreaWidth);
+        stage.SetFloorShape(areaX, areaY);
     }
 
     public void StartReplay()
     {
+        var replay = Game.frame.replay;
         isInReplay = true;
-        replayDataEnumerator = replay.GetEnumerator();
+        replay.StartReplay();
     }
 
     public void Respawn()
     {
-        storedPos.Z = 24.0f;
+        Pos = Pos with { Z = 24.0f };
         velZ = 0;
-        {
-            blurVel.Y = 0;
-            blurVel.X = blurVel.Y;
-        }
-
-        {
-            shotCnt = 0;
-            fireCnt = shotCnt;
-        }
-
-        {
-            dashVel.Y = 0;
-            dashVel.X = dashVel.Y;
-        }
-
+        blurVel = Vector2.Zero;
+        shotCnt = 0;
+        fireCnt = 0;
+        dashVel = Vector2.Zero;
         dashCnt = 0;
         aPressed = true;
-        {
-            baseMultiplier = 0;
-            multiplier = baseMultiplier;
-        }
-
+        baseMultiplier = 0;
+        multiplier = 0;
         bonusCnt = 0;
         bonusCntLength = 1;
-        storedIsInHyper = false;
+        IsInHyper = false;
         hyperStartCnt = 0;
         hyperRank = 0;
-        {
-            blinkInterval = 30;
-            blinkCnt = blinkInterval;
-        }
-
+        blinkInterval = 30;
+        blinkCnt = 30;
         hasShape = false;
     }
 
     public void Update()
     {
+        var frame = Game.frame;
+        var field = Game.frame.field;
+        var pad = Game.frame.pad;
+        var stage = Game.frame.stage;
+        var walls = Game.frame.walls;
+        var grenades = Game.frame.grenades;
+        var bullets = Game.frame.bullets;
+        var addedParticles = Game.frame.addedParticles;
+        var replay = Game.frame.replay;
+        var sound = Game.frame.sound;
         if (SimulationTime.Variable)
         {
             if (isInReplay)
             {
-                if (!replayDataEnumerator.MoveNext()) { frame.StartTitle(); return; }
-                replayData = replayDataEnumerator.Current;
+                if (!replay.HasNext()) { frame.StartTitle(); return; }
+                replayData = replay.Get();
             }
             else
             {
-                replayData.Clear();
-                replayData.Step = SimulationTime.Step;
-                replayData.Seconds = frame.StepSeconds;
-                replayData.Emit = SimulationTime.Emit;
-                replayData.Stick = pad.ThumbStickLeft.Copy();
-                replayData.LeftTrigger = pad.ButtonL ? 1 : pad.LeftTrigger;
-                replayData.RightTrigger = pad.ButtonR ? 1 : pad.RightTrigger;
-                replayData.ButtonA = pad.ButtonA;
+                float leftTrigger = pad.ButtonL() ? 1 : pad.LeftTrigger();
+                float rightTrigger = pad.ButtonR() ? 1 : pad.RightTrigger();
+                replayData = new ReplayData(SimulationTime.Step, frame.StepSeconds, SimulationTime.Emit, pad.ThumbStickLeft(), leftTrigger, rightTrigger, pad.ButtonA());
                 replay.Add(replayData);
             }
         }
@@ -255,7 +188,7 @@ public class Player
                 return;
             }
 
-            if (pad.ButtonA || pad.ButtonStart)
+            if (pad.ButtonA() || pad.ButtonStart())
             {
                 if (!aPressed && gameoverCnt > 60 && !isInReplay)
                 {
@@ -290,40 +223,39 @@ public class Player
                 hasShape = true;
         }
 
-        Vector2 left = new Vector2();
-        if (SimulationTime.Variable) left = replayData.Stick.Copy();
+        Vector2 left = Vector2.Zero;
+        if (SimulationTime.Variable) left = replayData.Stick;
         else if (!isInReplay)
         {
-            replayData.Clear();
-            left = (pad.ThumbStickLeft).Copy();
-            replayData.Stick = (left).Copy();
+            left = pad.ThumbStickLeft();
+            replayData = replayData with { Stick = left, LeftTrigger = 0, RightTrigger = 0, ButtonA = false };
         }
         else
         {
-            if (!replayDataEnumerator.MoveNext())
+            if (!replay.HasNext())
             {
                 frame.StartTitle();
                 return;
             }
 
-            replayData = (replayDataEnumerator.Current).Copy();
-            left = (replayData.Stick).Copy();
+            replayData = replay.Get();
+            left = replayData.Stick;
         }
 
         float turnSpeed = 0.025f;
         if (dashCnt > 0)
             turnSpeed += dashCnt * 0.005f;
-        float trl = 0, trr = 0;
+        float trl = 0;
+        float trr = 0;
         if (!isInReplay)
         {
-            trl = pad.LeftTrigger;
-            trr = pad.RightTrigger;
-            if (pad.ButtonL)
+            trl = pad.LeftTrigger();
+            trr = pad.RightTrigger();
+            if (pad.ButtonL())
                 trl = 1.0f;
-            if (pad.ButtonR)
+            if (pad.ButtonR())
                 trr = 1.0f;
-            replayData.LeftTrigger = trl;
-            replayData.RightTrigger = trr;
+            replayData = replayData with { LeftTrigger = trl, RightTrigger = trr };
         }
         else
         {
@@ -340,41 +272,40 @@ public class Player
 
         tiresDeg += MathUtil.NormalizeDeg(deg - tiresDeg) * SimulationTime.Blend(0.1f);
         tiresDeg = MathUtil.NormalizeDeg(tiresDeg);
-        Vector2 vel = (Vector2.Transform((left).Copy(), (Matrix.CreateFromYawPitchRoll(0, 0, -deg)).Copy())).Copy();
+        Vector2 vel = Vector2.Transform(left, Matrix.CreateFromYawPitchRoll(0, 0, -deg));
         vel *= 0.5f;
         velZ -= 0.03f * SimulationTime.Step;
-        storedPos.Z += velZ * SimulationTime.Step;
-        if (storedPos.Z < 1.0f && velZ < 0)
+        Pos = Pos with { Z = Pos.Z + velZ * SimulationTime.Step };
+        if (Pos.Z < 1.0f && velZ < 0)
         {
-            storedPos.Z = 1.0f;
+            Pos = Pos with { Z = 1.0f };
             velZ *= -0.6f;
         }
 
         dashCnt -= SimulationTime.Step;
-        if (!storedIsInHyper && multiplier >= 1.0f)
+        if (!IsInHyper && multiplier >= 1.0f)
         {
             if (trl > 0.75f && trr > 0.75f)
             {
                 if (SimulationTime.Emit) hyperStartCnt++;
                 if (hyperStartCnt >= 3)
                 {
-                    storedIsInHyper = true;
+                    IsInHyper = true;
                     baseMultiplier = multiplier - (100.0f - multiplier);
-                    Particle p = new Particle();
-                    Quaternion qd = new Quaternion();
                     for (int i = 0; i < 3; i++)
                     {
                         for (int j = 0; j < 32; j++)
                         {
-                            qd = (Quaternion.CreateFromAxisAngle(new Vector3(0, 0, -1), j * (float)Math.PI * 2 / 32)).Copy();
-                            p.SetFixed((storedPos).Copy(), (qd).Copy(), 0.05f * multiplier * i, 60, 0, 0, 0, 150, 250, 50, 0.5f);
-                            particles.Add(p);
+                            Quaternion qd = Quaternion.CreateFromAxisAngle(new Vector3(0, 0, -1), j * Math.PI * 2 / 32);
+                            Particle p = new Particle { };
+                            p.SetFixed(Pos, qd, 0.05f * multiplier * i, 60, 0, 0, 0, 150, 250, 50, 0.5f);
+                            _ = addedParticles.Add(p);
                         }
                     }
 
                     hyperStartCnt = 0;
                     bonusCntLength = GameMath.integer(multiplier);
-                    bullets.ChangeToBonusInRange((storedPos).Copy(), multiplier * 0.5f);
+                    bullets.ChangeToBonusInRange(Pos, multiplier * 0.5f);
                     hyperMessageCnt = 99999;
                     sound.PlaySe("HyperStart");
                 }
@@ -388,8 +319,8 @@ public class Player
         bool ba = false;
         if (!isInReplay)
         {
-            ba = pad.ButtonA;
-            replayData.ButtonA = ba;
+            ba = pad.ButtonA();
+            replayData = replayData with { ButtonA = ba };
             if (!SimulationTime.Variable) replay.Add(replayData);
         }
         else
@@ -405,10 +336,10 @@ public class Player
                 if (dashCnt < 0)
                 {
                     dashCnt = 10;
-                    dashVel = (vel * 3).Copy();
-                    Grenade g = new Grenade();
-                    g.Set((storedPos).Copy(), (vel).Copy(), deg);
-                    grenades.Add(g);
+                    dashVel = vel * 3;
+                    Grenade g = new Grenade { };
+                    g.Set(Pos, vel, deg);
+                    _ = grenades.Add(g);
                     sound.PlaySe("Dash");
                     if (dashNumCnt > 0)
                     {
@@ -427,69 +358,66 @@ public class Player
         dashMessageCnt += SimulationTime.Step;
         vel += dashVel;
         dashVel *= SimulationTime.Decay(0.9f);
-        if (walls.CheckHit((storedPos).Copy()))
+        if (walls.CheckHit(Pos))
         {
-            vel.X += (storedPos.X - walls.HitPos.X) * walls.HitDistRatio * 2;
-            vel.Y += (storedPos.Y - walls.HitPos.Y) * walls.HitDistRatio * 2;
-            storedPos.Z += 0.1f * SimulationTime.Step;
+            vel = new Vector2(vel.X + (Pos.X - walls.HitPos.X) * walls.HitDistRatio * 2, vel.Y + (Pos.Y - walls.HitPos.Y) * walls.HitDistRatio * 2);
+            Pos = Pos with { Z = Pos.Z + 0.1f * SimulationTime.Step };
         }
 
-        Vector2 pp2 = (storedPos2).Copy();
-        storedPos.X += vel.X * SimulationTime.Step;
-        storedPos.Y += vel.Y * SimulationTime.Step;
-        Vector3 v = Vector3.FromVector2((vel).Copy(), 0);
-        stage.CheckWallHit(storedPos, v);
-        storedPos2.X = storedPos.X;
-        storedPos2.Y = storedPos.Y;
-        areaOfs += (storedPos2 - pp2);
+        Vector2 pp2 = Pos2;
+        Pos = Pos with { X = Pos.X + vel.X * SimulationTime.Step, Y = Pos.Y + vel.Y * SimulationTime.Step };
+        Vector3 v = Vector3.FromVector2(vel, 0);
+        Pos = stage.CheckWallHit(Pos, v).Pos;
+        Pos2 = new Vector2(Pos.X, Pos.Y);
+        areaOfs += (Pos2 - pp2);
         bool isAreaChenged = false;
         if (areaOfs.X <= -Stage.AreaSize)
         {
-            areaOfs.X += Stage.AreaSize * 2;
-            storedAreaX--;
-            stage.AddAreas(storedAreaX - Stage.AreaCenterOffset, storedAreaY - Stage.AreaCenterOffset, 1, Stage.AreaWidth);
-            stage.RemoveAreas(storedAreaX + Stage.AreaCenterOffset + 1, storedAreaY - Stage.AreaCenterOffset, 1, Stage.AreaWidth);
+            areaOfs = areaOfs with { X = areaOfs.X + Stage.AreaSize * 2 };
+            areaX--;
+            stage.AddAreas(areaX - Stage.AreaCenterOffset, areaY - Stage.AreaCenterOffset, 1, Stage.AreaWidth);
+            stage.RemoveAreas(areaX + Stage.AreaCenterOffset + 1, areaY - Stage.AreaCenterOffset, 1, Stage.AreaWidth);
             isAreaChenged = true;
         }
         else if (areaOfs.X >= Stage.AreaSize)
         {
-            areaOfs.X -= Stage.AreaSize * 2;
-            storedAreaX++;
-            stage.AddAreas(storedAreaX + Stage.AreaCenterOffset, storedAreaY - Stage.AreaCenterOffset, 1, Stage.AreaWidth);
-            stage.RemoveAreas(storedAreaX - Stage.AreaCenterOffset - 1, storedAreaY - Stage.AreaCenterOffset, 1, Stage.AreaWidth);
+            areaOfs = areaOfs with { X = areaOfs.X - Stage.AreaSize * 2 };
+            areaX++;
+            stage.AddAreas(areaX + Stage.AreaCenterOffset, areaY - Stage.AreaCenterOffset, 1, Stage.AreaWidth);
+            stage.RemoveAreas(areaX - Stage.AreaCenterOffset - 1, areaY - Stage.AreaCenterOffset, 1, Stage.AreaWidth);
             isAreaChenged = true;
         }
 
         if (areaOfs.Y <= -Stage.AreaSize)
         {
-            areaOfs.Y += Stage.AreaSize * 2;
-            storedAreaY--;
-            stage.AddAreas(storedAreaX - Stage.AreaCenterOffset, storedAreaY - Stage.AreaCenterOffset, Stage.AreaWidth, 1);
-            stage.RemoveAreas(storedAreaX - Stage.AreaCenterOffset, storedAreaY + Stage.AreaCenterOffset + 1, Stage.AreaWidth, 1);
+            areaOfs = areaOfs with { Y = areaOfs.Y + Stage.AreaSize * 2 };
+            areaY--;
+            stage.AddAreas(areaX - Stage.AreaCenterOffset, areaY - Stage.AreaCenterOffset, Stage.AreaWidth, 1);
+            stage.RemoveAreas(areaX - Stage.AreaCenterOffset, areaY + Stage.AreaCenterOffset + 1, Stage.AreaWidth, 1);
             isAreaChenged = true;
         }
         else if (areaOfs.Y >= Stage.AreaSize)
         {
-            areaOfs.Y -= Stage.AreaSize * 2;
-            storedAreaY++;
-            stage.AddAreas(storedAreaX - Stage.AreaCenterOffset, storedAreaY + Stage.AreaCenterOffset, Stage.AreaWidth, 1);
-            stage.RemoveAreas(storedAreaX - Stage.AreaCenterOffset, storedAreaY - Stage.AreaCenterOffset - 1, Stage.AreaWidth, 1);
+            areaOfs = areaOfs with { Y = areaOfs.Y - Stage.AreaSize * 2 };
+            areaY++;
+            stage.AddAreas(areaX - Stage.AreaCenterOffset, areaY + Stage.AreaCenterOffset, Stage.AreaWidth, 1);
+            stage.RemoveAreas(areaX - Stage.AreaCenterOffset, areaY - Stage.AreaCenterOffset - 1, Stage.AreaWidth, 1);
             isAreaChenged = true;
         }
 
         if (isAreaChenged)
-            stage.SetFloorShape(storedAreaX, storedAreaY);
-        field.SetOffset((storedPos2).Copy(), deg);
+            stage.SetFloorShape(areaX, areaY);
+        field.SetOffset(Pos2, deg);
         blurVel += (vel - blurVel) * SimulationTime.Blend(0.1f);
         if (SimulationTime.Emit) fireCnt--;
-        if (SimulationTime.Emit && fireCnt <= 0 && ba && storedPos.Z < 10.0f)
+        if (SimulationTime.Emit && fireCnt <= 0 && ba && Pos.Z < 10.0f)
         {
             float od = (shotCnt % 8) * 0.05f * ((shotCnt % 2) * 2 - 1);
             Fire(deg - od / 4);
             Fire(deg + od);
             shotCnt++;
             fireCnt += fireInterval;
-            if (storedIsInHyper)
+            if (IsInHyper)
                 sound.PlaySe("ShotHyper");
             else
                 sound.PlaySe("Shot");
@@ -498,11 +426,11 @@ public class Player
         cnt += SimulationTime.Step;
         turnMessageCnt += SimulationTime.Step;
         baseRank += 0.001f * SimulationTime.Step;
-        if (storedIsInHyper)
+        if (IsInHyper)
         {
             hyperRank += 0.00002f * multiplier * (1 + baseRank) * SimulationTime.Step;
             baseRank += 0.00001f * multiplier * SimulationTime.Step;
-            multiplier += (baseMultiplier - multiplier) * SimulationTime.Blend(0.02f * (1 - (float)bonusCnt / bonusCntLength));
+            multiplier += (baseMultiplier - multiplier) * SimulationTime.Blend(0.02f * (1 - bonusCnt / bonusCntLength));
             baseMultiplier -= 0.1f * SimulationTime.Step;
             if (bonusCnt > 0)
                 bonusCnt -= SimulationTime.Step;
@@ -515,9 +443,9 @@ public class Player
                 hyperMessageCnt += SimulationTime.Step;
         }
 
-        if (HasCollision)
+        if (HasCollision())
         {
-            if (bullets.CheckHit((storedPos2).Copy(), collisionWidth))
+            if (bullets.CheckHit(Pos2, collisionWidth))
             {
                 Destroy();
                 return;
@@ -528,28 +456,31 @@ public class Player
     public void EndHyperMode()
     {
         multiplier = 0;
-        storedIsInHyper = false;
+        IsInHyper = false;
         hyperRank = 0;
     }
 
     public void Destroy()
     {
+        var bullets = Game.frame.bullets;
+        var addedParticles = Game.frame.addedParticles;
+        var sound = Game.frame.sound;
         bullets.RemoveAll();
-        Quaternion qd = new Quaternion();
-        Particle p = new Particle();
         for (int i = 0; i < 32; i++)
         {
-            qd = (Quaternion.CreateFromYawPitchRoll((float)(random.NextDouble() * Math.PI * 2), (float)(random.NextDouble() * Math.PI * 2), (float)(random.NextDouble() * Math.PI * 2))).Copy();
+            Quaternion qd = Quaternion.CreateFromYawPitchRoll(random.NextDouble() * Math.PI * 2, random.NextDouble() * Math.PI * 2, random.NextDouble() * Math.PI * 2);
             for (int j = 0; j < 2; j++)
             {
-                p.Set((storedPos).Copy(), (qd).Copy(), 1, 30, 200, 200, 200, 0, 0, 0, 1.0f);
-                particles.AddForced(p);
+                Particle p = new Particle { };
+                p.Set(Pos, qd, 1, 30, 200, 200, 200, 0, 0, 0, 1.0f);
+                _ = addedParticles.AddForced(p);
             }
 
             for (int j = 0; j < 6; j++)
             {
-                p.Set((storedPos).Copy(), (qd).Copy(), 3, 90, 250, 0, 0, 250, 200, 0, 0.33f);
-                particles.AddForced(p);
+                Particle p = new Particle { };
+                p.Set(Pos, qd, 3, 90, 250, 0, 0, 250, 200, 0, 0.33f);
+                _ = addedParticles.AddForced(p);
             }
         }
 
@@ -561,75 +492,81 @@ public class Player
             StartGameover();
     }
 
-    private void StartGameover()
+    void StartGameover()
     {
+        var frame = Game.frame;
         gameoverCnt = 1;
         frame.StartGameover();
     }
 
-    private void RecordScore()
+    void RecordScore()
     {
+        var entry = Game.frame.entry;
         if (!isInReplay)
-            record.RecordScore(score);
+            entry.RecordScore(score);
     }
 
     public void UpdateStateShape()
     {
+        var frame = Game.frame;
         if (isInReplay)
             return;
         stateShape.BeginAdd();
-        Letter.DrawQuadListShapeintintfloatfloatfloat(stateShape, score, 9, 1.75f, 1.5f, 0.1f);
+        _ = Letter.DrawQuadListShapeintintfloatfloatfloat(stateShape, score, 9, 1.75f, 1.5f, 0.1f);
         float sz = 1.0f + bonusCnt * 0.01f;
-        if (!storedIsInHyper && multiplier < 100.0f)
+        if (!IsInHyper && multiplier < 100.0f)
             sz *= 0.5f;
         float x = Letter.DrawQuadListShapeintintfloatfloatfloat(stateShape, GameMath.integer(multiplier), 3, 1.7f, -1.7f, 0.15f * sz);
-        if (storedIsInHyper)
-            Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "x", x - sz * 0.12f, -1.7f, 0.07f * sz);
-        Letter.DrawQuadListShapeintfloatfloatfloat(stateShape, GameMath.integer((Rank * 100)), 1.75f, 1.15f, 0.03f);
-        Letter.DrawQuadListShapeintintfloatfloatfloat(stateShape, nextExtendScore, 9, 1.75f, 1.35f, 0.05f);
+        if (IsInHyper)
+            _ = Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "x", x - sz * 0.12f, -1.7f, 0.07f * sz);
+        _ = Letter.DrawQuadListShapeintfloatfloatfloat(stateShape, GameMath.integer(Rank() * 100), 1.75f, 1.15f, 0.03f);
+        _ = Letter.DrawQuadListShapeintintfloatfloatfloat(stateShape, nextExtendScore, 9, 1.75f, 1.35f, 0.05f);
         if (gameoverCnt > 30)
         {
-            Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "game over", -0.7f, 0, 0.08f);
+            _ = Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "game over", -0.7f, 0, 0.08f);
         }
         else
         {
             if (turnMessageCnt >= 0 && turnMessageCnt < 240)
             {
-                Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "push      or      to turn", -1.0f, 0, 0.04f);
-                Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "ls", -0.64f, 0, 0.08f);
-                Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "rs", 0, 0, 0.08f);
+                _ = Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "push      or      to turn", -1.0f, 0, 0.04f);
+                _ = Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "ls", -0.64f, 0, 0.08f);
+                _ = Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "rs", 0, 0, 0.08f);
             }
 
             if (hyperMessageCnt >= 0 && hyperMessageCnt < 240)
             {
-                Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "hold      and      to enter hyper mode", -1.35f, 0, 0.04f);
-                Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "ls", -0.95f, 0, 0.08f);
-                Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "rs", -0.22f, 0, 0.08f);
+                _ = Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "hold      and      to enter hyper mode", -1.35f, 0, 0.04f);
+                _ = Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "ls", -0.95f, 0, 0.08f);
+                _ = Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "rs", -0.22f, 0, 0.08f);
             }
 
             if (dashMessageCnt >= 0 && dashMessageCnt < 240)
             {
-                Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "tap   to dash", -0.6f, 0.5f, 0.04f);
-                Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "a", -0.34f, 0.5f, 0.08f);
+                _ = Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "tap   to dash", -0.6f, 0.5f, 0.04f);
+                _ = Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "a", -0.34f, 0.5f, 0.08f);
             }
         }
 
-        if (frame.PauseCnt >= 0 && (frame.PauseCnt % 60 < 30))
-            Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "pause", -0.2f, -1.5f, 0.05f);
+        if (frame.PauseCnt() >= 0 && (frame.PauseCnt() % 60 < 30))
+            _ = Letter.DrawQuadListShapestringfloatfloatfloat(stateShape, "pause", -0.2f, -1.5f, 0.05f);
         stateShape.EndAdd();
     }
 
-    private void Fire(float d)
+    void Fire(float d)
     {
-        Shot s = new Shot();
-        s.Set((storedPos).Copy(), d, shotSpeed);
-        shots.Add(s);
+        var shots = Game.frame.shots;
+        Shot s = new Shot { };
+        s.Set(Pos, d, shotSpeed);
+        _ = shots.Add(s);
     }
 
     public void GetBonus(Vector3 p)
     {
+        var playerBoards = Game.frame.playerBoards;
+        var sound = Game.frame.sound;
         multiplier += 1.0f;
-        if (!storedIsInHyper)
+        if (!IsInHyper)
         {
             if (multiplier > 100.0f)
                 multiplier = 100.0f;
@@ -641,14 +578,13 @@ public class Player
         }
 
         bonusCnt = bonusCntLength;
-        Board b = new Board();
-        b.Set((p).Copy(), (p.X - storedPos.X) * 0.1f, (p.Y - storedPos.Y) * 0.1f, 1.0f);
-        QuadListShape s = playerBoards.GetShape(playerBoards.NextId);
+        Board b = new Board { };
+        b.Set(p, (p.X - Pos.X) * 0.1f, (p.Y - Pos.Y) * 0.1f, 1.0f);
+        QuadListShape s = playerBoards.NextShape();
         s.BeginAdd();
-        float lx = Letter.DrawQuadListShapeintfloatfloatfloat(s, GameMath.integer(multiplier), 0, 0, 1.0f);
+        _ = Letter.DrawQuadListShapeintfloatfloatfloat(s, GameMath.integer(multiplier), 0, 0, 1.0f);
         s.EndAdd();
-        b.Shape = s;
-        playerBoards.AddForced(b);
+        _ = playerBoards.AddForced(b);
         if (!isPlayedBonusGetSe)
         {
             isPlayedBonusGetSe = true;
@@ -658,9 +594,10 @@ public class Player
 
     public void AddScoreint(int sc)
     {
+        var sound = Game.frame.sound;
         if (gameoverCnt > 0)
             return;
-        if (storedIsInHyper)
+        if (IsInHyper)
             score += sc * GameMath.integer(multiplier);
         else
             score += sc;
@@ -679,31 +616,30 @@ public class Player
 
     public void AddScoreintVector3(int sc, Vector3 p)
     {
+        var ballBoards = Game.frame.ballBoards;
         AddScoreint(sc);
-        if (!storedIsInHyper)
+        if (!IsInHyper)
             return;
-        Board b = new Board();
-        b.Set((p).Copy(), (storedPos.X - p.X) * 0.03f, (storedPos.Y - p.Y) * 0.03f, 0.3f);
-        QuadListShape s = ballBoards.GetShape(ballBoards.NextId);
+        Board b = new Board { };
+        b.Set(p, (Pos.X - p.X) * 0.03f, (Pos.Y - p.Y) * 0.03f, 0.3f);
+        QuadListShape s = ballBoards.NextShape();
         s.BeginAdd();
         float lx = Letter.DrawQuadListShapeintfloatfloatfloat(s, GameMath.integer(multiplier), 0, 0, 2.0f);
-        Letter.DrawQuadListShapestringfloatfloatfloat(s, "x", lx - 0.9f, 0, 1.0f);
+        _ = Letter.DrawQuadListShapestringfloatfloatfloat(s, "x", lx - 0.9f, 0, 1.0f);
         s.EndAdd();
-        b.Shape = s;
-        ballBoards.AddForced(b);
+        _ = ballBoards.AddForced(b);
     }
 
     public void Draw()
     {
-        bv.X = blurVel.X;
-        bv.Y = blurVel.Y;
+        var frame = Game.frame;
         float br = 5;
         if (dashCnt > 0)
             br += dashCnt;
-        frame.Velocity = (bv * br).Copy();
+        frame.Velocity = new Vector4(blurVel.X, blurVel.Y, 0, 0) * br;
         if (!hasShape)
             return;
-        if (storedIsInHyper && (cnt % 2) < 1)
+        if (IsInHyper && (cnt % 2) < 1)
         {
             frame.EffectColor = new Vector4(1, 0.5f, 0.5f, 1);
             frame.BlurColor = new Vector4(1.0f, 0.5f, 0.5f, 0.2f);
@@ -715,115 +651,60 @@ public class Player
         }
 
         frame.BlurThickness = 0.2f;
-        shape.DrawDeg((storedPos).Copy(), deg);
+        shape.DrawDeg(Pos, deg);
         frame.EffectColor = new Vector4(1, 0.5f, 0.5f, 1);
         frame.BlurColor = new Vector4(0, 0, 0, 0.6f);
         frame.BlurThickness = 0.1f;
-        shapeTurret.DrawDeg((storedPos).Copy(), deg);
-        Vector3 tp = (storedPos).Copy();
-        tp.X -= blurVel.X;
-        tp.Y -= blurVel.Y;
-        tp.Z -= 1.0f + (float)Math.Sin((cnt % 120) * (Math.PI * 2 / 60)) * 0.5f;
-        shapeTires.DrawDeg((tp).Copy(), tiresDeg);
+        shapeTurret.DrawDeg(Pos, deg);
+        Vector3 tp = Pos;
+        tp = new Vector3(tp.X - blurVel.X, tp.Y - blurVel.Y, tp.Z - (1.0f + Math.Sin((cnt % 120) * (Math.PI * 2 / 60)) * 0.5f));
+        shapeTires.DrawDeg(tp, tiresDeg);
     }
 
     public void DrawState()
     {
+        var frame = Game.frame;
         if (isInReplay)
             return;
-        stateShape.DrawVector3((Vector3.Zero).Copy());
+        stateShape.DrawVector3(Vector3.Zero);
         frame.ChangeTechnique("BlurTech");
-        frame.Velocity = (Vector4.Zero).Copy();
-        Vector3 p = new Vector3();
-        p.X = 3.2f;
-        p.Y = -2.4f;
+        frame.Velocity = Vector4.Zero;
+        Vector3 p = new Vector3(3.2f, -2.4f, 0);
         float sz = 0.08f;
         for (int i = 0; i < left; i++)
         {
             frame.EffectColor = new Vector4(1, 0.5f, 0.5f, 1);
             frame.BlurColor = new Vector4(0, 0, 0, 0.6f);
             frame.BlurThickness = 0.1f;
-            p.Z = -sz * 0.25f + 2.0f;
-            shapeTires.DrawVector3Quaternionfloatfloatfloat((p).Copy(), (Quaternion.Identity).Copy(), sz, sz, sz * 0.25f);
-            p.Z = 2.0f;
-            shapeTurret.DrawVector3Quaternionfloatfloatfloat((p).Copy(), (Quaternion.Identity).Copy(), sz, sz, sz * 0.25f);
+            p = p with { Z = -sz * 0.25f + 2.0f };
+            shapeTires.DrawVector3Quaternionfloatfloatfloat(p, Quaternion.Identity, sz, sz, sz * 0.25f);
+            p = p with { Z = 2.0f };
+            shapeTurret.DrawVector3Quaternionfloatfloatfloat(p, Quaternion.Identity, sz, sz, sz * 0.25f);
             frame.EffectColor = new Vector4(1, 1, 1, 1);
             frame.BlurColor = new Vector4(0, 0, 0, 0.2f);
             frame.BlurThickness = 0.2f;
-            shape.DrawVector3Quaternionfloatfloatfloat((p).Copy(), (Quaternion.Identity).Copy(), sz, sz, sz * 0.25f);
-            p.X -= 0.5f;
+            shape.DrawVector3Quaternionfloatfloatfloat(p, Quaternion.Identity, sz, sz, sz * 0.25f);
+            p = p with { X = p.X - 0.5f };
         }
     }
 
-    public Vector3 Pos
+    public float Rank()
     {
-        get
-        {
-            return (storedPos).Copy();
-        }
+        return baseRank + hyperRank;
     }
 
-    public Vector2 Pos2
+    public bool HasCollision()
     {
-        get
-        {
-            return (storedPos2).Copy();
-        }
+        return (restartCnt < 0);
     }
 
-    public bool IsInHyper
+    public bool IsStarted()
     {
-        get
-        {
-            return storedIsInHyper;
-        }
+        return (restartCnt <= invincibleInterval);
     }
 
-    public int AreaX
+    public bool IsInGameover()
     {
-        get
-        {
-            return storedAreaX;
-        }
-    }
-
-    public int AreaY
-    {
-        get
-        {
-            return storedAreaY;
-        }
-    }
-
-    public float Rank
-    {
-        get
-        {
-            return baseRank + hyperRank;
-        }
-    }
-
-    public bool HasCollision
-    {
-        get
-        {
-            return (restartCnt < 0);
-        }
-    }
-
-    public bool IsStarted
-    {
-        get
-        {
-            return (restartCnt <= invincibleInterval);
-        }
-    }
-
-    public bool IsInGameover
-    {
-        get
-        {
-            return (gameoverCnt > 0);
-        }
+        return (gameoverCnt > 0);
     }
 }

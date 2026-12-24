@@ -1,41 +1,57 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
-using System.Collections.Generic;
-using static GameMath;
 
-public class P47Bullet : PatternBody
+class P47Bullet : PatternBody
 {
     public const int MORPH_MAX = 8;
-    public static P47World world;
-    public static P47Bullet now;
-    public static Vector target = new Vector();
-    public static P47Rand random = new P47Rand();
-    public BulletActor owner;
-    public Vector pos = new Vector(), acc = new Vector();
-    public float deg, velocity, rankNum, speedRank, bulletSize, xReverse;
-    public int shape, color, morphNum, morphIdx, morphCnt, baseMorphIdx, baseMorphCnt;
-    public int[] morphParser = new int[8];
-    public bool isMorph;
-    public List<PatternState> Scripts = new List<PatternState>();
-    public P47Bullet(BulletActor owner) { this.owner = owner; }
-    public float GetDirection() { return rtod(deg); }
-    public void SetDirection(float value) { deg = dtor(value); }
+    public static Vector target = new Vector { };
+    public static P47Rand random = new P47Rand { };
+    public Vector pos = new Vector { };
+    public Vector acc = new Vector { };
+    public float deg = 0;
+    public float velocity = 0;
+    public float rankNum = 0;
+    public float speedRank = 0;
+    public float bulletSize = 0;
+    public float xReverse = 0;
+    public int shape = 0;
+    public int color = 0;
+    public int morphNum = 0;
+    public int morphIdx = 0;
+    public int morphCnt = 0;
+    public int baseMorphIdx = 0;
+    public int baseMorphCnt = 0;
+    public List<int> morphParser = Lists.Repeat(0, 8);
+    public bool isMorph = false;
+    // 弾を、次に動かすときに消す。
+    public bool shouldBeRemoved = false;
+    public List<PatternState> Scripts = [];
+    public float GetDirection() { return GameMath.rtod(deg); }
+    public void SetDirection(float value) { deg = GameMath.dtor(value); }
     public float GetSpeed() { return velocity * 6.2f; }
     public void SetSpeed(float value) { velocity = value * (10f / 62); }
     public float GetAccelX() { return acc.x; }
     public void SetAccelX(float value) { acc.x = value * (10f / 62); }
     public float GetAccelY() { return acc.y; }
     public void SetAccelY(float value) { acc.y = value * (10f / 62); }
-    public float GetAim() { return rtod(atan2(target.x - pos.x, target.y - pos.y) * xReverse); }
+    public float GetAim() { return GameMath.rtod(Math.Atan2(target.x - pos.x, target.y - pos.y) * xReverse); }
     public float GetRank() { return rankNum; }
-    public static void setRandSeed(int seed) { random.setSeed(seed); }
-    public static PatternState[] createRunner(int pattern)
+    public float GetTurn() { return Game.manager.bullets.getTurn(); }
+    public float RandomValue() { return random.nextFloat(1); }
+    public void Fire(float direction, float speed, int program, List<float> args)
     {
-        int[] roots = BarrageCode.Roots(pattern);
-        var states = new PatternState[roots.Length];
-        for (int index0 = 0; index0 < roots.Length; index0++) states[index0] = BarrageCode.Create(roots[index0], new float[] {0, 0, 0});
+        var bullets = Game.manager.bullets;
+        if (program < 0) bullets.addBullet(this, GameMath.dtor(direction), speed * (10f / 62));
+        else bullets.addScriptBullet(this, BarrageCode.Create(program, args), GameMath.dtor(direction), speed * (10f / 62));
+    }
+    public void Vanish() { shouldBeRemoved = true; }
+    public static void setRandSeed(int seed) { random.setSeed(seed); }
+    public static List<PatternState> createRunner(int pattern)
+    {
+        List<PatternState> states = [];
+        PatternRunner.Start(states, pattern);
         return states;
     }
-    public void setRunner(PatternState[] runner)
+    public void setRunner(List<PatternState> runner)
     {
         Scripts.Clear(); foreach (var script in runner) Scripts.Add(script);
     }
@@ -44,11 +60,11 @@ public class P47Bullet : PatternBody
         pos.x = x; pos.y = y; acc.x = 0; acc.y = 0;
         this.deg = deg; this.velocity = velocity; this.rankNum = rankNum; Scripts.Clear();
     }
-    public void setPattern(PatternState[] runner, float x, float y, float deg, float velocity, float rankNum)
+    public void setPattern(List<PatternState> runner, float x, float y, float deg, float velocity, float rankNum)
     {
         set(x, y, deg, velocity, rankNum); setRunner(runner);
     }
-    public void setMorph(int[] parsers, int num, int idx, int count)
+    public void setMorph(List<int> parsers, int num, int idx, int count)
     {
         if (count <= 0) { isMorph = false; return; }
         isMorph = true; morphCnt = count; baseMorphCnt = count; morphNum = num;
@@ -60,23 +76,8 @@ public class P47Bullet : PatternBody
     { speedRank = sr; shape = sh; color = cl; bulletSize = sz; xReverse = xr; }
     public void move()
     {
-        now = this; world.Turn = world.pool.getTurn();
-        if (!PatternRunner.Ended(Scripts)) PatternRunner.Run(Scripts, this, world);
+        if (!PatternRunner.Ended(Scripts)) PatternRunner.Run(Scripts, this);
     }
     public bool isEnd() { return PatternRunner.Ended(Scripts); }
     public void remove() { Scripts.Clear(); }
-}
-public class P47World : PatternWorld
-{
-    public float Turn;
-    public BulletActorPool pool;
-    public P47World(BulletActorPool pool) { this.pool = pool; }
-    public float GetTurn() { return Turn; }
-    public float RandomValue() { return P47Bullet.random.nextFloat(1); }
-    public void Fire(PatternBody parent, float direction, float velocity, int program, float[] args)
-    {
-        if (program < 0) pool.addBullet_2(dtor(direction), velocity * (10f / 62));
-        else pool.addScriptBullet(BarrageCode.Create(program, args), dtor(direction), velocity * (10f / 62));
-    }
-    public void Vanish(PatternBody body) { ((P47Bullet)body).owner.remove(); }
 }

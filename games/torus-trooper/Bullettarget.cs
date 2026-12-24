@@ -1,20 +1,13 @@
 // Copyright 2004 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 
-public interface BulletTarget
+interface BulletTarget
 {
-    public Vector getTargetPos();
+    Vector getTargetPos();
 }
 
-public class VirtualBulletTarget : BulletTarget
+class VirtualBulletTarget : BulletTarget
 {
-    public Vector pos;
-    public VirtualBulletTarget()
-    {
-        pos = new Vector();
-    }
+    public Vector pos = new Vector { };
 
     public Vector getTargetPos()
     {

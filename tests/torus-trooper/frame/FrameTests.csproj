@@ -1,15 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <TargetFramework>net11.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
+    <LubRoot Condition="'$(LubRoot)' == ''">../../../.cache/lub</LubRoot>
+    <!-- 描画の試験は、出力の folder にある shader を読む -->
+    <LubProject>none</LubProject>
+    <RunWorkingDirectory>$(MSBuildProjectDirectory)/../../../build/frame-tests/torus-trooper/$(Configuration)/net11.0/</RunWorkingDirectory>
+    <!-- GameVerification.cs にも Main がある -->
+    <StartupObject>Lub.LubMain</StartupObject>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <StartupObject>FrameTests</StartupObject>
     <BaseOutputPath>../../../build/frame-tests/torus-trooper/</BaseOutputPath>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../games/torus-trooper/frame/TorusTrooper.csproj" />
-    <Compile Include="../GameVerification.cs" />
-    <Compile Include="../../frame/RenderingReadback.cs" />
+    <Compile Include="*.cs;../GameVerification.cs;../../frame/*.cs" />
+    <Compile Include="../../../games/torus-trooper/*.cs;../../../games/frame/FrameMath.cs;../../../build/torus-trooper/*.cs" />
+    <Compile Include="../../../game/Scene.cs;../../../game/Standalone.cs;../../../game/AsciiText.cs" />
+    <Compile Include="../../../game/Mesh.cs;../../../game/Transform.cs" />
+    <Compile Include="../../../game/Pattern.cs;../../../game/PatternNumber.cs;../../../game/SimulationTime.cs" />
+    <Content Include="../../../games/torus-trooper/frame/mesh.*.slang" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
   </ItemGroup>
+  <Import Project="$(LubRoot)/dotnet/Lub/Game.props" />
 </Project>

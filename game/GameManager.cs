@@ -1,87 +1,65 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
 using Lub;
-using TinySystem.Text;
-public class GameManager {
+class GameManager {
 
   public bool nowait = false;
-  public int state;
-  public int stage;
+  public int state = 0;
+  public int stage = 0;
   public int mode = GameMode.EXTRA;
 
-  public Pad pad;
-  public PrefManager prefManager;
-  public StageManager stageManager;
-  public Rand rand;
-  public Field field;
-  public Ship ship;
-  public ParticlePool particles;
-  public ActorPool fragments;
-  public BulletActorPool bullets;
-  public EnemyPool enemies;
-  public SplinterPool splinters;
-  public ActorPool signs;
-  public DamageGauge gauge;
-  public MobileLetterPool letters;
-  public AttractManager attractManager;
-  public int cnt;
-  public int pauseCnt;
+  public Pad pad = new Pad { };
+  public PrefManager prefManager = new PrefManager { };
+  public StageManager stageManager = new StageManager { };
+  public Rand rand = new Rand { };
+  public Field field = new Field { };
+  public Ship ship = new Ship { };
+  public ParticlePool particles = new ParticlePool { };
+  public FragmentPool fragments = new FragmentPool { };
+  public BulletActorPool bullets = new BulletActorPool { };
+  public EnemyPool enemies = new EnemyPool { };
+  public SplinterPool splinters = new SplinterPool { };
+  public ScoreSignPool signs = new ScoreSignPool { };
+  public DamageGauge gauge = new DamageGauge { };
+  public MobileLetterPool letters = new MobileLetterPool { };
+  public AttractManager attractManager = new AttractManager { };
+  public int cnt = 0;
+  public int pauseCnt = 0;
   public const float SLOWDOWN_START_BULLETS_SPEED = 30;
-  public float interval;
-  public int score;
+  public float interval = 0;
+  public int score = 0;
   public const int LEFT_BONUS_NORMAL = 10000;
   public const int LEFT_BONUS_EXTRA = 30000;
-  public int leftBonus;
+  public int leftBonus = 0;
   public const int LEFT_NUM = 2;
-  public int left;
+  public int left = 0;
   public const int FIRST_EXTEND_NORMAL = 100000;
   public const int EVERY_EXTEND_NORMAL = 300000;
   public const int FIRST_EXTEND_EXTRA = 200000;
   public const int EVERY_EXTEND_EXTRA = 500000;
-  public int firstExtend, everyExtend;
-  public int extendScore;
+  public int firstExtend = 0;
+  public int everyExtend = 0;
+  public int extendScore = 0;
   public const int BOSSTIMER_FREEZED = 999999999;
-  public int bossTimer;
+  public int bossTimer = 0;
   public const int STAGE_END_CNT = 360;
-  public int bossDstCnt;
+  public int bossDstCnt = 0;
   public const int CREDIT_NUM = 2;
-  public int credit;
+  public int credit = 0;
 
   public void init() {
     GameData.Initialize();
-    pad = new Pad();
-    prefManager = new PrefManager();
-    rand = new Rand();
-    field = new Field();
+    prefManager.init();
     field.init();
-    ParticleInitializer pi = new ParticleInitializer();
-    particles = new ParticlePool(128, pi);
-    Fragment fragmentClass = new Fragment();
-    FragmentInitializer fi = new FragmentInitializer();
-    fragments = new ActorPool(128, fragmentClass, fi);
-    ship = new Ship();
-    ship.init(pad, field, particles, fragments, this);
-    SplinterInitializer si = new SplinterInitializer(ship, field, particles, this);
-    splinters = new SplinterPool(144, si);
-    BulletActorInitializer bi = new BulletActorInitializer(field, ship, particles, splinters);
-    bullets = new BulletActorPool(512, bi);
-    ship.setBulletActorPool(bullets);
-    ship.initStuckEnemies(splinters);
-    gauge = new DamageGauge();
-    EnemyInitializer ei = new EnemyInitializer
-      (this, field, bullets, ship, splinters, particles, fragments, gauge);
-    enemies = new EnemyPool(64, ei);
-    bullets.setEnemies(enemies);
-    ScoreSignInitializer ssi = new ScoreSignInitializer();
-    ScoreSign scoreSignClass = new ScoreSign();
-    signs = new ActorPool(32, scoreSignClass, ssi);
-    MobileLetterInitializer mli = new MobileLetterInitializer();
-    letters = new MobileLetterPool(32, mli, field);
-    stageManager = new StageManager(this, enemies, field);
-    bullets.setStageManager(stageManager);
-    attractManager = new AttractManager(pad, prefManager, this);
-    SoundManager.init(this);
+    particles.init(128);
+    fragments.init(128);
+    ship.init();
+    splinters.init(144);
+    bullets.init(512);
+    ship.initStuckEnemies();
+    enemies.init(64);
+    signs.init(32);
+    letters.init(32);
+    stageManager.init();
     Tumiki.createMeshes();
     LetterRender.createMeshes();
   }
@@ -158,14 +136,14 @@ public class GameManager {
     state = GameState.IN_GAME;
   }
 
-  public static string[] stageMessage =
-    new string[] {
+  public static List<string> stageMessage =
+    [
      "WE ARE TUMIKI FIGHTERS!",
      "JUST OVER THE HORIZON",
      "PANIC ON MEADOW",
      "COASTLINE UNDER FIRE",
      "JUNK CITY CENTRAL"
-    };
+    ];
   public void startStage() {
     fragments.clear();
     particles.clear();
@@ -179,8 +157,8 @@ public class GameManager {
     gauge.init();
     bossTimer = BOSSTIMER_FREEZED;
     bossDstCnt = -1;
-    letters.add("STAGE " + (stage + 1).ToString(), 180, 150, 24, 240, -4);
-    letters.add(stageMessage[stage], 320 - new Utf8Bytes(stageMessage[stage]).Length * 10, 270, 10, 240, -2);
+    letters.add($"STAGE {stage + 1}", 180, 150, 24, 240, -4);
+    letters.add(stageMessage[stage], 320 - stageMessage[stage].ByteCount() * 10, 270, 10, 240, -2);
     int si = stage % (SoundManager.STAGE_BGM_NUM * 2 - 1);
     if (si >= SoundManager.STAGE_BGM_NUM)
       si = SoundManager.STAGE_BGM_NUM * 2 - si - 2;
@@ -209,7 +187,7 @@ public class GameManager {
     if (sc <= 0)
       return;
     score += sc;
-    ScoreSign ss = (ScoreSign) signs.getInstanceForced();
+    var ss = signs.getInstanceForced();
     float s = 0.3f + (float) sc / 3000;
     if (s > 1.2f)
       s = 1.2f;
@@ -239,7 +217,7 @@ public class GameManager {
     if (bossDstCnt < 0)
       bossDstCnt = 0;
 
-    int bs = ((int) bossTimer / 60) * 10 + 10000;
+    int bs = (bossTimer / 60) * 10 + 10000;
     if (bs > 20000)
       bs = 20000;
     else if (bs < 10000)
@@ -250,7 +228,7 @@ public class GameManager {
   }
 
   public void bossInAttack(int tm) {
-    bossTimer = integer(tm * 16.66667f);
+    bossTimer = GameMath.integer(tm * 16.66667f);
   }
 
   public void setRank(float r) {
@@ -263,9 +241,7 @@ public class GameManager {
       return;
     }
     switch (state) {
-    case GameState.START_GAME:
-    case GameState.IN_GAME:
-    case GameState.END_GAME:
+    case GameState.START_GAME or GameState.IN_GAME or GameState.END_GAME:
       moveInGame();
       break;
     case GameState.GAMEOVER:
@@ -277,6 +253,8 @@ public class GameManager {
     case GameState.TITLE:
       moveTitle();
       break;
+    default:
+        break;
     }
     cnt++;
   }
@@ -350,15 +328,16 @@ public class GameManager {
 
   }
 
-  public bool btnPrsd, arwPrsd;
-  public bool isContinue;
+  public bool btnPrsd = false;
+  public bool arwPrsd = false;
+  public bool isContinue = false;
 
   public void moveGameover() {
     bool gotoNextState = false;
     if (cnt == 48)
       letters.add("GAME OVER", 100, 230, 28, 400, 4);
     if (cnt <= 64) {
-      arwPrsd = true; btnPrsd = arwPrsd;
+      btnPrsd = true; arwPrsd = true;
       isContinue = false;
     } else {
       if ((pad.getButtonState() & (Pad.PAD_BUTTON1 | Pad.PAD_BUTTON2)) != 0) {
@@ -418,17 +397,14 @@ public class GameManager {
   }
 
   public void draw() {
-    float[] model = Transform.Ortho(); float[] tint = null;
-    Blend? blend = null; bool depth = false; Gfx.Cull cull = Gfx.Cull.None; float width = 1;
-    cull = Gfx.Cull.None;
+    List<float> model = Transform.Ortho(); List<float>? tint = null;
+    Blend? blend = null; bool depth = false; GfxCull cull = GfxCull.None; float width = 1;
+    cull = GfxCull.None;
     field.drawBack(model, tint, blend, depth, cull, width);
-    cull = Gfx.Cull.Front;
+    cull = GfxCull.Front;
     model = setEyepos();
     switch (state) {
-    case GameState.START_GAME:
-    case GameState.IN_GAME:
-    case GameState.PAUSE:
-    case GameState.END_GAME:
+    case GameState.START_GAME or GameState.IN_GAME or GameState.PAUSE or GameState.END_GAME:
       drawInGame(model, tint, blend, depth, cull, width);
       break;
     case GameState.GAMEOVER:
@@ -437,16 +413,17 @@ public class GameManager {
     case GameState.TITLE:
       drawTitle(model, tint, blend, depth, cull, width);
       break;
+    default:
+        break;
     }
     model = Transform.Ortho(); depth = false;
-    cull = Gfx.Cull.None;
+    cull = GfxCull.None;
     letters.draw(model, tint, blend);
     switch (state) {
     case GameState.IN_GAME:
       drawStatusInGame(model, tint, blend, depth, cull, width);
       break;
-    case GameState.GAMEOVER:
-    case GameState.END_GAME:
+    case GameState.GAMEOVER or GameState.END_GAME:
       drawStatusGameover(model, tint, blend, depth, cull, width);
       break;
     case GameState.PAUSE:
@@ -455,14 +432,14 @@ public class GameManager {
     case GameState.TITLE:
       drawStatusTitle(model, tint, blend, depth, cull, width);
       break;
-    case GameState.START_GAME:
-      break;
+    default:
+        break;
     }
-    cull = Gfx.Cull.Front;
+    cull = GfxCull.Front;
 
   }
 
-  public void drawInGame(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width) {
+  public void drawInGame(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width) {
     depth = true;
     field.draw(model, tint, blend, depth, cull, width);
     enemies.draw(model, tint, blend);
@@ -474,11 +451,10 @@ public class GameManager {
     ship.draw(model, tint, blend, depth, cull, width);
     depth = false;
     blend = GlBlend.SrcAlphaOne;
-    var mesh = new Mesh("particles");
-    particles.draw(model, tint, blend, mesh);
-    mesh.Quads(0, mesh.vertexCount);
-    if (mesh.count > 0) Gfx.Draw(mesh.count, mesh.Bindings(model, tint, 1),
-      new DrawOpts { Shader = Game.shader, Depth = false, Cull = cull, Blend = blend });
+    var mesh = new Mesh { key = "particles" };
+    particles.draw(mesh);
+    mesh.Quads(0, mesh.vertexCount());
+    if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, tint, 1), new DrawOptions { Depth = false, Cull = cull, Blend = blend });
     blend = null;
     fragments.draw(model, tint, blend);
     bullets.drawShots(model, tint, blend, depth, cull, width);
@@ -492,29 +468,28 @@ public class GameManager {
     width = 1;
   }
 
-  public void drawGameover(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width) {
+  public void drawGameover(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width) {
     depth = true;
     field.draw(model, tint, blend, depth, cull, width);
     enemies.draw(model, tint, blend);
     depth = false;
     blend = GlBlend.SrcAlphaOne;
-    var mesh = new Mesh("particles");
-    particles.draw(model, tint, blend, mesh);
-    mesh.Quads(0, mesh.vertexCount);
-    if (mesh.count > 0) Gfx.Draw(mesh.count, mesh.Bindings(model, tint, 1),
-      new DrawOpts { Shader = Game.shader, Depth = false, Cull = cull, Blend = blend });
+    var mesh = new Mesh { key = "particles" };
+    particles.draw(mesh);
+    mesh.Quads(0, mesh.vertexCount());
+    if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, tint, 1), new DrawOptions { Depth = false, Cull = cull, Blend = blend });
     blend = null;
     fragments.draw(model, tint, blend);
     bullets.drawShots(model, tint, blend, depth, cull, width);
   }
 
-  public void drawTitle(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width) {
+  public void drawTitle(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width) {
     depth = true;
     field.draw(model, tint, blend, depth, cull, width);
     depth = false;
   }
 
-  public void drawInfo(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width) {
+  public void drawInfo(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width) {
     LetterRender.drawString(model, tint, blend, depth, cull, width, "SCORE", 4, 4, 12, LetterDirection.TO_RIGHT, -3);
     LetterRender.drawNum(model, tint, blend, depth, cull, width, score, 300, 4, 12, LetterDirection.TO_RIGHT, 3);
     if (bossTimer < BOSSTIMER_FREEZED && (bossDstCnt & 31) > 8) {
@@ -522,21 +497,26 @@ public class GameManager {
     }
   }
 
-  public void drawLeft(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width) {
-    float x = -field.size.x * 0.85f, sz = 0.4f;
-    for (int i = 0; i < left; i++, x += 2) {
-      float[] parent1 = model;
+  public void drawLeft(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width) {
+    float x = -field.size.x * 0.85f;
+    float sz = 0.4f;
+    int i = 0;
+    while (i < left)
+    {
+      List<float> parent1 = model;
       model = Transform.Scale(model, sz, sz, sz);
       ship.drawLeft(model, tint, blend, depth, cull, width, x / sz, -field.size.y * 0.82f / sz, 1 / sz);
       model = parent1;
+        i++;
+        x += 2;
     }
   }
 
-  public void drawStatusInGame(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width) {
+  public void drawStatusInGame(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width) {
     drawInfo(model, tint, blend, depth, cull, width);
   }
 
-  public void drawStatusGameover(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width) {
+  public void drawStatusGameover(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width) {
     drawInfo(model, tint, blend, depth, cull, width);
     if (credit > 0 && cnt > 64) {
       LetterRender.drawString(model, tint, blend, depth, cull, width, "CONTINUE", 280, 400, 10, LetterDirection.TO_RIGHT, 1);
@@ -547,23 +527,23 @@ public class GameManager {
 	LetterRender.drawString(model, tint, blend, depth, cull, width, "YES", 483, 402, 8, LetterDirection.TO_RIGHT, 2);
 	LetterRender.drawString(model, tint, blend, depth, cull, width, "NO", 560, 400, 12, LetterDirection.TO_RIGHT, 0);
       }
-      LetterRender.drawString(model, tint, blend, depth, cull, width, "CREDIT " + credit.ToString(), 32, 420, 8,
+      LetterRender.drawString(model, tint, blend, depth, cull, width, $"CREDIT {credit}", 32, 420, 8,
 			      LetterDirection.TO_RIGHT, 3);
     }
   }
 
-  public void drawStatusPause(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width) {
+  public void drawStatusPause(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width) {
     drawInfo(model, tint, blend, depth, cull, width);
     if ((pauseCnt % 60) < 30)
       LetterRender.drawString(model, tint, blend, depth, cull, width, "PAUSE", 280, 220, 12, LetterDirection.TO_RIGHT, -5);
   }
 
-  public void drawStatusTitle(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width) {
+  public void drawStatusTitle(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width) {
     attractManager.drawTitle(model, tint, blend, depth, cull, width);
   }
 
-  public int screenShakeCnt;
-  public float screenShakeIntense;
+  public int screenShakeCnt = 0;
+  public float screenShakeIntense = 0;
 
   public void setScreenShake(int cnt, float intense) {
     screenShakeCnt = cnt;
@@ -575,8 +555,9 @@ public class GameManager {
       screenShakeCnt--;
   }
 
-  public float[] setEyepos() {
-    float x = 0, y = 0;
+  public List<float> setEyepos() {
+    float x = 0;
+    float y = 0;
     if (screenShakeCnt > 0) {
       x = rand.nextSignedFloat(screenShakeIntense * (screenShakeCnt + 10));
       y = rand.nextSignedFloat(screenShakeIntense * (screenShakeCnt + 10));
@@ -584,5 +565,19 @@ public class GameManager {
     return Transform.Translate(Transform.Perspective(), x, y, -field.eyeZ);
   }
 }
-  public static class GameState { public const int START_GAME = 0; public const int IN_GAME = 1; public const int GAMEOVER = 2; public const int PAUSE = 3; public const int TITLE = 4; public const int END_GAME = 5; }
-  public static class GameMode { public const int NORMAL = 0; public const int EXTRA = 1; }
+
+static class GameState
+{
+    public const int START_GAME = 0;
+    public const int IN_GAME = 1;
+    public const int GAMEOVER = 2;
+    public const int PAUSE = 3;
+    public const int TITLE = 4;
+    public const int END_GAME = 5;
+}
+
+static class GameMode
+{
+    public const int NORMAL = 0;
+    public const int EXTRA = 1;
+}

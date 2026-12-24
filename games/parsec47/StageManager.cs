@@ -1,69 +1,61 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
-public class StageManager {
+class StageManager {
 
-    public const int TOP = 0;
+  public const int TOP = 0;
   public const int SIDE = 1;
   public const int BACK = 2;
 
-    public const int ONE_SIDE = 0;
+  public const int ONE_SIDE = 0;
   public const int ALTERNATE = 1;
   public const int BOTH_SIDES = 2;
 
-    public const int RANDOM = 0;
+  public const int RANDOM = 0;
   public const int FIXED = 1;
 
-    public const int SMALL = 0;
+  public const int SMALL = 0;
   public const int MIDDLE = 1;
   public const int LARGE = 2;
 
-
-
   public const int STAGE_TYPE_NUM = 4;
-  public int parsec;
-  public bool bossSection;
+  public int parsec = 0;
+  public bool bossSection = false;
 
-  public P47Rand rand;
-  public P47GameManager gameManager;
-  public BarrageManager barrageManager;
-  public Field field;
+  public P47Rand rand = new P47Rand { };
   public const int SIMULTANEOUS_APPEARNCE_MAX = 4;
-  public EnemyAppearance[] appearance = new EnemyAppearance[SIMULTANEOUS_APPEARNCE_MAX];
+  public List<EnemyAppearance> appearance = [];
   public const int SMALL_ENEMY_TYPE_MAX = 3;
-  public EnemyType[] smallType = new EnemyType[SMALL_ENEMY_TYPE_MAX];
+  public List<EnemyType> smallType = [];
   public const int MIDDLE_ENEMY_TYPE_MAX = 4;
-  public EnemyType[] middleType = new EnemyType[MIDDLE_ENEMY_TYPE_MAX];
+  public List<EnemyType> middleType = [];
   public const int LARGE_ENEMY_TYPE_MAX = 2;
-  public EnemyType[] largeType = new EnemyType[LARGE_ENEMY_TYPE_MAX];
-  public EnemyType middleBossType;
-  public EnemyType largeBossType;
-  public int apNum;
-  public Vector apos;
-  public int sectionCnt, sectionIntervalCnt, section;
-  public float rank, rankInc;
-  public int middleRushSectionNum;
-  public bool middleRushSection;
-  public int stageType;
+  public List<EnemyType> largeType = [];
+  public EnemyType middleBossType = new EnemyType { bodyShapePos = [] };
+  public EnemyType largeBossType = new EnemyType { bodyShapePos = [] };
+  public int apNum = 0;
+  public Vector apos = new Vector { };
+  public int sectionCnt = 0;
+  public int sectionIntervalCnt = 0;
+  public int section = 0;
+  public float rank = 0;
+  public float rankInc = 0;
+  public int middleRushSectionNum = 0;
+  public bool middleRushSection = false;
+  public int stageType = 0;
 
-  public void init(P47GameManager gm, BarrageManager bm, Field f) {
-    gameManager = gm;
-    barrageManager = bm;
-    field = f;
-    rand = new P47Rand();
-    for (int index0 = 0; index0 < SIMULTANEOUS_APPEARNCE_MAX; index0++) appearance[index0] = new EnemyAppearance();
-    apos = new Vector();
+  public void init() {
+    for (int index0 = 0; index0 < SIMULTANEOUS_APPEARNCE_MAX; index0++) appearance.Add(new EnemyAppearance { });
     for (int index1 = 0; index1 < SMALL_ENEMY_TYPE_MAX; index1++)
-      smallType[index1] = new EnemyType();
+      smallType.Add(EnemyType.Make());
     for (int index2 = 0; index2 < MIDDLE_ENEMY_TYPE_MAX; index2++)
-      middleType[index2] = new EnemyType();
+      middleType.Add(EnemyType.Make());
     for (int index3 = 0; index3 < LARGE_ENEMY_TYPE_MAX; index3++)
-      largeType[index3] = new EnemyType();
-    middleBossType = new EnemyType();
-    largeBossType = new EnemyType();
+      largeType.Add(EnemyType.Make());
+    middleBossType = EnemyType.Make();
+    largeBossType = EnemyType.Make();
   }
 
   public void createEnemyData() {
+    var gameManager = Game.manager;
     for (int index4 = 0; index4 < SMALL_ENEMY_TYPE_MAX; index4++)
       smallType[index4].setSmallEnemyType(rank, gameManager.mode);
     for (int index5 = 0; index5 < MIDDLE_ENEMY_TYPE_MAX; index5++)
@@ -79,29 +71,30 @@ public class StageManager {
     case 0:
       ap.pattern = ONE_SIDE;
       break;
-    case 1:
-    case 2:
+    case 1 or 2:
       ap.pattern = ALTERNATE;
       break;
-    case 3:
-    case 4:
+    case 3 or 4:
       ap.pattern = BOTH_SIDES;
       break;
+    default:
+        break;
     }
     switch (rand.nextInt(3)) {
     case 0:
       ap.sequence = RANDOM;
       break;
-    case 1:
-    case 2:
+    case 1 or 2:
       ap.sequence = FIXED;
       break;
+    default:
+        break;
     }
   }
 
   public void setSmallAppearance(EnemyAppearance ap) {
     ap.type = smallType[rand.nextInt(SMALL_ENEMY_TYPE_MAX)];
-    int mt=0;
+    int mt = 0;
     if (rand.nextFloat(1) > 0.2f) {
       ap.point = TOP;
       mt = BarrageManager.SMALLMOVE;
@@ -109,7 +102,7 @@ public class StageManager {
       ap.point = SIDE;
       mt = BarrageManager.SMALLSIDEMOVE;
     }
-    ap.moveParser = barrageManager.parser[mt][rand.nextInt(barrageManager.parserNum[mt])];
+    ap.moveParser = BarrageManager.parser[mt][rand.nextInt(BarrageManager.parser[mt].Count)];
     setAppearancePattern(ap);
     if (ap.pattern == ONE_SIDE)
       ap.pattern = ALTERNATE;
@@ -124,22 +117,22 @@ public class StageManager {
       ap.groupInterval = 56 + rand.nextInt(10);
       ap.interval = 20 + rand.nextInt(5);
       break;
-    case 2:
-    case 3:
+    case 2 or 3:
       ap.num = 2 + rand.nextInt(2);
       ap.groupInterval = 45 + rand.nextInt(20);
       ap.interval = 25 + rand.nextInt(5);
       break;
+    default:
+        break;
     }
   }
 
   public void setMiddleAppearance(EnemyAppearance ap) {
     ap.type = middleType[rand.nextInt(MIDDLE_ENEMY_TYPE_MAX)];
-    int mt=0;
-
+    int mt = 0;
     ap.point = TOP;
     mt = BarrageManager.MIDDLEMOVE;
-    ap.moveParser = barrageManager.parser[mt][rand.nextInt(barrageManager.parserNum[mt])];
+    ap.moveParser = BarrageManager.parser[mt][rand.nextInt(BarrageManager.parser[mt].Count)];
     setAppearancePattern(ap);
     switch (rand.nextInt(3)) {
     case 0:
@@ -157,15 +150,17 @@ public class StageManager {
       ap.groupInterval = 150 + rand.nextInt(50);
       ap.interval = 100;
       break;
+    default:
+        break;
     }
   }
 
   public void setLargeAppearance(EnemyAppearance ap) {
     ap.type = largeType[rand.nextInt(LARGE_ENEMY_TYPE_MAX)];
-    int mt=0;
+    int mt = 0;
     ap.point = TOP;
     mt = BarrageManager.LARGEMOVE;
-    ap.moveParser = barrageManager.parser[mt][rand.nextInt(barrageManager.parserNum[mt])];
+    ap.moveParser = BarrageManager.parser[mt][rand.nextInt(BarrageManager.parser[mt].Count)];
     setAppearancePattern(ap);
     switch (rand.nextInt(3)) {
     case 0:
@@ -183,6 +178,8 @@ public class StageManager {
       ap.groupInterval = 270 + rand.nextInt(50);
       ap.interval = 200;
       break;
+    default:
+        break;
     }
   }
 
@@ -197,6 +194,8 @@ public class StageManager {
     case LARGE:
       setLargeAppearance(ap);
       break;
+    default:
+        break;
     }
     ap.cnt = 0;
     ap.left = ap.num;
@@ -205,33 +204,30 @@ public class StageManager {
   }
 
   public const int MIDDLE_RUSH_SECTION_PATTERN = 6;
-  public static int[][][] apparancePattern = new int[][][] {new int[][] {new int[] {1, 0, 0}, new int[] {2, 0, 0}, new int[] {1, 1, 0}, new int[] {1, 0, 1}, new int[] {2, 1, 0}, new int[] {2, 0, 1}, new int[] {0, 1, 1}}, new int[][] {new int[] {1, 0, 0}, new int[] {1, 1, 0}, new int[] {1, 1, 0}, new int[] {1, 0, 1}, new int[] {2, 1, 0}, new int[] {1, 1, 1}, new int[] {0, 1, 1}}};
+  public static List<List<List<int>>> apparancePattern = [[[1, 0, 0], [2, 0, 0], [1, 1, 0], [1, 0, 1], [2, 1, 0], [2, 0, 1], [0, 1, 1]], [[1, 0, 0], [1, 1, 0], [1, 1, 0], [1, 0, 1], [2, 1, 0], [1, 1, 1], [0, 1, 1]]];
 
   public void createSectionData() {
+    var gameManager = Game.manager;
+    var field = Game.manager.field;
     apNum = 0;
     if (rank <= 0)
       return;
     field.aimSpeed = 0.1f + section * 0.02f;
     if (section == 4) {
-
-      Vector pos = new Vector();
-      pos.x = 0; pos.y = field.size.y / 4 * 3;
-      gameManager.addBoss(pos, PI, middleBossType);
+      Vector pos = new Vector { x = 0, y = field.size.y / 4 * 3 };
+      gameManager.addBoss(pos, Math.PI, middleBossType);
       bossSection = true;
-      {sectionCnt = 2 * 60;      sectionIntervalCnt = sectionCnt ;}
+      sectionCnt = 2 * 60; sectionIntervalCnt = sectionCnt;
       field.aimZ = 11;
       return;
     } else if (section == 9) {
-
-      Vector pos = new Vector();
-      pos.x = 0; pos.y = field.size.y / 4 * 3;
-      gameManager.addBoss(pos, PI, largeBossType);
+      Vector pos = new Vector { x = 0, y = field.size.y / 4 * 3 };
+      gameManager.addBoss(pos, Math.PI, largeBossType);
       bossSection = true;
-      {sectionCnt = 3 * 60;      sectionIntervalCnt = sectionCnt ;}
+      sectionCnt = 3 * 60; sectionIntervalCnt = sectionCnt;
       field.aimZ = 12;
       return;
     } else if (section == middleRushSectionNum) {
-
       middleRushSection = true;
       field.aimZ = 9;
     } else {
@@ -253,21 +249,25 @@ public class StageManager {
       ap = 0;
     else if (middleRushSection)
       ap = MIDDLE_RUSH_SECTION_PATTERN;
-    for (int index7 = 0; index7 < apparancePattern[gameManager.mode][ap][0]; index7++, apNum++) {
+    for (int index7 = 0; index7 < apparancePattern[gameManager.mode][ap][0]; index7++) {
       EnemyAppearance next = appearance[apNum];
       setAppearance(next, SMALL);
+      apNum++;
     }
-    for (int index8 = 0; index8 < apparancePattern[gameManager.mode][ap][1]; index8++, apNum++) {
+    for (int index8 = 0; index8 < apparancePattern[gameManager.mode][ap][1]; index8++) {
       EnemyAppearance next = appearance[apNum];
       setAppearance(next, MIDDLE);
+      apNum++;
     }
-    for (int index9 = 0; index9 < apparancePattern[gameManager.mode][ap][2]; index9++, apNum++) {
+    for (int index9 = 0; index9 < apparancePattern[gameManager.mode][ap][2]; index9++) {
       EnemyAppearance next = appearance[apNum];
       setAppearance(next, LARGE);
+      apNum++;
     }
   }
 
   public void createStage() {
+    var field = Game.manager.field;
     createEnemyData();
     middleRushSectionNum = 2 + rand.nextInt(6);
     if (middleRushSectionNum <= 4)
@@ -278,6 +278,7 @@ public class StageManager {
   }
 
   public void gotoNextSection() {
+    var gameManager = Game.manager;
     section++;
     parsec++;
     if (gameManager.state == P47GameManager.TITLE_STATE && section >= 4) {
@@ -304,11 +305,12 @@ public class StageManager {
   }
 
   public void move() {
+    var gameManager = Game.manager;
+    var field = Game.manager.field;
     for (int index10 = 0; index10 < apNum; index10++) {
       EnemyAppearance ap = appearance[index10];
       ap.cnt--;
       if (ap.cnt > 0) {
-
 	if (!middleRushSection) {
 	  if (ap.type.type == EnemyType.SMALL && !EnemyType.isExist[ap.type.id]) {
 	    ap.cnt = 0;
@@ -322,7 +324,7 @@ public class StageManager {
 	}
 	continue;
       }
-      float p=0;
+      float p = 0;
       switch (ap.sequence) {
       case RANDOM:
 	p = rand.nextFloat(1);
@@ -330,8 +332,10 @@ public class StageManager {
       case FIXED:
 	p = ap.pos;
 	break;
+      default:
+          break;
       }
-      float d=0;
+      float d = 0;
       switch (ap.point) {
       case TOP:
 	switch (ap.pattern) {
@@ -343,7 +347,7 @@ public class StageManager {
 	  break;
 	}
 	apos.y = field.size.y - Enemy.FIELD_SPACE;
-	d = PI;
+	d = Math.PI;
 	break;
       case BACK:
 	switch (ap.pattern) {
@@ -368,10 +372,12 @@ public class StageManager {
 	}
 	apos.y = (p * 0.4f + 0.4f) * field.size.y;
 	if (apos.x < 0)
-	  d = PI / 2;
+	  d = Math.PI / 2;
 	else
-	  d = PI / 2 * 3;
+	  d = Math.PI / 2 * 3;
 	break;
+      default:
+          break;
       }
       apos.x *= 0.88f;
       gameManager.addEnemy(apos, d, ap.type, ap.moveParser);
@@ -400,12 +406,17 @@ public class StageManager {
   }
 }
 
-public class EnemyAppearance {
-
-    public EnemyType type;
-    public int moveParser;
-    public int point, pattern, sequence;
-    public float pos;
-    public int num, interval, groupInterval;
-    public int cnt, left, side;
-  }
+class EnemyAppearance {
+  public EnemyType type = new EnemyType { bodyShapePos = [] };
+  public int moveParser = 0;
+  public int point = 0;
+  public int pattern = 0;
+  public int sequence = 0;
+  public float pos = 0;
+  public int num = 0;
+  public int interval = 0;
+  public int groupInterval = 0;
+  public int cnt = 0;
+  public int left = 0;
+  public int side = 0;
+}

@@ -1,4 +1,4 @@
-public static class NrConstants {
+static class NrConstants {
 public const int MUSIC_NUM = 7;
 public const int CHUNK_NUM = 7;
 public const int SHOT_MAX = 16;

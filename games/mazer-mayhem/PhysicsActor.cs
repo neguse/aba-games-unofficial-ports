@@ -1,64 +1,29 @@
 // Copyright 2008 Kenta Cho. Some rights reserved.
-using System;
 
-public class Engine
+static class Engine
 {
-    public static float Damping = 0.99f;
-    public static float DeltaTime = 0.01f;
+    public const float Damping = 0.99f;
+    public const float DeltaTime = 0.01f;
 }
 
-public class CircleParticle
+class CircleParticle
 {
-    public Vector3 Pos = new Vector3();
-    public Vector3 PrevPos = new Vector3();
-    public float Elasticity;
-    public float Friction;
-    public bool IsFixed;
-    public Quaternion Rotation = new Quaternion();
-    public Quaternion AngleRate = new Quaternion();
-    public float Radius;
-    private float storedInvMass;
-    private Vector3 forces = new Vector3();
-    public void Clear()
-    {
-        {
-            Pos.Z = 0;
-            Pos.Y = Pos.Z;
-            Pos.X = Pos.Y;
-        }
-
-        {
-            PrevPos.Z = 0;
-            PrevPos.Y = PrevPos.Z;
-            PrevPos.X = PrevPos.Y;
-        }
-
-        Elasticity = 0.75f;
-        Friction = 0.01f;
-        IsFixed = false;
-        Rotation = (Quaternion.Identity).Copy();
-        AngleRate = (Quaternion.Identity).Copy();
-        Radius = 1.0f;
-        storedInvMass = 1.0f;
-        {
-            forces.Z = 0;
-            forces.Y = forces.Z;
-            forces.X = forces.Y;
-        }
-    }
+    public Vector3 Pos = Vector3.Zero;
+    public Vector3 PrevPos = Vector3.Zero;
+    public float Elasticity = 0.75f;
+    public float Friction = 0.01f;
+    public bool IsFixed = false;
+    public Quaternion Rotation = Quaternion.Identity;
+    public Quaternion AngleRate = Quaternion.Identity;
+    public float Radius = 1.0f;
+    float storedInvMass = 1.0f;
+    Vector3 forces = Vector3.Zero;
 
     public void Set(Vector3 p)
     {
-        {
-            PrevPos = (p).Copy();
-            Pos = (PrevPos).Copy();
-        }
-
-        {
-            forces.Z = 0;
-            forces.Y = forces.Z;
-            forces.X = forces.Y;
-        }
+        PrevPos = p;
+        Pos = p;
+        forces = Vector3.Zero;
     }
 
     public void Update()
@@ -70,29 +35,24 @@ public class CircleParticle
             float step = SimulationTime.Step;
             float decay = SimulationTime.Decay(Engine.Damping);
             float sum = (1 - decay) / (1 - Engine.Damping);
-            Vector3 velocity = Velocity;
+            Vector3 velocity = Velocity();
             Vector3 acceleration = forces * Engine.DeltaTime;
             Pos += velocity * (Engine.Damping * sum) + acceleration * (Engine.Damping / (1 - Engine.Damping) * (step - Engine.Damping * sum));
-            Velocity = velocity * decay + acceleration * (Engine.Damping * sum);
-            forces.X = 0; forces.Y = 0; forces.Z = 0;
+            SetVelocity(velocity * decay + acceleration * (Engine.Damping * sum));
+            forces = Vector3.Zero;
             Rotation *= MmTime.Rotation(AngleRate);
             AngleRate = Quaternion.Lerp(AngleRate, Quaternion.Identity, SimulationTime.Blend(0.01f));
             return;
         }
-        Vector3 temp = (Pos).Copy();
+        Vector3 temp = Pos;
         forces *= Engine.DeltaTime;
-        Vector3 nv = (Velocity + forces).Copy();
+        Vector3 nv = Velocity() + forces;
         nv *= Engine.Damping;
         Pos += nv;
-        PrevPos = (temp).Copy();
-        {
-            forces.Z = 0;
-            forces.Y = forces.Z;
-            forces.X = forces.Y;
-        }
-
+        PrevPos = temp;
+        forces = Vector3.Zero;
         Rotation *= AngleRate;
-        AngleRate = (Quaternion.Lerp((AngleRate).Copy(), (Quaternion.Identity).Copy(), 0.01f)).Copy();
+        AngleRate = Quaternion.Lerp(AngleRate, Quaternion.Identity, 0.01f);
     }
 
     public void AddForce(Vector3 f)
@@ -110,52 +70,50 @@ public class CircleParticle
         float bd = Radius + state.Radius;
         if (Math.Abs(Pos.X - state.Pos.X) > bd || Math.Abs(Pos.Y - state.Pos.Y) > bd || Math.Abs(Pos.Z - state.Pos.Z) > bd)
             return;
-        Vector3 collisionNormal = (Pos - state.Pos).Copy();
+        Vector3 collisionNormal = Pos - state.Pos;
         float mag = collisionNormal.Length();
         float collisionDepth = (Radius + state.Radius) - mag;
         if (collisionDepth > 0)
         {
             collisionNormal /= mag;
-            Resolve(state, (collisionNormal).Copy(), collisionDepth);
+            Resolve(state, collisionNormal, collisionDepth);
         }
     }
 
-    private void Resolve(CircleParticle state, Vector3 normal, float depth)
+    void Resolve(CircleParticle state, Vector3 normal, float depth)
     {
         if (!IsFixed)
-            ResolveAngleRate((state.Velocity).Copy(), (normal).Copy());
+            ResolveAngleRate(state.Velocity(), normal);
         if (!state.IsFixed)
-            state.ResolveAngleRate((Velocity).Copy(), (-normal).Copy());
+            state.ResolveAngleRate(Velocity(), -normal);
         if (IsFixed && state.IsFixed)
             return;
-        Vector3 mtd = (normal * depth).Copy();
+        Vector3 mtd = normal * depth;
         float te = Elasticity + state.Elasticity;
-        float sumInvMass = InvMass + state.InvMass;
+        float sumInvMass = InvMass() + state.InvMass();
         float tf = Clamp(1 - (Friction + state.Friction), 0, 1);
-        Collision ca = (GetComponents((normal).Copy())).Copy();
-        Collision cb = (state.GetComponents((normal).Copy())).Copy();
-        Vector3 vnA = ((cb.Vn * ((te + 1) * InvMass)) + (ca.Vn * (state.InvMass - te * InvMass))).Copy();
+        Collision ca = GetComponents(normal);
+        Collision cb = state.GetComponents(normal);
+        Vector3 vnA = (cb.Vn * ((te + 1) * InvMass())) + (ca.Vn * (state.InvMass() - te * InvMass()));
         vnA /= sumInvMass;
-        Vector3 vnB = ((ca.Vn * ((te + 1) * state.InvMass)) + (cb.Vn * (InvMass - te * state.InvMass))).Copy();
+        Vector3 vnB = (ca.Vn * ((te + 1) * state.InvMass())) + (cb.Vn * (InvMass() - te * state.InvMass()));
         vnB /= sumInvMass;
-        ca.Vt *= tf;
-        cb.Vt *= tf;
-        Vector3 mtdA = (mtd * (InvMass / sumInvMass)).Copy();
-        Vector3 mtdB = (mtd * (-state.InvMass / sumInvMass)).Copy();
-        vnA += ca.Vt;
-        vnB += cb.Vt;
+        Vector3 mtdA = mtd * (InvMass() / sumInvMass);
+        Vector3 mtdB = mtd * (-state.InvMass() / sumInvMass);
+        vnA += ca.Vt * tf;
+        vnB += cb.Vt * tf;
         if (!IsFixed)
-            ResolveCollision((mtdA).Copy(), (vnA).Copy());
+            ResolveCollision(mtdA, vnA);
         if (!state.IsFixed)
-            state.ResolveCollision((mtdB).Copy(), (vnB).Copy());
+            state.ResolveCollision(mtdB, vnB);
     }
 
     public void ResolveAngleRate(Vector3 vel, Vector3 normal)
     {
-        AngleRate = (Quaternion.Lerp((AngleRate).Copy(), (Quaternion.CreateFromAxisAngle((vel).Copy(), Vector3.Dot((vel).Copy(), (normal).Copy()))).Copy(), 0.5f)).Copy();
+        AngleRate = Quaternion.Lerp(AngleRate, Quaternion.CreateFromAxisAngle(vel, Vector3.Dot(vel, normal)), 0.5f);
     }
 
-    private float Clamp(float input, float min, float max)
+    float Clamp(float input, float min, float max)
     {
         if (input > max)
             return max;
@@ -164,101 +122,52 @@ public class CircleParticle
         return input;
     }
 
-    private Collision GetComponents(Vector3 collisionNormal)
+    Collision GetComponents(Vector3 collisionNormal)
     {
-        Vector3 vel = (Velocity).Copy();
-        float vdotn = Vector3.Dot((collisionNormal).Copy(), (vel).Copy());
-        Collision c = new Collision();
-        c.Vn = (collisionNormal * vdotn).Copy();
-        c.Vt = (vel - c.Vn).Copy();
-        return (c).Copy();
+        Vector3 vel = Velocity();
+        float vdotn = Vector3.Dot(collisionNormal, vel);
+        Vector3 vn = collisionNormal * vdotn;
+        return new Collision(vn, vel - vn);
     }
 
-    private void ResolveCollision(Vector3 mtd, Vector3 vel)
+    void ResolveCollision(Vector3 mtd, Vector3 vel)
     {
         Pos += mtd;
-        Velocity = (vel).Copy();
+        SetVelocity(vel);
     }
 
-    public void MulVelocityZ(float v)
+    public Vector3 Velocity()
     {
-        PrevPos.Z = Pos.Z - (Pos.Z - PrevPos.Z) * v;
+        return Pos - PrevPos;
     }
 
-    public Vector3 Velocity
+    public void SetVelocity(Vector3 value)
     {
-        get
-        {
-            return (Pos - PrevPos).Copy();
-        }
-
-        set
-        {
-            PrevPos = (Pos - value).Copy();
-        }
+        PrevPos = Pos - value;
     }
 
-    public float Mass
+    public void SetMass(float value)
     {
-        get
-        {
-            return 1 / InvMass;
-        }
-
-        set
-        {
-            storedInvMass = 1 / value;
-        }
+        storedInvMass = 1 / value;
     }
 
-    public float InvMass
+    public float InvMass()
     {
-        get
-        {
-            return (IsFixed) ? 0 : storedInvMass;
-        }
-    }
-
-    public CircleParticle Copy()
-    {
-        return new CircleParticle
-        {
-            Pos = Pos.Copy(),
-            PrevPos = PrevPos.Copy(),
-            Elasticity = Elasticity,
-            Friction = Friction,
-            IsFixed = IsFixed,
-            Rotation = Rotation.Copy(),
-            AngleRate = AngleRate.Copy(),
-            Radius = Radius,
-            storedInvMass = storedInvMass,
-            forces = forces.Copy()
-        };
+        return (IsFixed) ? 0 : storedInvMass;
     }
 }
 
-public class Collision
-{
-    public Vector3 Vn = new Vector3();
-    public Vector3 Vt = new Vector3();
-    public Collision Copy()
-    {
-        return new Collision
-        {
-            Vn = Vn.Copy(),
-            Vt = Vt.Copy()
-        };
-    }
-}
+// 衝突の向きの速さ Vn と、それに直角な速さ Vt
+record struct Collision(Vector3 Vn, Vector3 Vt);
 
-public class SpringConstraint
+static class SpringConstraint
 {
-    public static void Resolve(Vector3 p1, Vector3 p2, float invMass1, float invMass2, float stiffness, float restLength)
+    // 2 つの点を restLength の間に近づけた位置を返す。
+    public static (Vector3 P1, Vector3 P2) Resolve(Vector3 p1, Vector3 p2, float invMass1, float invMass2, float stiffness, float restLength)
     {
-        float deltaLength = Vector3.Distance((p1).Copy(), (p2).Copy());
+        float deltaLength = Vector3.Distance(p1, p2);
         float diff = (deltaLength - restLength) / (deltaLength * (invMass1 + invMass2) + 0.0001f);
-        Vector3 dmds = ((p1 - p2) * (diff * SimulationTime.Blend(stiffness))).Copy();
-        p1.Set(p1 - (dmds * invMass1));
-        p2.Set(p2 + dmds * invMass2);
+        Vector3 dmds = (p1 - p2) * (diff * SimulationTime.Blend(stiffness));
+        return (p1 - (dmds * invMass1), p2 + dmds * invMass2);
     }
 }

@@ -1,10 +1,7 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24).
-using System;
-using static MasMath;
-using TinySystem.Text;
+// TinyC# browser adaptation (2026-09-24, 2026-12-24).
 
-public static class MasTob
+static class MasTob
 {
     public const int xcent = 230;
     public const int ycent = 300;
@@ -22,22 +19,23 @@ public static class MasTob
     public static int tobtry = 0;
     public static bool ovf = false;
     public static int zm = 0;
-    public static Hscdat[] tobhsc = MasArrays.Make((3 + 1), () => new Hscdat());
+    public static List<Hscdat> tobhsc = [new Hscdat { }, new Hscdat { }, new Hscdat { }, new Hscdat { }];
     public static int tobcou = 0;
     public static int tobdemocou = 0;
-    public static int[] tby = MasArrays.Make((255 + 1), () => 0);
+    public static List<int> tby = Lists.Repeat(0, 255 + 1);
     public static int tbc = 0;
     public static int tbcc = 0;
-    public static int[] tobrec = MasArrays.Make((3 + 1), () => 0);
+    public static List<int> tobrec = Lists.Repeat(0, 3 + 1);
     public static void cleartobhsc()
     {
         int i = 0;
         {
             i = 1;
-            for (; i <= 3; i++)
+            while (i <= 3)
             {
                 tobhsc[i].rec = 0;
                 tobhsc[i].name = "---";
+                i++;
             }
         }
     }
@@ -49,31 +47,40 @@ public static class MasTob
         n = 0;
         {
             i = 1;
-            for (; i <= 3; i++)
+            while (i <= 3)
+            {
                 if ((rec > tobhsc[i].rec))
                 {
                     n = i;
                     break;
                 }
+                i++;
+            }
         }
 
         if ((n == 0))
             return;
         {
             i = 3;
-            for (; i >= (n + 1); i--)
+            while (i >= (n + 1))
+            {
                 tobhsc[i] = tobhsc[(i - 1)].Copy();
+                i--;
+            }
         }
 
         tobhsc[n].rec = rec;
         {
             i = 1;
-            for (; i <= 3; i++)
-                MasScores.sethiscore(i, ((tobhsc[i].rec).ToString() + "steps"), tobhsc[i].name);
+            while (i <= 3)
+            {
+                MasScores.sethiscore(i, ($"{tobhsc[i].rec}steps"), tobhsc[i].name);
+                i++;
+            }
         }
 
         MasScores.settitle("Super Tobibako");
-        tobhsc[n].name = MasScores.entername(n, ((rec).ToString() + "steps"));
+        tobhsc[n].name = MasScores.entername(n, ($"{rec}steps"));
     }
 
     public static void puttobhiscore()
@@ -81,8 +88,11 @@ public static class MasTob
         int i = 0;
         {
             i = 1;
-            for (; i <= 3; i++)
-                MasScores.sethiscore(i, ((tobhsc[i].rec).ToString() + "steps"), tobhsc[i].name);
+            while (i <= 3)
+            {
+                MasScores.sethiscore(i, ($"{tobhsc[i].rec}steps"), tobhsc[i].name);
+                i++;
+            }
         }
 
         MasScores.settitle("Super Tobibako");
@@ -96,7 +106,7 @@ public static class MasTob
         MasHira.clearhira();
         {
             i = 0;
-            for (; i <= (MasPut.moulen - 1); i++)
+            while (i <= (MasPut.moulen - 1))
             {
                 MasPut.mountdata[i].d = 0;
                 if ((((i < 96)) && ((MasMath.Random(16) == 0))))
@@ -113,6 +123,7 @@ public static class MasTob
                         MasPut.mountdata[i].obj = -(1);
                     }
                 }
+                i++;
             }
         }
 
@@ -133,8 +144,11 @@ public static class MasTob
         ovf = false;
         {
             i = 0;
-            for (; i <= 255; i++)
+            while (i <= 255)
+            {
                 tby[i] = ((i * 64) + 512);
+                i++;
+            }
         }
 
         tobcou = 0;
@@ -142,7 +156,7 @@ public static class MasTob
         tobtry = 1;
         tbcc = 0;
         MasMain.lcolor = 255;
-        MasMain.setmainloopspe(7);
+        _ = MasMain.setmainloopspe(7);
     }
 
     public static void inittob2()
@@ -162,8 +176,11 @@ public static class MasTob
         ovf = false;
         {
             i = 0;
-            for (; i <= 255; i++)
+            while (i <= 255)
+            {
                 tby[i] = ((i * 64) + 512);
+                i++;
+            }
         }
 
         tobcou = 0;
@@ -178,7 +195,7 @@ public static class MasTob
         MasHira.clearhira();
         {
             i = 0;
-            for (; i <= (MasPut.moulen - 1); i++)
+            while (i <= (MasPut.moulen - 1))
             {
                 MasPut.mountdata[i].d = 0;
                 if ((((i < 96)) && ((MasMath.Random(16) == 0))))
@@ -195,6 +212,7 @@ public static class MasTob
                         MasPut.mountdata[i].obj = -(1);
                     }
                 }
+                i++;
             }
         }
 
@@ -215,8 +233,11 @@ public static class MasTob
         ovf = false;
         {
             i = 0;
-            for (; i <= 255; i++)
+            while (i <= 255)
+            {
                 tby[i] = ((i * 64) + 512);
+                i++;
+            }
         }
 
         tobcou = 0;
@@ -224,7 +245,7 @@ public static class MasTob
         tobtry = 1;
         tbcc = 0;
         MasMain.lcolor = 255;
-        MasMain.setmainloopspe(-(4));
+        _ = MasMain.setmainloopspe(-(4));
         MasHira.sethira2("ｽｰﾊﾟｰﾄﾋﾞﾊﾞｺ", 0, 0, 24, 640);
         MasHira.sethira2("ｴﾌ2ｦｵｼﾃﾈ", 120, 400, 40, 640);
     }
@@ -236,7 +257,7 @@ public static class MasTob
         MasPut.setzoom(0, 0, 256);
         tobcou = 0;
         MasMain.lcolor = 255;
-        MasMain.setmainloopspe(8);
+        _ = MasMain.setmainloopspe(8);
     }
 
     public static void movetobtitle()
@@ -259,7 +280,7 @@ public static class MasTob
         y = ((-(tobcou) * 5) + 256);
         {
             i = 0;
-            for (; i <= 5; i++)
+            while (i <= 5)
             {
                 y = y + (100);
                 if ((((tobcou & 7)) > 3))
@@ -267,6 +288,7 @@ public static class MasTob
                 else
                     c = (((tobcou & 7)) + 10);
                 MasPut.putman(((((((i * 300)) & 511)) - 192) + xcent), y, 0, c);
+                i++;
             }
         }
     }
@@ -277,7 +299,7 @@ public static class MasTob
         MasHira.clearhira();
         {
             i = 0;
-            for (; i <= (MasPut.moulen - 1); i++)
+            while (i <= (MasPut.moulen - 1))
             {
                 MasPut.mountdata[i].d = 0;
                 if ((((i < 96)) && ((MasMath.Random(16) == 0))))
@@ -294,6 +316,7 @@ public static class MasTob
                         MasPut.mountdata[i].obj = -(1);
                     }
                 }
+                i++;
             }
         }
 
@@ -314,8 +337,11 @@ public static class MasTob
         ovf = false;
         {
             i = 0;
-            for (; i <= 255; i++)
+            while (i <= 255)
+            {
                 tby[i] = ((i * 64) + 512);
+                i++;
+            }
         }
 
         tobcou = 0;
@@ -323,7 +349,7 @@ public static class MasTob
         tobtry = 1;
         tbcc = 0;
         MasMain.lcolor = 255;
-        MasMain.setmainloopspe(9);
+        _ = MasMain.setmainloopspe(9);
     }
 
     public static void movetobex()
@@ -348,11 +374,11 @@ public static class MasTob
         y = ((myy - oy) + ycent);
         MasPut.setthicklinefirst(x, y);
         i = 0;
-        while ((MasMain.obd[spe].pd[i].x != -(32768)))
+        while ((MasData.obd[spe].pd[i].x != -(32768)))
         {
-            x = x + (MasMain.obd[spe].pd[i].x);
-            y = y + (MasMain.obd[spe].pd[i].y);
-            MasPut.putthickline(x, y);
+            x = x + (MasData.obd[spe].pd[i].x);
+            y = y + (MasData.obd[spe].pd[i].y);
+            _ = MasPut.putthickline(x, y);
             i = i + (1);
         }
     }
@@ -374,8 +400,11 @@ public static class MasTob
                 MasPut.putman(xcent, ycent, 0, myc);
                 {
                     i = 0;
-                    for (; i <= tbc; i++)
+                    while (i <= tbc)
+                    {
                         putobject(0, tby[i], 9);
+                        i++;
+                    }
                 }
             }
             else if ((choice4 >= 56 && choice4 <= 57))
@@ -383,8 +412,11 @@ public static class MasTob
                 MasPut.putman(xcent, ycent, 0, myc);
                 {
                     i = 0;
-                    for (; i <= (tbc - 1); i++)
+                    while (i <= (tbc - 1))
+                    {
                         putobject(0, tby[i], 9);
+                        i++;
+                    }
                 }
 
                 if ((tbc >= 0))
@@ -395,8 +427,11 @@ public static class MasTob
                 MasPut.putman(xcent, ycent, MasMain.getdeg(mymx, -(speed)), myc);
                 {
                     i = 0;
-                    for (; i <= (tbc - 1); i++)
+                    while (i <= (tbc - 1))
+                    {
                         putobject(0, tby[i], 9);
+                        i++;
+                    }
                 }
 
                 if ((tbc >= 0))
@@ -420,8 +455,7 @@ public static class MasTob
 
     public static void movetob()
     {
-        string[] imames = new string[]
-        {
+        List<string> imames = [
             "ｲﾏﾀﾞ",
             "ｺｺﾀﾞ",
             "ﾄｳｯ",
@@ -430,9 +464,8 @@ public static class MasTob
             "ｲｸｾﾞ",
             "ﾁｮﾝﾜ",
             "ﾎｲ"
-        };
-        string[] atames = new string[]
-        {
+        ];
+        List<string> atames = [
             "ｸﾞｴｯ",
             "ｶﾞﾝ",
             "ｲﾀｲ",
@@ -441,7 +474,7 @@ public static class MasTob
             "ｳｶﾞｯ",
             "ｱｳ",
             "ﾊﾞﾝ"
-        };
+        ];
         int mmv = 0;
         int mbt = 0;
         int t = 0;
@@ -708,8 +741,8 @@ public static class MasTob
                         MasHira.sethira2("ｷﾛｸ", 32, 100, 64, 170);
                     else if (choice8 == 110)
                     {
-                        s = (tbcc).ToString();
-                        MasHira.sethira2(s, (400 - (s.RuneCount() * 64)), 180, 64, 160);
+                        s = $"{tbcc}";
+                        MasHira.sethira2(s, (400 - (MasText.Length(s) * 64)), 180, 64, 160);
                     }
                     else if (choice8 == 120)
                     {
@@ -720,18 +753,19 @@ public static class MasTob
                             rec = -(999999);
                             {
                                 i = 1;
-                                for (; i <= 3; i++)
+                                while (i <= 3)
                                 {
                                     if ((tobrec[i] > rec))
                                     {
                                         rec = tobrec[i];
                                         n = i;
                                     }
+                                    i++;
                                 }
                             }
 
-                            s = (tobrec[3]).ToString();
-                            MasHira.sethira2(s, (640 - (s.RuneCount() * 32)), ((3 * 32) - 32), 32, 960);
+                            s = $"{tobrec[3]}";
+                            MasHira.sethira2(s, (640 - (MasText.Length(s) * 32)), ((3 * 32) - 32), 32, 960);
                             MasHira.sethira2("ﾕｱﾍﾞｽﾄ", 256, ((n * 32) - 32), 32, 960);
                             if (MasMain.sucf)
                             {
@@ -744,8 +778,8 @@ public static class MasTob
                                 if ((rec == 0))
                                     sc = 0;
                                 MasMain.score[1] = sc;
-                                s = (sc).ToString();
-                                MasHira.sethira2(s, (520 - (s.RuneCount() * 50)), 420, 50, 250);
+                                s = $"{sc}";
+                                MasHira.sethira2(s, (520 - (MasText.Length(s) * 50)), 420, 50, 250);
                                 MasHira.sethira2("ﾃﾝ", 520, 428, 42, 250);
                             }
 
@@ -789,10 +823,11 @@ public static class MasTob
                         {
                             {
                                 i = 1;
-                                for (; i <= (tobtry - 1); i++)
+                                while (i <= (tobtry - 1))
                                 {
-                                    s = (tobrec[i]).ToString();
-                                    MasHira.sethira2(s, (640 - (s.RuneCount() * 32)), ((i * 32) - 32), 32, 960);
+                                    s = $"{tobrec[i]}";
+                                    MasHira.sethira2(s, (640 - (MasText.Length(s) * 32)), ((i * 32) - 32), 32, 960);
+                                    i++;
                                 }
                             }
                         }
@@ -825,8 +860,8 @@ public static class MasTob
                 {
                     MasHira.sethira2("ﾏｲﾆﾁ", 256, 360, 32, 1);
                     tmpsp = tmpsp + (MasMath.Div((((((speed * 14)) - tmpsp) - 7)), 8));
-                    s = (tmpsp).ToString();
-                    MasHira.sethira2(s, (520 - (s.RuneCount() * 64)), 400, 64, 1);
+                    s = $"{tmpsp}";
+                    MasHira.sethira2(s, (520 - (MasText.Length(s) * 64)), 400, 64, 1);
                     MasHira.sethira2("ｷﾛ", 540, 420, 50, 1);
                 }
             }
@@ -834,13 +869,16 @@ public static class MasTob
             {
                 {
                     i = 0;
-                    for (; i <= tbc; i++)
+                    while (i <= tbc)
+                    {
                         if ((tby[i] > ((i * 64) + 64)))
                             tby[i] = tby[i] - (64);
+                        i++;
+                    }
                 }
 
-                s = ((tbc + 2)).ToString();
-                MasHira.sethira2(s, (528 - (s.RuneCount() * 64)), 400, 64, 1);
+                s = $"{tbc + 2}";
+                MasHira.sethira2(s, (528 - (MasText.Length(s) * 64)), 400, 64, 1);
                 MasHira.sethira2("ﾀﾞﾝ", 540, 440, 32, 1);
             }
         }
@@ -865,8 +903,11 @@ public static class MasTob
                 MasPut.putman(xcent, ycent, 0, myc);
                 {
                     i = 0;
-                    for (; i <= tbc; i++)
+                    while (i <= tbc)
+                    {
                         putobject(0, tby[i], 9);
+                        i++;
+                    }
                 }
             }
             else if ((choice11 >= 56 && choice11 <= 57))
@@ -874,8 +915,11 @@ public static class MasTob
                 MasPut.putman(xcent, ycent, 0, myc);
                 {
                     i = 0;
-                    for (; i <= (tbc - 1); i++)
+                    while (i <= (tbc - 1))
+                    {
                         putobject(0, tby[i], 9);
+                        i++;
+                    }
                 }
 
                 if ((tbc >= 0))
@@ -886,8 +930,11 @@ public static class MasTob
                 MasPut.putman(xcent, ycent, MasMain.getdeg(mymx, -(speed)), myc);
                 {
                     i = 0;
-                    for (; i <= (tbc - 1); i++)
+                    while (i <= (tbc - 1))
+                    {
                         putobject(0, tby[i], 9);
+                        i++;
+                    }
                 }
 
                 if ((tbc >= 0))

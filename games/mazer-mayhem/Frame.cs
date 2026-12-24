@@ -1,42 +1,39 @@
 // Copyright 2008 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using Lub;
 
-public class MmFrame
+class MmFrame
 {
-    private const float slowdownStartObjectNum = 150.0f;
-    private static Random random = new Random();
-    private Vector4 storedLightVector = new Vector4();
-    private Color storedBackgroundColor = new Color();
-    private Pad pad;
-    private Int32 randomSeed;
-    private Field field;
-    private WallPool walls;
-    private TurretPool turrets;
-    private BulletPool bullets;
-    public BallPool balls;
-    private ParticlePool particles;
-    private ParticlePool addedParticles;
-    private BonusPool bonuses;
-    private BonusPool addedBonuses;
-    public Player player;
-    private ShotPool shots;
-    public GrenadePool grenades;
-    private BoardPool playerBoards;
-    private BoardPool ballBoards;
-    public Stage stage;
-    private float cnt;
-    float phase, replaySeconds;
-    public float StepSeconds;
+    const float slowdownStartObjectNum = 150.0f;
+    static readonly Random random = new Random { };
+    public Pad pad = new Pad { };
+    int randomSeed = 0;
+    public Field field = new Field { };
+    public WallPool walls = new WallPool { };
+    public TurretPool turrets = new TurretPool { };
+    public BulletPool bullets = new BulletPool { };
+    public BallPool balls = new BallPool { };
+    public ParticlePool particles = new ParticlePool { };
+    public BonusPool bonuses = new BonusPool { };
+    // 次の step に加える particle と bonus
+    public ActorPool<Particle> addedParticles = new ActorPool<Particle> { Capacity = 256 };
+    public ActorPool<Bonus> addedBonuses = new ActorPool<Bonus> { Capacity = 360 };
+    public Player player = new Player { };
+    public ShotPool shots = new ShotPool { };
+    public GrenadePool grenades = new GrenadePool { };
+    public BoardPool playerBoards = new BoardPool { };
+    public BoardPool ballBoards = new BoardPool { };
+    public Stage stage = new Stage { };
+    public float cnt = 0;
+    float phase = 0;
+    float replaySeconds = 0;
+    public float StepSeconds = 0;
     public void Advance(float seconds)
     {
         if (!(seconds > 0)) return;
-        float remaining = Math.Min(seconds, .1f);
+        float remaining = Math.Min(seconds, 0.1f);
         if (state == MmFrameGameState.Title && replay.IsAvailable)
         {
             replaySeconds += remaining;
-            while (replaySeconds + .00001f >= replay.NextSeconds())
+            while (replaySeconds + 0.00001f >= replay.NextSeconds())
             {
                 StepSeconds = replay.NextSeconds();
                 replaySeconds -= StepSeconds;
@@ -46,7 +43,7 @@ public class MmFrame
         }
         else
         {
-            while (remaining > .0000001f)
+            while (remaining > 0.0000001f)
             {
                 float step = Math.Min(remaining / Interval(), 1);
                 StepSeconds = step * Interval();
@@ -62,66 +59,44 @@ public class MmFrame
     {
         SimulationTime.Step = step;
         phase += step;
-        bool emit = phase >= 1 - .0001f;
+        bool emit = phase >= 1 - 0.0001f;
         if (emit) phase -= 1;
         SimulationTime.Emit = playback ? replay.NextEmit() : emit;
         SimulationTime.Variable = true;
         Update();
     }
-    public float storedPauseCnt;
-    public MmFrameGameState state;
-    private List<List<string>> stageData;
-    private Title title;
-    private bool bPressed;
-    private bool sPressed;
-    public Record record;
-    private Replay replay;
-    private Sound sound;
-    private float delayRatio;
-    private int storedScreenWidth;
-    private int storedScreenHeight;
+    public float storedPauseCnt = 0;
+    public MmFrameGameState state = MmFrameGameState.Title;
+    List<List<string>> stageData = [];
+    Title title = new Title { };
+    bool bPressed = false;
+    bool sPressed = false;
+    public Record entry = new Record { };
+    public Replay replay = new Replay { };
+    public Sound sound = new Sound { };
+    float delayRatio = 0;
+
     public void LoadContent()
     {
-        LightVector = new Vector4(0.4f, 0.2f, 0.6f, 0);
-        BackgroundColor = new Color(210, 210, 210, 255);
-        storedScreenWidth = 640;
-        storedScreenHeight = 480;
-        storedProjMatrix = (Matrix.CreatePerspectiveFieldOfView((float)Math.PI / 2, 640f / 480f, 0.1f, 100000)).Copy();
-        BallShape.Init();
+        random.SetSeed(1);
+        SetLightVector(new Vector4(0.4f, 0.2f, 0.6f, 0));
+        ProjMatrix = Matrix.CreatePerspectiveFieldOfView(Math.PI / 2, 640f / 480f, 0.1f, 100000);
         Letter.Load();
         stageData = MmData.Stages();
-        InitializeActors();
+        entry.Load();
+        particles.Init();
+        walls.Init();
+        stage.Init();
+        playerBoards.Init();
+        ballBoards.Init();
+        player.Init();
+        bonuses.Init();
+        bullets.Init();
+        balls.Init();
+        shots.Init();
+        grenades.Init();
+        title.Init();
         StartTitle();
-    }
-
-    private void InitializeActors()
-    {
-        pad = new Pad();
-        replay = new Replay();
-        record = new Record();
-        record.Load();
-        sound = new Sound();
-        sound.Initialize();
-        field = new Field(this, pad);
-        particles = new ParticlePool(512, this);
-        addedParticles = new ParticlePool(256, null);
-        walls = new WallPool(128, this, field);
-        stage = new Stage(this, walls, sound);
-        playerBoards = new BoardPool(4, this);
-        ballBoards = new BoardPool(4, this);
-        player = new Player(this, field, pad, stage, walls, playerBoards, ballBoards, addedParticles, record, replay, sound);
-        bonuses = new BonusPool(360, this, player);
-        addedBonuses = new BonusPool(360, null, null);
-        bullets = new BulletPool(360, this, field, walls, addedParticles, addedBonuses, player);
-        turrets = new TurretPool(128, bullets);
-        balls = new BallPool(64, this, turrets, bullets, addedParticles, addedBonuses, player, field, stage, sound);
-        shots = new ShotPool(64, this, field, balls, walls, addedParticles, addedBonuses, player, sound);
-        grenades = new GrenadePool(8, this, balls, addedParticles, bullets, sound);
-        stage.SetParams(player, balls, turrets, bullets);
-        player.SetParams(balls, bullets, shots, grenades);
-        turrets.SetParams(balls);
-        bullets.SetParams(turrets, balls);
-        title = new Title(this, pad, record);
     }
 
     public void StartTitle()
@@ -162,7 +137,7 @@ public class MmFrame
         Player.SetRandomSeed(randomSeed);
         BonusPool.SetRandomSeed(randomSeed);
         ClearActorPools();
-        stage.CreateMaze(stageData[(0)]);
+        stage.CreateMaze(stageData[0]);
         field.Initiazlize();
         player.Start();
         cnt = 0;
@@ -170,16 +145,16 @@ public class MmFrame
         delayRatio = 1.0f;
     }
 
-    private void ClearActorPools()
+    void ClearActorPools()
     {
         walls.ClearAll();
         bullets.ClearAll();
         turrets.ClearAll();
         balls.ClearAll();
         particles.ClearAll();
-        addedParticles.ClearAll();
+        addedParticles.Clear();
         bonuses.ClearAll();
-        addedBonuses.ClearAll();
+        addedBonuses.Clear();
         shots.ClearAll();
         grenades.ClearAll();
         playerBoards.ClearAll();
@@ -188,16 +163,16 @@ public class MmFrame
 
     public void Update()
     {
-        int an = bullets.Length() + GameMath.integer((bonuses.Length() * 0.66f));
+        int an = bullets.Length() + GameMath.integer(bonuses.Length() * 0.66f);
         if (an > slowdownStartObjectNum)
-            delayRatio = 1.0f + ((float)an - slowdownStartObjectNum) / slowdownStartObjectNum;
+            delayRatio = 1.0f + (an - slowdownStartObjectNum) / slowdownStartObjectNum;
         else
             delayRatio = 1.0f;
-        record.Update();
+        entry.Update();
         sound.Update();
         pad.Update();
         bool bp = false;
-        if (pad.ButtonBack)
+        if (pad.ButtonBack())
         {
             if (!bPressed)
                 bp = true;
@@ -231,7 +206,7 @@ public class MmFrame
                     return;
                 }
 
-                if (pad.ButtonStart)
+                if (pad.ButtonStart())
                 {
                     if (!sPressed)
                     {
@@ -254,12 +229,12 @@ public class MmFrame
         }
     }
 
-    private void UpdateInGame()
+    void UpdateInGame()
     {
         if (storedPauseCnt < 0)
         {
-            addedParticles.AddToForced(particles);
-            addedBonuses.AddTo(bonuses);
+            addedParticles.AddToForced(particles.pool);
+            addedBonuses.AddTo(bonuses.pool);
             playerBoards.Gc();
             ballBoards.Gc();
             shots.Gc();
@@ -312,6 +287,8 @@ public class MmFrame
                     break;
                 particles.Update();
                 break;
+            default:
+                break;
         }
     }
 
@@ -332,7 +309,7 @@ public class MmFrame
         }
     }
 
-    private void DrawField()
+    void DrawField()
     {
         field.SetEyePosition();
         EffectColor = new Vector4(0.5f, 0.5f, 1.0f, 0.75f);
@@ -343,7 +320,7 @@ public class MmFrame
         stage.Draw();
     }
 
-    private void DrawInGame()
+    void DrawInGame()
     {
         field.SetEyePosition();
         EffectColor = new Vector4(1, 0.5f, 0.25f, 1.0f);
@@ -355,15 +332,15 @@ public class MmFrame
         BlurColor = new Vector4(0, 0, 0.5f, 0.7f);
         BlurThickness = 0.05f;
         walls.Draw();
-        Vector4 lv = (storedLightVector).Copy();
-        lv.Z *= -1;
-        LightVector = (lv).Copy();
+        Vector4 lv = LightVector;
+        lv = lv with { Z = lv.Z * -1 };
+        SetLightVector(lv);
         EffectColor = new Vector4(1, 0.5f, 0.25f, 0.4f);
         BlurColor = new Vector4(0, 0, 0, 0.8f);
         BlurThickness = 0.1f;
         balls.DrawReflection();
-        lv.Z *= -1;
-        LightVector = (lv).Copy();
+        lv = lv with { Z = lv.Z * -1 };
+        SetLightVector(lv);
         ChangeTechnique("BoardTech");
         DepthEnabled = false;
         playerBoards.Draw();
@@ -374,7 +351,7 @@ public class MmFrame
         BlurColor = new Vector4(0.1f, 0.1f, 0.1f, 0.1f);
         BlurThickness = 0.2f;
         grenades.Draw();
-        float bc = ((float)Math.Sin((cnt % 60) * (Math.PI * 2 / 60)) + 1.0f) / 2;
+        float bc = (Math.Sin((cnt % 60) * (Math.PI * 2 / 60)) + 1.0f) / 2;
         EffectColor = new Vector4(0.5f + bc * 0.5f, 0.25f + bc * 0.75f, 0.75f + bc * 0.25f, 1.0f);
         bullets.Draw();
         EffectColor = new Vector4(0.75f, 1, 0.5f, 0.3f);
@@ -390,133 +367,43 @@ public class MmFrame
         bullets.DrawShadow();
         ChangeTechnique("BoardTech");
         DepthEnabled = false;
-        LookAt(new Vector3(0, 0, -1), (Vector3.Zero).Copy(), (Vector3.Up).Copy());
+        LookAt(new Vector3(0, 0, -1), Vector3.Zero, Vector3.Up);
         balls.DrawState();
         player.DrawState();
         DepthEnabled = true;
     }
 
-    public Matrix WorldMatrix
-    {
-        set
-        {
-            storedWorldMatrix = (value).Copy();
-        }
-    }
-
-    public Matrix ViewMatrix
-    {
-        get
-        {
-            return (storedViewMatrix).Copy();
-        }
-    }
-
-    public Matrix ProjMatrix
-    {
-        get
-        {
-            return (storedProjMatrix).Copy();
-        }
-    }
-
-    public bool Hud;
+    public bool Hud = false;
     public void LookAt(Vector3 from, Vector3 to, Vector3 up)
     {
         Hud = from.X == 0 && from.Y == 0 && from.Z == -1 && to.X == 0 && to.Y == 0 && to.Z == 0;
-        storedViewMatrix = (Matrix.CreateLookAt((from).Copy(), (to).Copy(), (up).Copy())).Copy();
+        ViewMatrix = Matrix.CreateLookAt(from, to, up);
     }
 
-    public Vector4 LightVector
+    public void SetLightVector(Vector4 value)
     {
-        set
-        {
-            storedLightVector = (value).Copy();
-            storedLightVector.Normalize();
-        }
-
-        get
-        {
-            return (storedLightVector).Copy();
-        }
+        LightVector = value.Normalize();
     }
 
-    public Vector4 EffectColor
+    public int PauseCnt()
     {
-        set
-        {
-            storedEffectColor = (value).Copy();
-        }
+        return (int)storedPauseCnt;
     }
 
-    public Vector4 BlurColor
+    public bool IsInGame()
     {
-        set
-        {
-            storedBlurColor = (value).Copy();
-        }
+        return (state == MmFrameGameState.InGame);
     }
 
-    public Color BackgroundColor
-    {
-        set
-        {
-            storedBackgroundColor = (value).Copy();
-            Vector4 bgc = (new Vector4(value.R, value.G, value.B, value.A) / 255.0f).Copy();
-        }
-    }
-
-    public Vector4 Velocity
-    {
-        set
-        {
-            storedVelocity = (value).Copy();
-        }
-    }
-
-    public float BlurThickness
-    {
-        set
-        {
-            storedBlurThickness = value;
-        }
-    }
-
-    public int PauseCnt
-    {
-        get
-        {
-            return (int)storedPauseCnt;
-        }
-    }
-
-    public int ScreenWidth
-    {
-        get
-        {
-            return storedScreenWidth;
-        }
-    }
-
-    public int ScreenHeight
-    {
-        get
-        {
-            return storedScreenHeight;
-        }
-    }
-
-    public bool IsInGame
-    {
-        get
-        {
-            return (state == MmFrameGameState.InGame);
-        }
-    }
-
-    public Matrix storedWorldMatrix = (Matrix.Identity).Copy(), storedViewMatrix = (Matrix.Identity).Copy(), storedProjMatrix = (Matrix.Identity).Copy();
-    public Vector4 storedEffectColor = new Vector4(1, 1, 1, 1), storedBlurColor = new Vector4(), storedVelocity = new Vector4();
-    public float storedBlurThickness;
+    // 次に描く形の値
+    public Matrix WorldMatrix = new Matrix { };
+    public Matrix ViewMatrix = new Matrix { };
+    public Matrix ProjMatrix = new Matrix { };
+    public Vector4 LightVector = Vector4.Zero;
+    public Vector4 EffectColor = new Vector4(1, 1, 1, 1);
+    public Vector4 BlurColor = Vector4.Zero;
+    public Vector4 Velocity = Vector4.Zero;
+    public float BlurThickness = 0;
     public bool DepthEnabled = true;
     public string Technique = "BlurLightingTech";
     public void ChangeTechnique(string name)
@@ -526,7 +413,7 @@ public class MmFrame
 
     public void Exit()
     {
-        MmPreference.Save(record);
+        MmPreference.Save(entry);
         Scene.End();
     }
 
@@ -545,22 +432,31 @@ public class MmFrame
 
     public void Seed(int seed)
     {
-        random = new Random(seed);
+        random.SetSeed(seed);
     }
 
     public void LoadScores(string text)
     {
-        MmPreference.Load(record, text);
+        MmPreference.Load(entry, text);
     }
 
     public void SaveScores()
     {
-        MmPreference.Save(record);
+        MmPreference.Save(entry);
     }
 }
 
-public enum MmFrameGameState
+enum MmFrameGameState
 {
     Title,
     InGame,
-};
+}
+
+static class MmFrameGameStateNumbers
+{
+    public static int Number(this MmFrameGameState name) => name switch
+    {
+        MmFrameGameState.Title => 0,
+        MmFrameGameState.InGame => 1,
+    };
+}

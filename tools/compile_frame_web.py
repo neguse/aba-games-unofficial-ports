@@ -3,46 +3,40 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
-from compile_frame_c import compile_game
+from compile_game import sources
 from frame_assets import gear_audio, license_text, mazer_audio, torus_audio
 from link_web import link
+from lub_tools import to_c
 
 root = Path(__file__).resolve().parent.parent
 
 
-# shaders: the arguments of compile_shaders.mjs. test: the observation host and the C# it calls.
+# shaders: the arguments of compile_shaders.mjs.
 games = {
     'torus-trooper': dict(
         shaders=['games/torus-trooper/frame/mesh', 'games/torus-trooper/frame/mesh.output.slang'],
-        audio=torus_audio,
-        test=('tests/torus-trooper/web-host.c', [])),
+        audio=torus_audio),
     'gear-toy-gear': dict(
         shaders=['games/gear-toy-gear/game', 'games/frame/scene.output.slang'],
-        audio=gear_audio,
-        test=('tests/web-host.c', ['tests/gear-toy-gear/BrowserHooks.cs'])),
+        audio=gear_audio),
     'mazer-mayhem': dict(
         shaders=['games/mazer-mayhem/game', 'games/frame/scene.output.slang'],
-        audio=mazer_audio,
-        test=('tests/web-host.c', ['tests/mazer-mayhem/BrowserHooks.cs'])),
+        audio=mazer_audio),
 }
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--lub', type=Path, required=True)
 parser.add_argument('--emsdk', type=Path, required=True)
 parser.add_argument('--game', choices=sorted(games), required=True)
-parser.add_argument('--test', action='store_true')
 parser.add_argument('--original', type=Path, required=True)
 parser.add_argument('--output', type=Path)
 args = parser.parse_args()
-if args.test and not args.output:
-    parser.error('--test requires a separate --output directory')
 game = games[args.game]
 lub = args.lub.resolve()
-source = root / ('build/web-c-test' if args.test else 'build/web-c') / args.game
-host, hooks = game['test'] if args.test else (None, [])
-compile_game(lub, args.game, source, [root / path for path in hooks])
+source = root / 'build/web-c' / args.game
+to_c(lub, sources(args.game), source)
 output = (args.output or Path('dist') / args.game).resolve()
-link(lub, args.emsdk, source, output / 'wasm', root / host if host else None)
+link(lub, args.emsdk, source, output / 'wasm')
 (output / 'audio').mkdir(exist_ok=True)
 prefix, *others = game['shaders']
 subprocess.run(['node', 'tools/compile_shaders.mjs', str(lub), str(output / 'shaders.json'), *game['shaders']],

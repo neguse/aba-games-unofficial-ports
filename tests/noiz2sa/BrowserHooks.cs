@@ -1,6 +1,6 @@
 using Lub;
 
-public static class BrowserHooks
+static class BrowserHooks
 {
     public static void Command(int command, float value)
     {
@@ -24,16 +24,16 @@ public static class BrowserHooks
         }
         if (command == 3)
         {
-            NrRender.overlay = Palette;
+            Palette();
         }
     }
 
     static void Palette()
     {
-        int[] colors = new int[] { 0, 1, 16, 31, 32, 47, 48, 63 };
+        List<int> colors = [0, 1, 16, 31, 32, 47, 48, 63];
         for (int i = 0; i < 8; i++)
         {
-            NrScreen.buf.Rect(16 + i * 36, 220, 32, 32, colors[i], 0, 0, 0, 0);
+            NrRender.overlay.Rect(16 + i * 36, 220, 32, 32, colors[i], 0, 0, 0, 0);
         }
     }
 
@@ -41,15 +41,13 @@ public static class BrowserHooks
     {
         var s = NrShip.ship;
         int shots = 0;
-        for (int i = 0; i < NrShot.shot.Length; i++)
+        for (int i = 0; i < NrShot.shot.Count; i++)
         {
             if (NrShot.shot[i].cnt != -999999)
             {
                 shots++;
             }
         }
-        Host.Send("test.state", NrCore.status + "," + NrAttract.slcStg + "," + NrAttract.stage + "," + s.pos.x + "," + s.speed + "," + s.cnt + ","
-            + shots + "," + NrBarrage.endless + "," + NrBarrage.insane + "," + NrAttract.hiScore.stageScore[13] + ","
-            + NrAttract.hiScore.sceneScore[1][0] + "," + NrBarrage.scene);
+        Host.Send("test.state", $"{NrCore.status},{NrAttract.slcStg},{NrAttract.stage},{s.pos.x},{s.speed},{s.cnt},{shots},{NrBarrage.endless},{NrBarrage.insane},{NrAttract.hiScore.stageScore[13]},{NrAttract.hiScore.sceneScore[1][0]},{NrBarrage.scene}");
     }
 }

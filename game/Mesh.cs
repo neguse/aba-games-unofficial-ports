@@ -1,120 +1,109 @@
-using System.Collections.Generic;
 using Lub;
 
-public class DrawImage
+// PNG の画像。
+class DrawImage
 {
-    public string key, path;
-    public int width, height, atlasHeight, levels;
-    public List<int> pixels;
-    public TextureRef texture;
+    public required string key;
+    public required string path;
+    public required int width;
+    public required int height;
+    public required int atlasHeight;
+    public required int levels;
 
-    // A file-backed image stays null until its PNG is available.
-    public TextureRef Use(TextureOpts options)
+    // まだ読めていない間は null。
+    public TextureRef? Use(TextureOptions options)
     {
-        if (path == null)
-            return texture = Gfx.UseTexture(key, width, atlasHeight, Gfx.PixelFormat.Rgba8, pixels,
-                texture == null ? (int?)null : texture.Version, options);
-        Png.Load(path, out var bytes, out _, out _, out _, out _, out int version, out _, out _);
-        if (bytes != null)
-            texture = Gfx.UseTextureBytes(key, width, atlasHeight, Gfx.PixelFormat.Rgba8, bytes, version, options);
-        return texture;
+        var image = Png.Load(path);
+        return image.Pixels is { } pixels ? Gfx.UseTexture(key, width, atlasHeight, GfxPixelFormat.Rgba8, pixels, image.Version, options) : null;
     }
 }
 
 // 原作の glBlendFunc(src, dst) の式。
 // 色 (rgb) は原作の係数で混ぜる。
 // alpha は原作では誰も読まないが、作品選択の画面が作品の画面の texture を alpha で重ねるので、不透明に描いた画面が不透明のまま残る式にする。
-public static class GlBlend
+static class GlBlend
 {
-    public static readonly Blend SrcAlphaOne = new Blend
-    {
-        Src = Gfx.BlendFactor.SrcAlpha, Dst = Gfx.BlendFactor.One, Op = Gfx.BlendOp.Add,
-        SrcAlpha = Gfx.BlendFactor.One, DstAlpha = Gfx.BlendFactor.One, OpAlpha = Gfx.BlendOp.Add,
-    };
-    public static readonly Blend SrcAlphaOneMinusSrcAlpha = new Blend
-    {
-        Src = Gfx.BlendFactor.SrcAlpha, Dst = Gfx.BlendFactor.OneMinusSrcAlpha, Op = Gfx.BlendOp.Add,
-        SrcAlpha = Gfx.BlendFactor.One, DstAlpha = Gfx.BlendFactor.OneMinusSrcAlpha, OpAlpha = Gfx.BlendOp.Add,
-    };
-    public static readonly Blend OneOne = new Blend
-    {
-        Src = Gfx.BlendFactor.One, Dst = Gfx.BlendFactor.One, Op = Gfx.BlendOp.Add,
-        SrcAlpha = Gfx.BlendFactor.One, DstAlpha = Gfx.BlendFactor.One, OpAlpha = Gfx.BlendOp.Add,
-    };
-    public static readonly Blend DstColorZero = new Blend
-    {
-        Src = Gfx.BlendFactor.Dst, Dst = Gfx.BlendFactor.Zero, Op = Gfx.BlendOp.Add,
-        SrcAlpha = Gfx.BlendFactor.DstAlpha, DstAlpha = Gfx.BlendFactor.Zero, OpAlpha = Gfx.BlendOp.Add,
-    };
-    // 同じ式か (null は blend なしで、null どうしだけが同じ)。
-    public static bool Same(Blend? a, Blend? b)
-    {
-        if (a == null || b == null) return a == null && b == null;
-        Blend x = a.Value, y = b.Value;
-        return x.Src == y.Src && x.Dst == y.Dst && x.Op == y.Op
-            && x.SrcAlpha == y.SrcAlpha && x.DstAlpha == y.DstAlpha && x.OpAlpha == y.OpAlpha;
-    }
+    public static readonly Blend SrcAlphaOne = new Blend(GfxBlendFactor.SrcAlpha, GfxBlendFactor.One, GfxBlendOp.Add, GfxBlendFactor.One, GfxBlendFactor.One, GfxBlendOp.Add);
+    public static readonly Blend SrcAlphaOneMinusSrcAlpha = new Blend(GfxBlendFactor.SrcAlpha, GfxBlendFactor.OneMinusSrcAlpha, GfxBlendOp.Add, GfxBlendFactor.One, GfxBlendFactor.OneMinusSrcAlpha, GfxBlendOp.Add);
+    public static readonly Blend OneOne = new Blend(GfxBlendFactor.One, GfxBlendFactor.One, GfxBlendOp.Add, GfxBlendFactor.One, GfxBlendFactor.One, GfxBlendOp.Add);
+    public static readonly Blend DstColorZero = new Blend(GfxBlendFactor.Dst, GfxBlendFactor.Zero, GfxBlendOp.Add, GfxBlendFactor.DstAlpha, GfxBlendFactor.Zero, GfxBlendOp.Add);
 }
 
 // 原作の display list の一続きの区間。
 // hasBlend の区間は、記録したときの glBlendFunc (blend、null は blend なし) で描く。
 // 無い区間は描く側の blend を使う。
-// material はゲームが区間ごとに持つ値 (cull など)。
-public class MeshRange
+// cull は、描く側が cull を決めないときに使う、区間ごとの面の向き。
+class MeshRange
 {
-    public int first, count, material;
-    public bool hasBlend;
-    public Blend? blend;
+    public required int first;
+    public required int count;
+    public required GfxCull cull;
+    public bool hasBlend = false;
+    public Blend? blend = null;
 }
 
-public class Mesh
+class Mesh
 {
-    static DrawImage white = new DrawImage { key = "mesh-white", width = 1, height = 1, atlasHeight = 1, levels = 1, pixels = new List<int> { 255, 255, 255, 255 } };
-    public List<float> vertices = new List<float>();
-    public List<float> faces = new List<float>();
-    public List<MeshRange> ranges = new List<MeshRange>();
-    public string key;
-    BufferRef vertexBuffer, faceBuffer;
-    public Mesh(string key) { this.key = key; }
+    static readonly List<byte> white = [255, 255, 255, 255];
+    // どの Mesh の中身にも違う番号を付ける。同じ key で作り直した Mesh が、前の中身と同じ番号にならない。
+    static int lastVersion = 0;
+
+    public required string key;
+    public List<float> vertices = [];
+    public List<float> faces = [];
+    public List<MeshRange> ranges = [];
+    // 中身の番号。0 なら、前に渡してから中身が変わった。
+    int vertexVersion = 0;
+    int faceVersion = 0;
+
+    static int NextVersion()
+    {
+        lastVersion++;
+        return lastVersion;
+    }
+
     public void Clear()
     {
         vertices.Clear(); faces.Clear(); ranges.Clear();
-        vertexBuffer = null; faceBuffer = null;
+        vertexVersion = 0; faceVersion = 0;
     }
-    public int vertexCount { get { return vertices.Count / 8; } }
-    public int count { get { return faces.Count / 4 * 3; } }
-    public void Vertex(float x, float y, float z, float[] color, float[] transform = null, bool inheritColor = false)
+    public int vertexCount() { return vertices.Count / 8; }
+    public int count() { return faces.Count / 4 * 3; }
+    public void Vertex(float x, float y, float z, List<float>? color, List<float>? transform = null, bool inheritColor = false)
     {
-        if (transform != null)
+        if (transform is { } m)
         {
-            float px = x, py = y, pz = z;
-            x = transform[0] * px + transform[4] * py + transform[8] * pz + transform[12];
-            y = transform[1] * px + transform[5] * py + transform[9] * pz + transform[13];
-            z = transform[2] * px + transform[6] * py + transform[10] * pz + transform[14];
+            float px = x;
+            float py = y;
+            float pz = z;
+            x = m[0] * px + m[4] * py + m[8] * pz + m[12];
+            y = m[1] * px + m[5] * py + m[9] * pz + m[13];
+            z = m[2] * px + m[6] * py + m[10] * pz + m[14];
         }
         vertices.Add(x); vertices.Add(y); vertices.Add(z); vertices.Add(color == null || inheritColor ? 1 : 0);
-        for (int i = 0; i < 4; i++) vertices.Add(color == null ? 1 : color[i]);
-        vertexBuffer = null;
+        for (int i = 0; i < 4; i++) vertices.Add(color is { } c ? c[i] : 1);
+        vertexVersion = 0;
     }
-    public void Append(Mesh source, float[] model)
+    public void Append(Mesh source, List<float> model)
     {
-        int baseVertex = vertexCount, baseFace = count;
+        int baseVertex = vertexCount();
+        int baseFace = count();
         for (int i = 0; i < source.vertices.Count; i += 8)
             Vertex(source.vertices[i], source.vertices[i + 1], source.vertices[i + 2],
-                new float[] { source.vertices[i + 4], source.vertices[i + 5], source.vertices[i + 6], source.vertices[i + 7] }, model, source.vertices[i + 3] > 0);
+                [source.vertices[i + 4], source.vertices[i + 5], source.vertices[i + 6], source.vertices[i + 7]], model, source.vertices[i + 3] > 0);
         for (int i = 0; i < source.faces.Count; i += 4)
         {
             faces.Add(source.faces[i] + baseVertex); faces.Add(source.faces[i + 1] + baseVertex);
             faces.Add(source.faces[i + 2] + (source.faces[i + 3] == 1 ? 0 : baseVertex)); faces.Add(source.faces[i + 3]);
         }
-        foreach (MeshRange range in source.ranges)
-            ranges.Add(new MeshRange { first = baseFace + range.first, count = range.count, material = range.material, hasBlend = range.hasBlend, blend = range.blend });
-        faceBuffer = null;
+        foreach (var range in source.ranges)
+            ranges.Add(new MeshRange { first = baseFace + range.first, count = range.count, cull = range.cull, hasBlend = range.hasBlend, blend = range.blend });
+        faceVersion = 0;
     }
     public void Triangle(int a, int b, int c)
     {
         faces.Add(a); faces.Add(b); faces.Add(c); faces.Add(0);
-        faceBuffer = null;
+        faceVersion = 0;
     }
     public void Fan(int first, int count)
     {
@@ -131,49 +120,44 @@ public class Mesh
     {
         faces.Add(a); faces.Add(b); faces.Add(0); faces.Add(1);
         faces.Add(a); faces.Add(b); faces.Add(3); faces.Add(1);
-        faceBuffer = null;
+        faceVersion = 0;
     }
     public void LineStrip(int first, int count, bool loop = false)
     {
         for (int i = 0; i < count - 1; i++) Line(first + i, first + i + 1);
         if (loop && count > 1) Line(first + count - 1, first);
     }
-    public void AddRange(int first, int material)
+    MeshRange? Last() { return ranges.Count > 0 ? ranges[ranges.Count - 1] : null; }
+    public void AddRange(int first, GfxCull cull = GfxCull.None)
     {
-        if (count == first) return;
-        var last = ranges.Count > 0 ? ranges[ranges.Count - 1] : null;
-        if (last != null && last.material == material && !last.hasBlend)
-            last.count += count - first;
-        else ranges.Add(new MeshRange { first = first, count = count - first, material = material });
+        if (count() == first) return;
+        if (Last() is { } last && last.cull == cull && !last.hasBlend)
+            last.count += count() - first;
+        else ranges.Add(new MeshRange { first = first, count = count() - first, cull = cull });
     }
     // first からの区間を、記録したときの blend で描く区間にする。
     public void AddBlendRange(int first, Blend? blend)
     {
-        if (count == first) return;
-        var last = ranges.Count > 0 ? ranges[ranges.Count - 1] : null;
-        if (last != null && last.hasBlend && GlBlend.Same(last.blend, blend))
-            last.count += count - first;
-        else ranges.Add(new MeshRange { first = first, count = count - first, hasBlend = true, blend = blend });
+        if (count() == first) return;
+        if (Last() is { } last && last.hasBlend && last.blend == blend)
+            last.count += count() - first;
+        else ranges.Add(new MeshRange { first = first, count = count() - first, cull = GfxCull.None, hasBlend = true, blend = blend });
     }
-    public Bindings Bindings(float[] model, float[] color = null, float width = 1, int first = 0, DrawImage image = null, float viewportWidth = 640, float viewportHeight = 480)
+    public List<Binding> Bindings(List<float> model, List<float>? color = null, float width = 1, int first = 0, DrawImage? image = null, float viewportWidth = 640, float viewportHeight = 480)
     {
-        vertexBuffer = Gfx.UseBuffer(key + "-vertices", Gfx.BufferType.Storage, vertices,
-            vertexBuffer == null ? (int?)null : vertexBuffer.Version);
-        faceBuffer = Gfx.UseBuffer(key + "-faces", Gfx.BufferType.Storage, faces,
-            faceBuffer == null ? (int?)null : faceBuffer.Version);
-        var options = new TextureOpts { Filter = Gfx.Filter.Linear, Wrap = Gfx.Wrap.Repeat };
-        var source = image == null ? white : image;
-        var texture = source.Use(options);
-        if (texture == null) texture = white.Use(options);
-        var bindings = new Bindings();
-        bindings.Set("image", texture);
-        bindings.Set("verts", vertexBuffer);
-        bindings.Set("faces", faceBuffer);
-        bindings.Set("model", model);
-        bindings.Set("tint", color == null ? new float[] { 1, 1, 1, 1 } : color);
-        bindings.Set("options", new float[] { width, 0, first, image == null ? 0 : 1 });
-        bindings.Set("viewport", new float[] { viewportWidth, viewportHeight, 0, 0 });
-        bindings.Set("imageInfo", new float[] { source.width, source.height, source.levels - 1, 0 });
-        return bindings;
+        if (vertexVersion == 0) vertexVersion = NextVersion();
+        if (faceVersion == 0) faceVersion = NextVersion();
+        var options = new TextureOptions { Filter = GfxFilter.Linear, Wrap = GfxWrap.Repeat };
+        var texture = image is { } picture ? picture.Use(options) : null;
+        return [
+            new Binding("image", texture ?? Gfx.UseTexture("mesh-white", 1, 1, GfxPixelFormat.Rgba8, white, 0, options)),
+            new Binding("verts", Gfx.UseBuffer($"{key}-vertices", vertices, vertexVersion)),
+            new Binding("faces", Gfx.UseBuffer($"{key}-faces", faces, faceVersion)),
+            new Binding("model", model),
+            new Binding("tint", color ?? [1, 1, 1, 1]),
+            new Binding("options", new Vec4(width, 0, first, image == null ? 0 : 1)),
+            new Binding("viewport", new Vec4(viewportWidth, viewportHeight, 0, 0)),
+            new Binding("imageInfo", image is { } source ? new Vec4(source.width, source.height, source.levels - 1, 0) : new Vec4(1, 1, 0, 0)),
+        ];
     }
 }

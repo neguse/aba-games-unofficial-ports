@@ -1,50 +1,37 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
 
-public interface ReplayInput
+class PadState
 {
-    string encode();
-    void decode(string data);
-}
-
-public class PadState : ReplayInput
-{
-    public int dir, button;
+    public int dir = 0;
+    public int button = 0;
     public void clear()
     {
-        {
-            button = 0;
-            dir = button;
-        }
+        button = 0;
+        dir = 0;
     }
 
     public string encode()
     {
-        return (dir | button).ToString();
+        return $"{dir | button}";
     }
 
     public void decode(string data)
     {
-        int v = int.Parse(data);
+        int v = data.ToIntOrNull() ?? 0;
         dir = v & 15;
         button = v & 48;
     }
 }
 
-public class InputRecord<T>
-    where T : ReplayInput
+class InputRecord
 {
-    public List<string> records = new List<string>();
-    public List<int> lengths = new List<int>();
-    public int index, remaining;
-    public T replayData;
-    public InputRecord(T state)
-    {
-        replayData = state;
-    }
+    public List<string> records = [];
+    public List<int> lengths = [];
+    public int index = 0;
+    public int remaining = 0;
+    PadState replayData = new PadState { };
 
-    public void add(T data)
+    public void add(PadState data)
     {
         string encoded = data.encode();
         int last = records.Count - 1;
@@ -59,10 +46,8 @@ public class InputRecord<T>
 
     public void reset()
     {
-        {
-            remaining = 0;
-            index = remaining;
-        }
+        remaining = 0;
+        index = 0;
     }
 
     public bool hasNext()
@@ -70,10 +55,11 @@ public class InputRecord<T>
         return index < records.Count;
     }
 
-    public T next()
+    // 終わりまで読んだら null。
+    public PadState? next()
     {
         if (index >= records.Count)
-            return default(T);
+            return null;
         if (remaining == 0)
             remaining = lengths[index];
         replayData.decode(records[index]);
@@ -87,20 +73,20 @@ public class InputRecord<T>
     {
         string data = "";
         for (int i = 0; i < records.Count; i++)
-            data = data + (lengths[i].ToString() + "/" + records[i] + ";");
+            data = $"{data}{lengths[i]}/{records[i]};";
         return data;
     }
 
     public void decode(string data)
     {
-        string[] rows = data.Split(";");
+        List<string> rows = data.SplitBy(";");
         records.Clear();
         lengths.Clear();
         reset();
-        for (int i = 0; i < rows.Length - 1; i++)
+        for (int i = 0; i < rows.Count - 1; i++)
         {
-            string[] parts = rows[i].Split("/");
-            int n = int.Parse(parts[0]);
+            List<string> parts = rows[i].SplitBy("/");
+            int n = parts[0].ToIntOrNull() ?? 0;
             if (n <= 0)
                 return;
             replayData.decode(parts[1]);
@@ -110,11 +96,12 @@ public class InputRecord<T>
     }
 }
 
-public class RecordablePad
+class RecordablePad
 {
-    public PadState state = new PadState();
-    public bool pause, escape;
-    public InputRecord<PadState> inputRecord;
+    public PadState state = new PadState { };
+    public bool pause = false;
+    public bool escape = false;
+    public InputRecord inputRecord = new InputRecord { };
     public PadState getNullState()
     {
         state.clear();
@@ -123,13 +110,13 @@ public class RecordablePad
 
     public void startRecord()
     {
-        inputRecord = new InputRecord<PadState>(new PadState());
+        inputRecord = new InputRecord { };
     }
 
-    public void startReplay_1(InputRecord<PadState> record)
+    public void startReplay_1(InputRecord entry)
     {
-        inputRecord = record;
-        record.reset();
+        inputRecord = entry;
+        entry.reset();
     }
 
     public PadState getState(bool doRecord = true)
@@ -139,18 +126,23 @@ public class RecordablePad
         return state;
     }
 
-    public PadState replay()
+    public PadState? replay()
     {
         return inputRecord.next();
     }
 }
 
-public static class PadStateButton
+static class PadStateButton
 {
-    public const int A = 16, B = 32, ANY = 48;
+    public const int A = 16;
+    public const int B = 32;
+    public const int ANY = 48;
 }
 
-public static class PadStateDir
+static class PadStateDir
 {
-    public const int UP = 1, DOWN = 2, LEFT = 4, RIGHT = 8;
+    public const int UP = 1;
+    public const int DOWN = 2;
+    public const int LEFT = 4;
+    public const int RIGHT = 8;
 }

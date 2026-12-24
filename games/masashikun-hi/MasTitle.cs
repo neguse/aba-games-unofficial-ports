@@ -1,9 +1,7 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24).
-using System;
-using static MasMath;
+// TinyC# browser adaptation (2026-09-24, 2026-12-24).
 
-public static class MasTitle
+static class MasTitle
 {
     public static int bfmlspe = 0;
     public static int titlecou = 0;
@@ -23,7 +21,7 @@ public static class MasTitle
     public static void endpause()
     {
         MasHira.clearhira();
-        MasMain.setmainloopspe(bfmlspe);
+        _ = MasMain.setmainloopspe(bfmlspe);
         if ((bfmlspe > 0))
             MasForm.hidemousecursor();
     }
@@ -33,7 +31,7 @@ public static class MasTitle
         MasMain.sucf = false;
         MasForm.showmousecursor();
         MasHira.clearhira();
-        MasMain.setmainloopspe(0);
+        _ = MasMain.setmainloopspe(0);
         titlecou = 0;
         td = 0;
         tr = 0;
@@ -42,8 +40,7 @@ public static class MasTitle
 
     public static void movetitle()
     {
-        string[] subtit = new string[]
-        {
+        List<string> subtit = [
             "ｼﾗﾚｻﾞﾙ5ｼｭｷｮｳｷﾞ",
             "ﾎﾝｶｸﾌｳｱｸｼｮﾝｹﾞｰﾑ",
             "ﾋｼﾞﾝﾄﾞｳﾃｷ",
@@ -76,11 +73,11 @@ public static class MasTitle
             "ｺｴﾃﾐｾﾙ",
             "ﾐﾁﾉｾｶｲ",
             "ﾏｴﾑｷｼｺｳ"
-        };
+        ];
         if ((titlecou > 32))
-            MasHira.sethira2("ﾏｻｼｸﾝ", (64 + MasMath.Div((MasMain.dcos[td] * tr), 256)), (160 + MasMath.Div((MasMain.dsin[td] * tr), 256)), 64, 1);
+            MasHira.sethira2("ﾏｻｼｸﾝ", (64 + MasMath.Div((MasData.dcos[td] * tr), 256)), (160 + MasMath.Div((MasData.dsin[td] * tr), 256)), 64, 1);
         if ((titlecou > 128))
-            MasHira.sethira2((("ｰ" + subtit[stn]) + "ｰ"), ((320 - 32) - (MasText.Codes(subtit[stn]).Length * 16)), 300, 32, 1);
+            MasHira.sethira2(($"ｰ{subtit[stn]}ｰ"), ((320 - 32) - (MasText.Codes(subtit[stn]).Count * 16)), 300, 32, 1);
         {
             int choice1 = titlecou;
             if ((choice1 >= 64 && choice1 <= 72))

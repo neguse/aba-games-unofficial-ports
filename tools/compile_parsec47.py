@@ -17,18 +17,18 @@ if len(compiler.patterns) != 85:
 (output / 'BarrageCode.cs').write_text(compiler.emit())
 directories = ['morph', 'small', 'smallmove', 'smallsidemove', 'middle', 'middlesub',
                'middlemove', 'middlebackmove', 'large', 'largemove', 'morph_lock', 'small_lock', 'middlesub_lock']
-lines = ['public class BarrageManager {', 'public const int BARRAGE_MAX = 64;']
-lines += [f'public const int {name.upper()} = {i};' for i, name in enumerate(directories)]
-lines += ['public int[][] parser = new int[13][];', 'public int[] parserNum = new int[13];',
-          'public void loadBulletMLs() {']
-for i, directory in enumerate(directories):
+lines = ['static class BarrageManager', '{', '    public const int BARRAGE_MAX = 64;']
+lines += [f'    public const int {name.upper()} = {i};' for i, name in enumerate(directories)]
+lines += ['    // 種類ごとの、弾幕の番号。', '    public static readonly List<List<int>> parser = [']
+for directory in directories:
     indices = [str(n) for n, (name, _) in enumerate(compiler.patterns) if name.startswith(directory + '/')]
-    lines += [f'parser[{i}] = new int[] {{' + ','.join(indices) + '};', f'parserNum[{i}] = {len(indices)};']
-lines += ['}', 'public void unloadBulletMLs() {}', '}']
+    lines += ['        [' + ', '.join(indices) + '],']
+lines += ['    ];', '}']
 (output / 'BarrageManager.cs').write_text('\n'.join(lines) + '\n')
 pixels = bitmap(args.original / 'images/title.bmp', (128, 128, 24))
-(output / 'TitleImage.cs').write_text('''public static class TitleImage {
-public static DrawImage title = ''' + image(output, 'parsec47', pixels, 128, 128, False) + ''';
+(output / 'TitleImage.cs').write_text('''static class TitleImage
+{
+    public static readonly DrawImage title = ''' + image(output, 'parsec47', pixels, 128, 128, False) + ''';
 }
 ''')
 print(f'Compiled {len(compiler.patterns)} PARSEC47 patterns and title image')

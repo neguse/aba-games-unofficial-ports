@@ -1,57 +1,29 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class Shot : Actor
+class Shot
 {
-    public bool exists;
-    public int poolIndex;
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public void setPoolIndex(int poolIndex)
-    {
-        this.poolIndex = poolIndex;
-    }
-
+    public bool exists = false;
     public const float SPEED = 0.6f;
     public const float LANCE_SPEED = 0.5f;
-    public static ShotShape shape;
-    public static LanceShape lanceShape;
-    public static Mesh lanceMesh;
-    public static GunroarRand rand;
-    public Field field;
-    public EnemyPool enemies;
-    public SparkPool sparks;
-    public SmokePool smokes;
-    public BulletPool bullets;
-    public Vector pos;
-    public int cnt;
-    public int hitCnt;
-    public float _deg;
-    public int _damage;
-    public bool lance;
-    public static void init_0()
+    public static ShotShape shape = new ShotShape { };
+    public static LanceShape lanceShape = new LanceShape { };
+    public static Mesh lanceMesh = new Mesh { key = "lance" };
+    public static GunroarRand rand = new GunroarRand { };
+    public Vector pos = new Vector { };
+    public int cnt = 0;
+    public int hitCnt = 0;
+    public float deg = 0;
+    public int damage = 1;
+    public bool lance = false;
+    public static void init()
     {
-        shape = new ShotShape();
-        lanceShape = new LanceShape();
-        lanceMesh = new Mesh("lance");
         lanceMesh.Vertex(-1, LANCE_SPEED, 0.5f, null);
         lanceMesh.Vertex(1, LANCE_SPEED, 0.5f, null);
         lanceMesh.Vertex(1, -LANCE_SPEED, 0.5f, null);
         lanceMesh.Vertex(-1, -LANCE_SPEED, 0.5f, null);
         lanceMesh.LineStrip(0, 4, true);
         lanceMesh.Fan(0, 4);
-        rand = new GunroarRand();
     }
 
     public static void setRandSeed(int seed)
@@ -59,55 +31,29 @@ public class Shot : Actor
         rand.setSeed(seed);
     }
 
-    public static void close()
-    {
-        shape.close();
-    }
-
-    public Shot()
-    {
-        pos = new Vector();
-        {
-            hitCnt = 0;
-            cnt = hitCnt;
-        }
-
-        _deg = 0;
-        _damage = 1;
-        lance = false;
-    }
-
-    public void init(List<object> args)
-    {
-        field = (Field)args[0];
-        enemies = (EnemyPool)args[1];
-        sparks = (SparkPool)args[2];
-        smokes = (SmokePool)args[3];
-        bullets = (BulletPool)args[4];
-    }
-
     public void set(Vector p, float d, bool lance = false, int dmg = -1)
     {
         pos.x = p.x;
         pos.y = p.y;
-        {
-            hitCnt = 0;
-            cnt = hitCnt;
-        }
+        hitCnt = 0;
+        cnt = 0;
 
-        _deg = d;
+        deg = d;
         this.lance = lance;
         if (lance)
-            _damage = 10;
+            damage = 10;
         else
-            _damage = 1;
+            damage = 1;
         if (dmg >= 0)
-            _damage = dmg;
+            damage = dmg;
         exists = true;
     }
 
     public void move()
     {
+        var field = Game.manager.field;
+        var enemies = Game.manager.enemies;
+        var bullets = Game.manager.bullets;
         cnt++;
         if (hitCnt > 0)
         {
@@ -130,8 +76,8 @@ public class Shot : Actor
                 sp = LANCE_SPEED;
         }
 
-        pos.x = pos.x + (sin(_deg) * sp);
-        pos.y = pos.y + (cos(_deg) * sp);
+        pos.x = pos.x + (Math.Sin(deg) * sp);
+        pos.y = pos.y + (Math.Cos(deg) * sp);
         pos.y = pos.y - (field.lastScrollY);
         if (((field.getBlock_1(pos) >= Field.ON_BLOCK_THRESHOLD) || (!field.checkInOuterField_1(pos))) || (pos.y > field.size.y))
             remove();
@@ -172,6 +118,8 @@ public class Shot : Actor
 
     public void removeHit()
     {
+        var sparks = Game.manager.sparks;
+        var smokes = Game.manager.smokes;
         remove();
         int sn = 0;
         if (lance)
@@ -179,32 +127,34 @@ public class Shot : Actor
             for (int i = 0; i < 10; i++)
             {
                 Smoke s = smokes.getInstanceForced();
-                float d = _deg + rand.nextSignedFloat(0.1f);
+                float d = deg + rand.nextSignedFloat(0.1f);
                 float sp = rand.nextFloat(LANCE_SPEED);
-                s.set_7(pos, sin(d) * sp, cos(d) * sp, 0, SmokeSmokeType.LANCE_SPARK, 30 + rand.nextInt(30), 1);
+                s.setUp_7(pos, Math.Sin(d) * sp, Math.Cos(d) * sp, 0, SmokeSmokeType.LANCE_SPARK, 30 + rand.nextInt(30), 1);
                 s = smokes.getInstanceForced();
-                d = _deg + rand.nextSignedFloat(0.1f);
+                d = deg + rand.nextSignedFloat(0.1f);
                 sp = rand.nextFloat(LANCE_SPEED);
-                s.set_7(pos, -sin(d) * sp, -cos(d) * sp, 0, SmokeSmokeType.LANCE_SPARK, 30 + rand.nextInt(30), 1);
+                s.setUp_7(pos, -Math.Sin(d) * sp, -Math.Cos(d) * sp, 0, SmokeSmokeType.LANCE_SPARK, 30 + rand.nextInt(30), 1);
             }
         }
         else
         {
             Spark s = sparks.getInstanceForced();
-            float d = _deg + rand.nextSignedFloat(0.5f);
-            s.set(pos, sin(d) * SPEED, cos(d) * SPEED, 0.6f + rand.nextSignedFloat(0.4f), 0.6f + rand.nextSignedFloat(0.4f), 0.1f, 20);
+            float d = deg + rand.nextSignedFloat(0.5f);
+            s.set(pos, Math.Sin(d) * SPEED, Math.Cos(d) * SPEED, 0.6f + rand.nextSignedFloat(0.4f), 0.6f + rand.nextSignedFloat(0.4f), 0.1f, 20);
             s = sparks.getInstanceForced();
-            d = _deg + rand.nextSignedFloat(0.5f);
-            s.set(pos, -sin(d) * SPEED, -cos(d) * SPEED, 0.6f + rand.nextSignedFloat(0.4f), 0.6f + rand.nextSignedFloat(0.4f), 0.1f, 20);
+            d = deg + rand.nextSignedFloat(0.5f);
+            s.set(pos, -Math.Sin(d) * SPEED, -Math.Cos(d) * SPEED, 0.6f + rand.nextSignedFloat(0.4f), 0.6f + rand.nextSignedFloat(0.4f), 0.1f, 20);
         }
     }
 
-    public void draw(float[] model, Mesh particles = null)
+    public void draw(List<float> model)
     {
         if (lance)
         {
-            float x = pos.x, y = pos.y;
-            float size = 0.25f, a = 0.6f;
+            float x = pos.x;
+            float y = pos.y;
+            float size = 0.25f;
+            float a = 0.6f;
             int hc = hitCnt;
             for (int i = 0; i < cnt / 4 + 1; i++)
             {
@@ -219,55 +169,29 @@ public class Shot : Actor
                 float d = i * 13 + cnt * 3;
                 for (int j = 0; j < 6; j++)
                 {
-                    float[] parent1 = model;
+                    List<float> parent1 = model;
                     model = Transform.Translate(model, x, y, 0);
-                    model = Transform.Rotate(model, -_deg * 180 / PI, 0, 0, 1);
+                    model = Transform.Rotate(model, -deg * 180 / Math.PI, 0, 0, 1);
                     model = Transform.Rotate(model, d, 0, 1, 0);
                     model = Transform.Scale(model, size, 1, size);
-                    Gfx.Draw(24, lanceMesh.Bindings(model, new float[] { 0.4f, 0.8f, 0.8f, a }),
-                        new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = GlBlend.SrcAlphaOne });
-                    Gfx.Draw(6, lanceMesh.Bindings(model, new float[] { 0.2f, 0.5f, 0.5f, a / 2 }, 1, 8),
-                        new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = GlBlend.SrcAlphaOne });
+                    Gfx.Draw(Game.shader, 24, lanceMesh.Bindings(model, [0.4f, 0.8f, 0.8f, a]),
+                        new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOne });
+                    Gfx.Draw(Game.shader, 6, lanceMesh.Bindings(model, [0.2f, 0.5f, 0.5f, a / 2], 1, 8),
+                        new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOne });
                     model = parent1;
                     d = d + (60);
                 }
 
-                x = x - (sin(deg) * LANCE_SPEED * 2);
-                y = y - (cos(deg) * LANCE_SPEED * 2);
+                x = x - (Math.Sin(deg) * LANCE_SPEED * 2);
+                y = y - (Math.Cos(deg) * LANCE_SPEED * 2);
             }
         }
         else
         {
             model = Transform.Translate(model, pos.x, pos.y, 0);
-            model = Transform.Rotate(model, -_deg * 180 / PI, 0, 0, 1);
+            model = Transform.Rotate(model, -deg * 180 / Math.PI, 0, 0, 1);
             model = Transform.Rotate(model, cnt * 31, 0, 1, 0);
             shape.draw(model, null, GlBlend.SrcAlphaOne);
-        }
-    }
-
-    public float deg
-    {
-        get
-        {
-            return _deg;
-        }
-
-        set
-        {
-            _deg = value;
-        }
-    }
-
-    public int damage
-    {
-        get
-        {
-            return _damage;
-        }
-
-        set
-        {
-            _damage = value;
         }
     }
 
@@ -280,39 +204,45 @@ public class Shot : Actor
     }
 }
 
-public class ShotPool
+class ShotPool
 {
-    public ActorPool<Shot> pool;
-    public Shot[] actor;
-    public ShotPool(int n, List<object> args)
+    public ActorPool<Shot> pool = new ActorPool<Shot> { };
+
+    public void init(int n)
     {
-        pool = new ActorPool<Shot>(n, args, () => new Shot());
-        actor = pool.actor;
+        pool.fill(n, () => new Shot { });
     }
 
-    public Shot getInstance()
+    // 空きが無ければ null。
+    public Shot? getInstance()
     {
-        return pool.getInstance();
+        return pool.getInstance(a => a.exists) is { } i ? pool.actor[i] : null;
     }
 
     public void move()
     {
-        pool.move();
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.move();
     }
 
-    public void draw(float[] model, Mesh particles = null)
+    public void draw(List<float> model)
     {
-        pool.draw(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.draw(model);
     }
 
     public void clear()
     {
-        pool.clear();
+        foreach (var a in pool.actor)
+            a.exists = false;
+        pool.rewind();
     }
 
     public bool existsLance()
     {
-        foreach (Shot s in actor)
+        foreach (var s in pool.actor)
             if (s.exists)
                 if (s.lance && (!s.removed()))
                     return true;
@@ -320,32 +250,19 @@ public class ShotPool
     }
 }
 
-public class ShotShape : DrawableShape, Collidable
+class ShotShape : Drawable, MeshBuilder, Collidable
 {
-    public Mesh mesh;
-    public int opaqueCount;
-    public ShotShape()
+    ShapeMesh mesh = new ShapeMesh { };
+    public void draw(List<float> model, List<float>? color, Blend? blend)
     {
-        mesh = ShapeMesh.create();
-        createMesh();
-        setCollision();
+        mesh.draw(this, model, color, blend);
     }
 
-    public void close()
+    public int createMesh(Mesh mesh)
     {
-        mesh = null;
-    }
-
-    public void draw(float[] model, float[] color, Blend? blend)
-    {
-        ShapeMesh.draw(mesh, opaqueCount, model, color, blend);
-    }
-
-    public void createMesh()
-    {
-        float[] color = null;
-        color = new float[] { 0.1f, 0.33f, 0.1f, 1 };
-        int first1 = mesh.vertexCount;
+        List<float>? color = null;
+        color = [0.1f, 0.33f, 0.1f, 1];
+        int first1 = mesh.vertexCount();
         mesh.Vertex(0, 0.3f, 0.1f, color);
         mesh.Vertex(0.066f, 0.3f, -0.033f, color);
         mesh.Vertex(0.1f, -0.3f, -0.05f, color);
@@ -358,97 +275,22 @@ public class ShotShape : DrawableShape, Collidable
         mesh.Vertex(0, 0.3f, 0.1f, color);
         mesh.Vertex(0, -0.3f, 0.15f, color);
         mesh.Vertex(-0.1f, -0.3f, -0.05f, color);
-        mesh.Quads(first1, mesh.vertexCount - first1);
+        mesh.Quads(first1, mesh.vertexCount() - first1);
+        return 0;
     }
 
+    Vector collision = new Vector { x = 0.33f, y = 0.33f };
     public Vector getCollision()
     {
-        return collisionBounds;
-    }
-
-    public bool checkCollision(float ax, float ay, Collidable shape = null)
-    {
-        float cx = 0, cy = 0;
-        if (shape != null)
-        {
-            cx = collisionBounds.x + shape.getCollision().x;
-            cy = collisionBounds.y + shape.getCollision().y;
-        }
-        else
-        {
-            cx = collisionBounds.x;
-            cy = collisionBounds.y;
-        }
-
-        if ((ax <= cx) && (ay <= cy))
-            return true;
-        else
-            return false;
-    }
-
-    public Vector _collision;
-    public void setCollision()
-    {
-        _collision = new Vector(0.33f, 0.33f);
-    }
-
-    public Vector collisionBounds
-    {
-        get
-        {
-            return _collision;
-        }
-
-        set
-        {
-            _collision = value;
-        }
+        return collision;
     }
 }
 
-public class LanceShape : Collidable
+class LanceShape : Collidable
 {
+    Vector collision = new Vector { x = 0.66f, y = 0.66f };
     public Vector getCollision()
     {
-        return collisionBounds;
-    }
-
-    public bool checkCollision(float ax, float ay, Collidable shape = null)
-    {
-        float cx = 0, cy = 0;
-        if (shape != null)
-        {
-            cx = collisionBounds.x + shape.getCollision().x;
-            cy = collisionBounds.y + shape.getCollision().y;
-        }
-        else
-        {
-            cx = collisionBounds.x;
-            cy = collisionBounds.y;
-        }
-
-        if ((ax <= cx) && (ay <= cy))
-            return true;
-        else
-            return false;
-    }
-
-    public Vector _collision;
-    public LanceShape()
-    {
-        _collision = new Vector(0.66f, 0.66f);
-    }
-
-    public Vector collisionBounds
-    {
-        get
-        {
-            return _collision;
-        }
-
-        set
-        {
-            _collision = value;
-        }
+        return collision;
     }
 }

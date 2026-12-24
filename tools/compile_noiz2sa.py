@@ -25,15 +25,8 @@ def c_array(path, name):
     value = re.sub(r'(?<=\d)[fF]\b', '', value).replace('{', '[').replace('}', ']')
     value = re.sub(r"360\s*-\s*(\d+)", lambda m: str(360-int(m[1])), value)
     return ast.literal_eval(value)
-def array(values, kind='int'):
-    if isinstance(values[0], list):
-        rank = 1
-        value = values[0]
-        while isinstance(value, list):
-            rank += 1
-            value = value[0]
-        return 'new ' + kind + '[]' * rank + '{' + ','.join(array(v, kind) for v in values) + '}'
-    return 'new ' + kind + '[]{' + ','.join(str(v) + ('f' if kind == 'float' else '') for v in values) + '}'
+def items(values, suffix=''):
+    return '[' + ', '.join(items(v, suffix) if isinstance(v, list) else f'{v}{suffix}' for v in values) + ']'
 sine = [int(math.sin(i * (6.28 / 1024)) * 256) for i in range(1280)]
 d = 0
 tangent = []
@@ -74,10 +67,12 @@ sprite_pixels = [pack(*colors[i], 255 if i else 0) for i in sprites]
 for name, width, values in [('tables', 256, pixels), ('sprites', 40, sprite_pixels)]:
     png(output / f'images/{name}.png', width, len(values) // width, [value >> shift & 255 for value in values for shift in (0, 8, 16, 24)])
 patterns = [[i for i, (name, _) in enumerate(compiler.patterns) if name.startswith(directory + '/')] for directory in ['zako', 'middle', 'boss']]
-source = 'using System.Collections.Generic;\npublic static class NrData {\n'
-source += 'public static int[][] barrages=' + array(patterns) + ';\n'
-source += 'public static int[] sine=' + array(sine) + ';\npublic static int[] tangent=' + array(tangent) + ';\n'
-source += 'public static float[][][] letters=' + array(c_array(args.original / 'src/letterdata.h', 'spData'), 'float') + ';\n'
-source += '}\n'
+tables = {
+    'List<List<int>> barrages': items(patterns),
+    'List<int> sine': items(sine),
+    'List<int> tangent': items(tangent),
+    'List<List<List<float>>> letters': items(c_array(args.original / 'src/letterdata.h', 'spData'), 'f'),
+}
+source = 'static class NrData\n{\n' + ''.join(f'    public static readonly {name} = {value};\n' for name, value in tables.items()) + '}\n'
 (output / 'Data.cs').write_text(source)
 print('Compiled 73 Noiz2sa patterns, palette/blend tables and title sprites')

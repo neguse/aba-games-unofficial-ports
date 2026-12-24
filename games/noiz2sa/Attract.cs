@@ -1,59 +1,32 @@
 // Copyright 2002 Kenta Cho. All rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
-using static NrCore;
-using static NrAttract;
-using static NrShip;
-using static NrShot;
-using static NrFrag;
-using static NrBonus;
-using static NrBackground;
-using static NrFoe;
-using static NrBarrage;
-using static NrLetter;
-using static NrConstants;
-using static NrArrays;
-using static NrRandom;
-using static NrScreen;
-using static NrSound;
-using static NrPreference;
-using static NrAngles;
-using static NrVector;
 
-public static class NrAttract
+static class NrAttract
 {
-    public static int score;
-    public static int nextExtend, neAdd;
-    public static int dsc;
-    public static int left, stage;
-    public static int ssSc;
-    public static int hsScene, hsScSc, hsOfs;
-    public static HiScore hiScore = new HiScore();
+    public static int score = 0;
+    public static int nextExtend = 0;
+    public static int neAdd = 0;
+    public static int dsc = 0;
+    public static int left = 0;
+    public static int stage = 0;
+    public static int ssSc = 0;
+    public static int hsScene = 0;
+    public static int hsScSc = 0;
+    public static int hsOfs = 0;
+    public static HiScore hiScore = new HiScore { };
     public static void initHiScore()
     {
-        int i = 0, j = 0;
+        for (int i = 0; i < NrConstants.STAGE_NUM; i++)
         {
-            i = 0;
-            for (; i < STAGE_NUM; i++)
+            hiScore.stageScore[(i)] = NrConstants.DEFAULT_HISCORE;
+            for (int j = 0; j < NrConstants.SCENE_NUM; j++)
             {
-                hiScore.stageScore[(i)] = DEFAULT_HISCORE;
-                {
-                    j = 0;
-                    for (; j < SCENE_NUM; j++)
-                    {
-                        hiScore.sceneScore[(i)][(j)] = DEFAULT_SCENE_HISCORE;
-                    }
-                }
+                hiScore.sceneScore[(i)][(j)] = NrConstants.DEFAULT_SCENE_HISCORE;
             }
         }
 
+        for (int i = 0; i < NrConstants.ENDLESS_STAGE_NUM; i++)
         {
-            i = 0;
-            for (; i < ENDLESS_STAGE_NUM; i++)
-            {
-                hiScore.stageScore[(i + STAGE_NUM)] = DEFAULT_HISCORE;
-            }
+            hiScore.stageScore[(i + NrConstants.STAGE_NUM)] = NrConstants.DEFAULT_HISCORE;
         }
 
         hiScore.stage = 0;
@@ -67,10 +40,8 @@ public static class NrAttract
         neAdd = 300000;
         dsc = -1;
         left = 2;
-        {
-            stage = stg;
-            hiScore.stage = stage;
-        }
+        stage = stg;
+        hiScore.stage = stage;
 
         hsScene = -1;
         drawRPanel();
@@ -85,7 +56,7 @@ public static class NrAttract
             neAdd = 500000;
             if (((extendShip()) != 0))
             {
-                playChunk(6);
+                NrSound.playChunk(6);
             }
         }
     }
@@ -116,14 +87,14 @@ public static class NrAttract
 
     public static void setClearScore()
     {
-        int rss = hiScore.sceneScore[(stage)][(scene)];
+        int rss = hiScore.sceneScore[(stage)][(NrBarrage.scene)];
         int ss = score - ssSc;
-        hsScene = scene;
+        hsScene = NrBarrage.scene;
         hsOfs = ss - rss;
         hsScSc = ss;
         if (ss > rss)
         {
-            hiScore.sceneScore[(stage)][(scene)] = ss;
+            hiScore.sceneScore[(stage)][(NrBarrage.scene)] = ss;
         }
 
         drawRPanel();
@@ -136,7 +107,7 @@ public static class NrAttract
         {
             hiScore.stageScore[(stage)] = score;
         }
-        savePreference();
+        NrPreference.savePreference();
     }
 
     public static void showScore()
@@ -149,119 +120,117 @@ public static class NrAttract
         if (dsc == score)
             return;
         dsc = score;
-        clearLPanel();
-        drawNum(score, 118, 24, 28, 16 * 1 - 12, 16 * 1 - 3);
-        drawNum(bonusScore, 24, 14, 16, 16 * 1 - 12, 16 * 1 - 3);
+        NrScreen.clearLPanel();
+        _ = NrScreen.drawNum(score, 118, 24, 28, 16 * 1 - 12, 16 * 1 - 3);
+        _ = NrScreen.drawNum(NrBonus.bonusScore, 24, 14, 16, 16 * 1 - 12, 16 * 1 - 3);
     }
 
     public static void drawRPanel()
     {
         int y = 0;
         string str = "LEFT";
-        clearRPanel();
+        NrScreen.clearRPanel();
         if (left >= 0)
         {
-            drawString(str, 34, 272, 24, 3, 16 * 1 - 12, 16 * 1 - 3, rpbuf);
-            drawLetter(left, 34, 450, 24, 3, 16 * 2 - 10, 16 * 2 - 1, rpbuf);
+            NrLetter.drawString(str, 34, 272, 24, 3, 16 * 1 - 12, 16 * 1 - 3, NrScreen.rpbuf);
+            NrLetter.drawLetter(left, 34, 450, 24, 3, 16 * 2 - 10, 16 * 2 - 1, NrScreen.rpbuf);
         }
 
         y = 24;
-        if (((!(((endless) != 0)))))
+        if (((!(((NrBarrage.endless) != 0)))))
         {
-            y = drawNumRight(stage + 1, 124, y, 24, 16 * 1 - 12, 16 * 1 - 3);
-            drawLetter(38, 124, y, 24, 3, 16 * 1 - 12, 16 * 1 - 3, rpbuf);
+            y = NrScreen.drawNumRight(stage + 1, 124, y, 24, 16 * 1 - 12, 16 * 1 - 3);
+            NrLetter.drawLetter(38, 124, y, 24, 3, 16 * 1 - 12, 16 * 1 - 3, NrScreen.rpbuf);
             y = GameMath.integer(y + (24 * 1.7f));
-            if (scene >= 10)
+            if (NrBarrage.scene >= 10)
             {
-                drawLetter(14, 124, y, 24, 3, 16 * 1 - 12, 16 * 1 - 3, rpbuf);
+                NrLetter.drawLetter(14, 124, y, 24, 3, 16 * 1 - 12, 16 * 1 - 3, NrScreen.rpbuf);
                 return;
             }
         }
 
-        drawNumRight(scene + 1, 124, y, 24, 16 * 1 - 12, 16 * 1 - 3);
+        _ = NrScreen.drawNumRight(NrBarrage.scene + 1, 124, y, 24, 16 * 1 - 12, 16 * 1 - 3);
         if (hsScene >= 0)
         {
-            y = SCENE_STAT_SIZE;
-            y = drawNumRight(stage + 1, SCENE_STAT_X, y, SCENE_STAT_SIZE, 16 * 1 - 12, 16 * 1 - 3);
-            drawLetter(38, SCENE_STAT_X, y, SCENE_STAT_SIZE, 3, 16 * 1 - 12, 16 * 1 - 3, rpbuf);
-            y = GameMath.integer(y + (SCENE_STAT_SIZE * 1.7f));
-            y = drawNumRight(hsScene + 1, SCENE_STAT_X, y, SCENE_STAT_SIZE, 16 * 1 - 12, 16 * 1 - 3);
-            y = GameMath.integer(y + (SCENE_STAT_SIZE * 1.7f * 2));
-            y = drawNumRight(hsScSc, SCENE_STAT_X, y, SCENE_STAT_SIZE, 16 * 1 - 12, 16 * 1 - 3);
-            y = GameMath.integer(y + (SCENE_STAT_SIZE * 1.7f));
+            y = NrConstants.SCENE_STAT_SIZE;
+            y = NrScreen.drawNumRight(stage + 1, NrConstants.SCENE_STAT_X, y, NrConstants.SCENE_STAT_SIZE, 16 * 1 - 12, 16 * 1 - 3);
+            NrLetter.drawLetter(38, NrConstants.SCENE_STAT_X, y, NrConstants.SCENE_STAT_SIZE, 3, 16 * 1 - 12, 16 * 1 - 3, NrScreen.rpbuf);
+            y = GameMath.integer(y + (NrConstants.SCENE_STAT_SIZE * 1.7f));
+            y = NrScreen.drawNumRight(hsScene + 1, NrConstants.SCENE_STAT_X, y, NrConstants.SCENE_STAT_SIZE, 16 * 1 - 12, 16 * 1 - 3);
+            y = GameMath.integer(y + (NrConstants.SCENE_STAT_SIZE * 1.7f * 2));
+            y = NrScreen.drawNumRight(hsScSc, NrConstants.SCENE_STAT_X, y, NrConstants.SCENE_STAT_SIZE, 16 * 1 - 12, 16 * 1 - 3);
+            y = GameMath.integer(y + (NrConstants.SCENE_STAT_SIZE * 1.7f));
             if (hsOfs >= 0)
             {
-                drawLetter(39, SCENE_STAT_X, y, SCENE_STAT_SIZE, 3, 16 * 2 - 12, 16 * 2 - 3, rpbuf);
-                y = GameMath.integer(y + (SCENE_STAT_SIZE * 1.7f));
-                drawNumRight(hsOfs, SCENE_STAT_X, y, SCENE_STAT_SIZE, 16 * 2 - 12, 16 * 2 - 3);
+                NrLetter.drawLetter(39, NrConstants.SCENE_STAT_X, y, NrConstants.SCENE_STAT_SIZE, 3, 16 * 2 - 12, 16 * 2 - 3, NrScreen.rpbuf);
+                y = GameMath.integer(y + (NrConstants.SCENE_STAT_SIZE * 1.7f));
+                _ = NrScreen.drawNumRight(hsOfs, NrConstants.SCENE_STAT_X, y, NrConstants.SCENE_STAT_SIZE, 16 * 2 - 12, 16 * 2 - 3);
             }
             else
             {
-                drawLetter(38, SCENE_STAT_X, y, SCENE_STAT_SIZE, 3, 16 * 4 - 12, 16 * 4 - 3, rpbuf);
-                y = GameMath.integer(y + (SCENE_STAT_SIZE * 1.7f));
-                drawNumRight(-hsOfs, SCENE_STAT_X, y, SCENE_STAT_SIZE, 16 * 4 - 12, 16 * 4 - 3);
+                NrLetter.drawLetter(38, NrConstants.SCENE_STAT_X, y, NrConstants.SCENE_STAT_SIZE, 3, 16 * 4 - 12, 16 * 4 - 3, NrScreen.rpbuf);
+                y = GameMath.integer(y + (NrConstants.SCENE_STAT_SIZE * 1.7f));
+                _ = NrScreen.drawNumRight(-hsOfs, NrConstants.SCENE_STAT_X, y, NrConstants.SCENE_STAT_SIZE, 16 * 4 - 12, 16 * 4 - 3);
             }
         }
     }
 
-    public static int[] stageX = Make(STG_BOX_NUM, () => 0), stageY = Make(STG_BOX_NUM, () => 0);
+    public static List<int> stageX = Lists.Repeat(0, NrConstants.STG_BOX_NUM);
+    public static List<int> stageY = Lists.Repeat(0, NrConstants.STG_BOX_NUM);
     public static void initAttractManager()
     {
-        int i = 0, j = 0, x = 0, y = 0, s = 0;
-        y = LAYER_HEIGHT / 3 + STG_BOX_SIZE / 2;
+        int x = 0;
+        int y = 0;
+        int s = 0;
+        y = NrConstants.LAYER_HEIGHT / 3 + NrConstants.STG_BOX_SIZE / 2;
         s = 0;
+        for (int i = 0; i < 6; i++)
         {
-            i = 0;
-            for (; i < 6; i++, y = GameMath.integer(y + (STG_BOX_SIZE * 1.2f)))
+            x = NrConstants.STG_BOX_SIZE / 2 + NrConstants.STG_BOX_SIZE / 2;
+            switch (i)
             {
-                x = STG_BOX_SIZE / 2 + STG_BOX_SIZE / 2;
-                switch (i)
-                {
-                    case 0:
-                    case 1:
-                    case 2:
-                    case 3:
+                case 0 or 1 or 2 or 3:
+                    for (int j = 0; j <= i; j++)
                     {
-                        j = 0;
-                        for (; j <= i; j++, s++, x = GameMath.integer(x + (STG_BOX_SIZE * 1.2f)))
-                        {
-                            stageX[(s)] = x;
-                            stageY[(s)] = y;
-                        }
-                    }
-
-                        break;
-                    case 4:
-                    {
-                        j = 0;
-                        for (; j <= 2; j++, s++, x = GameMath.integer(x + (STG_BOX_SIZE * 1.2f)))
-                        {
-                            stageX[(s)] = x;
-                            stageY[(s)] = y;
-                        }
-                    }
-
-                        x = GameMath.integer(x + (STG_BOX_SIZE * 1.2f));
                         stageX[(s)] = x;
                         stageY[(s)] = y;
                         s++;
-                        break;
-                    case 5:
-                        y = y + (STG_BOX_SIZE / 3);
+                        x = GameMath.integer(x + (NrConstants.STG_BOX_SIZE * 1.2f));
+                    }
+
+                    break;
+                case 4:
+                    for (int j = 0; j <= 2; j++)
+                    {
                         stageX[(s)] = x;
                         stageY[(s)] = y;
-                        break;
-                }
+                        s++;
+                        x = GameMath.integer(x + (NrConstants.STG_BOX_SIZE * 1.2f));
+                    }
+
+                    x = GameMath.integer(x + (NrConstants.STG_BOX_SIZE * 1.2f));
+                    stageX[(s)] = x;
+                    stageY[(s)] = y;
+                    s++;
+                    break;
+                case 5:
+                    y = y + (NrConstants.STG_BOX_SIZE / 3);
+                    stageX[(s)] = x;
+                    stageY[(s)] = y;
+                    break;
+                default:
+                    break;
             }
+            y = GameMath.integer(y + (NrConstants.STG_BOX_SIZE * 1.2f));
         }
     }
 
-    public static int titleCnt;
-    public static int slcStg;
-    public static int mnp;
+    public static int titleCnt = 0;
+    public static int slcStg = 0;
+    public static int mnp = 0;
     public static int initTitleAtr()
     {
-        stopMusic();
+        NrSound.stopMusic();
         titleCnt = 0;
         slcStg = hiScore.stage;
         mnp = 0;
@@ -270,143 +239,123 @@ public static class NrAttract
 
     public static void drawTitle()
     {
-        int i = 0;
+        for (int i = 0; i < 7; i++)
         {
-            i = 0;
-            for (; i < 7; i++)
-            {
-                drawSprite(i, 162 + i * 46, 16);
-            }
+            NrScreen.drawSprite(i, 162 + i * 46, 16);
         }
     }
 
-    public static int[][] stgMv = new int[][]
-    {
-        new int[]
-        {
+    public static List<List<int>> stgMv = [
+        [
             0,
             0,
             1,
             0
-        },
-        new int[]
-        {
+        ],
+        [
             -1,
             1,
             2,
             0
-        },
-        new int[]
-        {
+        ],
+        [
             0,
             0,
             2,
             -1
-        },
-        new int[]
-        {
+        ],
+        [
             -2,
             1,
             3,
             0
-        },
-        new int[]
-        {
+        ],
+        [
             -2,
             1,
             3,
             -1
-        },
-        new int[]
-        {
+        ],
+        [
             0,
             0,
             3,
             -1
-        },
-        new int[]
-        {
+        ],
+        [
             -3,
             1,
             4,
             0
-        },
-        new int[]
-        {
+        ],
+        [
             -3,
             1,
             4,
             -1
-        },
-        new int[]
-        {
+        ],
+        [
             -3,
             1,
             4,
             -1
-        },
-        new int[]
-        {
+        ],
+        [
             0,
             0,
             3,
             -1
-        },
-        new int[]
-        {
+        ],
+        [
             -4,
             1,
             4,
             0
-        },
-        new int[]
-        {
+        ],
+        [
             -4,
             1,
             3,
             -1
-        },
-        new int[]
-        {
+        ],
+        [
             -4,
             1,
             2,
             -1
-        },
-        new int[]
-        {
+        ],
+        [
             0,
             0,
             1,
             -1
-        },
-        new int[]
-        {
+        ],
+        [
             -4,
             0,
             0,
             0
-        },
-    };
+        ],
+    ];
     public static void moveTitleMenu()
     {
-        int pad = getPadState();
-        int btn = getButtonState();
+        int pad = NrScreen.getPadState();
+        int btn = NrScreen.getButtonState();
         int p = -1;
         int sm = 0;
-        if (((pad & PAD_DOWN) != 0))
+        if (((pad & NrConstants.PAD_DOWN) != 0))
         {
             p = 2;
         }
-        else if (((pad & PAD_UP) != 0))
+        else if (((pad & NrConstants.PAD_UP) != 0))
         {
             p = 0;
         }
-        else if (((pad & PAD_RIGHT) != 0))
+        else if (((pad & NrConstants.PAD_RIGHT) != 0))
         {
             p = 1;
         }
-        else if (((pad & PAD_LEFT) != 0))
+        else if (((pad & NrConstants.PAD_LEFT) != 0))
         {
             p = 3;
         }
@@ -422,22 +371,22 @@ public static class NrAttract
             slcStg = slcStg + (sm);
             if (sm != 0)
             {
-                initTitleStage(slcStg);
+                NrCore.initTitleStage(slcStg);
             }
 
             titleCnt = 16;
         }
 
-        if ((((((mnp) != 0)) && ((((btn & PAD_BUTTON1)) != 0)))))
+        if ((((((mnp) != 0)) && ((((btn & NrConstants.PAD_BUTTON1)) != 0)))))
         {
-            if (slcStg == STAGE_NUM + ENDLESS_STAGE_NUM)
+            if (slcStg == NrConstants.STAGE_NUM + NrConstants.ENDLESS_STAGE_NUM)
             {
-                quitLast();
+                NrScreen.quitLast();
                 return;
             }
 
             hiScore.stage = slcStg;
-            initGame(slcStg);
+            NrCore.initGame(slcStg);
         }
 
         titleCnt++;
@@ -445,108 +394,108 @@ public static class NrAttract
 
     public static void drawTitleMenu()
     {
-        int i = 0;
         string stgChr = "STAGE";
         string endlessChr = "ENDLESS";
         string hardChr = "HARD";
         string extChr = "EXTREME";
         string insChr = "INSANE";
         string quitChr = "QUIT";
+        for (int i = 0; i < NrConstants.STG_BOX_NUM; i++)
         {
-            i = 0;
-            for (; i < STG_BOX_NUM; i++)
+            if (i == slcStg)
             {
-                if (i == slcStg)
+                int sz = NrConstants.STG_BOX_SIZE + 6 + NrAngles.sctbl[((titleCnt * 16) & (NrConstants.DIV - 1))] / 24;
+                NrScreen.drawBox(stageX[(i)], stageY[(i)], sz, sz, 16 * 2 - 14, 16 * 2 - 3, NrScreen.buf);
+                if (i < NrConstants.STAGE_NUM)
                 {
-                    int sz = STG_BOX_SIZE + 6 + sctbl[((titleCnt * 16) & (DIV - 1))] / 24;
-                    drawBox(stageX[(i)], stageY[(i)], sz, sz, 16 * 2 - 14, 16 * 2 - 3, buf);
-                    if (i < STAGE_NUM)
-                    {
-                        drawStringBuf(stgChr, 180, 80, 12, 2, 16 * 1 - 14, 16 * 1 - 2, buf, 0);
-                        drawNumCenter(i + 1, 308, 80, 12, 16 * 1 - 14, 16 * 1 - 2);
-                    }
-                    else
-                    {
-                        switch (i)
-                        {
-                            case 10:
-                                drawStringBuf(endlessChr, 188, 80, 12, 2, 16 * 1 - 14, 16 * 1 - 2, buf, 0);
-                                break;
-                            case 11:
-                                drawStringBuf(endlessChr, 93, 80, 12, 2, 16 * 1 - 14, 16 * 1 - 2, buf, 0);
-                                drawStringBuf(hardChr, 248, 80, 12, 2, 16 * 1 - 14, 16 * 1 - 2, buf, 0);
-                                break;
-                            case 12:
-                                drawStringBuf(endlessChr, 36, 80, 12, 2, 16 * 1 - 14, 16 * 1 - 2, buf, 0);
-                                drawStringBuf(extChr, 190, 80, 12, 2, 16 * 1 - 14, 16 * 1 - 2, buf, 0);
-                                break;
-                            case 13:
-                                drawStringBuf(endlessChr, 56, 80, 12, 2, 16 * 1 - 14, 16 * 1 - 2, buf, 0);
-                                drawStringBuf(insChr, 210, 80, 12, 2, 16 * 1 - 14, 16 * 1 - 2, buf, 0);
-                                break;
-                            case 14:
-                                drawStringBuf(quitChr, 230, 80, 12, 2, 16 * 1 - 14, 16 * 1 - 2, buf, 0);
-                                break;
-                        }
-                    }
-
-                    if (i < STAGE_NUM + ENDLESS_STAGE_NUM)
-                    {
-                        drawNumCenter(hiScore.stageScore[(i)], 308, 112, 12, 16 * 1 - 14, 16 * 1 - 2);
-                    }
-                }
-
-                drawBox(stageX[(i)], stageY[(i)], STG_BOX_SIZE, STG_BOX_SIZE, 16 * 1 - 14, 16 * 1 - 3, buf);
-                if (i < 9)
-                {
-                    drawNumCenter(i + 1, stageX[(i)], stageY[(i)], 12, 16 * 1 - 16, 16 * 1 - 1);
+                    NrLetter.drawStringBuf(stgChr, 180, 80, 12, 2, 16 * 1 - 14, 16 * 1 - 2, NrScreen.buf, 0);
+                    _ = NrScreen.drawNumCenter(i + 1, 308, 80, 12, 16 * 1 - 14, 16 * 1 - 2);
                 }
                 else
                 {
                     switch (i)
                     {
-                        case 9:
-                            drawNumCenter(10, stageX[(i)] + 8, stageY[(i)], 12, 16 * 1 - 16, 16 * 1 - 1);
-                            break;
                         case 10:
-                            drawLetterBuf(14, stageX[(i)], stageY[(i)], 12, 2, 16 * 1 - 16, 16 * 1 - 1, buf, 0);
+                            NrLetter.drawStringBuf(endlessChr, 188, 80, 12, 2, 16 * 1 - 14, 16 * 1 - 2, NrScreen.buf, 0);
                             break;
                         case 11:
-                            drawLetterBuf(14, stageX[(i)] - 8, stageY[(i)], 12, 2, 16 * 1 - 16, 16 * 1 - 1, buf, 0);
-                            drawLetterBuf(17, stageX[(i)] + 8, stageY[(i)], 12, 2, 16 * 1 - 16, 16 * 1 - 1, buf, 0);
+                            NrLetter.drawStringBuf(endlessChr, 93, 80, 12, 2, 16 * 1 - 14, 16 * 1 - 2, NrScreen.buf, 0);
+                            NrLetter.drawStringBuf(hardChr, 248, 80, 12, 2, 16 * 1 - 14, 16 * 1 - 2, NrScreen.buf, 0);
                             break;
                         case 12:
-                            drawLetterBuf(14, stageX[(i)] - 8, stageY[(i)], 12, 2, 16 * 1 - 16, 16 * 1 - 1, buf, 0);
-                            drawLetterBuf(14, stageX[(i)] + 8, stageY[(i)], 12, 2, 16 * 1 - 16, 16 * 1 - 1, buf, 0);
+                            NrLetter.drawStringBuf(endlessChr, 36, 80, 12, 2, 16 * 1 - 14, 16 * 1 - 2, NrScreen.buf, 0);
+                            NrLetter.drawStringBuf(extChr, 190, 80, 12, 2, 16 * 1 - 14, 16 * 1 - 2, NrScreen.buf, 0);
                             break;
                         case 13:
-                            drawLetterBuf(14, stageX[(i)] - 8, stageY[(i)], 12, 2, 16 * 1 - 16, 16 * 1 - 1, buf, 0);
-                            drawLetterBuf(18, stageX[(i)] + 8, stageY[(i)], 12, 2, 16 * 1 - 16, 16 * 1 - 1, buf, 0);
+                            NrLetter.drawStringBuf(endlessChr, 56, 80, 12, 2, 16 * 1 - 14, 16 * 1 - 2, NrScreen.buf, 0);
+                            NrLetter.drawStringBuf(insChr, 210, 80, 12, 2, 16 * 1 - 14, 16 * 1 - 2, NrScreen.buf, 0);
                             break;
                         case 14:
-                            drawLetterBuf(26, stageX[(i)], stageY[(i)], 12, 2, 16 * 1 - 16, 16 * 1 - 1, buf, 0);
+                            NrLetter.drawStringBuf(quitChr, 230, 80, 12, 2, 16 * 1 - 14, 16 * 1 - 2, NrScreen.buf, 0);
+                            break;
+                        default:
                             break;
                     }
+                }
+
+                if (i < NrConstants.STAGE_NUM + NrConstants.ENDLESS_STAGE_NUM)
+                {
+                    _ = NrScreen.drawNumCenter(hiScore.stageScore[(i)], 308, 112, 12, 16 * 1 - 14, 16 * 1 - 2);
+                }
+            }
+
+            NrScreen.drawBox(stageX[(i)], stageY[(i)], NrConstants.STG_BOX_SIZE, NrConstants.STG_BOX_SIZE, 16 * 1 - 14, 16 * 1 - 3, NrScreen.buf);
+            if (i < 9)
+            {
+                _ = NrScreen.drawNumCenter(i + 1, stageX[(i)], stageY[(i)], 12, 16 * 1 - 16, 16 * 1 - 1);
+            }
+            else
+            {
+                switch (i)
+                {
+                    case 9:
+                        _ = NrScreen.drawNumCenter(10, stageX[(i)] + 8, stageY[(i)], 12, 16 * 1 - 16, 16 * 1 - 1);
+                        break;
+                    case 10:
+                        NrLetter.drawLetterBuf(14, stageX[(i)], stageY[(i)], 12, 2, 16 * 1 - 16, 16 * 1 - 1, NrScreen.buf, 0);
+                        break;
+                    case 11:
+                        NrLetter.drawLetterBuf(14, stageX[(i)] - 8, stageY[(i)], 12, 2, 16 * 1 - 16, 16 * 1 - 1, NrScreen.buf, 0);
+                        NrLetter.drawLetterBuf(17, stageX[(i)] + 8, stageY[(i)], 12, 2, 16 * 1 - 16, 16 * 1 - 1, NrScreen.buf, 0);
+                        break;
+                    case 12:
+                        NrLetter.drawLetterBuf(14, stageX[(i)] - 8, stageY[(i)], 12, 2, 16 * 1 - 16, 16 * 1 - 1, NrScreen.buf, 0);
+                        NrLetter.drawLetterBuf(14, stageX[(i)] + 8, stageY[(i)], 12, 2, 16 * 1 - 16, 16 * 1 - 1, NrScreen.buf, 0);
+                        break;
+                    case 13:
+                        NrLetter.drawLetterBuf(14, stageX[(i)] - 8, stageY[(i)], 12, 2, 16 * 1 - 16, 16 * 1 - 1, NrScreen.buf, 0);
+                        NrLetter.drawLetterBuf(18, stageX[(i)] + 8, stageY[(i)], 12, 2, 16 * 1 - 16, 16 * 1 - 1, NrScreen.buf, 0);
+                        break;
+                    case 14:
+                        NrLetter.drawLetterBuf(26, stageX[(i)], stageY[(i)], 12, 2, 16 * 1 - 16, 16 * 1 - 1, NrScreen.buf, 0);
+                        break;
+                    default:
+                        break;
                 }
             }
         }
     }
 
-    public static int goCnt;
+    public static int goCnt = 0;
     public static void initGameoverAtr()
     {
         goCnt = 0;
         mnp = 0;
-        fadeMusic();
+        NrSound.fadeMusic();
     }
 
     public static void moveGameover()
     {
-        int btn = getButtonState();
-        if ((((goCnt > 900) || ((((((((goCnt > 128) && (((mnp) != 0))))) && ((((btn & PAD_BUTTON1)) != 0)))))))))
+        int btn = NrScreen.getButtonState();
+        if ((((goCnt > 900) || ((((((((goCnt > 128) && (((mnp) != 0))))) && ((((btn & NrConstants.PAD_BUTTON1)) != 0)))))))))
         {
             setHiScore();
-            initTitle();
+            NrCore.initTitle();
             return;
         }
 
@@ -564,31 +513,31 @@ public static class NrAttract
         int y = 0;
         if (goCnt < 128)
         {
-            y = LAYER_HEIGHT / 3 * goCnt / 128;
+            y = NrConstants.LAYER_HEIGHT / 3 * goCnt / 128;
         }
         else
         {
-            y = LAYER_HEIGHT / 3;
+            y = NrConstants.LAYER_HEIGHT / 3;
         }
 
-        drawStringBuf(goChr, 24, y, 20, 2, 16 * 4 - 10, 16 * 1 - 1, buf, 0);
+        NrLetter.drawStringBuf(goChr, 24, y, 20, 2, 16 * 4 - 10, 16 * 1 - 1, NrScreen.buf, 0);
     }
 
-    public static int scCnt;
+    public static int scCnt = 0;
     public static void initStageClearAtr()
     {
         scCnt = 0;
         mnp = 0;
-        fadeMusic();
+        NrSound.fadeMusic();
     }
 
     public static void moveStageClear()
     {
-        int btn = getButtonState();
-        if ((((scCnt > 900) || ((((((((scCnt > 128) && (((mnp) != 0))))) && ((((btn & PAD_BUTTON1)) != 0)))))))))
+        int btn = NrScreen.getButtonState();
+        if ((((scCnt > 900) || ((((((((scCnt > 128) && (((mnp) != 0))))) && ((((btn & NrConstants.PAD_BUTTON1)) != 0)))))))))
         {
             setHiScore();
-            initTitle();
+            NrCore.initTitle();
             return;
         }
 
@@ -606,14 +555,14 @@ public static class NrAttract
         int y = 0;
         if (scCnt < 128)
         {
-            y = LAYER_HEIGHT - LAYER_HEIGHT / 3 * 2 * scCnt / 128;
+            y = NrConstants.LAYER_HEIGHT - NrConstants.LAYER_HEIGHT / 3 * 2 * scCnt / 128;
         }
         else
         {
-            y = LAYER_HEIGHT / 3;
+            y = NrConstants.LAYER_HEIGHT / 3;
         }
 
-        drawStringBuf(scChr, 24, y, 16, 2, 16 * 3 - 10, 16 * 1 - 1, buf, 0);
+        NrLetter.drawStringBuf(scChr, 24, y, 16, 2, 16 * 3 - 10, 16 * 1 - 1, NrScreen.buf, 0);
     }
 
     public static int psCnt = 0;
@@ -627,7 +576,7 @@ public static class NrAttract
         string psChr = "PAUSE";
         if ((psCnt & 63) < 32)
         {
-            drawStringBuf(psChr, 92, LAYER_HEIGHT / 3, 20, 2, 16 * 2 - 10, 16 * 1 - 1, buf, 0);
+            NrLetter.drawStringBuf(psChr, 92, NrConstants.LAYER_HEIGHT / 3, 20, 2, 16 * 2 - 10, 16 * 1 - 1, NrScreen.buf, 0);
         }
     }
 }

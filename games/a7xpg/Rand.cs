@@ -1,11 +1,12 @@
 // Adapted for TinyC# from Phobos random.d (DMD 1.076).
 // Copyright 2004-2005 Digital Mars; segments copyright 1997 Rick Booth.
 // See PHOBOS-LICENSE.txt.
-public class Rand
+class Rand
 {
-    public static int seed = 1234, index;
-    static int[] mix1 = new int[] { -1163302777, 504877868, 62708796, 255054258 };
-    static int[] mix2 = new int[] { 1259289432, -394989373, 1767228838, 1437059654 };
+    public static int seed = 1234;
+    public static int index = 0;
+    static readonly List<int> mix1 = [-1163302777, 504877868, 62708796, 255054258];
+    static readonly List<int> mix2 = [1259289432, -394989373, 1767228838, 1437059654];
     public static void setSeed(int value)
     {
         seed = value;
@@ -14,12 +15,15 @@ public class Rand
 
     public int nextBits()
     {
-        int lo = seed, hi = index;
+        int lo = seed;
+        int hi = index;
         index++;
         for (int i = 0; i < 4; i++)
         {
-            int old = hi, v = hi ^ mix1[i];
-            int a = v & 65535, b = (v >> 16) & 65535;
+            int old = hi;
+            int v = hi ^ mix1[i];
+            int a = v & 65535;
+            int b = (v >> 16) & 65535;
             int p = a * a + ~(b * b);
             p = ((p >> 16) & 65535) | (p << 16);
             hi = lo ^ ((p ^ mix2[i]) + a * b);

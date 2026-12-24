@@ -1,97 +1,69 @@
 // Copyright 2009 Kenta Cho. Some rights reserved.
-using System;
 
-public class Field
+class Field
 {
-    public const float FrontDepth = 16, BackDepth = -512, FireBoundaryDepth = -120;
+    public const float FrontDepth = 16;
+    public const float BackDepth = -512;
+    public const float FireBoundaryDepth = -120;
     public const int TubeCount = 16;
-    private GtgFrame frame;
-    private Tube[] tubes;
-    private Shape tubeShape;
-    public Field(GtgFrame frame)
+    public List<Tube> Tubes = [];
+    public Shape TubeShape = new Shape { };
+    public void Init()
     {
-        this.frame = frame;
-        tubes = GtgArrays.Make(TubeCount, () => new Tube());
-        tubeShape = GearShape.Create(frame, Tube.Radius * 1.2f, Tube.Radius, Tube.Height, new Color(100, 200, 255, 200), new Color(100, 150, 200, 200), false);
+        for (int i = 0; i < TubeCount; i++)
+            Tubes.Add(new Tube { });
+        TubeShape = GearShape.Create(Tube.Radius * 1.2f, Tube.Radius, Tube.Height, new Color32(100, 200, 255, 200), new Color32(100, 150, 200, 200), false);
     }
 
     public void Initialize()
     {
-        for (int i = 0; i < tubes.Length; i++)
-            tubes[(i)].Initialize(i);
+        for (int i = 0; i < Tubes.Count; i++)
+            Tubes[i].Initialize(i);
     }
 
     public void Update()
     {
         for (int i = 0; i < TubeCount; i++)
-            tubes[(i)].Update();
+            Tubes[i].Update();
     }
 
     public void Draw()
     {
         Shape.BeginAddInstance();
         for (int i = 0; i < TubeCount; i++)
-            tubes[(i)].Draw();
-        tubeShape.Draw();
+            Tubes[i].Draw();
+        TubeShape.Draw();
     }
 }
 
-public class Tube : ActorCopy<Tube>
+class Tube
 {
     public const float Radius = 100;
     public const float Height = 15;
-    private Vector3 pos = new Vector3();
-    private float scale;
-    private Quaternion orientation = new Quaternion();
-    private Vector4 color = new Vector4();
-    private Quaternion roll = new Quaternion();
+    Vector3 pos = Vector3.Zero;
+    float scale = 0;
+    Quaternion orientation = new Quaternion(0, 0, 0, 0);
+    Vector4 color = Vector4.Zero;
+    Quaternion roll = new Quaternion(0, 0, 0, 0);
     public void Initialize(int i)
     {
-        {
-            pos.Y = 0;
-            pos.X = pos.Y;
-        }
-
-        pos.Z = -i * Height * 2 * 1.1f;
+        pos = new Vector3(0, 0, -i * Height * 2 * 1.1f);
         scale = 1.0f;
-        orientation = (Quaternion.Identity).Copy();
-        {
-            color.W = 0;
-            color.Z = color.W;
-            color.Y = color.Z;
-            color.X = color.Y;
-        }
-
-        roll = (Quaternion.CreateFromYawPitchRoll(0, 0, ((i % 2) * 2 - 1) * 0.002f)).Copy();
+        orientation = Quaternion.Identity;
+        color = new Vector4(0, 0, 0, 0);
+        roll = Quaternion.CreateFromYawPitchRoll(0, 0, ((i % 2) * 2 - 1) * 0.002f);
     }
 
     public void Update()
     {
         orientation *= GameMath.Rotation(roll);
-        pos.Z += (Stage.PlayerDepthSpeed) * SimulationTime.Step;
+        pos = pos with { Z = pos.Z + (Stage.PlayerDepthSpeed) * SimulationTime.Step };
         if (pos.Z > Field.FrontDepth)
-            pos.Z -= Height * 2 * 1.1f * Field.TubeCount;
+            pos = pos with { Z = pos.Z - Height * 2 * 1.1f * Field.TubeCount };
     }
 
     public void Draw()
     {
-        Shape.AddInstance((pos).Copy(), scale, (orientation).Copy(), (color).Copy());
-    }
-
-    public Tube Copy()
-    {
-        return new Tube
-        {
-            pos = pos.Copy(),
-            scale = scale,
-            orientation = orientation.Copy(),
-            color = color.Copy(),
-            roll = roll.Copy()
-        };
-    }
-
-    public Tube CopyActor()
-    {
-        return Copy();
+        Shape.AddInstance(pos, scale, orientation, color);
     }
 }

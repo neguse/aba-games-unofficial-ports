@@ -1,30 +1,28 @@
-using System;
-using System.Collections.Generic;
 using Lub;
 
-public static class Game
+static class Game
 {
-    public static A7xGameManager manager;
-    public static TextureRef glow;
-    public static ShaderRef shader;
-    static string shaderSource;
-    static float elapsed;
-    static bool scoresLoaded;
-    public static void OnInit()
+    public static A7xGameManager manager = new A7xGameManager { };
+    // この frame の、光の絵と shader。
+    public static TextureRef glow = new TextureRef(0, 0);
+    public static ShaderRef shader = new ShaderRef(0);
+    static float elapsed = 0;
+    static bool scoresLoaded = false;
+
+    public static void Init()
     {
-        manager = new A7xGameManager();
         manager.init();
         manager.start();
-        Rand.setSeed(TinySystem.Random.Shared.Next());
+        // 起動するたびに違う種にする。
+        Rand.setSeed(Bits.OfFloat(Sys.Seconds()));
     }
 
-    public static void OnFrame(float dt)
+    public static void Frame(float dt)
     {
         if (!scoresLoaded && GameSave.Ready("scores"))
         {
             scoresLoaded = true;
-            string? scores = GameSave.Load("scores");
-            if (scores != null)
+            if (GameSave.Load("scores") is { } scores)
                 manager.prefManager.load(scores);
         }
 
@@ -41,19 +39,13 @@ public static class Game
             elapsed = elapsed - (0.016f);
         }
 
-        string source = GameShaders.vertex + GameShaders.fragment;
-        shader = Gfx.UseShader("a7xpg", GameShaders.vertex, GameShaders.fragment,
-            shader != null && shaderSource == source ? (int?)shader.Version : null);
-        shaderSource = source;
-        glow = Gfx.UseTexture("glow", 128, 128, Gfx.PixelFormat.Rgba8, null,
-            glow == null ? (int?)null : glow.Version, new TextureOpts { Target = true });
+        shader = Gfx.UseShader("a7xpg", GameShaders.vertex, GameShaders.fragment);
+        glow = Gfx.UseTextureEmpty("glow", 128, 128, GfxPixelFormat.Rgba8, new TextureOptions { Target = true });
         GameAudio.Update(dt);
-        if (shader == null || glow == null) return;
         manager.draw();
     }
 
-    public static void OnEvent(EventData e) { }
-    public static void OnQuit()
+    public static void Quit()
     {
         manager.prefManager.save();
         manager.close();

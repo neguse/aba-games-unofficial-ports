@@ -1,24 +1,31 @@
 // Copyright 2004 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using TinySystem.Text;
+using Lub;
 
-public static class PadDir
+static class PadDir
 {
-    public const int UP = 1, DOWN = 2, LEFT = 4, RIGHT = 8;
+    public const int UP = 1;
+    public const int DOWN = 2;
+    public const int LEFT = 4;
+    public const int RIGHT = 8;
 }
 
-public static class PadButton
+static class PadButton
 {
-    public const int A = 16, B = 32, ANY = 48;
+    public const int A = 16;
+    public const int B = 32;
+    public const int ANY = 48;
 }
 
-public class RecordablePad
+class RecordablePad
 {
-    public int directions, buttons, lastDirState, lastButtonState;
-    public bool pause, escape;
+    public int directions = 0;
+    public int buttons = 0;
+    public int lastDirState = 0;
+    public int lastButtonState = 0;
+    public bool pause = false;
+    public bool escape = false;
     public const int REPLAY_END = -1;
-    public PadRecord padRecord;
+    public PadRecord padRecord = new PadRecord { };
     public int getDirState()
     {
         lastDirState = directions;
@@ -33,18 +40,18 @@ public class RecordablePad
 
     public void startRecord()
     {
-        padRecord = new PadRecord();
+        padRecord = new PadRecord { };
     }
 
-    public void record()
+    public void addRecord()
     {
         padRecord.add(lastDirState | lastButtonState);
     }
 
-    public void startReplay(PadRecord record)
+    public void startReplay(PadRecord entry)
     {
-        padRecord = record;
-        record.reset();
+        padRecord = entry;
+        entry.reset();
     }
 
     public int replay()
@@ -53,11 +60,13 @@ public class RecordablePad
     }
 }
 
-public class PadRecord
+class PadRecord
 {
-    public List<int> data = new List<int>(), lengths = new List<int>();
-    public List<float> steps = new List<float>();
-    public int index, remaining;
+    public List<int> data = [];
+    public List<int> lengths = [];
+    public List<float> steps = [];
+    public int index = 0;
+    public int remaining = 0;
     public float NextStep() => index < steps.Count ? steps[index] : 1;
     public void add(int value)
     {
@@ -96,31 +105,32 @@ public class PadRecord
 
     public string encode()
     {
-        string[] rows = new string[data.Count];
+        List<string> rows = [];
         for (int i = 0; i < data.Count; i++)
-            rows[i] = lengths[i].ToString() + "/" + data[i].ToString() + "/" + steps[i].ToString() + ";";
-        return string.Join("", rows);
+            rows.Add($"{lengths[i]}/{data[i]}/{steps[i]};");
+        return rows.Join("");
     }
 
     public bool decode(string text)
     {
-        if (text == "" || new Utf8Bytes(text).Length > 32000000 || !text.EndsWith(";"))
+        if (text == "" || text.ByteCount() > 32000000 || !text.EndsWith(";"))
             return false;
-        string[] rows = text.Split(";");
+        List<string> rows = text.SplitBy(";");
         data.Clear();
         lengths.Clear();
         steps.Clear();
         reset();
-        for (int i = 0; i < rows.Length - 1; i++)
+        for (int i = 0; i < rows.Count - 1; i++)
         {
-            string[] p = rows[i].Split("/");
-            if (p.Length != 2 && p.Length != 3)
+            List<string> p = rows[i].SplitBy("/");
+            if (p.Count != 2 && p.Count != 3)
                 return false;
-            int n = GameMath.parseNonnegative(p[0]), v = GameMath.parseNonnegative(p[1]);
+            int n = GameMath.parseNonnegative(p[0]);
+            int v = GameMath.parseNonnegative(p[1]);
             if ((((n <= 0) || (n > 1000000)) || (v < 0)) || (v > 63))
                 return false;
             float step = 1;
-            if (p.Length == 3)
+            if (p.Count == 3)
             {
                 step = SimulationTime.ParseStep(p[2]);
                 if (!(step > 0) || step > 1) return false;
@@ -134,51 +144,53 @@ public class PadRecord
     }
 }
 
-public class ReplayData
+class ReplayData
 {
-    public PadRecord padRecord;
-    public float level;
-    public int grade, seed;
+    public PadRecord padRecord = new PadRecord { };
+    public float level = 0;
+    public int grade = 0;
+    public int seed = 0;
     public void save(string name)
     {
-        Game.savedReplay = "2|" + seed.ToString() + "|" + GameMath.integer(level).ToString() + "|" + grade.ToString() + "|" + padRecord.encode();
-        if (Lub.Host.Available())
-            Lub.Host.Send("replay.save", Game.savedReplay);
+        Game.savedReplay = $"2|{seed}|{GameMath.integer(level)}|{grade}|{padRecord.encode()}";
+        if (Host.Available())
+            Host.Send("replay.save", Game.savedReplay);
     }
 
     public void load(string name)
     {
-        decode(Game.savedReplay);
+        _ = decode(Game.savedReplay);
     }
 
     public bool decode(string text)
     {
-        string[] p = text.Split("|");
-        if ((p.Length != 5) || (p[0] != "1" && p[0] != "2"))
+        List<string> p = text.SplitBy("|");
+        if ((p.Count != 5) || (p[0] != "1" && p[0] != "2"))
             return false;
         string seedText = p[1];
-        var seedBytes = new Utf8Bytes(seedText);
-        if (seedBytes.Length == 0 || seedBytes.Length > 11) return false;
-        bool negative = seedBytes[0] == '-';
+        var seedBytes = seedText;
+        if (seedBytes.ByteCount() == 0 || seedBytes.ByteCount() > 11) return false;
+        bool negative = seedBytes.ByteAt(0) == '-';
         int first = negative ? 1 : 0;
-        if (first == seedBytes.Length) return false;
+        if (first == seedBytes.ByteCount()) return false;
         int s = 0;
-        for (int i = first; i < seedBytes.Length; i++) {
-            int digit = seedBytes[i] >= '0' && seedBytes[i] <= '9' ? seedBytes[i] - '0' : -1;
+        for (int i = first; i < seedBytes.ByteCount(); i++) {
+            int digit = seedBytes.ByteAt(i) >= '0' && seedBytes.ByteAt(i) <= '9' ? seedBytes.ByteAt(i) - '0' : -1;
             if (digit < 0 || s < -214748364 || (s == -214748364 && digit > (negative ? 8 : 7))) return false;
             s = s * 10 - digit;
         }
         if (!negative) s = -s;
-        int l = GameMath.parseNonnegative(p[2]), g = GameMath.parseNonnegative(p[3]);
+        int l = GameMath.parseNonnegative(p[2]);
+        int g = GameMath.parseNonnegative(p[3]);
         if (((l < 1) || (g < 0)) || (g >= 3))
             return false;
-        var record = new PadRecord();
-        if (!(record.decode(p[4])))
+        var entry = new PadRecord { };
+        if (!(entry.decode(p[4])))
             return false;
         seed = s;
         level = l;
         grade = g;
-        padRecord = record;
+        padRecord = entry;
         return true;
     }
 }

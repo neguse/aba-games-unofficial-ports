@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Lub;
 using Lubx;
 
@@ -7,26 +5,28 @@ using Lubx;
 // 音のファイルは audio/<名前>.<拡張子> で、名前は GameProfile.Music / Sounds、BGM の拡張子は GameProfile.MusicExtension (効果音は wav)。
 // 効果音は GameProfile.Channels の channel ごとに 1 つ鳴り、同じ channel の次の音は前の音を止める。
 // Update を毎フレーム呼んで、鳴らしている音を宣言し続ける (宣言が途切れた音は止まる)。
-public static class GameAudio
+static class GameAudio
 {
     const float FadeSeconds = 1.28f;
 
-    static int music = -1, generation;
-    static bool musicLoop;
+    static int music = -1;
+    static int generation = 0;
+    static bool musicLoop = false;
     static float fade = -1;
     static string musicKey = "";
     // channel → (効果音の番号, 声の key)
-    static readonly Dictionary<int, int> channelSounds = new Dictionary<int, int>();
-    static readonly Dictionary<int, string> channelKeys = new Dictionary<int, string>();
+    static readonly Dictionary<int, int> channelSounds = [];
+    static readonly Dictionary<int, string> channelKeys = [];
 
     public static void PlayMusic(int track, bool loop)
     {
-        if (track < 0 || track >= GameProfile.Music.Length)
+        if (track < 0 || track >= GameProfile.Music.Count)
             return;
         music = track;
         musicLoop = loop;
         fade = -1;
-        musicKey = "aba.music." + (++generation);
+        generation++;
+        musicKey = $"aba.music.{generation}";
     }
 
     public static void StopMusic()
@@ -43,35 +43,35 @@ public static class GameAudio
 
     public static void Play(int sound)
     {
-        if (sound < 0 || sound >= GameProfile.Sounds.Length)
+        if (sound < 0 || sound >= GameProfile.Sounds.Count)
             return;
         int channel = GameProfile.Channels[sound];
         channelSounds[channel] = sound;
-        channelKeys[channel] = "aba.se." + (++generation);
+        generation++;
+        channelKeys[channel] = $"aba.se.{generation}";
     }
 
     public static void Stop(int sound)
     {
-        if (sound < 0 || sound >= GameProfile.Sounds.Length)
+        if (sound < 0 || sound >= GameProfile.Sounds.Count)
             return;
         int channel = GameProfile.Channels[sound];
         channelSounds.Remove(channel);
         channelKeys.Remove(channel);
     }
 
-    static int? Clip(string name, string extension)
+    static SoundRef? Clip(string name, string kind)
     {
-        string path = "audio/" + name + "." + extension;
-        return extension == "ogg" ? Lubx.Assets.Ogg("aba.clip." + name, path) : Lubx.Assets.Wav("aba.clip." + name, path);
+        string path = $"audio/{name}.{kind}";
+        return kind == "ogg" ? Assets.Ogg($"aba.clip.{name}", path) : Assets.Wav($"aba.clip.{name}", path);
     }
 
     public static void Update(float dt)
     {
         if (music >= 0)
         {
-            var clip = Clip(GameProfile.Music[music], GameProfile.MusicExtension);
-            if (clip != null)
-                Lub.Audio.Voice(musicKey, clip.Value, new Lub.VoiceOpts { Loop = musicLoop, Volume = fade < 0 ? 1 : Math.Clamp(fade / FadeSeconds, 0, 1) });
+            if (Clip(GameProfile.Music[music], GameProfile.MusicExtension) is { } clip)
+                Audio.Voice(musicKey, clip, volume: fade < 0 ? 1 : Math.Clamp(fade / FadeSeconds, 0, 1), loop: musicLoop);
             if (fade >= 0)
             {
                 fade -= Math.Max(0, dt);
@@ -82,11 +82,10 @@ public static class GameAudio
                 }
             }
         }
-        foreach (var pair in channelSounds)
+        foreach (var (key, value) in channelSounds.Pairs())
         {
-            var clip = Clip(GameProfile.Sounds[pair.Value], "wav");
-            if (clip != null)
-                Lub.Audio.Voice(channelKeys[pair.Key], clip.Value, new Lub.VoiceOpts { Loop = false, Volume = 1 });
+            if (Clip(GameProfile.Sounds[value], "wav") is { } clip)
+                Audio.Voice(channelKeys[key], clip, volume: 1, loop: false);
         }
     }
 }

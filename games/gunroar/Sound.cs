@@ -1,11 +1,9 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
 using Lub;
-using TinySystem.Text;
 
-public static class SoundManager
+static class SoundManager
 {
-    public static string[] names = new string[]
-    {
+    public static List<string> names = [
         "shot.wav",
         "lance.wav",
         "hit.wav",
@@ -16,9 +14,8 @@ public static class SoundManager
         "ship_destroyed.wav",
         "ship_shield_lost.wav",
         "score_up.wav"
-    };
-    public static bool[] marked = new bool[]
-    {
+    ];
+    public static List<bool> marked = [
         false,
         false,
         false,
@@ -29,14 +26,13 @@ public static class SoundManager
         false,
         false,
         false
-    };
-    public static GunroarRand rand = new GunroarRand();
-    public static bool bgmDisabled, seDisabled;
-    public static int currentBgm, prevBgmIdx, nextIdxMv;
-    public static void loadSounds()
-    {
-    }
-
+    ];
+    public static GunroarRand rand = new GunroarRand { };
+    public static bool bgmDisabled = false;
+    public static bool seDisabled = false;
+    public static int currentBgm = 0;
+    public static int prevBgmIdx = 0;
+    public static int nextIdxMv = 0;
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
@@ -44,7 +40,7 @@ public static class SoundManager
 
     public static void playNamedBgm(string name)
     {
-        currentBgm = AsciiText.IndexOf("0123", AsciiText.At(new Utf8Bytes(name), 2));
+        currentBgm = AsciiText.IndexOf("0123", AsciiText.At(name, 2));
         if ((!bgmDisabled))
             GameAudio.PlayMusic(currentBgm, true);
     }
@@ -54,7 +50,7 @@ public static class SoundManager
         int index = rand.nextInt(3) + 1;
         nextIdxMv = rand.nextInt(2) * 2 - 1;
         prevBgmIdx = index;
-        playNamedBgm("gr" + index.ToString() + ".ogg");
+        playNamedBgm($"gr{index}.ogg");
     }
 
     public static void nextBgm()
@@ -65,12 +61,12 @@ public static class SoundManager
         else if (index >= 4)
             index = 1;
         prevBgmIdx = index;
-        playNamedBgm("gr" + index.ToString() + ".ogg");
+        playNamedBgm($"gr{index}.ogg");
     }
 
     public static void playCurrentBgm()
     {
-        playNamedBgm("gr" + currentBgm.ToString() + ".ogg");
+        playNamedBgm($"gr{currentBgm}.ogg");
     }
 
     public static void fadeBgm()
@@ -87,14 +83,14 @@ public static class SoundManager
     {
         if (seDisabled)
             return;
-        for (int i = 0; i < names.Length; i++)
+        for (int i = 0; i < names.Count; i++)
             if (names[i] == name)
                 marked[i] = true;
     }
 
     public static void playMarkedSe()
     {
-        for (int i = 0; i < names.Length; i++)
+        for (int i = 0; i < names.Count; i++)
             if (marked[i])
             {
                 GameAudio.Play(i);

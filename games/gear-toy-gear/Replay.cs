@@ -1,10 +1,8 @@
-using System.Collections.Generic;
-
-public class Replay
+class Replay
 {
-    public int RandomSeed;
-    List<ReplayData> data = new List<ReplayData>();
-    int cursor;
+    public int RandomSeed = 0;
+    public List<ReplayData> data = [];
+    int cursor = 0;
     public float NextStep() => cursor < data.Count ? data[cursor].Step : 1;
     public void StartRecord()
     {
@@ -14,7 +12,7 @@ public class Replay
 
     public void Add(ReplayData value)
     {
-        data.Add((value).Copy());
+        data.Add(value);
     }
 
     public void StartReplay()
@@ -29,38 +27,16 @@ public class Replay
 
     public ReplayData Get()
     {
-        var value = (data[(cursor)]).Copy();
+        var value = data[cursor];
         cursor++;
-        return (value).Copy();
+        return value;
     }
 
-    public bool IsAvailable
+    public bool IsAvailable()
     {
-        get
-        {
-            return data.Count > 0;
-        }
+        return data.Count > 0;
     }
 }
 
-public class ReplayData : ActorCopy<ReplayData>
-{
-    public float Step = 1;
-    public Vector2 Stick = new Vector2();
-    public float LeftTrigger, RightTrigger;
-    public ReplayData Copy()
-    {
-        return new ReplayData
-        {
-            Step = Step,
-            Stick = Stick.Copy(),
-            LeftTrigger = LeftTrigger,
-            RightTrigger = RightTrigger
-        };
-    }
-
-    public ReplayData CopyActor()
-    {
-        return Copy();
-    }
-}
+// 1 step の長さと入力
+record struct ReplayData(float Step, Vector2 Stick, float LeftTrigger, float RightTrigger);

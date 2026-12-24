@@ -1,30 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <TargetFramework>net11.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <InvariantGlobalization>true</InvariantGlobalization>
     <LubRoot Condition="'$(LubRoot)' == ''">../../../.cache/lub</LubRoot>
+    <!-- 配布物は、置かれた folder のデータを読む。無い file を指すと、作った機械の上でも、この project の folder のデータは読まない -->
+    <LubProject>none</LubProject>
+    <!-- Game.props が、下の Compile のほかに、この folder の *.cs を読まないようにする -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
     <BaseOutputPath>../../../build/frame/bin/</BaseOutputPath>
-    <!-- The Frame build names the runtime here, not with -r, so that it stays out of lub's projects (their lock files have none) -->
     <RuntimeIdentifier>$(FrameRuntime)</RuntimeIdentifier>
     <SelfContained Condition="'$(FrameRuntime)' != ''">true</SelfContained>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="$(LubRoot)/dotnet/Lub/Lub.csproj" />
-    <ProjectReference Include="$(LubRoot)/src/tcs-system/tcs-system.csproj" />
-    <Compile Include="../*.cs" />
-    <Compile Include="../../frame/FrameMath.cs" />
-    <Compile Include="$(LubRoot)/cs-lib/lubx/XrAnchor.cs" Link="lubx/XrAnchor.cs" />
-    <Compile Include="$(LubRoot)/cs-lib/lub/*.cs" Link="lub/%(Filename)%(Extension)" />
-    <Compile Include="../../../game/SimulationTime.cs" />
+    <Compile Include="Entry.cs;../*.cs;../../frame/FrameMath.cs;../../../build/torus-trooper/*.cs" />
     <Compile Include="../../../game/Scene.cs;../../../game/Standalone.cs;../../../game/AsciiText.cs" />
-    <Compile Include="../../../game/Mesh.cs;../../../game/Transform.cs;../../../game/Pattern.cs;../../../game/PatternNumber.cs;../../../build/torus-trooper/*.cs" />
+    <Compile Include="../../../game/Mesh.cs;../../../game/Transform.cs" />
+    <Compile Include="../../../game/Pattern.cs;../../../game/PatternNumber.cs;../../../game/SimulationTime.cs" />
     <Content Include="mesh.*.slang" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
     <Content Include="../../../build/torus-trooper/images/*.png" CopyToOutputDirectory="PreserveNewest" Link="images/%(Filename)%(Extension)" />
     <Content Include="run.sh" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-  <!-- Math / MathF を TinySystem.Math にし、.NET 実行の Math の超越関数を
-       web (tcs2c) と bit 単位で同じ結果にする -->
-  <Import Project="$(LubRoot)/src/tcs-system/tcs-system.props" />
+  <Import Project="$(LubRoot)/dotnet/Lub/Game.props" />
 </Project>

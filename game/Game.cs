@@ -1,27 +1,23 @@
-using System;
-using System.Collections.Generic;
 using Lub;
 
-public static class Game
+static class Game
 {
-    public static GameManager manager;
-    static float elapsed;
-    static bool scoresLoaded;
-    public static ShaderRef shader;
-    static string shaderSource;
+    public static GameManager manager = new GameManager { };
+    // この frame の shader。
+    public static ShaderRef shader = new ShaderRef(0);
+    static float elapsed = 0;
+    static bool scoresLoaded = false;
 
-    public static void OnInit()
+    public static void Init()
     {
-        manager = new GameManager();
         manager.init(); manager.start();
     }
-    public static void OnFrame(float dt)
+    public static void Frame(float dt)
     {
         if (!scoresLoaded && GameSave.Ready("scores"))
         {
             scoresLoaded = true;
-            string? scores = GameSave.Load("scores");
-            if (scores != null) manager.prefManager.load(scores);
+            if (GameSave.Load("scores") is { } scores) manager.prefManager.load(scores);
         }
         int input = GameInput.Mask();
         manager.pad.directions = input & 15;
@@ -30,16 +26,11 @@ public static class Game
         manager.pad.escape = (input & 128) != 0;
         elapsed += Math.Min(dt, 0.1f);
         while (elapsed >= 0.016f) { manager.move(); elapsed -= 0.016f; }
-        string source = GameShaders.vertex + GameShaders.fragment;
-        shader = Gfx.UseShader("tumiki", GameShaders.vertex, GameShaders.fragment,
-            shader != null && shaderSource == source ? (int?)shader.Version : null);
-        shaderSource = source;
+        shader = Gfx.UseShader("tumiki", GameShaders.vertex, GameShaders.fragment);
         GameAudio.Update(dt);
-        if (shader == null) return;
-        Gfx.BeginPass(new PassOpts { Target = Scene.Target, ClearColor = manager.field.clearColor });
+        Gfx.BeginPass(new PassOptions { Target = Scene.Target, ClearColor = manager.field.clearColor });
         manager.draw();
         Gfx.EndPass();
     }
-    public static void OnEvent(EventData e) { }
-    public static void OnQuit() { manager.prefManager.save(); manager.close(); }
+    public static void Quit() { manager.prefManager.save(); manager.close(); }
 }

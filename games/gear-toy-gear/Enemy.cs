@@ -1,77 +1,50 @@
 // Copyright 2009 Kenta Cho. Some rights reserved.
-using System;
 
-public class EnemyPool
+class EnemyPool : IActorUpdater<Enemy>, IActorDrawer<Enemy>
 {
-    private ActorPool<Enemy> pool;
-    public Enemy[] Actors;
-    private Random random;
-    private GtgFrame frame;
-    private GameState gameState;
-    private Field field;
-    private BulletPool bullets;
-    private Player player;
-    private PillarPool pillars;
-    private ParticlePool particles;
-    private Sound sound;
-    private PlayerHomingLaserPool playerHomingLasers;
-    private Shape edgeShape;
-    public EnemyPool(int n, GtgFrame frame, GameState gameState, Field field, BulletPool bullets, Player player, PillarPool pillars, ParticlePool particles, Sound sound)
+    Random random = new Random { };
+    public ActorPool<Enemy> pool = new ActorPool<Enemy> { Capacity = 32 };
+    Shape edgeShape = new Shape { };
+    public void Init()
     {
-        pool = new ActorPool<Enemy>(n, () => new Enemy(), a => UpdateT(a), a => DrawT(a), i => Remove(i));
-        Actors = pool.Actors;
-        this.frame = frame;
-        this.gameState = gameState;
-        this.field = field;
-        this.bullets = bullets;
-        this.player = player;
-        this.pillars = pillars;
-        this.particles = particles;
-        this.sound = sound;
-        pool.shape = GearShape.Create(frame, 1, 0.7f, 0.3f, new Color(240, 180, 180, 200), new Color(0, 0, 0, 200), true);
-        edgeShape = GearEdgeShape.Create(frame, 1, 0.7f, 0.3f, 0.2f);
-    }
-
-    public void SetParams(PlayerHomingLaserPool playerHomingLasers)
-    {
-        this.playerHomingLasers = playerHomingLasers;
+        pool.shape = GearShape.Create(1, 0.7f, 0.3f, new Color32(240, 180, 180, 200), new Color32(0, 0, 0, 200), true);
+        edgeShape = GearEdgeShape.Create(1, 0.7f, 0.3f, 0.2f);
     }
 
     public void SetRandomSeed(int seed)
     {
-        random = new Random(seed);
+        random.SetSeed(seed);
     }
 
     public void Add(EnemyType type, EnemyMotionType motionType)
     {
-        Enemy a = new Enemy();
+        Enemy a = new Enemy { };
         a.Scale = type.Scale;
-        a.Orientation = (Quaternion.Identity).Copy();
-        a.Color = (type.Color).Copy();
+        a.Orientation = Quaternion.Identity;
+        a.Color = type.Color;
         a.Ticks = 0;
-        a.Motion.Type = (motionType).Copy();
+        a.Motion.Type = motionType.Copy();
         a.Motion.Initialize();
-        a.Pos = (a.Motion.Pos).Copy();
-        a.PPos = (a.Pos).Copy();
-        a.Type = (type).Copy();
-        {
-            a.FireTicks = type.FireInterval;
-            a.FireInterval = a.FireTicks;
-        }
-
+        a.Pos = a.Motion.Pos;
+        a.PPos = a.Pos;
+        a.Type = type.Copy();
+        a.FireTicks = type.FireInterval;
+        a.FireInterval = a.FireTicks;
         a.Roll = 0;
-        pool.AddT(a);
+        _ = pool.AddT(a);
     }
 
     public bool UpdateT(Enemy a)
     {
-        a.PPos = (a.Pos).Copy();
+        var pillars = Game.frame.actors.pillars;
+        var particles = Game.frame.actors.particles;
+        a.PPos = a.Pos;
         a.Motion.Update();
-        a.Pos = (a.Motion.Pos).Copy();
-        Vector3 vel = ((a.Pos - a.PPos) / SimulationTime.Step).Copy();
-        if (pillars.CheckHit((a.Pos).Copy()))
+        a.Pos = a.Motion.Pos;
+        Vector3 vel = (a.Pos - a.PPos) / SimulationTime.Step;
+        if (pillars.CheckHit(a.Pos))
         {
-            particles.AddintVector3Vector3floatfloatfloatfloatfloatfloat(40, (a.Pos).Copy(), (vel * 2).Copy(), 0.75f, a.Scale * 1.5f, 0.8f, 0.4f, 0.2f, 0.7f);
+            particles.AddintVector3Vector3floatfloatfloatfloatfloatfloat(40, a.Pos, vel * 2, 0.75f, a.Scale * 1.5f, 0.8f, 0.4f, 0.2f, 0.7f);
             return false;
         }
 
@@ -84,26 +57,30 @@ public class EnemyPool
             a.FireTicks = SimulationTime.Repeat(a.FireTicks, a.Type.FireInterval);
         }
 
-        a.Roll += 10.0f / Math.Max(a.FireTicks, .001f) * SimulationTime.Step;
-        a.Orientation = (Quaternion.CreateFromYawPitchRoll(vel.X * 0.3f, vel.Y * 0.3f, a.Roll)).Copy();
+        a.Roll += 10.0f / Math.Max(a.FireTicks, 0.001f) * SimulationTime.Step;
+        a.Orientation = Quaternion.CreateFromYawPitchRoll(vel.X * 0.3f, vel.Y * 0.3f, a.Roll);
         return (a.Pos.Z < Field.FrontDepth && a.Pos.Z > Field.BackDepth);
     }
 
-    private void Fire(Enemy a)
+    void Fire(Enemy a)
     {
-        sound.PlaySe3D("Shot", (a.Pos).Copy());
+        var player = Game.frame.actors.player;
+        var bullets = Game.frame.actors.bullets;
+        var sound = Game.frame.sound;
+        sound.PlaySe3D("Shot", a.Pos);
         if (a.Type.IsFiringStraight)
-            bullets.AddVector3float((a.Pos).Copy(), a.Type.FireSpeed);
+            bullets.AddVector3float(a.Pos, a.Type.FireSpeed);
         else
-            bullets.AddVector3Vector3float((a.Pos).Copy(), (player.Pos).Copy(), a.Type.FireSpeed);
+            bullets.AddVector3Vector3float(a.Pos, player.Pos, a.Type.FireSpeed);
     }
 
     public bool CheckHit(Vector3 pos)
     {
         bool isHit = false;
-        for (int i = 0; i < pool.Count;)
+        int i = 0;
+        while (i < pool.Count())
         {
-            if (Vector3.Distance((Actors[(i)].Pos).Copy(), (pos).Copy()) < Actors[(i)].Scale * 1.5f)
+            if (Vector3.Distance(pool.Actors[i].Pos, pos) < pool.Actors[i].Scale * 1.5f)
             {
                 Hit(i);
                 isHit = true;
@@ -119,47 +96,50 @@ public class EnemyPool
 
     public void Hit(int i)
     {
-        particles.AddintVector3floatfloatfloatfloatfloatfloatfloat(20, (Actors[(i)].Pos).Copy(), 2, 20, Actors[(i)].Scale * 3, 1, 0.75f, 0.5f, 0.8f);
-        Vector3 vel = ((Actors[(i)].Pos - Actors[(i)].PPos) / SimulationTime.Step).Copy();
-        vel *= (2 + (float)random.NextDouble() * 2);
-        particles.AddintVector3Vector3floatfloatfloatfloatfloatfloat(80, (Actors[(i)].Pos).Copy(), (vel).Copy(), 0.5f, Actors[(i)].Scale * 2, 1, 0.75f, 0.5f, 0.6f);
+        var gameState = Game.frame.actors.gameState;
+        var particles = Game.frame.actors.particles;
+        var sound = Game.frame.sound;
+        particles.AddintVector3floatfloatfloatfloatfloatfloatfloat(20, pool.Actors[i].Pos, 2, 20, pool.Actors[i].Scale * 3, 1, 0.75f, 0.5f, 0.8f);
+        Vector3 vel = (pool.Actors[i].Pos - pool.Actors[i].PPos) / SimulationTime.Step;
+        vel *= (2 + random.NextDouble() * 2);
+        particles.AddintVector3Vector3floatfloatfloatfloatfloatfloat(80, pool.Actors[i].Pos, vel, 0.5f, pool.Actors[i].Scale * 2, 1, 0.75f, 0.5f, 0.6f);
         gameState.AddScoreint(100);
-        sound.PlaySe3D("EnemyDestroyed", (Actors[(i)].Pos).Copy());
+        sound.PlaySe3D("EnemyDestroyed", pool.Actors[i].Pos);
         Remove(i);
     }
 
     public int GetNearest(float x, float y, float distance)
     {
-        int ri = -1, i = 0;
+        int ri = -1;
         float md = distance;
-        pool.ForEach((Enemy a) =>
+        for (int i = 0; i < pool.Count(); i++)
         {
+            var a = pool.Actors[i];
             float d = Math.Abs(a.Pos.X - x) + Math.Abs(a.Pos.Y - y);
             if (!a.IsLocked && d < md && a.Pos.Z < 0)
             {
                 ri = i;
                 md = d;
             }
-
-            i++;
-        });
+        }
         if (ri >= 0)
-            Actors[(ri)].IsLocked = true;
+            pool.Actors[ri].IsLocked = true;
         return ri;
     }
 
     public void DrawT(Enemy a)
     {
-        Shape.AddInstance((a.Pos).Copy(), a.Scale, (a.Orientation).Copy(), (a.Color).Copy());
+        Shape.AddInstance(a.Pos, a.Scale, a.Orientation, a.Color);
     }
 
     public void DrawEdge()
     {
-        pool.DrawShape(edgeShape);
+        pool.DrawShape(this, edgeShape);
     }
 
     public void Remove(int i)
     {
+        var playerHomingLasers = Game.frame.actors.playerHomingLasers;
         playerHomingLasers.OnEnemyRemoved(false, i);
         pool.Remove(i);
     }
@@ -171,20 +151,17 @@ public class EnemyPool
 
     public void Update()
     {
-        pool.Update();
+        pool.Update(this);
     }
 
     public void Draw()
     {
-        pool.Draw();
+        pool.Draw(this);
     }
 
-    public int Count
+    public int Count()
     {
-        get
-        {
-            return pool.Count;
-        }
+        return pool.Count();
     }
 
     public Enemy Get(int i)
@@ -193,52 +170,29 @@ public class EnemyPool
     }
 }
 
-public class Enemy : ActorCopy<Enemy>
+class Enemy
 {
-    public Vector3 Pos = new Vector3();
-    public float Scale;
-    public Quaternion Orientation = new Quaternion();
-    public Vector4 Color = new Vector4();
-    public float Ticks;
-    public EnemyMotion Motion = new EnemyMotion();
-    public Vector3 PPos = new Vector3();
-    public float FireInterval;
-    public float FireTicks;
-    public float Roll;
-    public EnemyType Type = new EnemyType();
-    public bool IsLocked;
-    public Enemy Copy()
-    {
-        return new Enemy
-        {
-            Pos = Pos.Copy(),
-            Scale = Scale,
-            Orientation = Orientation.Copy(),
-            Color = Color.Copy(),
-            Ticks = Ticks,
-            Motion = Motion.Copy(),
-            PPos = PPos.Copy(),
-            FireInterval = FireInterval,
-            FireTicks = FireTicks,
-            Roll = Roll,
-            Type = Type.Copy(),
-            IsLocked = IsLocked
-        };
-    }
-
-    public Enemy CopyActor()
-    {
-        return Copy();
-    }
+    public Vector3 Pos = Vector3.Zero;
+    public float Scale = 0;
+    public Quaternion Orientation = new Quaternion(0, 0, 0, 0);
+    public Vector4 Color = Vector4.Zero;
+    public float Ticks = 0;
+    public EnemyMotion Motion = new EnemyMotion { };
+    public Vector3 PPos = Vector3.Zero;
+    public float FireInterval = 0;
+    public float FireTicks = 0;
+    public float Roll = 0;
+    public EnemyType Type = new EnemyType { };
+    public bool IsLocked = false;
 }
 
-public class EnemyType : ActorCopy<EnemyType>
+class EnemyType
 {
-    public bool IsFiringStraight;
-    public float FireInterval;
-    public float FireSpeed;
-    public float Scale;
-    public Vector4 Color = new Vector4();
+    public bool IsFiringStraight = false;
+    public float FireInterval = 0;
+    public float FireSpeed = 0;
+    public float Scale = 0;
+    public Vector4 Color = Vector4.Zero;
     public EnemyType Copy()
     {
         return new EnemyType
@@ -247,12 +201,7 @@ public class EnemyType : ActorCopy<EnemyType>
             FireInterval = FireInterval,
             FireSpeed = FireSpeed,
             Scale = Scale,
-            Color = Color.Copy()
+            Color = Color
         };
-    }
-
-    public EnemyType CopyActor()
-    {
-        return Copy();
     }
 }

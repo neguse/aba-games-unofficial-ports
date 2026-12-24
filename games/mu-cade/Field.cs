@@ -1,52 +1,32 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class Field
+class Field
 {
     public const float GRAVITY = 4.2f;
     public const float EYE_POS_Y = -2.5f;
     public const float EYE_POS_Z = 15f;
-    public static Rand rand;
-    public World world;
-    public GameManager gameManager;
-    public Ship ship;
-    public StarParticlePool starParticles;
-    public Vector _size;
-    public Vector eyePos, eyePosSize;
-    public Wall floorWall;
-    Mesh fieldMesh, overlayMesh, glyphQuad;
-    public int cnt;
-    public static void init_0()
-    {
-        rand = new Rand();
-    }
-
+    public static Rand rand = new Rand { };
+    public Vector _size = new Vector { x = 20, y = 15 };
+    public Vector eyePos = new Vector { };
+    public Vector eyePosSize = new Vector { x = 20 - 12, y = 15 - 9 };
+    public Wall floorWall = new Wall { };
+    // 始めに描くときに作る。
+    static readonly Mesh fieldMesh = new Mesh { key = "field" };
+    static readonly Mesh overlayMesh = new Mesh { key = "overlay-bars" };
+    static readonly Mesh glyphQuad = new Mesh { key = "title-glyph" };
+    public int cnt = 0;
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
     }
 
-    public Field(World world, GameManager gameManager)
-    {
-        this.world = world;
-        this.gameManager = gameManager;
-        _size = new Vector(20, 15);
-        eyePos = new Vector();
-        eyePosSize = new Vector(_size.x - 12, size().y - 9);
-        floorWall = new Wall();
-        floorWall.ode.setWorld(world);
-        floorWall.init_1_(null);
-    }
-
     public void start_0()
     {
-        floorWall.ode.set_1(false);
-        ShapeGroup s = new ShapeGroup();
-        s.addShape(new Square(world, 9999999, 0, 0, _size.x * 2, _size.y * 2, -6, 10));
-        s.addGeom_3(floorWall, world.space);
+                floorWall.ode.setWithoutBody();
+        ShapeGroup s = new ShapeGroup { };
+        s.addShape(Square.Make(9999999, 0, 0, _size.x * 2, _size.y * 2, -6, 10));
+        s.setGeom(floorWall, Game.manager.world.space);
         cnt = 0;
         eyePos.y = 0;
         eyePos.x = eyePos.y;
@@ -54,29 +34,20 @@ public class Field
 
     public void clear()
     {
-        floorWall.remove_0();
-    }
-
-    public void setShip(Ship ship)
-    {
-        this.ship = ship;
-    }
-
-    public void setStarParticles(StarParticlePool starParticles)
-    {
-        this.starParticles = starParticles;
+        floorWall.ode.remove_0();
     }
 
     public void move_0()
     {
+        var starParticles = Game.manager.starParticles;
         cnt--;
         if (cnt < 0)
         {
-            StarParticle sp = starParticles.getInstance();
-            if ((sp) != null)
+            if (starParticles.getInstance() is { } sp)
             {
                 float sz = 0.25f + rand.nextFloat(0.5f);
-                float x = default(float), y = default(float);
+                float x = 0;
+                float y = 0;
                 if (rand.nextInt(2) == 0)
                 {
                     x = rand.nextSignedFloat(_size.x * 2.0f);
@@ -92,7 +63,7 @@ public class Field
                     y = rand.nextSignedFloat(_size.y * 2.0f);
                 }
 
-                sp.set_5_Single_Single_Single_Single_Single(x, y, 16, (0.05f + rand.nextFloat(0.05f)) / sz, sz);
+                sp.setUp(x, y, 16, (0.05f + rand.nextFloat(0.05f)) / sz, sz);
             }
 
             cnt = 3;
@@ -103,7 +74,9 @@ public class Field
 
     public void setEyePos()
     {
-        float tx = ship.pos().x, ty = ship.pos().y;
+        var ship = Game.manager.ship;
+        float tx = ship.pos().x;
+        float ty = ship.pos().y;
         if (checkInField_1_Vector3(ship.pos()))
         {
             if (tx < -eyePosSize.x)
@@ -120,217 +93,187 @@ public class Field
         eyePos.y += (ty - eyePos.y) * 0.05f;
     }
 
-    public float[] setLookAt() { return Transform.LookAt(Transform.Perspective(), eyePos.x, eyePos.y + EYE_POS_Y, EYE_POS_Z, eyePos.x, eyePos.y, 0, 0, 1, 0); }
+    public List<float> setLookAt() { return Transform.LookAt(Transform.Perspective(), eyePos.x, eyePos.y + EYE_POS_Y, EYE_POS_Z, eyePos.x, eyePos.y, 0, 0, 1, 0); }
 
-    public float[] setLookAtTitle() { return Transform.LookAt(Transform.Perspective(), 0, EYE_POS_Y, EYE_POS_Z, 0, 0, 0, 0, 1, 0); }
+    public List<float> setLookAtTitle() { return Transform.LookAt(Transform.Perspective(), 0, EYE_POS_Y, EYE_POS_Z, 0, 0, 0, 0, 1, 0); }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend)
     {
-        if (fieldMesh == null) { var mesh = new Mesh("field");
-        int part1 = mesh.vertexCount;
-        for (int z = 0; z > -8; z--)
+        if (fieldMesh.count() == 0)
         {
-            float a = 1;
-            if (z < 0)
-                a = 0.8f + z * 0.05f;
-            appendSquare(mesh, model, tint, -_size.x, -_size.y, _size.x * 2, _size.y * 2, z, a);
+            int part1 = fieldMesh.vertexCount();
+            for (int z = 0; z > -8; z--)
+            {
+                float a = 1;
+                if (z < 0)
+                    a = 0.8f + z * 0.05f;
+                appendSquare(-_size.x, -_size.y, _size.x * 2, _size.y * 2, z, a);
+            }
+
+            for (float w = 0.98f; w < 1.0f; w += 0.0033f)
+                appendSquare(-_size.x * w, -_size.y * w, _size.x * w * 2, _size.y * w * 2, 0, 0.9f);
+            for (float x = -0.9f; x < 1.0f; x += 0.1f)
+            {
+                fieldMesh.Vertex(_size.x * x, -_size.y, 0, [1, 1, 1, 1]);
+                fieldMesh.Vertex(_size.x * x, -_size.y, -8, [0.4f, 0.4f, 0.4f, 1]);
+                fieldMesh.Vertex(_size.x * x, _size.y, 0, [1, 1, 1, 1]);
+                fieldMesh.Vertex(_size.x * x, _size.y, -8, [0.4f, 0.4f, 0.4f, 1]);
+            }
+
+            for (float y = -1; y < 1.1f; y += 0.1f)
+            {
+                fieldMesh.Vertex(-_size.x, _size.y * y, 0, [1, 1, 1, 1]);
+                fieldMesh.Vertex(-_size.x, _size.y * y, -8, [0.4f, 0.4f, 0.4f, 1]);
+                fieldMesh.Vertex(_size.x, _size.y * y, 0, [1, 1, 1, 1]);
+                fieldMesh.Vertex(_size.x, _size.y * y, -8, [0.4f, 0.4f, 0.4f, 1]);
+            }
+
+            for (int vi = part1; vi + 1 < fieldMesh.vertexCount(); vi += 2) fieldMesh.Line(vi, vi + 1);
         }
 
-        for (float w = 0.98f; w < 1.0f; w += 0.0033f)
-            appendSquare(mesh, model, tint, -_size.x * w, -_size.y * w, _size.x * w * 2, _size.y * w * 2, 0, 0.9f);
-        for (float x = -0.9f; x < 1.0f; x += 0.1f)
-        {
-            tint = new float[] { 1, 1, 1, 1 };
-            mesh.Vertex(_size.x * x, -_size.y, 0, tint);
-            tint = new float[] { 0.4f, 0.4f, 0.4f, 1 };
-            mesh.Vertex(_size.x * x, -_size.y, -8, tint);
-            tint = new float[] { 1, 1, 1, 1 };
-            mesh.Vertex(_size.x * x, _size.y, 0, tint);
-            tint = new float[] { 0.4f, 0.4f, 0.4f, 1 };
-            mesh.Vertex(_size.x * x, _size.y, -8, tint);
-        }
-
-        for (float y = -1; y < 1.1f; y += 0.1f)
-        {
-            tint = new float[] { 1, 1, 1, 1 };
-            mesh.Vertex(-_size.x, _size.y * y, 0, tint);
-            tint = new float[] { 0.4f, 0.4f, 0.4f, 1 };
-            mesh.Vertex(-_size.x, _size.y * y, -8, tint);
-            tint = new float[] { 1, 1, 1, 1 };
-            mesh.Vertex(_size.x, _size.y * y, 0, tint);
-            tint = new float[] { 0.4f, 0.4f, 0.4f, 1 };
-            mesh.Vertex(_size.x, _size.y * y, -8, tint);
-        }
-
-        for (int vi = part1; vi + 1 < mesh.vertexCount; vi += 2) mesh.Line(vi, vi + 1);
-
-            fieldMesh = mesh;
-        }
-        if (fieldMesh.count > 0) Gfx.Draw(fieldMesh.count, fieldMesh.Bindings(model, tint, 1),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+        Gfx.Draw(Game.shader, fieldMesh.count(), fieldMesh.Bindings(model, tint, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
 
-    public void appendSquare(Mesh mesh, float[] model, float[] tint, float x, float y, float w, float h, float z, float a)
+    public void appendSquare(float x, float y, float w, float h, float z, float a)
     {
-        LinePoint.appendLine(mesh, tint, x, y, z, x + w, y, z, a);
-        LinePoint.appendLine(mesh, tint, x + w, y, z, x + w, y + h, z, a);
-        LinePoint.appendLine(mesh, tint, x + w, y + h, z, x, y + h, z, a);
-        LinePoint.appendLine(mesh, tint, x, y + h, z, x, y, z, a);
+        LinePoint.appendLine(fieldMesh, x, y, z, x + w, y, z, a);
+        LinePoint.appendLine(fieldMesh, x + w, y, z, x + w, y + h, z, a);
+        LinePoint.appendLine(fieldMesh, x + w, y + h, z, x, y + h, z, a);
+        LinePoint.appendLine(fieldMesh, x, y + h, z, x, y, z, a);
     }
 
-    public static readonly float[][] OVERLAY_BAR_POS = new float[][]
-    {
-        new float[]
-        {
+    public static readonly List<List<float>> OVERLAY_BAR_POS = [
+        [
             370,
             466,
             0,
             7
-        },
-        new float[]
-        {
+        ],
+        [
             615,
             466,
             0,
             7
-        },
-        new float[]
-        {
+        ],
+        [
             631,
             450,
             7,
             0
-        },
-        new float[]
-        {
+        ],
+        [
             631,
             30,
             7,
             0
-        },
-        new float[]
-        {
+        ],
+        [
             615,
             14,
             0,
             -7
-        },
-        new float[]
-        {
+        ],
+        [
             25,
             14,
             0,
             -7
-        },
-        new float[]
-        {
+        ],
+        [
             9,
             30,
             -7,
             0
-        },
-        new float[]
-        {
+        ],
+        [
             9,
             450,
             -7,
             0
-        },
-        new float[]
-        {
+        ],
+        [
             25,
             466,
             0,
             7
-        },
-        new float[]
-        {
+        ],
+        [
             270,
             466,
             0,
             7
-        }
-    };
-    public void drawOverlay(float[] model, float[] tint, Blend? blend, string key)
+        ]
+    ];
+    public void drawOverlay(List<float> tint, Blend? blend, string key)
     {
-        model = Transform.Ortho();
-        gameManager.drawState(model, tint, blend, key + "-drawState-1");
-        blend = GlBlend.SrcAlphaOneMinusSrcAlpha;
-        if (overlayMesh == null) {
-        var part1 = new Mesh("overlay-bars");
-        for (int i_0 = 1; i_0 < OVERLAY_BAR_POS.Length; i_0++)
+        var gameManager = Game.manager;
+        var model = Transform.Ortho();
+        gameManager.drawState(model, tint, blend, $"{key}-drawState-1");
+        if (overlayMesh.count() == 0)
         {
-            float x1 = OVERLAY_BAR_POS[i_0 - 1][0];
-            float y1 = OVERLAY_BAR_POS[i_0 - 1][1];
-            float ox1 = OVERLAY_BAR_POS[i_0 - 1][2];
-            float oy1 = OVERLAY_BAR_POS[i_0 - 1][3];
-            float x2 = OVERLAY_BAR_POS[i_0][0];
-            float y2 = OVERLAY_BAR_POS[i_0][1];
-            float ox2 = OVERLAY_BAR_POS[i_0][2];
-            float oy2 = OVERLAY_BAR_POS[i_0][3];
-            tint = new float[] { 1, 0, 0, 1 };
-            part1.Vertex(x1 - ox1, y1 - oy1, 0, tint);
-            part1.Vertex(x2 - ox2, y2 - oy2, 0, tint);
-            part1.Vertex(x2 + ox2, y2 + oy2, 0, tint);
-            part1.Vertex(x1 + ox1, y1 + oy1, 0, tint);
-            ox1 *= 0.5f;
-            oy1 *= 0.5f;
-            ox2 *= 0.5f;
-            oy2 *= 0.5f;
-            tint = new float[] { 1, 1, 1, 1 };
-            part1.Vertex(x1 - ox1, y1 - oy1, 0, tint);
-            part1.Vertex(x2 - ox2, y2 - oy2, 0, tint);
-            part1.Vertex(x2 + ox2, y2 + oy2, 0, tint);
-            part1.Vertex(x1 + ox1, y1 + oy1, 0, tint);
+            for (int i = 1; i < OVERLAY_BAR_POS.Count; i++)
+            {
+                float x1 = OVERLAY_BAR_POS[i - 1][0];
+                float y1 = OVERLAY_BAR_POS[i - 1][1];
+                float ox1 = OVERLAY_BAR_POS[i - 1][2];
+                float oy1 = OVERLAY_BAR_POS[i - 1][3];
+                float x2 = OVERLAY_BAR_POS[i][0];
+                float y2 = OVERLAY_BAR_POS[i][1];
+                float ox2 = OVERLAY_BAR_POS[i][2];
+                float oy2 = OVERLAY_BAR_POS[i][3];
+                List<float> red = [1, 0, 0, 1];
+                overlayMesh.Vertex(x1 - ox1, y1 - oy1, 0, red);
+                overlayMesh.Vertex(x2 - ox2, y2 - oy2, 0, red);
+                overlayMesh.Vertex(x2 + ox2, y2 + oy2, 0, red);
+                overlayMesh.Vertex(x1 + ox1, y1 + oy1, 0, red);
+                ox1 *= 0.5f;
+                oy1 *= 0.5f;
+                ox2 *= 0.5f;
+                oy2 *= 0.5f;
+                List<float> white = [1, 1, 1, 1];
+                overlayMesh.Vertex(x1 - ox1, y1 - oy1, 0, white);
+                overlayMesh.Vertex(x2 - ox2, y2 - oy2, 0, white);
+                overlayMesh.Vertex(x2 + ox2, y2 + oy2, 0, white);
+                overlayMesh.Vertex(x1 + ox1, y1 + oy1, 0, white);
+            }
+
+            overlayMesh.Quads(0, overlayMesh.vertexCount());
         }
 
-        part1.Quads(0, part1.vertexCount - 0);
-            overlayMesh = part1;
-        }
-        Gfx.Draw(overlayMesh.count, overlayMesh.Bindings(model, tint, 1),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
-        float x = 285, y = 465;
-        float lsz = 26, lof = 20;
+        Gfx.Draw(Game.shader, overlayMesh.count(), overlayMesh.Bindings(model, tint, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOneMinusSrcAlpha });
+        float x = 285;
+        float y = 465;
+        float lsz = 26;
+        float lof = 20;
         for (int i_1 = 0; i_1 < 5; i_1++)
         {
-            blend = GlBlend.DstColorZero;
-            tint = new float[] { 1, 1, 1, 1 };
-            bool mask = true;
-            drawLetter_4(model, tint, blend, key + "-drawLetter_4-1" + "-" + i_1.ToString(), i_1, x, y, lsz, mask);
-            blend = GlBlend.OneOne;
-            tint = new float[] { 1, 0, 0, 1 };
-            mask = false;
-            drawLetter_4(model, tint, blend, key + "-drawLetter_4-2" + "-" + i_1.ToString(), i_1, x, y, lsz, mask);
-            tint = new float[] { 1, 1, 1, 1 };
-            mask = false;
-            drawLetter_4(model, tint, blend, key + "-drawLetter_4-3" + "-" + i_1.ToString(), i_1, x, y, lsz, mask);
+            drawLetter_4(model, [1, 1, 1, 1], GlBlend.DstColorZero, i_1, x, y, lsz, true);
+            drawLetter_4(model, [1, 0, 0, 1], GlBlend.OneOne, i_1, x, y, lsz, false);
+            drawLetter_4(model, [1, 1, 1, 1], GlBlend.OneOne, i_1, x, y, lsz, false);
             if (i_1 == 0)
                 x += lof * 1.0f;
             else
                 x += lof * 0.9f;
         }
-
-        blend = GlBlend.SrcAlphaOne;
     }
 
-    public void drawLetter_4(float[] model, float[] tint, Blend? blend, string key, int i, float cx, float cy, float width, bool mask)
+    public void drawLetter_4(List<float> model, List<float> tint, Blend? blend, int i, float cx, float cy, float width, bool mask)
     {
-        if (glyphQuad == null) {
-            glyphQuad = new Mesh("title-glyph");
-            glyphQuad.Vertex(-0.5f, -0.5f, 0, new float[] { 0, 0, 0, 1 });
-            glyphQuad.Vertex(0.5f, -0.5f, 0, new float[] { 1, 0, 0, 1 });
-            glyphQuad.Vertex(0.5f, 0.5f, 0, new float[] { 1, 1, 0, 1 });
-            glyphQuad.Vertex(-0.5f, 0.5f, 0, new float[] { 0, 1, 0, 1 });
+        if (glyphQuad.count() == 0)
+        {
+            glyphQuad.Vertex(-0.5f, -0.5f, 0, [0, 0, 0, 1]);
+            glyphQuad.Vertex(0.5f, -0.5f, 0, [1, 0, 0, 1]);
+            glyphQuad.Vertex(0.5f, 0.5f, 0, [1, 1, 0, 1]);
+            glyphQuad.Vertex(-0.5f, 0.5f, 0, [0, 1, 0, 1]);
             glyphQuad.Quads(0, 4);
         }
+
         model = Transform.Scale(Transform.Translate(model, cx, cy, 0), width, width, 1);
-        Gfx.Draw(glyphQuad.count, glyphQuad.Bindings(model, mask ? new float[] { 1, 1, 1, 1 } : tint, 1, 0, mask ? McdData.masks[i] : McdData.images[i]),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+        Gfx.Draw(Game.shader, glyphQuad.count(), glyphQuad.Bindings(model, mask ? [1, 1, 1, 1] : tint, 1, 0, mask ? McdData.masks[i] : McdData.images[i]),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
     }
-
-
-
-
 
     public bool checkInField_1_Vector(Vector p)
     {
@@ -344,7 +287,7 @@ public class Field
 
     public bool checkInField_1_Vector3(Vector3 p)
     {
-        return (_size.contains_3(p.x, p.y) && fabs(p.z) < 1);
+        return (_size.contains_3(p.x, p.y) && GameMath.fabs(p.z) < 1);
     }
 
     public Vector size()
@@ -353,60 +296,8 @@ public class Field
     }
 }
 
-public class Wall : OdeActor
+// 床。動かず、body を持たない。
+class Wall
 {
-    public string meshKey;
-    public bool exists;
-    public OdeBody ode;
-    public Wall()
-    {
-        meshKey = ActorMesh.nextKey();
-        ode = new OdeBody(this);
-    }
-
-    public OdeBody getOde()
-    {
-        return ode;
-    }
-
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public void init_1_(object[] args)
-    {
-        ode.init_1_Boolean();
-    }
-
-    public void move_0()
-    {
-    }
-
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
-    {
-    }
-
-    public void collide_2(OdeActor actor, Collision flags)
-    {
-    }
-
-    public void clearContactJoint()
-    {
-        ode.clearContactJoint();
-    }
-
-    public void checkFeedbackForce()
-    {
-    }
-
-    public void remove_0()
-    {
-        ode.remove_0();
-    }
+    public OdeBody ode = new OdeBody { };
 }

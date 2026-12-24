@@ -1,62 +1,36 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
 using Lub;
-public class Enemy: Actor {
-  public bool isExist;
-  public bool getExist() { return isExist; }
-  public void setExist(bool value) { isExist = value; }
+class Enemy {
+  public bool isExist = false;
 
-  public static int totalNum;
+  public static int totalNum = 0;
 
-  public GameManager manager;
-  public Field field;
-  public BulletActorPool bullets;
-  public Ship ship;
-  public SplinterPool splinters;
-  public ParticlePool particles;
-  public ActorPool fragments;
-  public DamageGauge gauge;
-  public EnemySpec spec;
+  public EnemySpec spec = new EnemySpec { };
   public const int PARTS_MAX_NUM = 8;
-  public EnemyPart[] parts = new EnemyPart[PARTS_MAX_NUM];
-  public int partsNum;
-  public int fireCnt, attackFormIdx, attackPtnIdx, barragePtnIdx;
-  public Vector pos;
-  public int cnt;
-  public EnemyMovement mv;
-  public bool isBoss;
+  public required List<EnemyPart> parts;
+  public int partsNum = 0;
+  public int fireCnt = 0;
+  public int attackFormIdx = 0;
+  public int attackPtnIdx = 0;
+  public int barragePtnIdx = 0;
+  public Vector pos = new Vector { };
+  public int cnt = 0;
+  public EnemyMovement mv = new EnemyMovement { };
+  public bool isBoss = false;
 
   public static void resetTotalNum() {
     totalNum = 0;
   }
 
-  public Actor newActor() {
-    return new Enemy();
-  }
-
-  public void init(ActorInitializer ini) {
-    EnemyInitializer ei = (EnemyInitializer) ini;
-    manager = ei.manager;
-    field = ei.field;
-    bullets = ei.bullets;
-    ship = ei.ship;
-    splinters = ei.splinters;
-    particles = ei.particles;
-    fragments = ei.fragments;
-    gauge = ei.gauge;
-    pos = new Vector();
-    mv = new EnemyMovement();
-    for (int _i = 0; _i < PARTS_MAX_NUM; _i++) { parts[_i] = new EnemyPart(ship, bullets, fragments); }
-  }
-
   public void set(float x, float y, EnemySpec spec, EnemyMovePattern mp, bool isBoss) {
+    var ship = Game.manager.ship;
+    var bullets = Game.manager.bullets;
     pos.x = x;
     pos.y = y;
     this.spec = spec;
     this.isBoss = isBoss;
     partsNum = 0;
-    foreach (EnemyPartSpec eps in spec.parts) {
+    foreach (var eps in spec.parts) {
       parts[partsNum].set(eps);
       partsNum++;
     }
@@ -67,21 +41,23 @@ public class Enemy: Actor {
     attackFormIdx = 0;
     attackPtnIdx = 0;
     barragePtnIdx = 0;
-    if (mp is BulletMLMovePattern bm) {
+    switch (mp) {
+    case BulletMLMovePattern bm:
       mv.moveBullet = bullets.addMoveBullet(bm.parser, bm.speed, x, y, bm.deg, ship);
       if (mv.moveBullet == null)
 	return;
-    } else {
+      break;
+    case PointsMovePattern pm:
       mv.moveBullet = null;
-      PointsMovePattern pm = (PointsMovePattern) mp;
       mv.pattern = pm;
       mv.movePointIdx = 0;
       mv.deg = pm.deg;
       mv.onRoute = false;
-      mv.reachFirstPointFirst = false; mv.reachFirstPoint = mv.reachFirstPointFirst;
+      mv.reachFirstPoint = false; mv.reachFirstPointFirst = false;
       mv.withdraw = false;
       mv.withdrawPos.x = pos.x;
       mv.withdrawPos.y = pos.y;
+      break;
     }
     cnt = 0;
     isExist = true;
@@ -92,8 +68,8 @@ public class Enemy: Actor {
       EnemyPart p = parts[i];
       p.remove();
     }
-    if (mv.moveBullet != null)
-      mv.moveBullet.removeForced();
+    if (mv.moveBullet is { } bullet)
+      bullet.removeForced();
     isExist = false;
   }
 
@@ -113,19 +89,22 @@ public class Enemy: Actor {
   public static float BOSS_MOVE_DEG = 0.04f;
 
   public void movePointsMove() {
-    Vector aim = null;
-    float ax, ay;
+    var manager = Game.manager;
+    var field = Game.manager.field;
+    var aim = new Vector { };
+    float ax = 0;
+    float ay = 0;
     float speed = 0;
-    Vector[] pt = new Vector[0];
+    List<Vector> pt = [];
     if (!mv.withdraw) {
-      MoveRoute route = mv.pattern.route(barragePtnIdx) ?? mv.pattern.route(PointsMovePattern.BASIC_PATTERN_IDX);
+      MoveRoute route = mv.pattern.route(barragePtnIdx) ?? mv.pattern.basicRoute();
       pt = route.point;
       speed = route.speed;
       if (!mv.reachFirstPointFirst)
 	speed *= 3;
       else if (!mv.reachFirstPoint)
 	speed *= 2;
-      if (mv.movePointIdx >= pt.Length)
+      if (mv.movePointIdx >= pt.Count)
 	mv.movePointIdx = 0;
       aim = pt[mv.movePointIdx];
       if (cnt >= mv.pattern.withdrawCnt) {
@@ -136,47 +115,47 @@ public class Enemy: Actor {
     if (mv.withdraw) {
       ax = mv.withdrawPos.x;
       ay = mv.withdrawPos.y;
-      speed = mv.pattern.route(PointsMovePattern.BASIC_PATTERN_IDX).speed * 2;
+      speed = mv.pattern.basicRoute().speed * 2;
     } else {
       ax = aim.x * field.size.x;
       ay = aim.y * field.size.x;
     }
-    float d = atan2(ax - pos.x, ay - pos.y);
+    float d = Math.Atan2(ax - pos.x, ay - pos.y);
     float od = d - mv.deg;
-    if (od > PI)
-      od -= PI * 2;
-    else if (od < -PI)
-      od += PI * 2;
-    float aod = fabs(od);
+    if (od > Math.PI)
+      od -= Math.PI * 2;
+    else if (od < -Math.PI)
+      od += Math.PI * 2;
+    float aod = Math.Abs(od);
     if (aod < BOSS_MOVE_DEG) {
       mv.deg = d;
     } else if (od > 0) {
       mv.deg += BOSS_MOVE_DEG;
-      if (mv.deg >= PI * 2)
-	mv.deg -= PI * 2;
+      if (mv.deg >= Math.PI * 2)
+	mv.deg -= Math.PI * 2;
     } else {
       mv.deg -= BOSS_MOVE_DEG;
       if (mv.deg < 0)
-	mv.deg += PI * 2;
+	mv.deg += Math.PI * 2;
     }
-    pos.x += sin(mv.deg) * speed;
-    pos.y += cos(mv.deg) * speed;
+    pos.x += Math.Sin(mv.deg) * speed;
+    pos.y += Math.Cos(mv.deg) * speed;
     if (!mv.onRoute) {
-      if (aod < PI / 2) {
+      if (aod < Math.PI / 2) {
 	mv.onRoute = true;
       }
     } else {
-      if (aod > PI / 2) {
+      if (aod > Math.PI / 2) {
 	if (mv.withdraw) {
 	  remove();
 	  return;
 	}
 	if (isBoss && !mv.reachFirstPointFirst)
 	  manager.bossInAttack(mv.pattern.withdrawCnt);
-	mv.reachFirstPointFirst = true; mv.reachFirstPoint = mv.reachFirstPointFirst;
+	mv.reachFirstPoint = true; mv.reachFirstPointFirst = true;
 	mv.onRoute = false;
 	mv.movePointIdx++;
-	if (mv.movePointIdx >= pt.Length)
+	if (mv.movePointIdx >= pt.Count)
 	  mv.movePointIdx = 0;
       }
     }
@@ -218,9 +197,10 @@ public class Enemy: Actor {
   }
 
   public void move() {
-    if (mv.moveBullet != null) {
-      pos.x = mv.moveBullet.bullet.pos.x;
-      pos.y = mv.moveBullet.bullet.pos.y;
+    var field = Game.manager.field;
+    if (mv.moveBullet is { } mover) {
+      pos.x = mover.bullet.pos.x;
+      pos.y = mover.bullet.pos.y;
       if (field.checkHitBounds(pos,
 			 spec.sizeXm * 2, spec.sizeXp * 2, spec.sizeYm * 2, spec.sizeYp * 2)) {
 	remove();
@@ -241,7 +221,7 @@ public class Enemy: Actor {
       barragePtnIdx = af.barragePtnStartIdx + attackPtnIdx;
       addTopBullets();
       attackPtnIdx++;
-      if (attackPtnIdx >= af.attackPeriod.Length)
+      if (attackPtnIdx >= af.attackPeriod.Count)
 	attackPtnIdx = 0;
       if (mv.moveBullet == null) {
 	if (mv.pattern.route(barragePtnIdx) != null)
@@ -256,8 +236,8 @@ public class Enemy: Actor {
     totalNum++;
   }
 
-  public void draw(float[] model, float[] tint, Blend? blend, Mesh target = null) {
-    bool depth = true; Gfx.Cull cull = Gfx.Cull.Front; float width = 1;
+  public void draw(List<float> model, List<float>? tint, Blend? blend) {
+    bool depth = true; GfxCull cull = GfxCull.Front; float width = 1;
     float z = -0.5f;
     for (int i = 0 ; i < partsNum; i++) {
       EnemyPart p = parts[i];
@@ -271,21 +251,22 @@ public class Enemy: Actor {
   }
 
   public void checkAttackFormChange() {
+    var particles = Game.manager.particles;
     int ai = attackFormIdx + 1;
-    if (ai >= spec.attackForm.Length)
+    if (ai >= spec.attackForm.Count)
       return;
     if (spec.attackForm[ai].shield < parts[0].shield)
       return;
     attackFormIdx++;
     removeTopBullets();
-    foreach (EnemyPart ep in parts) {
+    foreach (var ep in parts) {
       if (ep.shield > 0)
 	if (ep.spec.destroyedFormIdx >= 0 && attackFormIdx >= ep.spec.destroyedFormIdx) {
 	  ep.breakIntoFragments(pos);
 	  ep.remove();
 	}
     }
-    particles.add(8, pos, 0, PI * 2, 0.3f, 3, ParticleType.SMOKE);
+    particles.add(8, pos, 0, Math.PI * 2, 0.3f, 3, ParticleType.SMOKE);
     SoundManager.playSe(Se.ENEMY_DESTROYED);
     fireCnt = 100;
     attackPtnIdx = 0;
@@ -293,6 +274,11 @@ public class Enemy: Actor {
   }
 
   public bool checkHit(Vector p, float damage) {
+    var manager = Game.manager;
+    var particles = Game.manager.particles;
+    var fragments = Game.manager.fragments;
+    var splinters = Game.manager.splinters;
+    var gauge = Game.manager.gauge;
     float dm = damage;
     if (mv.moveBullet == null && !mv.reachFirstPointFirst)
       dm = 0;
@@ -302,7 +288,7 @@ public class Enemy: Actor {
 	if (ep.shield <= 0) {
 	  if (ep.spec.damageToMainBody > 0) {
 	    parts[0].shield -= ep.spec.damageToMainBody;
-	    particles.add(5, pos, 0, PI * 2, 0.1f, parts[0].spec.tumikiSet.size / 4, ParticleType.SMOKE);
+	    particles.add(5, pos, 0, Math.PI * 2, 0.1f, parts[0].spec.tumikiSet.size / 4, ParticleType.SMOKE);
 	  }
 	  manager.addScore(ep.spec.tumikiSet.score, p);
 	  if (ep.firstShield <= 1)
@@ -310,9 +296,8 @@ public class Enemy: Actor {
 	  else
 	    SoundManager.playSe(Se.ENEMY_DESTROYED);
 	  ep.remove();
-	  particles.add(8, p, 0, PI * 2, 1, 0.5f, ParticleType.SPARK);
-	  Splinter sp = (Splinter) splinters.getInstance();
-	  if (sp != null) {
+	  particles.add(8, p, 0, Math.PI * 2, 1, 0.5f, ParticleType.SPARK);
+	  if (splinters.getInstance() is { } sp) {
 	    bool bs = isBoss;
 	    if (i != 0)
 	      bs = false;
@@ -343,48 +328,18 @@ public class Enemy: Actor {
   }
 }
 
-public class EnemyInitializer: ActorInitializer {
+class EnemyPool {
+  public ActorPool<Enemy> pool = new ActorPool<Enemy> { };
 
-  public GameManager manager;
-  public Field field;
-  public BulletActorPool bullets;
-  public Ship ship;
-  public SplinterPool splinters;
-  public ActorPool fragments;
-  public ParticlePool particles;
-  public DamageGauge gauge;
-
-  public EnemyInitializer(GameManager manager, Field field, BulletActorPool bullets, Ship ship,
-	      SplinterPool splinters, ParticlePool particles, ActorPool fragments,
-	      DamageGauge gauge) {
-    this.manager = manager;
-    this.field = field;
-    this.bullets = bullets;
-    this.ship = ship;
-    this.splinters = splinters;
-    this.particles = particles;
-    this.fragments = fragments;
-    this.gauge = gauge;
-  }
-}
-
-public class EnemyPool {
-  ActorPool pool;
-  public Actor[] actor;
-
-  public EnemyPool(int n, ActorInitializer ini) {
-    pool = new ActorPool(n, new Enemy(), ini);
-    actor = pool.actor;
-  }
-  public Actor getInstance() { return pool.getInstance(); }
-  public void move() { pool.move(); }
-  public void draw(float[] model, float[] color, Blend? blend, Mesh target = null) { pool.draw(model, color, blend, target); }
-  public void clear() { pool.clear(); }
+  public void init(int n) { pool.fill(n, () => new Enemy { parts = EnemyPart.create(Enemy.PARTS_MAX_NUM) }); }
+  public Enemy? getInstance() { return pool.getInstance(a => a.isExist) is { } i ? pool.actor[i] : null; }
+  public void move() { foreach (var a in pool.actor) if (a.isExist) a.move(); }
+  public void draw(List<float> model, List<float>? tint, Blend? blend) { foreach (var a in pool.actor) if (a.isExist) a.draw(model, tint, blend); }
+  public void clear() { foreach (var a in pool.actor) a.isExist = false; }
 
   public bool checkHit(Vector pos, float damage) {
-    foreach (Actor ac in actor) {
-      if (ac.getExist()) {
-	Enemy en = (Enemy) ac;
+    foreach (var en in pool.actor) {
+      if (en.isExist) {
 	if (en.checkHit(pos, damage))
 	  return true;
       }
@@ -394,36 +349,29 @@ public class EnemyPool {
 
 }
 
-public class EnemyPart {
+class EnemyPart {
 
-  public const int TOP_BULLET_MAX = 16;
-  public EnemyTopBullet[] topBullet = new EnemyTopBullet[TOP_BULLET_MAX];
-  public int topBulletNum;
-  public float shield;
-  public float firstShield;
-  public bool damaged;
-  public bool wounded;
-  public EnemyPartSpec spec;
+  public List<EnemyTopBullet> topBullet = [];
+  public float shield = 0;
+  public float firstShield = 0;
+  public bool damaged = false;
+  public bool wounded = false;
+  public EnemyPartSpec spec = new EnemyPartSpec { };
 
-  public EnemyPart[] coverParts = new EnemyPart[Enemy.PARTS_MAX_NUM];
-  public int coverPartsNum;
-  public BulletTarget target;
-  public BulletActorPool bullets;
-  public ActorPool fragments;
+  public List<EnemyPart> coverParts = [];
 
-  public EnemyPart(BulletTarget target, BulletActorPool bullets, ActorPool fragments) {
-    this.target = target;
-    this.bullets = bullets;
-    this.fragments = fragments;
-    for (int _i = 0; _i < TOP_BULLET_MAX; _i++) { topBullet[_i] = new EnemyTopBullet(); }
+  public static List<EnemyPart> create(int count) {
+    List<EnemyPart> parts = [];
+    for (int i = 0; i < count; i++) parts.Add(new EnemyPart { });
+    return parts;
   }
 
   public void set(EnemyPartSpec s) {
     spec = s;
-    shield = s.shield; firstShield = shield;
-    damaged = false; wounded = damaged;
-    topBulletNum = 0;
-    coverPartsNum = 0;
+    shield = s.shield; firstShield = s.shield;
+    damaged = false; wounded = false;
+    topBullet.Clear();
+    coverParts.Clear();
   }
 
   public void remove() {
@@ -434,21 +382,15 @@ public class EnemyPart {
   public void addTopBullets(int barragePtnIdx) {
     if (shield <= 0)
       return;
-    topBulletNum = spec.tumikiSet.addTopBullets
-      (barragePtnIdx, bullets, topBullet, target, BulletType.ENEMY);
-    for (int i = 0 ; i < topBulletNum; i++) {
-      topBullet[i].coverChecked = false;
-    }
+    spec.tumikiSet.addTopBullets(barragePtnIdx, Game.manager.bullets, topBullet, Game.manager.ship, BulletType.ENEMY);
   }
 
   public void activateCoveredTopBullets(int barragePtnIdx) {
     if (shield <= 0)
       return;
-    for (int i = 0 ; i < topBulletNum; i++) {
-      EnemyTopBullet etb = topBullet[i];
+    foreach (var etb in topBullet) {
       if (etb.deactivated) {
-	etb.actor = etb.tumiki.addTopBullet
-	  (barragePtnIdx, bullets, target, BulletType.ENEMY);
+	etb.actor = etb.tumiki.addTopBullet(barragePtnIdx, Game.manager.bullets, Game.manager.ship, BulletType.ENEMY);
 	etb.deactivated = false;
 	etb.coverChecked = false;
       }
@@ -456,27 +398,26 @@ public class EnemyPart {
   }
 
   public void removeTopBullets() {
-    for (int i = 0 ; i < topBulletNum; i++)
-      if (topBullet[i].actor != null) {
-	topBullet[i].actor.removeForced();
-	topBullet[i].actor = null;
+    foreach (var etb in topBullet)
+      if (etb.actor is { } actor) {
+	actor.removeForced();
+	etb.actor = null;
       }
   }
 
   public void setTopBulletsPos(float x, float y) {
     if (shield <= 0)
       return;
-    for (int i = 0 ; i < topBulletNum; i++) {
-      EnemyTopBullet etb = topBullet[i];
-      if (etb.actor != null) {
+    foreach (var etb in topBullet) {
+      if (etb.actor is { } actor) {
 	float ofsx = spec.ofs.x + etb.tumiki.ofs.x;
 	float ofsy = spec.ofs.y + etb.tumiki.ofs.y;
-	etb.actor.bullet.pos.x = x + ofsx;
-	etb.actor.bullet.pos.y = y + ofsy;
-	if (coverPartsNum > 0 && !etb.coverChecked) {
-	  for (int j = 0; j < coverPartsNum; j++) {
-	    if (coverParts[j].shield > 0 && coverParts[j].covers(ofsx, ofsy)) {
-	      etb.actor.removeForced();
+	actor.bullet.pos.x = x + ofsx;
+	actor.bullet.pos.y = y + ofsy;
+	if (coverParts.Count > 0 && !etb.coverChecked) {
+	  foreach (var cover in coverParts) {
+	    if (cover.shield > 0 && cover.covers(ofsx, ofsy)) {
+	      actor.removeForced();
 	      etb.actor = null;
 	      etb.deactivated = true;
 	      break;
@@ -489,8 +430,7 @@ public class EnemyPart {
   }
 
   public void addCoverPart(EnemyPart part) {
-    coverParts[coverPartsNum] = part;
-    coverPartsNum++;
+    coverParts.Add(part);
   }
 
   public bool covers(float x, float y) {
@@ -506,7 +446,7 @@ public class EnemyPart {
   public bool checkHit(Vector pos, float damage, Vector pPos) {
     if (shield <= 0)
       return false;
-    bool f;
+    bool f = false;
     f = spec.tumikiSet.checkHit(pos, pPos.x + spec.ofs.x, pPos.y + spec.ofs.y);
     if (f && damage > 0) {
       shield -= damage;
@@ -517,36 +457,35 @@ public class EnemyPart {
   }
 
   public void breakIntoFragments(Vector pos) {
+    var fragments = Game.manager.fragments;
     spec.tumikiSet.breakIntoFragmentsAt(fragments, pos.x + spec.ofs.x, pos.y + spec.ofs.y, 0);
   }
 
-  public void draw(float[] model, float[] tint, Blend? blend, bool depth, Gfx.Cull cull, float width, Vector pos, float z) {
+  public void draw(List<float> model, List<float>? tint, Blend? blend, bool depth, GfxCull cull, float width, Vector pos, float z) {
     spec.tumikiSet.drawAt(model, tint, blend, depth, cull, width, pos.x + spec.ofs.x, pos.y + spec.ofs.y, z, damaged, wounded);
     damaged = false;
   }
 }
 
-public class EnemyTopBullet {
+class EnemyTopBullet {
 
-  public BulletActor actor;
-  public Tumiki tumiki;
-  public bool deactivated;
-  public bool coverChecked;
+  // 覆いの下で止まっている間は null。
+  public required BulletActor? actor;
+  public required Tumiki tumiki;
+  public bool deactivated = false;
+  public bool coverChecked = false;
 }
 
-public class EnemyMovement {
+class EnemyMovement {
 
-  public BulletActor moveBullet;
-  public PointsMovePattern pattern;
-  public int movePointIdx;
-  public float deg;
-  public bool onRoute;
-  public bool reachFirstPoint;
-  public bool reachFirstPointFirst;
-  public bool withdraw;
-  public Vector withdrawPos;
-
-  public EnemyMovement() {
-    withdrawPos = new Vector();
-  }
+  // 弾幕で動く敵の、動きを決める見えない弾。点をたどる敵では null。
+  public BulletActor? moveBullet = null;
+  public PointsMovePattern pattern = new PointsMovePattern { };
+  public int movePointIdx = 0;
+  public float deg = 0;
+  public bool onRoute = false;
+  public bool reachFirstPoint = false;
+  public bool reachFirstPointFirst = false;
+  public bool withdraw = false;
+  public Vector withdrawPos = new Vector { };
 }

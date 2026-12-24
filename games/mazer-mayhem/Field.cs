@@ -1,76 +1,49 @@
 // Copyright 2008 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
 
-public class Field
+class Field
 {
-    private const float baseDepth = 32.0f;
-    public Vector2 Offset = new Vector2();
-    public float Deg;
-    private MmFrame frame;
-    private Pad pad;
-    private Vector2 screenOffset = new Vector2();
-    private Vector2 storedSize = new Vector2();
-    private Vector2 storedInnerSize = new Vector2();
-    private float viewPitch;
-    private float viewRoll;
-    public Field(MmFrame frame, Pad pad)
-    {
-        this.frame = frame;
-        this.pad = pad;
-        storedSize = new Vector2(64.0f, 48.0f);
-        storedInnerSize = new Vector2(storedSize.X * 0.8f, storedSize.Y * 0.8f);
-        Offset = new Vector2();
-        screenOffset = new Vector2();
-    }
+    const float baseDepth = 32.0f;
+    public Vector2 Offset = Vector2.Zero;
+    public float Deg = 0;
+    Vector2 screenOffset = Vector2.Zero;
+    float viewPitch = 0;
+    float viewRoll = 0;
 
     public void Initiazlize()
     {
-        {
-            Offset.Y = 0;
-            Offset.X = Offset.Y;
-        }
-
+        Offset = Vector2.Zero;
         Deg = 0;
-        {
-            screenOffset.Y = 0;
-            screenOffset.X = screenOffset.Y;
-        }
-
-        {
-            viewRoll = 0;
-            viewPitch = viewRoll;
-        }
+        screenOffset = Vector2.Zero;
+        viewRoll = 0;
+        viewPitch = 0;
     }
 
     public void UpdateScreenOffset()
     {
-        screenOffset.X = Offset.X + (float)Math.Sin(Deg) * 8.0f;
-        screenOffset.Y = Offset.Y + (float)Math.Cos(Deg) * 8.0f;
+        screenOffset = new Vector2(Offset.X + Math.Sin(Deg) * 8.0f, Offset.Y + Math.Cos(Deg) * 8.0f);
     }
 
     public void SetEyePosition()
     {
         UpdateScreenOffset();
         Vector3 to = new Vector3(screenOffset.X, screenOffset.Y, 0);
-        Vector2 rs = (pad.ThumbStickRight).Copy();
+        Vector2 rs = Game.frame.pad.ThumbStickRight();
         viewPitch += (rs.Y - viewPitch) * 0.1f;
         float pitch = 0.3f + viewPitch * 0.9f;
         viewRoll += (rs.X - viewRoll) * 0.1f;
-        float vd = -Deg - viewRoll * (float)Math.PI / 2;
-        Vector3 from = (Vector3.TransformVector3Matrix((Vector3.Backward).Copy(), (Matrix.CreateFromYawPitchRoll(0, pitch, 0)).Copy())).Copy();
-        from = (to + Vector3.TransformVector3Matrix((from).Copy(), (Matrix.CreateFromYawPitchRoll(0, 0, vd)).Copy()) * baseDepth).Copy();
-        frame.LookAt((from).Copy(), (to).Copy(), (Vector3.TransformVector3Matrix((Vector3.Up).Copy(), (Matrix.CreateFromYawPitchRoll(0, 0, -Deg)).Copy())).Copy());
+        float vd = -Deg - viewRoll * Math.PI / 2;
+        Vector3 from = Vector3.TransformVector3Matrix(Vector3.Backward, Matrix.CreateFromYawPitchRoll(0, pitch, 0));
+        from = to + Vector3.TransformVector3Matrix(from, Matrix.CreateFromYawPitchRoll(0, 0, vd)) * baseDepth;
+        Game.frame.LookAt(from, to, Vector3.TransformVector3Matrix(Vector3.Up, Matrix.CreateFromYawPitchRoll(0, 0, -Deg)));
     }
 
     public void SetOffset(Vector2 p, float d)
     {
-        Vector2 o = (p - Offset).Copy();
+        Vector2 o = p - Offset;
         float r = o.Length() - 5;
         if (r > 0)
         {
-            Offset.X += (p.X - Offset.X) * MmTime.Follow(r * 0.01f);
-            Offset.Y += (p.Y - Offset.Y) * MmTime.Follow(r * 0.01f);
+            Offset = new Vector2(Offset.X + (p.X - Offset.X) * MmTime.Follow(r * 0.01f), Offset.Y + (p.Y - Offset.Y) * MmTime.Follow(r * 0.01f));
         }
 
         Deg += MathUtil.NormalizeDeg(d - Deg) * SimulationTime.Blend(0.1f);
@@ -87,21 +60,5 @@ public class Field
     {
         p -= screenOffset;
         return (p.Length() < 80.0f);
-    }
-
-    public Vector2 Size
-    {
-        get
-        {
-            return (storedSize).Copy();
-        }
-    }
-
-    public Vector2 InnerSize
-    {
-        get
-        {
-            return (storedInnerSize).Copy();
-        }
     }
 }

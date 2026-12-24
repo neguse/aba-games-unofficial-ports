@@ -1,21 +1,9 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class TitleManager
+class TitleManager
 {
-    public Field field;
-    public StageManager stageManager;
-    public PrefManager prefManager;
-    public int cnt;
-    public TitleManager(Field field, StageManager stageManager, PrefManager prefManager)
-    {
-        this.field = field;
-        this.stageManager = stageManager;
-        this.prefManager = prefManager;
-    }
+    public int cnt = 0;
 
     public void start_0()
     {
@@ -27,35 +15,30 @@ public class TitleManager
         cnt++;
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key)
     {
-        float x = 250, y = 50;
-        float lsz = 50, lof = 40;
+        float x = 250;
+        float y = 50;
+        float lsz = 50;
+        float lof = 40;
         for (int i = 0; i < 5; i++)
         {
-            blend = GlBlend.DstColorZero;
-            tint = new float[] { 1, 1, 1, 1 };
-            bool mask = true;
-            field.drawLetter_4(model, tint, blend, key + "-drawLetter_4-1" + "-" + i.ToString(), i, x, y, lsz, mask);
-            blend = GlBlend.OneOne;
-            tint = new float[] { 1, 1, 1, 1 };
-            mask = false;
-            field.drawLetter_4(model, tint, blend, key + "-drawLetter_4-2" + "-" + i.ToString(), i, x, y, lsz, mask);
+            Game.manager.field.drawLetter_4(model, [1, 1, 1, 1], GlBlend.DstColorZero, i, x, y, lsz, true);
+            Game.manager.field.drawLetter_4(model, [1, 1, 1, 1], GlBlend.OneOne, i, x, y, lsz, false);
             if (i == 0)
                 x += lof * 1.0f;
             else
                 x += lof * 0.9f;
         }
 
-        blend = GlBlend.SrcAlphaOne;
         if ((cnt % 120) < 60)
-            Letter.drawString(model, tint, blend, key + "-drawString-1", "PUSH SHOT BUTTON TO START", 200, 430, 5);
+            Letter.drawString(model, tint, blend, $"{key}-drawString-1", "PUSH SHOT BUTTON TO START", 200, 430, 5);
         if ((cnt % 3600) == 0)
-            stageManager.initRank();
-        drawRanking(model, tint, blend, key + "-drawRanking-1");
+            Game.manager.stageManager.initRank();
+        drawRanking(model, tint, blend, $"{key}-drawRanking-1");
     }
 
-    public void drawRanking(float[] model, float[] tint, Blend? blend, string key)
+    public void drawRanking(List<float> model, List<float> tint, Blend? blend, string key)
     {
         int rn = GameMath.integer((cnt - 60) / 40);
         if (rn > PrefData.RANKING_NUM)
@@ -63,7 +46,7 @@ public class TitleManager
         float y = 120;
         for (int i = 0; i < rn; i++)
         {
-            string rstr = default(string);
+            string rstr = "";
             switch (i)
             {
                 case 0:
@@ -76,16 +59,16 @@ public class TitleManager
                     rstr = "3RD";
                     break;
                 default:
-                    rstr = (i + 1).ToString() + "TH";
+                    rstr = $"{i + 1}TH";
                     break;
             }
 
             if (i < 9)
-                Letter.drawString(model, tint, blend, key + "-drawString-1" + "-" + i.ToString(), rstr, 80, y, 7);
+                Letter.drawString(model, tint, blend, $"{key}-drawString-1-{i}", rstr, 80, y, 7);
             else
-                Letter.drawString(model, tint, blend, key + "-drawString-2" + "-" + i.ToString(), rstr, 66, y, 7);
-            Letter.drawNum(model, tint, blend, key + "-drawNum-1" + "-" + i.ToString(), prefManager.prefData.highScore[i], 400, y, 6);
-            Letter.drawTime(model, tint, blend, key + "-drawTime-1" + "-" + i.ToString(), prefManager.prefData.time[i], 600, y + 6, 6);
+                Letter.drawString(model, tint, blend, $"{key}-drawString-2-{i}", rstr, 66, y, 7);
+            Letter.drawNum(model, tint, blend, $"{key}-drawNum-1-{i}", Game.manager.prefManager.prefData.highScore[i], 400, y, 6);
+            Letter.drawTime(model, tint, blend, $"{key}-drawTime-1-{i}", Game.manager.prefManager.prefData.time[i], 600, y + 6, 6);
             y += 24;
         }
     }

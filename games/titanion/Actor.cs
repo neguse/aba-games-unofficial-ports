@@ -1,99 +1,55 @@
 // Copyright 2004-2005 Kenta Cho. Some rights reserved.
-using System;
-using Lub;
-using System.Collections.Generic;
 
-public interface Actor
+// 決まった数の actor を始めに作り、使い回す。
+// 使っているかどうかは actor が持ち、動かすのと描くのは持ち主がする。
+class ActorPool<T>
 {
-    public bool getExists();
-    public void setExists(bool v);
-    public void init_1(List<object> args);
-    public void move_0();
-    public void draw_0(float[] model, float[] color, Blend? blend);
-}
+    public List<T> actors = [];
+    int actorIdx = 0;
+    // 空きが無いと分かったら、次に beginMove を呼ぶまで探さない。
+    bool hasNoActor = false;
 
-public class ActorPool<T>
-    where T : class, Actor
-{
-    public T[] actors;
-    public int actorIdx;
-    public bool hasNoActor;
-    public ActorPool(int n, List<object> args, Func<T> create)
+    public void fill(int n, Func<T> create)
     {
-        actors = new T[n];
         for (int i = 0; i < n; i++)
-        {
-            actors[i] = create();
-            actors[i].init_1(args);
-        }
+            actors.Add(create());
     }
 
-    public T getInstance()
+    // 使っていない actor の番号。前に渡したものの 1 つ前から探す。全部使っていれば null。
+    public int? getInstance(Func<T, bool> isUsed)
     {
         if (hasNoActor)
             return null;
-        for (int i = 0; i < actors.Length; i++)
+        for (int i = 0; i < actors.Count; i++)
         {
             actorIdx--;
             if (actorIdx < 0)
-                actorIdx = actors.Length - 1;
-            if (!((actors[actorIdx].getExists())))
-                return actors[actorIdx];
+                actorIdx = actors.Count - 1;
+            if (!isUsed(actors[actorIdx]))
+                return actorIdx;
         }
 
         hasNoActor = true;
         return null;
     }
 
+    // 使っていてもよい、次の actor。
     public T getInstanceForced()
     {
         actorIdx--;
         if (actorIdx < 0)
-            actorIdx = actors.Length - 1;
+            actorIdx = actors.Count - 1;
         return actors[actorIdx];
     }
 
-    public T[] getMultipleInstances(int n)
-    {
-        T[] result = new T[n];
-        for (int i = 0; i < n; i++)
-        {
-            T item = getInstance();
-            if (item == null)
-            {
-                for (int j = 0; j < i; j++)
-                    result[j].setExists(false);
-                return null;
-            }
-
-            item.setExists(true);
-            result[i] = item;
-        }
-
-        for (int i = 0; i < n; i++)
-            result[i].setExists(false);
-        return result;
-    }
-
-    public void move_0()
+    public void beginMove()
     {
         hasNoActor = false;
-        foreach (T item in actors)
-            if (item.getExists())
-                item.move_0();
     }
 
-    public void draw_0(float[] model, float[] color, Blend? blend)
+    // actor を全部空けた後に呼ぶ。
+    public void rewind()
     {
-        foreach (T item in actors)
-            if (item.getExists())
-                item.draw_0(model, color, blend);
-    }
-
-    public void clear()
-    {
-        foreach (T item in actors)
-            item.setExists(false);
         actorIdx = 0;
     }
 }

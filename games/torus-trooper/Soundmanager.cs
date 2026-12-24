@@ -1,28 +1,24 @@
 // Copyright 2004 Kenta Cho. Some rights reserved.
 using Lub;
 
-public static class SoundManager
+static class SoundManager
 {
-    public static Rand rand = new Rand();
-    public static int prevBgmIdx = -1, nextIdxMv;
-    public static bool seDisabled;
-    public static string[] names = new string[]
-    {
-        "shot.wav",
-        "charge.wav",
-        "charge_shot.wav",
-        "hit.wav",
-        "small_dest.wav",
-        "middle_dest.wav",
-        "boss_dest.wav",
-        "myship_dest.wav",
-        "extend.wav",
-        "timeup_beep.wav"
-    };
-    public static void loadSounds()
-    {
-    }
-
+    public static Rand rand = new Rand { };
+    public static int prevBgmIdx = -1;
+    public static int nextIdxMv = 0;
+    public static bool seDisabled = false;
+    public static List<string> names = [
+        "shot",
+        "charge",
+        "charge_shot",
+        "hit",
+        "small_dest",
+        "middle_dest",
+        "boss_dest",
+        "myship_dest",
+        "extend",
+        "timeup_beep"
+    ];
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
@@ -36,7 +32,7 @@ public static class SoundManager
             i = (i + 1) % TtData.musicCount;
         prevBgmIdx = i;
         if (FrameHost.Available())
-            FrameHost.Send("music.loop", i.ToString());
+            FrameHost.Send("music.loop", $"{i}");
     }
 
     public static void nextBgm()
@@ -48,7 +44,7 @@ public static class SoundManager
             i = 0;
         prevBgmIdx = i;
         if (FrameHost.Available())
-            FrameHost.Send("music.loop", i.ToString());
+            FrameHost.Send("music.loop", $"{i}");
     }
 
     public static void fadeBgm()
@@ -67,9 +63,9 @@ public static class SoundManager
     {
         if (seDisabled)
             return;
-        for (int i = 0; i < names.Length; i++)
+        for (int i = 0; i < names.Count; i++)
             if ((names[i] == name) && (FrameHost.Available()))
-                FrameHost.Send("sound.play", i.ToString());
+                FrameHost.Send("sound.play", $"{i}");
     }
 
     public static void disableSe()

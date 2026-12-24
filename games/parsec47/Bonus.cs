@@ -1,38 +1,25 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
 using Lub;
-public class Bonus: Actor {
-  public string meshKey;
-  public bool isExist;
-  public Bonus() { meshKey = ActorMesh.nextKey(); }
-  public bool getExist() { return isExist; }
-  public void setExist(bool value) { isExist = value; }
+class Bonus {
+  public required string meshKey;
+  public bool isExist = false;
 
-  public static float rate;
-  public static int bonusScore;
+  public static float rate = 0;
+  public static int bonusScore = 0;
 
   public const float BASE_SPEED = 0.1f;
-  public static float speed;
+  public static float speed = 0;
   public const float INHALE_WIDTH = 3;
   public const float ACQUIRE_WIDTH = 1;
   public const int RETRO_CNT = 20;
   public const float BOX_SIZE = 0.4f;
-  public static P47Rand rand = new P47Rand();
-  public float fieldLimitX, fieldLimitY;
-  public Field field;
-  public Ship ship;
-  public P47GameManager manager;
-  public Vector pos;
-  public Vector vel;
-  public int cnt;
-  public bool isDown;
-  public bool isInhaled;
-  public int inhaleCnt;
-
-  public static void init_0() {
-    rand = new P47Rand();
-  }
+  public static P47Rand rand = new P47Rand { };
+  public Vector pos = new Vector { };
+  public Vector vel = new Vector { };
+  public int cnt = 0;
+  public bool isDown = false;
+  public bool isInhaled = false;
+  public int inhaleCnt = 0;
 
   public static void resetBonusScore() {
     bonusScore = 10;
@@ -43,27 +30,12 @@ public class Bonus: Actor {
     speed = BASE_SPEED * rate;
   }
 
-  public Actor newActor() {
-    return new Bonus();
-  }
-
-  public void init(ActorInitializer ini) {
-    BonusInitializer bi = (BonusInitializer) ini;
-    field = bi.field;
-    ship = bi.ship;
-    manager = bi.manager;
-    pos = new Vector();
-    vel = new Vector();
-    fieldLimitX = field.size.x / 6 * 5;
-    fieldLimitY = field.size.y / 10 * 9;
-  }
-
-  public void set(Vector p, Vector ofs) {
+  public void set(Vector p, Vector? ofs) {
     pos.x = p.x;
     pos.y = p.y;
-    if (ofs != null) {
-      pos.x += ofs.x;
-      pos.y += ofs.y;
+    if (ofs is { } o) {
+      pos.x += o.x;
+      pos.y += o.y;
     }
     vel.x = rand.nextSignedFloat(0.07f);
     vel.y = rand.nextSignedFloat(0.07f);
@@ -79,6 +51,7 @@ public class Bonus: Actor {
   }
 
   public void getBonus() {
+    var manager = Game.manager;
     SoundManager.playSe(SoundManager.GET_BONUS);
     manager.addScore(bonusScore);
     if (bonusScore < 1000)
@@ -86,6 +59,10 @@ public class Bonus: Actor {
   }
 
   public void move() {
+    var ship = Game.manager.ship;
+    var field = Game.manager.field;
+    float fieldLimitX = field.size.x / 6 * 5;
+    float fieldLimitY = field.size.y / 10 * 9;
     pos.x += vel.x;
     pos.y += vel.y;
     vel.x -= vel.x / 50;
@@ -139,16 +116,16 @@ public class Bonus: Actor {
     }
   }
 
-  public void draw(float[] model, float[] color, Blend? blend, Mesh target = null) {
-    var mesh = new Mesh("Bonus-draw" + "-" + meshKey);
-    float retro=0;
+  public void draw(List<float> model, List<float>? color, Blend? blend) {
+    var mesh = new Mesh { key = $"Bonus-draw-{meshKey}" };
+    float retro = 0;
     if (cnt < RETRO_CNT)
       retro = 1 - (float) cnt / RETRO_CNT;
     else
       retro = 0;
     float d = cnt * 0.1f;
-    float ox = sin(d) * 0.3f;
-    float oy = cos(d) * 0.3f;
+    float ox = Math.Sin(d) * 0.3f;
+    float oy = Math.Cos(d) * 0.3f;
     if (retro > 0) {
       P47Screen.setRetroParam(retro, 0.2f);
       P47Screen.appendBoxRetro(mesh, pos.x - ox, pos.y - oy, BOX_SIZE / 2, BOX_SIZE / 2, 0);
@@ -157,11 +134,11 @@ public class Bonus: Actor {
       P47Screen.appendBoxRetro(mesh, pos.x + oy, pos.y - ox, BOX_SIZE / 2, BOX_SIZE / 2, 0);
     } else {
       if (isInhaled)
-	color = new float[] { 0.8f, 0.6f, 0.4f, 0.7f };
+	color = [0.8f, 0.6f, 0.4f, 0.7f];
       else if (isDown)
-	color = new float[] { 0.4f, 0.9f, 0.6f, 0.7f };
+	color = [0.4f, 0.9f, 0.6f, 0.7f];
       else
-	color = new float[] { 0.8f, 0.9f, 0.5f, 0.7f };
+	color = [0.8f, 0.9f, 0.5f, 0.7f];
       P47Screen.appendBoxLine(mesh, color, pos.x - ox - BOX_SIZE / 2, pos.y - oy - BOX_SIZE / 2,
 			    BOX_SIZE, BOX_SIZE);
       P47Screen.appendBoxLine(mesh, color, pos.x + ox - BOX_SIZE / 2, pos.y + oy - BOX_SIZE / 2,
@@ -172,20 +149,17 @@ public class Bonus: Actor {
 			    BOX_SIZE, BOX_SIZE);
     }
 
-    if (mesh.count > 0) Gfx.Draw(mesh.count, mesh.Bindings(model, color, 1),
-      new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+    if (mesh.count() > 0) Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, color, 1),
+        new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
   }
 }
 
-public class BonusInitializer: ActorInitializer {
+class BonusPool {
+  public ActorPool<Bonus> pool = new ActorPool<Bonus> { };
 
-  public Field field;
-  public Ship ship;
-  public P47GameManager manager;
-
-  public BonusInitializer(Field field, Ship ship, P47GameManager manager) {
-    this.field = field;
-    this.ship = ship;
-    this.manager = manager;
-  }
+  public void init(int n) { pool.fill(n, () => new Bonus { meshKey = ActorMesh.nextKey() }); }
+  public Bonus? getInstance() { return pool.getInstance(a => a.isExist) is { } i ? pool.actor[i] : null; }
+  public void move() { foreach (var a in pool.actor) if (a.isExist) a.move(); }
+  public void draw(List<float> model, List<float>? color, Blend? blend) { foreach (var a in pool.actor) if (a.isExist) a.draw(model, color, blend); }
+  public void clear() { foreach (var a in pool.actor) a.isExist = false; }
 }

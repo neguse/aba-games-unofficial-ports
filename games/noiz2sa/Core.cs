@@ -1,222 +1,204 @@
 // Copyright 2002 Kenta Cho. All rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
-using static NrCore;
-using static NrAttract;
-using static NrShip;
-using static NrShot;
-using static NrFrag;
-using static NrBonus;
-using static NrBackground;
-using static NrFoe;
-using static NrBarrage;
-using static NrLetter;
-using static NrConstants;
-using static NrArrays;
-using static NrRandom;
-using static NrScreen;
-using static NrSound;
-using static NrPreference;
-using static NrAngles;
-using static NrVector;
 
-public static class NrCore
+static class NrCore
 {
-    public static int status;
-    public static float[][] stagePrm = new float[][]
-    {
-        new float[]
-        {
+    public static int status = 0;
+    public static List<List<float>> stagePrm = [
+        [
             13,
             0.5f,
             0.12f
-        },
-        new float[]
-        {
+        ],
+        [
             2,
             1.8f,
             0.15f
-        },
-        new float[]
-        {
+        ],
+        [
             3,
             3.2f,
             0.1f
-        },
-        new float[]
-        {
+        ],
+        [
             90,
             6.0f,
             0.3f
-        },
-        new float[]
-        {
+        ],
+        [
             5,
             5.0f,
             0.6f
-        },
-        new float[]
-        {
+        ],
+        [
             6,
             10.0f,
             0.6f
-        },
-        new float[]
-        {
+        ],
+        [
             7,
             5.0f,
             2.2f
-        },
-        new float[]
-        {
+        ],
+        [
             98,
             12.0f,
             1.5f
-        },
-        new float[]
-        {
+        ],
+        [
             9,
             10.0f,
             2.0f
-        },
-        new float[]
-        {
+        ],
+        [
             79,
             21.0f,
             1.5f
-        },
-        new float[]
-        {
+        ],
+        [
             -3,
             5.0f,
             0.7f
-        },
-        new float[]
-        {
+        ],
+        [
             -1,
             10.0f,
             1.2f
-        },
-        new float[]
-        {
+        ],
+        [
             -4,
             15.0f,
             1.8f
-        },
-        new float[]
-        {
+        ],
+        [
             -2,
             16.0f,
             1.8f
-        },
-        new float[]
-        {
+        ],
+        [
             0,
             -1.0f,
             0.0f
-        },
-    };
+        ],
+    ];
+    // 起動のときに 1 度だけ呼ぶ。
+    public static void Init()
+    {
+        NrAngles.tantbl = NrData.tangent;
+        NrAngles.sctbl = NrData.sine;
+        NrFoe.foe = NrArrays.Make(NrConstants.FOE_MAX, () => new Foe { });
+        NrShot.shot = NrArrays.Make(NrConstants.SHOT_MAX, () => new Shot { });
+        NrFrag.frag = NrArrays.Make(NrConstants.FRAG_MAX, () => new Frag { });
+        NrBonus.bonus = NrArrays.Make(NrConstants.BONUS_MAX, () => new Bonus { });
+        NrBackground.board = NrArrays.Make(NrConstants.BOARD_MAX, () => new Board { });
+        NrAttract.hiScore.sceneScore = NrArrays.Make(NrConstants.STAGE_NUM, () => Lists.Repeat(0, NrConstants.SCENE_NUM));
+        NrAttract.initHiScore();
+        NrBarrage.initBarragemanager();
+        NrAttract.initAttractManager();
+        initTitle();
+    }
+
     public static void initTitleStage(int stg)
     {
-        initFoes();
-        initBarrages(GameMath.integer(stagePrm[(stg)][(0)]), stagePrm[(stg)][(1)], stagePrm[(stg)][(2)]);
+        NrFoe.initFoes();
+        NrBarrage.initBarrages(GameMath.integer(stagePrm[(stg)][(0)]), stagePrm[(stg)][(1)], stagePrm[(stg)][(2)]);
     }
 
     public static void initTitle()
     {
         int stg = 0;
-        status = TITLE;
-        stg = initTitleAtr();
-        initShip();
-        initShots();
-        initFrags();
-        initBonuses();
-        initBackground();
-        setStageBackground(1);
+        status = NrConstants.TITLE;
+        stg = NrAttract.initTitleAtr();
+        NrShip.initShip();
+        NrShot.initShots();
+        NrFrag.initFrags();
+        NrBonus.initBonuses();
+        NrBackground.initBackground();
+        NrBackground.setStageBackground(1);
         initTitleStage(stg);
     }
 
     public static void initGame(int stg)
     {
-        status = IN_GAME;
-        initShip();
-        initShots();
-        initFoes();
-        initFrags();
-        initBonuses();
-        initBackground();
-        initBarrages(GameMath.integer(stagePrm[(stg)][(0)]), stagePrm[(stg)][(1)], stagePrm[(stg)][(2)]);
-        initGameState(stg);
-        if (stg < STAGE_NUM)
+        status = NrConstants.IN_GAME;
+        NrShip.initShip();
+        NrShot.initShots();
+        NrFoe.initFoes();
+        NrFrag.initFrags();
+        NrBonus.initBonuses();
+        NrBackground.initBackground();
+        NrBarrage.initBarrages(GameMath.integer(stagePrm[(stg)][(0)]), stagePrm[(stg)][(1)], stagePrm[(stg)][(2)]);
+        NrAttract.initGameState(stg);
+        if (stg < NrConstants.STAGE_NUM)
         {
-            setStageBackground(stg % 5 + 1);
-            playMusic(stg % 5 + 1);
+            NrBackground.setStageBackground(stg % 5 + 1);
+            NrSound.playMusic(stg % 5 + 1);
         }
         else
         {
-            if (((!(((insane) != 0)))))
+            if (((!(((NrBarrage.insane) != 0)))))
             {
-                setStageBackground(0);
-                playMusic(0);
+                NrBackground.setStageBackground(0);
+                NrSound.playMusic(0);
             }
             else
             {
-                setStageBackground(6);
-                playMusic(6);
+                NrBackground.setStageBackground(6);
+                NrSound.playMusic(6);
             }
         }
     }
 
     public static void initGameover()
     {
-        status = GAMEOVER;
-        initGameoverAtr();
+        status = NrConstants.GAMEOVER;
+        NrAttract.initGameoverAtr();
     }
 
     public static void initStageClear()
     {
-        status = STAGE_CLEAR;
-        initStageClearAtr();
+        status = NrConstants.STAGE_CLEAR;
+        NrAttract.initStageClearAtr();
     }
 
     public static void move()
     {
         switch (status)
         {
-            case TITLE:
-                moveTitleMenu();
-                moveBackground();
-                addBullets();
-                moveFoes();
+            case NrConstants.TITLE:
+                NrAttract.moveTitleMenu();
+                NrBackground.moveBackground();
+                NrBarrage.addBullets();
+                NrFoe.moveFoes();
                 break;
-            case IN_GAME:
-                moveBackground();
-                addBullets();
-                moveShots();
-                moveShip();
-                moveFoes();
-                moveFrags();
-                moveBonuses();
+            case NrConstants.IN_GAME:
+                NrBackground.moveBackground();
+                NrBarrage.addBullets();
+                NrShot.moveShots();
+                NrShip.moveShip();
+                NrFoe.moveFoes();
+                NrFrag.moveFrags();
+                NrBonus.moveBonuses();
                 break;
-            case GAMEOVER:
-                moveGameover();
-                moveBackground();
-                addBullets();
-                moveShots();
-                moveFoes();
-                moveFrags();
+            case NrConstants.GAMEOVER:
+                NrAttract.moveGameover();
+                NrBackground.moveBackground();
+                NrBarrage.addBullets();
+                NrShot.moveShots();
+                NrFoe.moveFoes();
+                NrFrag.moveFrags();
                 break;
-            case STAGE_CLEAR:
-                moveStageClear();
-                moveBackground();
-                moveShots();
-                moveShip();
-                moveFrags();
-                moveBonuses();
+            case NrConstants.STAGE_CLEAR:
+                NrAttract.moveStageClear();
+                NrBackground.moveBackground();
+                NrShot.moveShots();
+                NrShip.moveShip();
+                NrFrag.moveFrags();
+                NrBonus.moveBonuses();
                 break;
-            case PAUSE:
-                movePause();
+            case NrConstants.PAUSE:
+                NrAttract.movePause();
+                break;
+            default:
                 break;
         }
     }
@@ -225,64 +207,66 @@ public static class NrCore
     {
         switch (status)
         {
-            case TITLE:
-                drawBackground();
-                drawFoes();
-                drawBulletsWake();
-                blendScreen();
-                drawBullets();
-                drawScore();
-                drawTitleMenu();
+            case NrConstants.TITLE:
+                NrBackground.drawBackground();
+                NrFoe.drawFoes();
+                NrFoe.drawBulletsWake();
+                NrScreen.blendScreen();
+                NrFoe.drawBullets();
+                NrAttract.drawScore();
+                NrAttract.drawTitleMenu();
                 break;
-            case IN_GAME:
-                drawBackground();
-                drawBonuses();
-                drawFoes();
-                drawBulletsWake();
-                drawFrags();
-                blendScreen();
-                drawShots();
-                drawShip();
-                drawBullets();
-                drawScore();
+            case NrConstants.IN_GAME:
+                NrBackground.drawBackground();
+                NrBonus.drawBonuses();
+                NrFoe.drawFoes();
+                NrFoe.drawBulletsWake();
+                NrFrag.drawFrags();
+                NrScreen.blendScreen();
+                NrShot.drawShots();
+                NrShip.drawShip();
+                NrFoe.drawBullets();
+                NrAttract.drawScore();
                 break;
-            case GAMEOVER:
-                drawBackground();
-                drawFoes();
-                drawBulletsWake();
-                drawFrags();
-                blendScreen();
-                drawShots();
-                drawBullets();
-                drawScore();
-                drawGameover();
+            case NrConstants.GAMEOVER:
+                NrBackground.drawBackground();
+                NrFoe.drawFoes();
+                NrFoe.drawBulletsWake();
+                NrFrag.drawFrags();
+                NrScreen.blendScreen();
+                NrShot.drawShots();
+                NrFoe.drawBullets();
+                NrAttract.drawScore();
+                NrAttract.drawGameover();
                 break;
-            case STAGE_CLEAR:
-                drawBackground();
-                drawBonuses();
-                drawFrags();
-                blendScreen();
-                drawShots();
-                drawShip();
-                drawScore();
-                drawStageClear();
+            case NrConstants.STAGE_CLEAR:
+                NrBackground.drawBackground();
+                NrBonus.drawBonuses();
+                NrFrag.drawFrags();
+                NrScreen.blendScreen();
+                NrShot.drawShots();
+                NrShip.drawShip();
+                NrAttract.drawScore();
+                NrAttract.drawStageClear();
                 break;
-            case PAUSE:
-                drawBackground();
-                drawBonuses();
-                drawFoes();
-                drawBulletsWake();
-                drawFrags();
-                blendScreen();
-                drawShots();
-                drawShip();
-                drawBullets();
-                drawScore();
-                drawPause();
+            case NrConstants.PAUSE:
+                NrBackground.drawBackground();
+                NrBonus.drawBonuses();
+                NrFoe.drawFoes();
+                NrFoe.drawBulletsWake();
+                NrFrag.drawFrags();
+                NrScreen.blendScreen();
+                NrShot.drawShots();
+                NrShip.drawShip();
+                NrFoe.drawBullets();
+                NrAttract.drawScore();
+                NrAttract.drawPause();
+                break;
+            default:
                 break;
         }
     }
 
-    public static int interval = INTERVAL_BASE;
+    public static int interval = NrConstants.INTERVAL_BASE;
     public static int tick = 0;
 }

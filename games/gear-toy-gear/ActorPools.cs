@@ -1,51 +1,37 @@
 // Copyright 2009 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
 
-public class ActorPools
+class ActorPools
 {
-    private GtgFrame frame;
-    public GameState gameState;
-    private Field field;
-    public Player player;
-    private LaserPool playerLasers;
-    public PlayerHomingLaserPool playerHomingLasers;
-    public ShotPool shots;
-    private EnemyPool enemies;
-    public MiddleEnemyPool middleEnemies;
-    private LaserPool lasers;
-    private TurretPool turrets;
-    private HomingLaserPool homingLasers;
-    private BulletPool bullets;
-    private PillarPool pillars;
-    private ParticlePool particles;
-    private PlatePool plates;
-    public Stage stage;
-    private float shadowDepthOffset;
-    public ActorPools(GtgFrame frame, Pad pad, Replay replay, Record record, Sound sound)
+    public GameState gameState = new GameState { };
+    public Field field = new Field { };
+    public Player player = new Player { };
+    public LaserPool playerLasers = new LaserPool { };
+    public PlayerHomingLaserPool playerHomingLasers = new PlayerHomingLaserPool { };
+    public ShotPool shots = new ShotPool { };
+    public EnemyPool enemies = new EnemyPool { };
+    public MiddleEnemyPool middleEnemies = new MiddleEnemyPool { };
+    public LaserPool lasers = new LaserPool { };
+    public TurretPool turrets = new TurretPool { };
+    public HomingLaserPool homingLasers = new HomingLaserPool { };
+    public BulletPool bullets = new BulletPool { };
+    public PillarPool pillars = new PillarPool { };
+    public ParticlePool particles = new ParticlePool { };
+    public PlatePool plates = new PlatePool { };
+    public Stage stage = new Stage { };
+    float shadowDepthOffset = 0;
+
+    public void Init()
     {
-        this.frame = frame;
-        field = new Field(frame);
-        particles = new ParticlePool(5120, frame);
-        plates = new PlatePool(32, frame, field);
-        gameState = new GameState(frame, pad, record, sound, plates);
-        player = new Player(frame, gameState, field, pad, replay, particles, sound);
-        pillars = new PillarPool(128, frame, field, player);
-        bullets = new BulletPool(128, frame, field, player, pillars, particles);
-        enemies = new EnemyPool(32, frame, gameState, field, bullets, player, pillars, particles, sound);
-        lasers = new LaserPool(256, frame, field);
-        turrets = new TurretPool(16, frame, field, lasers, pillars, player, particles, sound);
-        homingLasers = new HomingLaserPool(16, frame, field, lasers, player, pillars, particles, sound);
-        middleEnemies = new MiddleEnemyPool(8, frame, gameState, field, turrets, homingLasers, bullets, player, particles, sound);
-        shots = new ShotPool(128, frame, field, enemies, middleEnemies, pillars, player, particles);
-        playerLasers = new LaserPool(256, frame, field);
-        playerHomingLasers = new PlayerHomingLaserPool(32, frame, field, playerLasers, player, enemies, middleEnemies, particles);
-        stage = new Stage(enemies, middleEnemies, pillars, player, gameState);
-        turrets.SetParams(middleEnemies);
-        player.SetParams(shots, playerHomingLasers, enemies, middleEnemies);
-        enemies.SetParams(playerHomingLasers);
-        middleEnemies.SetParams(playerHomingLasers);
-        pillars.SetParams(stage);
+        field.Init();
+        particles.Init();
+        player.Init();
+        pillars.Init();
+        bullets.Init();
+        enemies.Init();
+        lasers.Init();
+        middleEnemies.Init();
+        shots.Init();
+        playerLasers.Init();
     }
 
     public void Start(int randomSeed)
@@ -101,7 +87,7 @@ public class ActorPools
 
     public void Draw()
     {
-        frame.ShadowDepthOffset = shadowDepthOffset;
+        Game.frame.ShadowDepthOffset = shadowDepthOffset;
         player.SetLookAt();
         shots.Draw();
         lasers.Draw();

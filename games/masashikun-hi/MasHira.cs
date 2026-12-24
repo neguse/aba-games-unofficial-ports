@@ -1,15 +1,12 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24).
-using System;
-using static MasMath;
+// TinyC# browser adaptation (2026-09-24, 2026-12-24).
 
-public static class MasHira
+static class MasHira
 {
     public const int hiranum = (8 - 1);
     public const int hira2num = (32 - 1);
-    public static MasShape[] hd;
-    public static DHira[] hira = MasArrays.Make((hiranum + 1), () => new DHira());
-    public static DHira2[] hira2 = MasArrays.Make((hira2num + 1), () => new DHira2());
+    public static List<DHira> hira = [];
+    public static List<DHira2> hira2 = [];
     public static int hc = 0;
     public static int hc2 = 0;
     public static void inithira()
@@ -17,16 +14,24 @@ public static class MasHira
         int i = 0;
         hc = 0;
         hc2 = 0;
+        hira = [];
+        hira2 = [];
         {
             i = 0;
-            for (; i <= hiranum; i++)
-                hira[i].cou = 0;
+            while (i <= hiranum)
+            {
+                hira.Add(new DHira { });
+                i++;
+            }
         }
 
         {
             i = 0;
-            for (; i <= hira2num; i++)
-                hira2[i].cou = 0;
+            while (i <= hira2num)
+            {
+                hira2.Add(new DHira2 { });
+                i++;
+            }
         }
     }
 
@@ -35,14 +40,20 @@ public static class MasHira
         int i = 0;
         {
             i = 0;
-            for (; i <= hiranum; i++)
+            while (i <= hiranum)
+            {
                 hira[i].cou = 0;
+                i++;
+            }
         }
 
         {
             i = 0;
-            for (; i <= hira2num; i++)
+            while (i <= hira2num)
+            {
                 hira2[i].cou = 0;
+                i++;
+            }
         }
     }
 
@@ -62,7 +73,7 @@ public static class MasHira
         int i = 0;
         {
             i = 0;
-            for (; i <= hira2num; i++)
+            while (i <= hira2num)
             {
                 hc2 = (((hc2 + 1)) & hira2num);
                 if ((hira2[hc2].cou == 0))
@@ -74,6 +85,7 @@ public static class MasHira
                     hira2[hc2].cou = cou;
                     break;
                 }
+                i++;
             }
         }
     }
@@ -84,7 +96,7 @@ public static class MasHira
         int zoom = 0;
         {
             r = 0;
-            for (; r <= hiranum; r++)
+            while (r <= hiranum)
             {
                 if ((hira[r].cou > 0))
                 {
@@ -102,15 +114,17 @@ public static class MasHira
                     hira[r].y = hira[r].y - (MasMath.Div((100 * zoom), 256));
                     hira[r].cou = hira[r].cou - (1);
                 }
+                r++;
             }
         }
 
         {
             r = 0;
-            for (; r <= hira2num; r++)
+            while (r <= hira2num)
             {
                 if ((hira2[r].cou > 0))
                     hira2[r].cou = hira2[r].cou - (1);
+                r++;
             }
         }
     }
@@ -131,7 +145,7 @@ public static class MasHira
         int len = 0;
         {
             r = 0;
-            for (; r <= hiranum; r++)
+            while (r <= hiranum)
             {
                 if ((hira[r].cou > 0))
                 {
@@ -147,11 +161,11 @@ public static class MasHira
                             zoom = MasMath.Div((hira[r].zoom * ((16 - hira[r].cou))), 16);
                     }
 
-                    len = hira[r].mes.Length;
+                    len = hira[r].mes.Count;
                     stx = stx - (MasMath.Div((zoom * len), 2));
                     {
                         n = 1;
-                        for (; n <= len; n++)
+                        while (n <= len)
                         {
                             i = 0;
                             p = ((int)hira[r].mes[n - 1]);
@@ -229,17 +243,17 @@ public static class MasHira
                                 }
                             }
 
-                            while ((hd[p].pd[i].x != -(32768)))
+                            while ((MasData.hd[p].pd[i].x != -(32768)))
                             {
-                                x = (stx + MasMath.Div((hd[p].pd[i].x * tzm), 256));
-                                y = (tsty + MasMath.Div((hd[p].pd[i].y * tzm), 256));
+                                x = (stx + MasMath.Div((MasData.hd[p].pd[i].x * tzm), 256));
+                                y = (tsty + MasMath.Div((MasData.hd[p].pd[i].y * tzm), 256));
                                 MasPut.setthicklinefirst(x, y);
                                 i = i + (1);
-                                while ((hd[p].pd[i].x != -(32760)))
+                                while ((MasData.hd[p].pd[i].x != -(32760)))
                                 {
-                                    x = (stx + MasMath.Div((hd[p].pd[i].x * tzm), 256));
-                                    y = (tsty + MasMath.Div((hd[p].pd[i].y * tzm), 256));
-                                    MasPut.putthickline(x, y);
+                                    x = (stx + MasMath.Div((MasData.hd[p].pd[i].x * tzm), 256));
+                                    y = (tsty + MasMath.Div((MasData.hd[p].pd[i].y * tzm), 256));
+                                    _ = MasPut.putthickline(x, y);
                                     i = i + (1);
                                 }
 
@@ -247,25 +261,27 @@ public static class MasHira
                             }
 
                             stx = stx + (zoom);
+                            n++;
                         }
                     }
                 }
+                r++;
             }
         }
 
         {
             r = 0;
-            for (; r <= hira2num; r++)
+            while (r <= hira2num)
             {
                 if ((hira2[r].cou > 0))
                 {
                     stx = hira2[r].x;
                     sty = hira2[r].y;
                     zoom = hira2[r].zoom;
-                    len = hira2[r].mes.Length;
+                    len = hira2[r].mes.Count;
                     {
                         n = 1;
-                        for (; n <= len; n++)
+                        while (n <= len)
                         {
                             i = 0;
                             p = ((int)hira2[r].mes[n - 1]);
@@ -343,17 +359,17 @@ public static class MasHira
                                 }
                             }
 
-                            while ((hd[p].pd[i].x != -(32768)))
+                            while ((MasData.hd[p].pd[i].x != -(32768)))
                             {
-                                x = (stx + MasMath.Div((hd[p].pd[i].x * tzm), 256));
-                                y = (tsty + MasMath.Div((hd[p].pd[i].y * tzm), 256));
+                                x = (stx + MasMath.Div((MasData.hd[p].pd[i].x * tzm), 256));
+                                y = (tsty + MasMath.Div((MasData.hd[p].pd[i].y * tzm), 256));
                                 MasPut.setthicklinefirst2(x, y);
                                 i = i + (1);
-                                while ((hd[p].pd[i].x != -(32760)))
+                                while ((MasData.hd[p].pd[i].x != -(32760)))
                                 {
-                                    x = (stx + MasMath.Div((hd[p].pd[i].x * tzm), 256));
-                                    y = (tsty + MasMath.Div((hd[p].pd[i].y * tzm), 256));
-                                    MasPut.putthickline2(x, y);
+                                    x = (stx + MasMath.Div((MasData.hd[p].pd[i].x * tzm), 256));
+                                    y = (tsty + MasMath.Div((MasData.hd[p].pd[i].y * tzm), 256));
+                                    _ = MasPut.putthickline2(x, y);
                                     i = i + (1);
                                 }
 
@@ -361,9 +377,11 @@ public static class MasHira
                             }
 
                             stx = stx + (zoom);
+                            n++;
                         }
                     }
                 }
+                r++;
             }
         }
     }

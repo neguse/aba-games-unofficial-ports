@@ -1,11 +1,11 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
 // Copyright 1997-2002 Makoto Matsumoto and Takuji Nishimura; 2003 Andrew C. Edwards.
-public class Rand
+class Rand
 {
-    int[] state = new int[624];
-    int index = 624;
+    List<int> state = Lists.Repeat(0, 624);
+    // setSeed を呼ぶまでは -1。
+    int index = -1;
 
-    public Rand() { setSeed(5489); }
     public void setSeed(int seed)
     {
         state[0] = seed;
@@ -15,6 +15,7 @@ public class Rand
     }
     public int nextBits()
     {
+        if (index < 0) setSeed(5489);
         if (index >= 624)
         {
             for (int i = 0; i < 624; i++)
@@ -41,7 +42,7 @@ public class Rand
     public float nextFloat(float n)
     {
         int bits = nextBits();
-        float value = ((bits >> 1) & 2147483647) / 1f;
+        float value = (float)((bits >> 1) & 2147483647);
         value = value * 2 + (bits & 1);
         return value / 4294967295f * n;
     }

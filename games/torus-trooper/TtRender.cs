@@ -1,96 +1,105 @@
-using System;
-using System.Collections.Generic;
 using Lub;
 using Lubx;
 
-public static class TtRender
+static class TtRender
 {
-    static readonly List<TtDrawCommand> commands = new();
-    static readonly List<TtDrawBatch> batches = new();
-    static readonly List<float> vertices = new(), faces = new();
-    static readonly List<float>[] eyeData = new List<float>[] { new(), new() };
-    static readonly List<int> white = new() { 255, 255, 255, 255 };
-    static readonly TextureOpts textureOptions = new() { Filter = Gfx.Filter.Linear, Wrap = Gfx.Wrap.Repeat };
-    static readonly PassOpts pass = new() { ClearColor = new float[] { 0, 0, 0, 1 } };
-    static readonly TextureOpts sceneOptions = new() { Target = true, Filter = Gfx.Filter.Nearest };
-    static readonly DrawOpts outputOptions = new() { Depth = false, Cull = Gfx.Cull.None };
-    static readonly Bindings outputBindings = new();
-    static string outputSource;
-    static int used, batchCount, version;
-    static bool anchored;
-    static readonly XrAnchor anchor = new();
-    static readonly float[] world = new float[16], projection = new float[16];
-    static readonly float[] eyeView = new float[16], modelView = new float[16], modelProjection = new float[16];
-    static readonly float[] from = new float[3], to = new float[3], surface = new float[3], up = new float[3];
-    static readonly float[] hudMatrix = new float[] { 1.2f,0,0,0, 0,.9f,0,0, 0,0,0,0, 0,0,-2,1 };
-    public static bool FirstPerson;
-    public static bool Hud;
+    public static readonly List<TtDrawCommand> commands = [];
+    static readonly List<TtDrawBatch> batches = [];
+    static readonly List<float> vertices = [];
+    static readonly List<float> faces = [];
+    static readonly List<byte> white = [255, 255, 255, 255];
+    static readonly TextureOptions textureOptions = new TextureOptions { Filter = GfxFilter.Linear, Wrap = GfxWrap.Repeat };
+    static readonly TextureOptions sceneOptions = new TextureOptions { Target = true, Filter = GfxFilter.Nearest };
+    static int used = 0;
+    public static int batchCount = 0;
+    static int version = 0;
+    static bool anchored = false;
+    public static readonly XrAnchor anchor = new XrAnchor { };
+    static readonly List<float> world = Lists.Repeat(0f, 16);
+    // 最後に描いた眼の view-projection。
+    public static List<float> projection = Lists.Repeat(0f, 16);
+    static readonly List<float> modelView = Lists.Repeat(0f, 16);
+    static readonly List<float> modelProjection = Lists.Repeat(0f, 16);
+    static readonly List<float> from = Lists.Repeat(0f, 3);
+    static readonly List<float> to = Lists.Repeat(0f, 3);
+    static readonly List<float> surface = Lists.Repeat(0f, 3);
+    static readonly List<float> up = Lists.Repeat(0f, 3);
+    static readonly List<float> hudMatrix = [1.2f,0,0,0, 0,0.9f,0,0, 0,0,0,0, 0,0,-2,1];
+    public static bool FirstPerson = false;
+    public static bool Hud = false;
     public static void Begin()
     {
         used = 0; batchCount = 0; Hud = false; version++;
         vertices.Clear(); faces.Clear();
     }
-    static void Add(List<float> data, float[] values)
+
+    static void Add(List<float> data, List<float> values)
     {
-        foreach (float value in values) data.Add(value);
+        foreach (var value in values) data.Add(value);
     }
-    public static void Draw(Mesh mesh, float[] model, float[] tint, float width, Blend? blend, Gfx.Cull cull, DrawImage image = null)
+
+    public static void Draw(Mesh mesh, List<float> model, List<float>? tint, float width, Blend? blend, GfxCull cull, DrawImage? image = null)
     {
-        if (mesh.count == 0) return;
-        if (used == commands.Count) commands.Add(new TtDrawCommand());
+        if (mesh.count() == 0) return;
+        if (used == commands.Count) commands.Add(new TtDrawCommand { });
         var command = commands[used];
         for (int i = 0; i < 16; i++) command.Model[i] = model[i];
         command.Hud = Hud;
-        for (int i = 0; i < 4; i++) command.Tint[i] = tint == null ? 1 : tint[i];
+        for (int i = 0; i < 4; i++) command.Tint[i] = tint is { } color ? color[i] : 1;
         command.Options[0] = width;
         command.Options[3] = image == null ? 0 : 1;
-        command.ImageInfo[0] = image == null ? 1 : image.width;
-        command.ImageInfo[1] = image == null ? 1 : image.height;
-        command.ImageInfo[2] = image == null ? 0 : image.levels - 1;
-        TtDrawBatch batch = batchCount == 0 ? null : batches[batchCount - 1];
-        if (batch == null || batch.Image != image || !GlBlend.Same(batch.Options.Blend, blend) || batch.Options.Cull != cull)
+        command.ImageInfo[0] = image is { } w ? w.width : 1;
+        command.ImageInfo[1] = image is { } h ? h.height : 1;
+        command.ImageInfo[2] = image is { } l ? l.levels - 1 : 0;
+        if (batchCount == 0 || !batches[batchCount - 1].Same(image, blend, cull))
         {
-            if (batchCount == batches.Count) batches.Add(new TtDrawBatch());
-            batch = batches[batchCount];
+            if (batchCount == batches.Count) batches.Add(new TtDrawBatch { });
+            var next = batches[batchCount];
             batchCount++;
-            batch.First = faces.Count / 4; batch.Count = 0; batch.Image = image;
-            batch.Options.Blend = blend; batch.Options.Cull = cull;
+            next.First = faces.Count / 4; next.Count = 0; next.Image = image;
+            next.Blend = blend; next.Cull = cull;
         }
+
         int offset = vertices.Count / 8;
-        foreach (float value in mesh.vertices) vertices.Add(value);
+        foreach (var value in mesh.vertices) vertices.Add(value);
         for (int i = 0; i < mesh.faces.Count; i += 4)
         {
             faces.Add(mesh.faces[i] + offset); faces.Add(mesh.faces[i + 1] + offset);
             faces.Add(mesh.faces[i + 2] + (mesh.faces[i + 3] == 1 ? 0 : offset));
             faces.Add(mesh.faces[i + 3] + used * 2);
         }
-        batch.Count += mesh.count;
+
+        batches[batchCount - 1].Count += mesh.count();
         used++;
     }
-    static float[] WorldView(Ship ship)
+
+    public static List<float> WorldView(Ship ship)
     {
+        var tunnel = Game.manager.tunnel;
         float angle = FirstPerson ? ship._relPos.x : ship._eyePos.x;
-        float y = FirstPerson ? ship._relPos.y : ship._relPos.y * .3f - 3;
+        float y = FirstPerson ? ship._relPos.y : ship._relPos.y * 0.3f - 3;
         float height = FirstPerson ? 1.5f : 8;
-        TrackPosition(from, ship.tunnel, angle, y, height);
-        TrackPosition(to, ship.tunnel, angle, y + 6 + (FirstPerson ? 0 : ship._relPos.y * .3f), FirstPerson ? height : 5);
-        TrackPosition(surface, ship.tunnel, angle, y, 0);
+        TrackPosition(from, tunnel, angle, y, height);
+        TrackPosition(to, tunnel, angle, y + 6 + (FirstPerson ? 0 : ship._relPos.y * 0.3f), FirstPerson ? height : 5);
+        TrackPosition(surface, tunnel, angle, y, 0);
         float length = 0;
         for (int i = 0; i < 3; i++) { up[i] = from[i] - surface[i]; length += up[i] * up[i]; }
-        length = (float)Math.Sqrt(length);
+        length = Math.Sqrt(length);
         for (int i = 0; i < 3; i++) up[i] /= length;
-        FrameMath.LookAt(world, from, to, up, .05f);
+        FrameMath.LookAt(world, from, to, up, 0.05f);
         return world;
     }
-    static void TrackPosition(float[] result, Tunnel tunnel, float angle, float y, float height)
+
+    static void TrackPosition(List<float> result, Tunnel tunnel, float angle, float y, float height)
     {
         var index = tunnel.calcIndex(y);
         var p = tunnel.getPos_4_Single_Single_Int32_Single(angle, index.y, GameMath.integer(index.x),
             1 - height / tunnel.getRadius(y));
         result[0] = p.x; result[1] = p.y; result[2] = p.z;
     }
+
     public static void Recenter() { anchored = false; }
-    static void UpdateAnchor(XrView left, XrView right, bool focused)
+    public static void UpdateAnchor(XrView left, XrView right, bool focused)
     {
         if (!anchored)
         {
@@ -98,90 +107,99 @@ public static class TtRender
             anchored = focused;
         }
     }
-    public static void Present(Ship ship, XrView left, XrView right)
+
+    // XR の間は両眼に、そうでなければ (right が null) window に描く。
+    public static void Present(ShaderRef shader, Ship ship, XrView? left, XrView? right)
     {
-        bool immersive = right != null;
-        if (immersive)
+        if (left is { } l && right is { } r)
         {
-            if (outputSource == null)
-            {
-                Io.LoadText("mesh.output.slang", out var source, out _, out _, out _);
-                outputSource = source;
-            }
-            if (outputSource == null) return;
-            outputOptions.Shader = Gfx.UseShader("tt-output", outputSource, outputSource, 1);
-            if (outputOptions.Shader == null) return;
-            UpdateAnchor(left, right, Xr.Focused());
-            WorldView(ship);
+            if (Assets.Shader("tt-output", "mesh.output.slang", "mesh.output.slang") is not { } output) return;
+            UpdateAnchor(l, r, Xr.Focused());
+            _ = WorldView(ship);
+            PresentXrEye("left", l, shader, output);
+            PresentXrEye("right", r, shader, output);
+            return;
         }
-        var vertexBuffer = Gfx.UseBuffer("tt-vertices", Gfx.BufferType.Storage, vertices, version);
-        var faceBuffer = Gfx.UseBuffer("tt-faces", Gfx.BufferType.Storage, faces, version);
-        var blank = Gfx.UseTexture("tt-white", 1, 1, Gfx.PixelFormat.Rgba8, white, 1);
-        for (int eye = 0; eye < (immersive ? 2 : 1); eye++)
+
+        var (width, height) = Gfx.Size();
+        List<float> data = [];
+        for (int i = 0; i < used; i++) AddDrawData(data, commands[i].Model, commands[i], width);
+        PresentEye("left", width, height, data, shader, Scene.Target);
+    }
+
+    static void PresentXrEye(string eye, XrView view, ShaderRef shader, ShaderRef output)
+    {
+        projection = FrameMath.Transposed(anchor.ViewProjection(view));
+        List<float> data = [];
+        for (int i = 0; i < used; i++)
         {
-            var view = eye == 0 ? left : right;
-            if (immersive)
-            {
-                anchor.ViewProjection(view, eyeView);
-                FrameMath.Transpose(projection, eyeView);
-            }
-            var data = eyeData[eye]; data.Clear();
-            for (int i = 0; i < used; i++)
-            {
-                var command = commands[i];
-                if (immersive)
-                {
-                    FrameMath.Multiply(modelView, command.Model, command.Hud ? hudMatrix : world);
-                    FrameMath.Multiply(modelProjection, modelView, projection);
-                }
-                Add(data, immersive ? modelProjection : command.Model);
-                Add(data, command.Tint);
-                data.Add((float)Math.Max(command.Options[0], view.Width / 640f));
-                for (int j = 1; j < 4; j++) data.Add(command.Options[j]);
-                Add(data, command.ImageInfo);
-            }
-            var drawBuffer = Gfx.UseBuffer(eye == 0 ? "tt-left-draws" : "tt-right-draws", Gfx.BufferType.Storage, data, version);
-            var scene = immersive ? Gfx.UseTexture(eye == 0 ? "tt-left-scene" : "tt-right-scene", view.Width, view.Height, Gfx.PixelFormat.Rgba8, null, 1, sceneOptions) : Scene.Target;
-            pass.Target = scene;
-            Gfx.BeginPass(pass);
-            for (int i = 0; i < batchCount; i++)
-            {
-                var batch = batches[i];
-                batch.Options.Shader = Game.shader;
-                batch.Bindings.Set("verts", vertexBuffer); batch.Bindings.Set("faces", faceBuffer); batch.Bindings.Set("draws", drawBuffer);
-                var texture = batch.Image;
-                var image = texture == null ? null : texture.Use(textureOptions);
-                batch.Bindings.Set("image", image == null ? blank : image);
-                batch.Range[0] = batch.First;
-                batch.Viewport[0] = view.Width; batch.Viewport[1] = view.Height;
-                batch.Bindings.Set("batch", batch.Range); batch.Bindings.Set("viewport", batch.Viewport);
-                Gfx.Draw(batch.Count, batch.Bindings, batch.Options);
-            }
-            Gfx.EndPass();
-            if (immersive)
-            {
-                pass.Target = view.Target;
-                Gfx.BeginPass(pass);
-                outputBindings.Set("scene", scene);
-                Gfx.Draw(3, outputBindings, outputOptions);
-                Gfx.EndPass();
-            }
+            var command = commands[i];
+            FrameMath.Multiply(modelView, command.Model, command.Hud ? hudMatrix : world);
+            FrameMath.Multiply(modelProjection, modelView, projection);
+            AddDrawData(data, modelProjection, command, view.Width);
         }
+
+        var scene = Gfx.UseTextureEmpty($"tt-{eye}-scene", view.Width, view.Height, GfxPixelFormat.Rgba8, sceneOptions);
+        PresentEye(eye, view.Width, view.Height, data, shader, scene);
+        Gfx.BeginPass(new PassOptions { Target = view.Target, ClearColor = new Color(0, 0, 0) });
+        Gfx.Draw(output, 3, [new Binding("scene", scene)], new DrawOptions { Depth = false, Cull = GfxCull.None });
+        Gfx.EndPass();
+    }
+
+    static void AddDrawData(List<float> data, List<float> model, TtDrawCommand command, int width)
+    {
+        Add(data, model);
+        Add(data, command.Tint);
+        data.Add(Math.Max(command.Options[0], width / 640f));
+        for (int i = 1; i < 4; i++) data.Add(command.Options[i]);
+        Add(data, command.ImageInfo);
+    }
+
+    static void PresentEye(string eye, int width, int height, List<float> data, ShaderRef shader, TextureRef scene)
+    {
+        var vertexBuffer = Gfx.UseBuffer("tt-vertices", vertices, version);
+        var faceBuffer = Gfx.UseBuffer("tt-faces", faces, version);
+        var drawBuffer = Gfx.UseBuffer($"tt-{eye}-draws", data, version);
+        var blank = Gfx.UseTexture("tt-white", 1, 1, GfxPixelFormat.Rgba8, white, 1, new TextureOptions { });
+        Gfx.BeginPass(new PassOptions { Target = scene, ClearColor = new Color(0, 0, 0) });
+        for (int i = 0; i < batchCount; i++)
+        {
+            var batch = batches[i];
+            var texture = batch.Image is { } picture ? picture.Use(textureOptions) : null;
+            Gfx.Draw(shader, batch.Count, [
+                new Binding("verts", vertexBuffer),
+                new Binding("faces", faceBuffer),
+                new Binding("draws", drawBuffer),
+                new Binding("image", texture ?? blank),
+                new Binding("batch", new Vec4(batch.First, 0, 0, 0)),
+                new Binding("viewport", new Vec4(width, height, 0, 0)),
+            ], new DrawOptions { Blend = batch.Blend, Depth = false, Cull = batch.Cull });
+        }
+
+        Gfx.EndPass();
     }
 }
 
-sealed class TtDrawCommand
+class TtDrawCommand
 {
-    public bool Hud;
-    public readonly float[] Model = new float[16];
-    public readonly float[] Tint = new float[4], Options = new float[] { 0, 0, 0, 0 }, ImageInfo = new float[] { 0, 0, 0, 0 };
+    public bool Hud = false;
+    public List<float> Model = Lists.Repeat(0f, 16);
+    public List<float> Tint = Lists.Repeat(0f, 4);
+    public List<float> Options = [0, 0, 0, 0];
+    public List<float> ImageInfo = [0, 0, 0, 0];
 }
-sealed class TtDrawBatch
+
+// 続けて描ける、同じ設定の三角形。
+class TtDrawBatch
 {
-    public int First, Count;
-    public DrawImage Image;
-    public readonly DrawOpts Options = new() { Depth = false };
-    public readonly float[] Range = new float[] { 0, 0, 0, 0 };
-    public readonly float[] Viewport = new float[] { 0, 0, 0, 0 };
-    public readonly Bindings Bindings = new();
+    public int First = 0;
+    public int Count = 0;
+    public DrawImage? Image = null;
+    public Blend? Blend = null;
+    public GfxCull Cull = GfxCull.None;
+
+    public bool Same(DrawImage? image, Blend? blend, GfxCull cull)
+    {
+        return Image == image && Blend == blend && Cull == cull;
+    }
 }

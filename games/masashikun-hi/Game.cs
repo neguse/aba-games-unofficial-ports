@@ -1,19 +1,27 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24, 2026-10-25).
-using System;
+// TinyC# browser adaptation (2026-09-24, 2026-10-25, 2026-12-24).
 using Lub;
 
-public static class Game
+// 1 歩の間のマウス。Motion は動いた長さ、Button は 1 が押した、2 が押し続けている、0 が離している。
+record struct MoveInput(int Motion, int Button);
+
+static class Game
 {
-    static float elapsed;
-    static int dx, dy, keyMove;
-    static bool buttonHeld, pressPending, scoresLoaded;
-    // Runs before each move step, while that step's mouse input is still set; the browser test observes it here.
-    public static Action beforeMove;
-    public static void OnInit()
+    static float elapsed = 0;
+    static int dx = 0;
+    static int dy = 0;
+    static int keyMove = 0;
+    static bool buttonHeld = false;
+    static bool pressPending = false;
+    static bool scoresLoaded = false;
+    // この frame に進めた歩ごとの入力。試験が読む。
+    public static List<MoveInput> steps = [];
+
+    public static void Init()
     {
         MasMain.initall();
-        MasMath.Seed = TinySystem.Random.Shared.Next();
+        // 並びは起動のたびに違う。
+        MasMath.Seed = Bits.OfFloat(Sys.Seconds());
     }
 
     // MasPanel が呼ぶ操作 (原作のメニューとマウスの代わり)。
@@ -85,17 +93,23 @@ public static class Game
         pressPending = false;
     }
 
-    public static void OnFrame(float dt)
+    public static void Frame(float dt)
     {
+        foreach (var e in Input.Events())
+        {
+            if (e is KeyDownEvent down)
+                MasPanel.OnKey(down.Key);
+        }
+
         if (!scoresLoaded && GameSave.Ready("scores"))
         {
             scoresLoaded = true;
-            string? scores = GameSave.Load("scores");
-            if (scores != null)
+            if (GameSave.Load("scores") is { } scores)
                 MasScores.Load(scores);
         }
 
         MasPanel.Update(dt);
+        steps.Clear();
         if (!MasScores.hscsf)
         {
             elapsed += Math.Min(dt, 0.25f);
@@ -110,7 +124,7 @@ public static class Game
                     elapsed -= 0.033f;
                     MasForm.mousebt = pressPending ? 1 : buttonHeld ? 2 : 0;
                     pressPending = false;
-                    if (beforeMove != null) beforeMove();
+                    steps.Add(new MoveInput(MasForm.mousemv, MasForm.mousebt));
                     MasMain.moveall();
                     if (MasForm.mousebt == 1)
                         MasForm.mousebt = 2;
@@ -126,13 +140,7 @@ public static class Game
         MasForm.Frame();
     }
 
-    public static void OnEvent(EventData e)
-    {
-        if (e.Kind == EventKind.KeyDown)
-            MasPanel.OnKey(e.Key);
-    }
-
-    public static void OnQuit()
+    public static void Quit()
     {
         MasScores.Save();
     }

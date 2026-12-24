@@ -1,84 +1,55 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class TitleManager
+class TitleManager
 {
     public const float INITIAL_SCROLL_SPEED = 0.025f;
-    public PrefManager prefManager;
-    public RecordablePad pad;
-    public RecordableMouse mouse;
-    public Field field;
-    public GameManager gameManager;
-    public Mesh logo, decoration;
-    public int cnt;
-    public ReplayData _replayData;
-    public ReplayData replayData
-    {
-        set
-        {
-            _replayData = value;
-        }
-    }
-
-    public int btnPressedCnt;
-    public int gameMode;
-    public TitleManager(PrefManager prefManager, RecordablePad pad, RecordableMouse mouse, Field field, GameManager gameManager)
-    {
-        this.prefManager = prefManager;
-        this.pad = pad;
-        this.mouse = mouse;
-        this.field = field;
-        this.gameManager = gameManager;
-        init();
-    }
-
+    public Mesh logo = new Mesh { key = "title-logo" };
+    public Mesh decoration = new Mesh { key = "title-decoration" };
+    public int cnt = 0;
+    // 後ろで流している replay。無ければ null。
+    public ReplayData? replayData = null;
+    public int btnPressedCnt = 0;
+    public int gameMode = 0;
     public void init()
     {
-        logo = new Mesh("title-logo");
-        logo.Vertex(0, -63, 0, new float[] { 0, 0, 0, 1 });
-        logo.Vertex(255, -63, 0, new float[] { 1, 0, 0, 1 });
-        logo.Vertex(255, 0, 0, new float[] { 1, 1, 0, 1 });
-        logo.Vertex(0, 0, 0, new float[] { 0, 1, 0, 1 });
+        var prefManager = Game.manager.prefManager;
+        logo.Vertex(0, -63, 0, [0, 0, 0, 1]);
+        logo.Vertex(255, -63, 0, [1, 0, 0, 1]);
+        logo.Vertex(255, 0, 0, [1, 1, 0, 1]);
+        logo.Vertex(0, 0, 0, [0, 1, 0, 1]);
         logo.Quads(0, 4);
-        decoration = new Mesh("title-decoration");
-        float[] color = new float[] { 1, 1, 1, 1 };
-        int first1 = decoration.vertexCount;
+        List<float> color = [1, 1, 1, 1];
+        int first1 = decoration.vertexCount();
         decoration.Vertex(-80, -7, 0, color);
         decoration.Vertex(-20, -7, 0, color);
         decoration.Vertex(10, -70, 0, color);
-        decoration.LineStrip(first1, decoration.vertexCount - first1);
-        int first2 = decoration.vertexCount;
+        decoration.LineStrip(first1, decoration.vertexCount() - first1);
+        int first2 = decoration.vertexCount();
         decoration.Vertex(45, -2, 0, color);
         decoration.Vertex(-15, -2, 0, color);
         decoration.Vertex(-45, 61, 0, color);
-        decoration.LineStrip(first2, decoration.vertexCount - first2);
-        int first3 = decoration.vertexCount;
-        color = new float[] { 1, 1, 1, 1 };
+        decoration.LineStrip(first2, decoration.vertexCount() - first2);
+        int first3 = decoration.vertexCount();
+        color = [1, 1, 1, 1];
         decoration.Vertex(-19, -6, 0, color);
-        color = new float[] { 0, 0, 0, 1 };
+        color = [0, 0, 0, 1];
         decoration.Vertex(-79, -6, 0, color);
         decoration.Vertex(11, -69, 0, color);
-        decoration.Fan(first3, decoration.vertexCount - first3);
-        int first4 = decoration.vertexCount;
-        color = new float[] { 1, 1, 1, 1 };
+        decoration.Fan(first3, decoration.vertexCount() - first3);
+        int first4 = decoration.vertexCount();
+        color = [1, 1, 1, 1];
         decoration.Vertex(-16, -3, 0, color);
-        color = new float[] { 0, 0, 0, 1 };
+        color = [0, 0, 0, 1];
         decoration.Vertex(44, -3, 0, color);
         decoration.Vertex(-46, 60, 0, color);
-        decoration.Fan(first4, decoration.vertexCount - first4);
+        decoration.Fan(first4, decoration.vertexCount() - first4);
         gameMode = prefManager.prefData.gameMode;
-    }
-
-    public void close()
-    {
-        logo = null; decoration = null;
     }
 
     public void start()
     {
+        var field = Game.manager.field;
         cnt = 0;
         field.start();
         btnPressedCnt = 1;
@@ -86,7 +57,10 @@ public class TitleManager
 
     public void move()
     {
-        if (!(_replayData != null))
+        var field = Game.manager.field;
+        var pad = Game.manager.pad;
+        var mouse = Game.manager.mouse;
+        if (replayData == null)
         {
             field.move();
             field.scroll(INITIAL_SCROLL_SPEED, true);
@@ -97,7 +71,7 @@ public class TitleManager
         if (btnPressedCnt <= 0)
         {
             if ((((input.button & PadStateButton.A) != 0) || ((gameMode == InGameStateGameMode.MOUSE) && ((mouseInput.button & MouseStateButton.LEFT) != 0))) && (gameMode >= 0))
-                gameManager.startInGame(gameMode);
+                Game.manager.startInGame(gameMode);
             int gmc = 0;
             if (((input.button & PadStateButton.B) != 0) || ((input.dir & PadStateDir.DOWN) != 0))
                 gmc = 1;
@@ -110,7 +84,7 @@ public class TitleManager
                     gameMode = -1;
                 else if (gameMode < -1)
                     gameMode = InGameState.GAME_MODE_NUM - 1;
-                if ((gameMode == -1) && (_replayData != null))
+                if ((gameMode == -1) && (replayData != null))
                 {
                     SoundManager.enableBgm();
                     SoundManager.enableSe();
@@ -132,8 +106,9 @@ public class TitleManager
         cnt++;
     }
 
-    public void draw(float[] model)
+    public void draw(List<float> model)
     {
+        var prefManager = Game.manager.prefManager;
         if (gameMode < 0)
         {
             Letter.drawString(model, "REPLAY", 3, 400, 5);
@@ -148,12 +123,13 @@ public class TitleManager
                 ts = 0.5f;
         }
 
-        float[] parent1 = model;
+        List<float> parent1 = model;
         model = Transform.Translate(model, 80 * ts, 240, 0);
         model = Transform.Scale(model, ts, ts, 0);
-        Gfx.Draw(logo.count, logo.Bindings(model, null, 1, 0, GunroarTitleImage.title),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = GlBlend.SrcAlphaOne });
-        Gfx.Draw(decoration.count, decoration.Bindings(model, null, 3), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = GlBlend.SrcAlphaOne });
+        Gfx.Draw(Game.shader, logo.count(), logo.Bindings(model, null, 1, 0, GunroarTitleImage.title),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOne });
+        Gfx.Draw(Game.shader, decoration.count(), decoration.Bindings(model, null, 3),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOne });
         model = parent1;
         if (cnt > 150)
         {
@@ -165,8 +141,8 @@ public class TitleManager
         {
             Letter.drawString(model, "LAST", 3, 345, 4, LetterDirection.TO_RIGHT, 1);
             int ls = 0;
-            if (_replayData != null)
-                ls = _replayData.score;
+            if (replayData is { } replay)
+                ls = replay.score;
             Letter.drawNum(model, ls, 80, 360, 4, 0, 9);
         }
 

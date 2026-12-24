@@ -1,16 +1,9 @@
 // Copyright 2004 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class Shot : Actor
+class Shot
 {
-    public string meshKey;
-    public bool exists;
-    public Shot() { meshKey = ActorMesh.nextKey(); }
-    public bool getExist() { return exists; }
-    public void setExist(bool value) { exists = value; }
+    public bool exists = false;
     public const float SPEED = 0.75f;
     public const float RANGE_MIN = 2;
     public const float SIZE_MIN = 0.1f;
@@ -19,33 +12,30 @@ public class Shot : Actor
     public const float RANGE_RATIO = 0.5f;
     public const float CHARGE_RELEASE_RATIO = 0.25f;
     public const int MAX_MULTIPLIER = 100;
-    public static ShotShape shotShape, chargeShotShape;
-    public static Rand rand = new Rand();
-    public Tunnel tunnel;
-    public EnemyPool enemies;
-    public BulletActorPool bullets;
-    public FloatLetterPool floatLetters;
-    public ParticlePool particles;
-    public Ship ship;
-    public Vector pos;
-    public float chargeCnt, chargeSeCnt;
-    public float cnt;
-    public float range;
-    public float size, trgSize;
-    public bool chargeShot;
-    public bool inCharge;
-    public bool starShell;
-    public ResizableDrawable shape;
-    public int multiplier;
-    public int _damage;
-    public float deg;
+    public static ShotShape shotShape = new ShotShape { };
+    public static ShotShape chargeShotShape = new ShotShape { };
+    public static Rand rand = new Rand { };
+    public Vector pos = new Vector { };
+    public float chargeCnt = 0;
+    public float chargeSeCnt = 0;
+    public float cnt = 0;
+    public float range = 0;
+    public float size = 0;
+    public float trgSize = 0;
+    public bool chargeShot = false;
+    public bool inCharge = false;
+    public bool starShell = false;
+    public ResizableShotShape shape = new ResizableShotShape { };
+    public int multiplier = 0;
+    public int _damage = 0;
+    public float deg = 0;
     public static void init_0()
     {
-        shotShape = new ShotShape();
+        shotShape = new ShotShape { };
         shotShape.create(false);
-        chargeShotShape = new ShotShape();
+        chargeShotShape = new ShotShape { };
         chargeShotShape.create(true);
-        rand = new Rand();
+        rand = new Rand { };
     }
 
     public static void setRandSeed(int seed)
@@ -58,40 +48,22 @@ public class Shot : Actor
         shotShape.close();
     }
 
-    public void init_1(List<object> args)
-    {
-        tunnel = (Tunnel)args[0];
-        enemies = (EnemyPool)args[1];
-        bullets = (BulletActorPool)args[2];
-        floatLetters = (FloatLetterPool)args[3];
-        particles = (ParticlePool)args[4];
-        ship = (Ship)args[5];
-        pos = new Vector();
-        shape = new ResizableDrawable();
-    }
-
-    public void set_3(bool charge = false, bool star = false, float d = 0)
+    public void set(bool charge = false, bool star = false, float d = 0)
     {
         cnt = 0;
         multiplier = 1;
         if (charge)
         {
-            {
-                inCharge = true;
-                chargeShot = inCharge;
-            }
-
+            inCharge = true;
+            chargeShot = true;
             range = 0;
             {
                 chargeSeCnt = 0;
                 chargeCnt = chargeSeCnt;
             }
 
-            {
-                trgSize = 0;
-                size = trgSize;
-            }
-
+            trgSize = 0;
+            size = 0;
             _damage = 100;
             starShell = false;
             deg = d;
@@ -99,27 +71,21 @@ public class Shot : Actor
         }
         else
         {
-            {
-                inCharge = false;
-                chargeShot = inCharge;
-            }
-
+            inCharge = false;
+            chargeShot = false;
             range = Ship.IN_SIGHT_DEPTH_DEFAULT;
             {
                 chargeSeCnt = 0;
                 chargeCnt = chargeSeCnt;
             }
 
-            {
-                trgSize = 1;
-                size = trgSize;
-            }
-
+            trgSize = 1;
+            size = 1;
             _damage = 1;
             starShell = star;
             deg = d;
             shape.shape = shotShape;
-            SoundManager.playSe("shot.wav");
+            SoundManager.playSe("shot");
         }
 
         exists = true;
@@ -142,7 +108,7 @@ public class Shot : Actor
         inCharge = false;
         range = RANGE_MIN + chargeCnt * RANGE_RATIO;
         trgSize = SIZE_MIN + chargeCnt * SIZE_RATIO;
-        SoundManager.playSe("charge_shot.wav");
+        SoundManager.playSe("charge_shot");
     }
 
     public void remove()
@@ -152,6 +118,9 @@ public class Shot : Actor
 
     public void move()
     {
+        var enemies = Game.manager.enemies;
+        var bullets = Game.manager.bullets;
+        var particles = Game.manager.particles;
         if (inCharge)
         {
             if (chargeCnt < MAX_CHARGE)
@@ -161,13 +130,13 @@ public class Shot : Actor
             }
 
             if (SimulationTime.Period(chargeSeCnt + 51, 52))
-                SoundManager.playSe("charge.wav");
+                SoundManager.playSe("charge");
             chargeSeCnt += SimulationTime.Step;
         }
         else
         {
-            pos.x = pos.x + (sin(deg) * SPEED * SimulationTime.Step);
-            pos.y = pos.y + (cos(deg) * SPEED * SimulationTime.Step);
+            pos.x = pos.x + (GameMath.sin(deg) * SPEED * SimulationTime.Step);
+            pos.y = pos.y + (GameMath.cos(deg) * SPEED * SimulationTime.Step);
             range = range - (SPEED * SimulationTime.Step);
             if (range <= 0)
                 remove();
@@ -191,9 +160,8 @@ public class Shot : Actor
                 pn = 3;
             for (int i = 0; i < pn; i++)
             {
-                Particle pt = particles.getInstance();
-                if ((pt != null))
-                    pt.set_12(pos, 1, rand.nextSignedFloat(PI / 2) + PI, rand.nextSignedFloat(0.5f), 0.05f, 0.6f, 1, 0.8f, GameMath.integer(chargeCnt * 32 / MAX_CHARGE) + 4);
+                if (particles.getInstance() is { } pt)
+                    pt.set(pos, 1, rand.nextSignedFloat(Math.PI / 2) + Math.PI, rand.nextSignedFloat(0.5f), 0.05f, 0.6f, 1, 0.8f, GameMath.integer(chargeCnt * 32 / MAX_CHARGE) + 4);
             }
         }
 
@@ -202,6 +170,8 @@ public class Shot : Actor
 
     public void addScore(int sc, Vector pos)
     {
+        var floatLetters = Game.manager.floatLetters;
+        var ship = Game.manager.ship;
         ship.addScore(sc * multiplier);
         if (multiplier > 1)
         {
@@ -214,7 +184,7 @@ public class Shot : Actor
             else if (sc >= 2000)
                 size = 0.7f;
             size = size * ((1 + multiplier * 0.01f));
-            fl.set_4("X" + multiplier.ToString(), pos, size * pos.y, GameMath.integer((30 + multiplier * 0.3f)));
+            fl.set($"X{multiplier}", pos, size * pos.y, GameMath.integer((30 + multiplier * 0.3f)));
         }
 
         if (chargeShot)
@@ -228,38 +198,37 @@ public class Shot : Actor
         }
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth)
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
+        var tunnel = Game.manager.tunnel;
         Vector3 sp = tunnel.getPos_1_Vector(pos);
-        float[] parent1 = model;
+        List<float> parent1 = model;
         model = Transform.Translate(model, sp.x, sp.y, sp.z);
-        model = Transform.Rotate(model, deg * 180 / PI, 0, 1, 10);
+        model = Transform.Rotate(model, deg * 180 / Math.PI, 0, 1, 10);
         model = Transform.Rotate(model, cnt * 7, 0, 0, 1);
         shape.draw(model, tint, blend, cull, lineWidth);
         model = parent1;
     }
 
-    public int damage
+    public int damage()
     {
-        get
-        {
-            return _damage;
-        }
+        return _damage;
     }
 }
 
-public class ShotPool
+class ShotPool
 {
-    ActorPool<Shot> pool;
-    public Shot[] actor;
-    public ShotPool(int n, List<object> args)
-    {
-        pool = new ActorPool<Shot>(n, args, () => new Shot());
-        actor = pool.actor;
-    }
-    public Shot getInstance() { return pool.getInstance(); }
+    public ActorPool<Shot> pool = new ActorPool<Shot> { };
+
+    public void init(int n) { pool.fill(n, () => new Shot { }); }
+    public Shot? getInstance() { return pool.getInstance(a => a.exists) is { } i ? pool.actor[i] : null; }
     public Shot getInstanceForced() { return pool.getInstanceForced(); }
-    public void move() { pool.move(); }
-    public void draw(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth) { pool.draw(model, tint, blend, cull, lineWidth); }
-    public void clear() { pool.clear(); }
+    public void move() { foreach (var a in pool.actor) if (a.exists) a.move(); }
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth) { foreach (var a in pool.actor) if (a.exists) a.draw(model, tint, blend, cull, lineWidth); }
+    public void clear()
+    {
+        foreach (var a in pool.actor)
+            a.exists = false;
+        pool.reset();
+    }
 }

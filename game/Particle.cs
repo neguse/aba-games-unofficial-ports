@@ -1,38 +1,23 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
 using Lub;
-public class Particle: Actor {
-  public bool isExist;
-  public bool getExist() { return isExist; }
-  public void setExist(bool value) { isExist = value; }
+class Particle {
+  public bool isExist = false;
 
-  public static Rand rand = new Rand();
-  public Vector pos;
-  public Vector vel;
-  public float alpha;
-  public float size;
-  public int type;
-  public int cnt;
-
-
-
-  public Actor newActor() {
-    return new Particle();
-  }
-
-  public void init(ActorInitializer ini) {
-    pos = new Vector();
-    vel = new Vector();
-  }
+  public static Rand rand = new Rand { };
+  public Vector pos = new Vector { };
+  public Vector vel = new Vector { };
+  public float alpha = 0;
+  public float size = 0;
+  public int type = 0;
+  public int cnt = 0;
 
   public void set(Vector p, float deg, float od, float speed, float s, int t) {
     pos.x = p.x;
     pos.y = p.y;
     float sb = rand.nextFloat(0.5f) + 0.75f;
     float d = deg + rand.nextSignedFloat(od);
-    vel.x = -sin(d) * speed * sb;
-    vel.y = -cos(d) * speed * sb;
+    vel.x = -Math.Sin(d) * speed * sb;
+    vel.y = -Math.Cos(d) * speed * sb;
     cnt = 16 + rand.nextInt(16);
     alpha = 0.8f + rand.nextFloat(0.2f);
     sb = rand.nextFloat(0.5f) + 0.75f;
@@ -57,21 +42,26 @@ public class Particle: Actor {
     case ParticleType.SPARK:
       size *= 1.01f;
       break;
+    default:
+        break;
     }
   }
 
-  public void draw(float[] model, float[] tint, Blend? blend, Mesh target = null) {
-    Mesh mesh = target;
+  // mesh に四角を 1 つ足す。
+  public void draw(Mesh mesh) {
+    List<float> tint = [1, 1, 1, alpha];
     switch (type) {
     case ParticleType.SMOKE:
-      tint = new float[] { 0.8f, 0.8f, 0.8f, alpha };
+      tint = [0.8f, 0.8f, 0.8f, alpha];
       break;
     case ParticleType.SPARK:
       if ((cnt & 1) == 0)
-	tint = new float[] { 1, 0.4f, 0.2f, alpha };
+	tint = [1, 0.4f, 0.2f, alpha];
       else
-	tint = new float[] { 1, 1, 0.1f, alpha };
+	tint = [1, 1, 0.1f, alpha];
       break;
+    default:
+        break;
     }
     mesh.Vertex(pos.x - size, pos.y - size, 0, tint);
     mesh.Vertex(pos.x + size, pos.y - size, 0, tint);
@@ -80,28 +70,25 @@ public class Particle: Actor {
   }
 }
 
-public class ParticleInitializer: ActorInitializer {
-}
+class ParticlePool {
+  public ActorPool<Particle> pool = new ActorPool<Particle> { };
 
-public class ParticlePool {
-  ActorPool pool;
-  public Actor[] actor;
-
-  public ParticlePool(int n, ActorInitializer ini) {
-    pool = new ActorPool(n, new Particle(), ini);
-    actor = pool.actor;
-  }
-  public Actor getInstanceForced() { return pool.getInstanceForced(); }
-  public void move() { pool.move(); }
-  public void draw(float[] model, float[] color, Blend? blend, Mesh target = null) { pool.draw(model, color, blend, target); }
-  public void clear() { pool.clear(); }
+  public void init(int n) { pool.fill(n, () => new Particle { }); }
+  public Particle getInstanceForced() { return pool.getInstanceForced(); }
+  public void move() { foreach (var a in pool.actor) if (a.isExist) a.move(); }
+  public void draw(Mesh mesh) { foreach (var a in pool.actor) if (a.isExist) a.draw(mesh); }
+  public void clear() { foreach (var a in pool.actor) a.isExist = false; }
 
   public void add(int n, Vector pos, float deg, float degWdt, float speed, float size, int type) {
     for (int i = 0; i < n; i++) {
-      Particle p = (Particle) getInstanceForced();
+      var p = getInstanceForced();
       p.set(pos, deg, degWdt, speed, size, type);
     }
   }
 }
 
-  public static class ParticleType { public const int SMOKE = 0; public const int SPARK = 1; }
+static class ParticleType
+{
+    public const int SMOKE = 0;
+    public const int SPARK = 1;
+}

@@ -1,59 +1,40 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class Shot : Actor, OdeActor
+class Shot
 {
-    public string meshKey;
-    public bool exists;
-    public OdeBody ode;
-    public Field field;
-    public ParticlePool particles;
-    public Vector pos;
-    public int cnt;
-    public int removeCnt;
-    public float _deg;
-    public ShapeGroup shape;
-    public LinePoint linePoint;
-    public Shot()
+    public required string meshKey;
+    public OdeBody ode = new OdeBody { };
+    public Vector pos = new Vector { };
+    public int cnt = 0;
+    public int removeCnt = 0;
+    public float _deg = 0;
+    public required ShapeGroup shape;
+    public required LinePoint linePoint;
+    public static Shot Make()
     {
-        meshKey = ActorMesh.nextKey();
-        ode = new OdeBody(this);
+        var shot = new Shot
+        {
+            meshKey = ActorMesh.nextKey(),
+            shape = new ShapeGroup { shapes = [Square.Make(MASS, 0, 0, SIZE * 0.2f, SIZE)] },
+            linePoint = LinePoint.Make(),
+        };
+        shot.linePoint.setSpectrumParams(0.2f, 0.4f, 0, 0.8f);
+        _ = shot.linePoint.alpha(0.5f);
+        return shot;
     }
 
-    public OdeBody getOde()
+    public void setUp(Vector3 p, float d)
     {
-        return ode;
-    }
-
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public string getMeshKey()
-    {
-        return meshKey;
-    }
-
-    public void set_2(Vector3 p, float d)
-    {
-        ode.set_1();
-        pos.x = p.x - sin(d) * 0.5f;
-        pos.y = p.y + cos(d) * 0.5f;
-        McdPhysics.BodyPosition(ode._bodyId, pos.x, pos.y, 0);
+        ode.create(this);
+        pos.x = p.x - GameMath.sin(d) * 0.5f;
+        pos.y = p.y + GameMath.cos(d) * 0.5f;
+        Ode.BodyPosition(ode._bodyId, pos.x, pos.y, 0);
         _deg = d;
         ode.setDeg(d);
         shape.setMass_3(this);
-        shape.setGeom(this, null);
-        ode.addForce(-sin(d) * FORCE, cos(d) * FORCE);
+        shape.setGeom(this, OdeHandle.None);
+        ode.addForce(-GameMath.sin(d) * FORCE, GameMath.cos(d) * FORCE);
         cnt = 0;
         removeCnt = 0;
         linePoint.init_0();
@@ -61,11 +42,12 @@ public class Shot : Actor, OdeActor
 
     public void move_0()
     {
+        var field = Game.manager.field;
         cnt++;
-        float[] p = McdPhysics.BodyVector(ode._bodyId, 0);
-        pos.x = p[0];
-        pos.y = p[1];
-        McdPhysics.BodyPosition(ode._bodyId, pos.x, pos.y, 0);
+        var p = Ode.GetPosition(ode._bodyId);
+        pos.x = p.X;
+        pos.y = p.Y;
+        Ode.BodyPosition(ode._bodyId, pos.x, pos.y, 0);
         if (removeCnt > 0)
         {
             removeCnt++;
@@ -88,10 +70,10 @@ public class Shot : Actor, OdeActor
 
     public void collide_2(OdeActor actor, Collision flags)
     {
+        var particles = Game.manager.particles;
         flags.feedback = false;
-        flags.hit = flags.feedback;
-        Enemy e = ((actor is Enemy ? (Enemy)actor : null));
-        if ((e) != null)
+        flags.hit = false;
+        if (actor is Enemy)
         {
             if (removeCnt <= 0)
             {
@@ -99,9 +81,9 @@ public class Shot : Actor, OdeActor
                 for (int i = 0; i < 3; i++)
                 {
                     Particle p = particles.getInstanceForced();
-                    float d = deg() + PI + rand.nextSignedFloat(0.4f);
+                    float d = deg() + Math.PI + rand.nextSignedFloat(0.4f);
                     float v = 0.2f + rand.nextFloat(0.2f);
-                    p.set_8_Vector_Single_Single_Single_Single_Single_Single_Int32(pos, -sin(d) * v, cos(d) * v, 0.15f + rand.nextFloat(0.15f), 0.5f, 1, 0);
+                    p.setAt(pos, -GameMath.sin(d) * v, GameMath.cos(d) * v, 0.15f + rand.nextFloat(0.15f), 0.5f, 1, 0);
                 }
 
                 SoundManager.playSe("hit.wav");
@@ -113,25 +95,23 @@ public class Shot : Actor, OdeActor
 
     public void recordLinePoints_0()
     {
-        float[] model = Transform.Identity();
-        float[] parent1 = model;
+        List<float> model = Transform.Identity();
+        List<float> parent1 = model;
         model = Transform.Translate(model, pos.x, pos.y, 0);
-        model = Transform.Rotate(model, _deg * 180 / PI, 0, 0, 1);
+        model = Transform.Rotate(model, _deg * 180 / Math.PI, 0, 0, 1);
         linePoint.beginRecord(model);
         shape.recordLinePoints_1(linePoint);
         linePoint.endRecord();
         model = parent1;
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key)
     {
         if (removeCnt > 0)
             return;
-        linePoint.drawSpectrum(model, tint, blend, key + "-drawSpectrum-1");
-        blend = GlBlend.SrcAlphaOneMinusSrcAlpha;
-        shape.drawShadow_1(model, tint, blend, key + "-drawShadow_1-1", linePoint);
-        blend = GlBlend.SrcAlphaOne;
-        linePoint.draw(model, tint, blend, key + "-draw-1");
+        linePoint.drawSpectrum(model, tint, blend, $"{key}-drawSpectrum-1");
+        shape.drawShadow_1(model, GlBlend.SrcAlphaOneMinusSrcAlpha, $"{key}-drawShadow_1-1", linePoint);
+        linePoint.draw(model, tint, blend, $"{key}-draw-1");
     }
 
     public float deg()
@@ -142,39 +122,10 @@ public class Shot : Actor, OdeActor
     public const float FORCE = 3000;
     public const float SIZE = 1.2f;
     public const float MASS = 20;
-    public static Rand rand;
-    public static void init_0()
-    {
-        rand = new Rand();
-    }
-
+    public static Rand rand = new Rand { };
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
-    }
-
-    public void init_1_(object[] args)
-    {
-        ode.init_1_Boolean();
-        field = (Field)args[0];
-        particles = (ParticlePool)args[1];
-        pos = new Vector();
-        _deg = 0;
-        cnt = 0;
-        shape = new ShapeGroup();
-        shape.addShape(new Square(ode.world, MASS, 0, 0, SIZE * 0.2f, SIZE));
-        linePoint = new LinePoint(field);
-        linePoint.setSpectrumParams(0.2f, 0.4f, 0, 0.8f);
-        linePoint.alpha(0.5f);
-    }
-
-    public void clearContactJoint()
-    {
-        ode.clearContactJoint();
-    }
-
-    public void checkFeedbackForce()
-    {
     }
 
     public void remove_0()
@@ -183,92 +134,76 @@ public class Shot : Actor, OdeActor
     }
 }
 
-public class ShotPool
+class ShotPool
 {
-    public OdeActorPool<Shot> pool;
-    public Shot[] actor;
-    public ShotPool(int n, object[] args)
+    public ActorPool<Shot> pool = new ActorPool<Shot> { };
+
+    public void init_1(int n)
     {
-        pool = new OdeActorPool<Shot>(n, args, () => new Shot());
-        actor = pool.actor;
+        pool.fill(n, () => Shot.Make());
     }
 
-    public Shot getInstance()
+    public Shot? getInstance()
     {
-        return pool.getInstance();
+        return pool.getInstance(a => a.ode.exists) is { } i ? pool.actor[i] : null;
     }
 
     public void move_0()
     {
-        pool.move_0();
+        foreach (var a in pool.actor)
+            if (a.ode.exists)
+                a.move_0();
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key)
     {
-        pool.draw(model, tint, blend, key, target);
+        foreach (var a in pool.actor)
+            if (a.ode.exists)
+                a.draw(model, tint, blend, $"{key}-{a.meshKey}");
     }
 
     public void clear()
     {
-        pool.clear();
-    }
-
-    public void init_1_World(World world)
-    {
-        pool.init_1_World(world);
+        foreach (var a in pool.actor)
+            if (a.ode.exists)
+                a.remove_0();
+        pool.rewind();
     }
 }
 
-public class EnhancedShot : Actor, OdeActor
+class EnhancedShot
 {
-    public string meshKey;
-    public bool exists;
-    public OdeBody ode;
-    public Field field;
-    public ParticlePool particles;
-    public Vector pos;
-    public int cnt;
-    public int removeCnt;
-    public float _deg;
-    public ShapeGroup shape;
-    public LinePoint linePoint;
-    public EnhancedShot()
+    public required string meshKey;
+    public OdeBody ode = new OdeBody { };
+    public Vector pos = new Vector { };
+    public int cnt = 0;
+    public int removeCnt = 0;
+    public float _deg = 0;
+    public required ShapeGroup shape;
+    public required LinePoint linePoint;
+    public static EnhancedShot Make()
     {
-        meshKey = ActorMesh.nextKey();
-        ode = new OdeBody(this);
+        var shot = new EnhancedShot
+        {
+            meshKey = ActorMesh.nextKey(),
+            shape = new ShapeGroup { shapes = [Triangle.Make(MASS, 0, 0, SIZE * 0.33f, SIZE)] },
+            linePoint = LinePoint.Make(),
+        };
+        shot.linePoint.setSpectrumParams(0.9f, 0.6f, 0.3f, 0.75f);
+        return shot;
     }
 
-    public OdeBody getOde()
+    public void setUp(Vector3 p, float d)
     {
-        return ode;
-    }
-
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public string getMeshKey()
-    {
-        return meshKey;
-    }
-
-    public void set_2(Vector3 p, float d)
-    {
-        ode.set_1();
-        pos.x = p.x - sin(d) * 0.5f;
-        pos.y = p.y + cos(d) * 0.5f;
-        McdPhysics.BodyPosition(ode._bodyId, pos.x, pos.y, 0);
+        ode.create(this);
+        pos.x = p.x - GameMath.sin(d) * 0.5f;
+        pos.y = p.y + GameMath.cos(d) * 0.5f;
+        Ode.BodyPosition(ode._bodyId, pos.x, pos.y, 0);
         _deg = d;
         ode.setDeg(d);
         shape.setMass_3(this);
-        shape.setGeom(this, null);
-        ode.addForce(-sin(d) * FORCE, cos(d) * FORCE);
+        shape.setGeom(this, OdeHandle.None);
+        ode.addForce(-GameMath.sin(d) * FORCE, GameMath.cos(d) * FORCE);
         cnt = 0;
         removeCnt = 0;
         linePoint.init_0();
@@ -276,11 +211,12 @@ public class EnhancedShot : Actor, OdeActor
 
     public void move_0()
     {
+        var field = Game.manager.field;
         cnt++;
-        float[] p = McdPhysics.BodyVector(ode._bodyId, 0);
-        pos.x = p[0];
-        pos.y = p[1];
-        McdPhysics.BodyPosition(ode._bodyId, pos.x, pos.y, 0);
+        var p = Ode.GetPosition(ode._bodyId);
+        pos.x = p.X;
+        pos.y = p.Y;
+        Ode.BodyPosition(ode._bodyId, pos.x, pos.y, 0);
         if (removeCnt > 0)
         {
             removeCnt++;
@@ -303,10 +239,10 @@ public class EnhancedShot : Actor, OdeActor
 
     public void collide_2(OdeActor actor, Collision flags)
     {
+        var particles = Game.manager.particles;
         flags.feedback = false;
-        flags.hit = flags.feedback;
-        Enemy e = ((actor is Enemy ? (Enemy)actor : null));
-        if ((e) != null)
+        flags.hit = false;
+        if (actor is Enemy)
         {
             if (removeCnt <= 0)
             {
@@ -314,9 +250,9 @@ public class EnhancedShot : Actor, OdeActor
                 for (int i = 0; i < 3; i++)
                 {
                     Particle p = particles.getInstanceForced();
-                    float d = deg() + PI + rand.nextSignedFloat(0.4f);
+                    float d = deg() + Math.PI + rand.nextSignedFloat(0.4f);
                     float v = 0.2f + rand.nextFloat(0.2f);
-                    p.set_8_Vector_Single_Single_Single_Single_Single_Single_Int32(pos, -sin(d) * v, cos(d) * v, 0.15f + rand.nextFloat(0.15f), 0.5f, 1, 0);
+                    p.setAt(pos, -GameMath.sin(d) * v, GameMath.cos(d) * v, 0.15f + rand.nextFloat(0.15f), 0.5f, 1, 0);
                 }
 
                 SoundManager.playSe("hit.wav");
@@ -328,25 +264,23 @@ public class EnhancedShot : Actor, OdeActor
 
     public void recordLinePoints_0()
     {
-        float[] model = Transform.Identity();
-        float[] parent1 = model;
+        List<float> model = Transform.Identity();
+        List<float> parent1 = model;
         model = Transform.Translate(model, pos.x, pos.y, 0);
-        model = Transform.Rotate(model, _deg * 180 / PI, 0, 0, 1);
+        model = Transform.Rotate(model, _deg * 180 / Math.PI, 0, 0, 1);
         linePoint.beginRecord(model);
         shape.recordLinePoints_1(linePoint);
         linePoint.endRecord();
         model = parent1;
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key)
     {
         if (removeCnt > 0)
             return;
-        linePoint.drawSpectrum(model, tint, blend, key + "-drawSpectrum-1");
-        blend = GlBlend.SrcAlphaOneMinusSrcAlpha;
-        shape.drawShadow_1(model, tint, blend, key + "-drawShadow_1-1", linePoint);
-        blend = GlBlend.SrcAlphaOne;
-        linePoint.draw(model, tint, blend, key + "-draw-1");
+        linePoint.drawSpectrum(model, tint, blend, $"{key}-drawSpectrum-1");
+        shape.drawShadow_1(model, GlBlend.SrcAlphaOneMinusSrcAlpha, $"{key}-drawShadow_1-1", linePoint);
+        linePoint.draw(model, tint, blend, $"{key}-draw-1");
     }
 
     public float deg()
@@ -357,38 +291,10 @@ public class EnhancedShot : Actor, OdeActor
     public const float FORCE = 10000;
     public const float SIZE = 2;
     public const float MASS = 50;
-    public static Rand rand;
-    public static void init_0()
-    {
-        rand = new Rand();
-    }
-
+    public static Rand rand = new Rand { };
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
-    }
-
-    public void init_1_(object[] args)
-    {
-        ode.init_1_Boolean();
-        field = (Field)args[0];
-        particles = (ParticlePool)args[1];
-        pos = new Vector();
-        _deg = 0;
-        cnt = 0;
-        shape = new ShapeGroup();
-        shape.addShape(new Triangle(ode.world, MASS, 0, 0, SIZE * 0.33f, SIZE));
-        linePoint = new LinePoint(field);
-        linePoint.setSpectrumParams(0.9f, 0.6f, 0.3f, 0.75f);
-    }
-
-    public void clearContactJoint()
-    {
-        ode.clearContactJoint();
-    }
-
-    public void checkFeedbackForce()
-    {
     }
 
     public void remove_0()
@@ -397,38 +303,39 @@ public class EnhancedShot : Actor, OdeActor
     }
 }
 
-public class EnhancedShotPool
+class EnhancedShotPool
 {
-    public OdeActorPool<EnhancedShot> pool;
-    public EnhancedShot[] actor;
-    public EnhancedShotPool(int n, object[] args)
+    public ActorPool<EnhancedShot> pool = new ActorPool<EnhancedShot> { };
+
+    public void init_1(int n)
     {
-        pool = new OdeActorPool<EnhancedShot>(n, args, () => new EnhancedShot());
-        actor = pool.actor;
+        pool.fill(n, () => EnhancedShot.Make());
     }
 
-    public EnhancedShot getInstance()
+    public EnhancedShot? getInstance()
     {
-        return pool.getInstance();
+        return pool.getInstance(a => a.ode.exists) is { } i ? pool.actor[i] : null;
     }
 
     public void move_0()
     {
-        pool.move_0();
+        foreach (var a in pool.actor)
+            if (a.ode.exists)
+                a.move_0();
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key)
     {
-        pool.draw(model, tint, blend, key, target);
+        foreach (var a in pool.actor)
+            if (a.ode.exists)
+                a.draw(model, tint, blend, $"{key}-{a.meshKey}");
     }
 
     public void clear()
     {
-        pool.clear();
-    }
-
-    public void init_1_World(World world)
-    {
-        pool.init_1_World(world);
+        foreach (var a in pool.actor)
+            if (a.ode.exists)
+                a.remove_0();
+        pool.rewind();
     }
 }

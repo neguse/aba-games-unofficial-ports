@@ -1,9 +1,14 @@
-public class Random
+// .NET の System.Random と同じ乱数の列。原作の動きはこの列で決まる。
+class Random
 {
-    int[] seed = MmArrays.Make(56, () => 0);
-    int storedNext, nextp = 21;
-    public Random(int value = 1)
+    public List<int> seed = Lists.Repeat(0, 56);
+    public int storedNext = 0;
+    public int nextp = 21;
+
+    public void SetSeed(int value)
     {
+        storedNext = 0;
+        nextp = 21;
         if (value < 0)
             value = -value;
         int mj = 161803398 - value;
@@ -18,7 +23,6 @@ public class Random
                 mk += 2147483647;
             mj = seed[ii];
         }
-
         for (int k = 1; k < 5; k++)
             for (int i = 1; i < 56; i++)
             {

@@ -1,14 +1,9 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class Ship : OdeActor, BulletTarget
+class Ship : BulletTarget
 {
-    public string meshKey;
-    public bool exists;
-    public OdeBody ode;
+    public OdeBody ode = new OdeBody { };
     public const int RESTART_CNT_CONST = 72;
     public const int FIRE_INTERVAL_CONST = 2;
     public const int FIRE_INTERVAL_MAX = 4;
@@ -24,109 +19,54 @@ public class Ship : OdeActor, BulletTarget
     public const float FIX_CHANGE_RATIO = 0.2f;
     public const float SLOW_VELOCITY_RATIO = 0.01f;
     public const float SLOW_ANGULAR_RATIO = 0.1f;
-    public static Rand rand;
-    public RecordableTwinStickPad pad;
-    public Field field;
-    public ParticlePool particles;
-    public ConnectedParticlePool connectedParticles;
-    public GameManager gameManager;
-    public BulletPool bullets;
-    public EnhancedShotPool enhancedShots;
-    public Vector3 _pos;
-    public Vector trgPos;
-    public Vector slideVel;
-    public ShotPool shots;
-    public float deg;
-    public float trgDeg;
-    public float[] rot = McdArrays.Make<float>(16, () => 0);
-    public int restartCnt;
-    public int fireCnt;
-    public float fireInterval;
-    public ShipTail[] tails = McdArrays.Make<ShipTail>(TAIL_MAX_NUM, () => default);
-    public int tailNum;
-    public int enhancedShotCnt;
-    public ShapeGroup shape;
-    public LinePoint linePoint;
-    public Drawable subShape;
-    public bool aPressed, bPressed, gsaPressed;
-    public int bulletDisapCnt;
-    public int restartBulletDisapCnt;
-    public int titleCnt;
-    public bool _replayMode;
-    public OdeBody getOde()
+    public static Rand rand = new Rand { };
+    public EnhancedShotPool enhancedShots = new EnhancedShotPool { };
+    public Vector3 _pos = new Vector3 { };
+    public Vector trgPos = new Vector { };
+    public Vector slideVel = new Vector { };
+    public ShotPool shots = new ShotPool { };
+    public float deg = 0;
+    public float trgDeg = 0;
+    public List<float> rot = Lists.Repeat(0f, 16);
+    public int restartCnt = 0;
+    public int fireCnt = 0;
+    public float fireInterval = 0;
+    public List<ShipTail> tails = [];
+    public int tailNum = 0;
+    public int enhancedShotCnt = 0;
+    public ShapeGroup shape = new ShapeGroup
     {
-        return ode;
-    }
-
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public static void init_0()
-    {
-        rand = new Rand();
-        ShipTail.init_0();
-        Shot.init_0();
-        EnhancedShot.init_0();
-    }
-
+        shapes = [new Triangle { mass = MASS, pos = new Vector3 { }, size = new Vector3 { x = SIZE * 0.5f, y = SIZE, z = 1 } }],
+    };
+    public LinePoint linePoint = new LinePoint { };
+    public CenterShape subShape = new CenterShape { };
+    public bool aPressed = false;
+    public bool bPressed = false;
+    public bool gsaPressed = false;
+    public int bulletDisapCnt = 0;
+    public int restartBulletDisapCnt = 0;
+    public int titleCnt = 0;
+    public bool _replayMode = false;
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
     }
 
-    public Ship(World world, RecordableTwinStickPad pad, Field field, ParticlePool particles, ConnectedParticlePool connectedParticles, GameManager gameManager)
+    public void init()
     {
-        meshKey = ActorMesh.nextKey();
-        ode = new OdeBody(this);
-        ode.setWorld(world);
-        this.pad = pad;
-        this.field = field;
-        this.particles = particles;
-        this.connectedParticles = connectedParticles;
-        this.gameManager = gameManager;
-        _pos = new Vector3();
-        trgPos = new Vector();
-        slideVel = new Vector();
-        deg = 0;
-        trgDeg = 0;
-        object[] sargs = default(object[]);
-        sargs = McdArrays.Append(sargs, field);
-        sargs = McdArrays.Append(sargs, particles);
-        shots = new ShotPool(SHOT_MAX_NUM, sargs);
-        shots.init_1_World(world);
-        enhancedShots = new EnhancedShotPool(ENHANCED_SHOT_MAX_NUM, sargs);
-        enhancedShots.init_1_World(world);
-        shape = new ShapeGroup();
-        shape.addShape(new Triangle(world, MASS, 0, 0, SIZE * 0.5f, SIZE));
-        linePoint = new LinePoint(field);
+        shots.init_1(SHOT_MAX_NUM);
+        enhancedShots.init_1(ENHANCED_SHOT_MAX_NUM);
+        linePoint = LinePoint.Make();
         linePoint.setSpectrumParams(0, 1.0f, 0, 1.0f);
-        subShape = new CenterShape();
-        for (int idx_t = 0; idx_t < TAIL_MAX_NUM; idx_t++)
-            tails[idx_t] = new ShipTail(world, field, this, particles, connectedParticles);
-        ode.init_1_Boolean();
-    }
-
-    public void setBullets(BulletPool bullets)
-    {
-        this.bullets = bullets;
-    }
-
-    public void init_1_(object[] args)
-    {
+        for (int i = 0; i < TAIL_MAX_NUM; i++)
+            tails.Add(ShipTail.Make());
     }
 
     public void initMassAndGeom()
     {
-        ode.set_1();
+        ode.create(this);
         shape.setMass_3(this);
-        shape.setGeom(this, ode.world.space);
+        shape.setGeom(this, Game.manager.world.space);
     }
 
     public void start_0()
@@ -134,7 +74,7 @@ public class Ship : OdeActor, BulletTarget
         initMassAndGeom();
         restart();
         _pos.z = 2;
-        McdPhysics.BodyPosition(ode._bodyId, _pos.x, _pos.y, _pos.z);
+        Ode.BodyPosition(ode._bodyId, _pos.x, _pos.y, _pos.z);
         restartCnt = 0;
         bulletDisapCnt = 0;
         restartBulletDisapCnt = bulletDisapCnt;
@@ -161,7 +101,7 @@ public class Ship : OdeActor, BulletTarget
         _pos.y = 0;
         _pos.z = 5;
         deg = 0;
-        McdPhysics.BodyPosition(ode._bodyId, _pos.x, _pos.y, _pos.z);
+        Ode.BodyPosition(ode._bodyId, _pos.x, _pos.y, _pos.z);
         ode.setDeg(deg);
     }
 
@@ -175,19 +115,14 @@ public class Ship : OdeActor, BulletTarget
 
     public void move_0()
     {
-        TwinStickPadState input = default(TwinStickPadState);
-        if (!(_replayMode))
+        var field = Game.manager.field;
+        var gameManager = Game.manager;
+        var bullets = Game.manager.bullets;
+        var pad = Game.manager.pad;
+        if ((_replayMode ? pad.replay() : pad.getState_1()) is not { } input)
         {
-            input = pad.getState_1();
-        }
-        else
-        {
-            input = pad.replay();
-            if (input == null)
-            {
-                gameManager.restartTitle();
-                return;
-            }
+            gameManager.restartTitle();
+            return;
         }
 
         if (gameManager.isGameOver_0())
@@ -212,10 +147,10 @@ public class Ship : OdeActor, BulletTarget
         if (restartCnt == 0)
             restart();
         restartBulletDisapCnt--;
-        float[] p = McdPhysics.BodyVector(ode._bodyId, 0);
-        _pos.x = p[0];
-        _pos.y = p[1];
-        _pos.z = p[2];
+        var p = Ode.GetPosition(ode._bodyId);
+        _pos.x = p.X;
+        _pos.y = p.Y;
+        _pos.z = p.Z;
         if ((input.button & TwinStickPadStateButton.B) != 0)
         {
             if (tailNum > 0 && !(bPressed))
@@ -240,13 +175,13 @@ public class Ship : OdeActor, BulletTarget
         slideVel.x = input.left.x;
         slideVel.y = input.left.y;
         if (slideVel.vctSize() > 1)
-            slideVel /= slideVel.vctSize();
-        slideVel *= SLIDE_FORCE_BASE;
+            slideVel.div(slideVel.vctSize());
+        slideVel.mul(SLIDE_FORCE_BASE);
         ode.addForce(slideVel.x, slideVel.y);
         deg = ode.getDeg();
         ode.getRot(rot);
-        deg = normalizeDeg(deg);
-        float ad = default(float);
+        deg = GameMath.normalizeDeg(deg);
+        float ad = 0;
         bool adjustDeg = false;
         if (((input.button & TwinStickPadStateButton.A)) != 0 || (input.right.x != 0 || input.right.y != 0))
         {
@@ -259,7 +194,7 @@ public class Ship : OdeActor, BulletTarget
             }
 
             if (input.right.x != 0 || input.right.y != 0)
-                trgDeg = atan2(-input.right.x, input.right.y);
+                trgDeg = GameMath.atan2(-input.right.x, input.right.y);
             ad = trgDeg;
             adjustDeg = true;
         }
@@ -271,8 +206,8 @@ public class Ship : OdeActor, BulletTarget
                 fireInterval = 99999;
             if (slideVel.x != 0 || slideVel.y != 0)
             {
-                ad = atan2(-slideVel.x, slideVel.y);
-                ad = normalizeDeg(ad);
+                ad = GameMath.atan2(-slideVel.x, slideVel.y);
+                ad = GameMath.normalizeDeg(ad);
                 adjustDeg = true;
             }
         }
@@ -280,8 +215,8 @@ public class Ship : OdeActor, BulletTarget
         if (adjustDeg)
         {
             ad -= deg;
-            ad = normalizeDeg(ad);
-            float sf = fabs(ad) * 2;
+            ad = GameMath.normalizeDeg(ad);
+            float sf = GameMath.fabs(ad) * 2;
             if (sf > 1)
                 sf = 1;
             if (ad > 0.001f)
@@ -294,11 +229,11 @@ public class Ship : OdeActor, BulletTarget
         if (field.checkInField_1_Vector3(_pos))
         {
             ode.setDeg(deg);
-            linePoint.enableSpectrumColor(true);
+            _ = linePoint.enableSpectrumColor(true);
         }
         else
         {
-            linePoint.enableSpectrumColor(false);
+            _ = linePoint.enableSpectrumColor(false);
         }
 
         ode.addForce(0, 0, -Field.GRAVITY);
@@ -308,7 +243,7 @@ public class Ship : OdeActor, BulletTarget
             destroyed_0();
         if (fireCnt <= 0)
         {
-            if (fabs(_pos.z) < 1)
+            if (GameMath.fabs(_pos.z) < 1)
                 fireShot(deg);
             fireCnt = GameMath.integer(fireInterval);
         }
@@ -326,7 +261,7 @@ public class Ship : OdeActor, BulletTarget
         if (bulletDisapCnt > 0)
         {
             bulletDisapCnt--;
-            bullets.collapseIntoParticle();
+            _ = bullets.collapseIntoParticle();
         }
 
         if (enhancedShotCnt > 0)
@@ -337,37 +272,29 @@ public class Ship : OdeActor, BulletTarget
     {
         if (enhancedShotCnt > 0)
         {
-            EnhancedShot es = enhancedShots.getInstance();
-            if (!((es) != null))
+            if (enhancedShots.getInstance() is not { } es)
                 return;
-            es.set_2(_pos, deg);
+            es.setUp(_pos, deg);
             SoundManager.playSe("enhancedshot.wav");
         }
         else
         {
-            Shot s = shots.getInstance();
-            if (!((s) != null))
+            if (shots.getInstance() is not { } s)
                 return;
-            s.set_2(_pos, deg);
+            s.setUp(_pos, deg);
             SoundManager.playSe("shot.wav");
         }
     }
 
-    public void clearContactJoint()
-    {
-        ode.clearContactJoint();
-        foreach (ShipTail ss in tails)
-            ss.clearContactJoint();
-    }
-
     public void addTail_1(float size)
     {
+        var field = Game.manager.field;
         if (restartCnt > 0 || !(field.checkInField_1_Vector3(_pos)))
             return;
         if (tailNum <= 0)
         {
             float id = (SIZE + size) * ShipTail.TAIL_INTERVAL;
-            tails[0].set_6(_pos.x + sin(deg) * id, _pos.y - cos(deg) * id, _pos.z, deg, size, ode._bodyId);
+            tails[0].setUp(_pos.x + GameMath.sin(deg) * id, _pos.y - GameMath.cos(deg) * id, _pos.z, deg, size, ode._bodyId);
             tailNum++;
             SoundManager.playSe("addtail.wav");
         }
@@ -384,24 +311,26 @@ public class Ship : OdeActor, BulletTarget
     public void collide_2(OdeActor actor, Collision flags)
     {
         flags.feedback = false;
-        flags.hit = flags.feedback;
-        if ((((actor is Wall ? (Wall)actor : null))) != null)
+        flags.hit = false;
+        if (actor is Wall)
             flags.hit = true;
     }
 
     public void destroyed_0()
     {
+        var gameManager = Game.manager;
+        var particles = Game.manager.particles;
         if (restartCnt > 0)
             return;
         gameManager.shipDestroyed();
         for (int i_0 = 0; i_0 < 16; i_0++)
-            addConnectedParticles_3_Vector3_Single_Single(_pos, rand.nextSignedFloat(PI), 0.25f + rand.nextFloat(3));
+            addConnectedParticles_3_Vector3_Single_Single(_pos, rand.nextSignedFloat(Math.PI), 0.25f + rand.nextFloat(3));
         for (int i_1 = 0; i_1 < 64; i_1++)
         {
             Particle p = particles.getInstanceForced();
-            float d = rand.nextSignedFloat(PI);
+            float d = rand.nextSignedFloat(Math.PI);
             float v = 0.1f + rand.nextFloat(0.3f);
-            p.set_8_Vector3_Single_Single_Single_Single_Single_Single_Int32(_pos, -sin(d) * v, cos(d) * v, 0.4f + rand.nextFloat(0.4f), 0.25f + rand.nextFloat(0.25f), 0.75f + rand.nextFloat(0.25f), 0.25f + rand.nextFloat(0.25f));
+            p.setAt3(_pos, -GameMath.sin(d) * v, GameMath.cos(d) * v, 0.4f + rand.nextFloat(0.4f), 0.25f + rand.nextFloat(0.25f), 0.75f + rand.nextFloat(0.25f), 0.25f + rand.nextFloat(0.25f));
         }
 
         removeAllTails();
@@ -425,6 +354,7 @@ public class Ship : OdeActor, BulletTarget
 
     public void moveInTitle()
     {
+        var field = Game.manager.field;
         titleCnt++;
         float tcr = (float)(titleCnt % 600) / 600;
         if (tcr < 0.3f)
@@ -449,23 +379,23 @@ public class Ship : OdeActor, BulletTarget
         }
 
         _pos.z = 5;
-        McdPhysics.BodyPosition(ode._bodyId, _pos.x, _pos.y, _pos.z);
+        Ode.BodyPosition(ode._bodyId, _pos.x, _pos.y, _pos.z);
         TailParticle.setTarget(_pos, deg);
         restartCnt = RESTART_CNT_CONST;
     }
 
     public void addConnectedParticles_3_Vector3_Single_Single(Vector3 p, float deg, float speed = 1)
     {
-        ConnectedParticle[] cps = connectedParticles.getMultipleInstances(9);
-        if (!((cps) != null))
+        var connectedParticles = Game.manager.connectedParticles;
+        if (connectedParticles.getMultipleInstances(9) is not { } cps)
             return;
-        float d = deg - PI / 8;
-        ConnectedParticle pcp = null;
+        float d = deg - Math.PI / 8;
+        ConnectedParticle? pcp = null;
         int c = 60 + rand.nextInt(120);
-        foreach (ConnectedParticle cp in cps)
+        foreach (var cp in cps)
         {
-            cp.set_12(p.x, p.y, p.z, d, (0.2f + rand.nextSignedFloat(0.08f)) * speed, 0.25f + rand.nextFloat(0.25f), 0.75f + rand.nextFloat(0.25f), 0.25f + rand.nextFloat(0.25f), c, rand.nextFloat(2), pcp, true);
-            d += PI / 4 / 8 + rand.nextSignedFloat(PI / 4 / 8 / 4);
+            cp.setUp(p.x, p.y, p.z, d, (0.2f + rand.nextSignedFloat(0.08f)) * speed, 0.25f + rand.nextFloat(0.25f), 0.75f + rand.nextFloat(0.25f), 0.25f + rand.nextFloat(0.25f), c, rand.nextFloat(2), pcp, true);
+            d += Math.PI / 4 / 8 + rand.nextSignedFloat(Math.PI / 4 / 8 / 4);
             pcp = cp;
         }
     }
@@ -482,8 +412,8 @@ public class Ship : OdeActor, BulletTarget
 
     public void recordLinePoints_0()
     {
-        float[] model = Transform.Identity();
-        float[] parent1 = model;
+        List<float> model = Transform.Identity();
+        List<float> parent1 = model;
         model = Transform.Translate(model, _pos.x, _pos.y, _pos.z);
         model = Transform.Multiply(model, rot);
         linePoint.beginRecord(model);
@@ -492,31 +422,29 @@ public class Ship : OdeActor, BulletTarget
         model = parent1;
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key)
     {
-        shots.draw(model, tint, blend, key + "-draw-1");
-        enhancedShots.draw(model, tint, blend, key + "-draw-2");
+        shots.draw(model, tint, blend, $"{key}-draw-1");
+        enhancedShots.draw(model, tint, blend, $"{key}-draw-2");
         if (restartCnt > 0)
             return;
         for (int i = 0; i < tailNum; i++)
-            tails[i].draw(model, tint, blend, key + "-draw-3" + "-" + i.ToString());
-        linePoint.drawSpectrum(model, tint, blend, key + "-drawSpectrum-1");
-        blend = GlBlend.SrcAlphaOneMinusSrcAlpha;
-        shape.drawShadow_1(model, tint, blend, key + "-drawShadow_1-1", linePoint);
-        blend = GlBlend.SrcAlphaOne;
-        linePoint.draw(model, tint, blend, key + "-draw-4");
-        float[] parent1 = model;
+            tails[i].draw(model, tint, blend, $"{key}-draw-3-{i}");
+        linePoint.drawSpectrum(model, tint, blend, $"{key}-drawSpectrum-1");
+        shape.drawShadow_1(model, GlBlend.SrcAlphaOneMinusSrcAlpha, $"{key}-drawShadow_1-1", linePoint);
+        linePoint.draw(model, tint, blend, $"{key}-draw-4");
+        List<float> parent1 = model;
         model = Transform.Translate(model, _pos.x, _pos.y, _pos.z);
         model = Transform.Multiply(model, rot);
-        subShape.draw(model, tint, blend, key + "-draw-5");
+        subShape.draw(model, tint, blend);
         model = parent1;
     }
 
-    public void drawLeft(float[] model, float[] tint, Blend? blend, string key, float x, float y)
+    public void drawLeft(List<float> model, List<float> tint, Blend? blend, string key, float x, float y)
     {
-        float[] view = model;
+        List<float> view = model;
         model = Transform.Identity();
-        float[] parent1 = model;
+        List<float> parent1 = model;
         model = Transform.Translate(model, x, y, 0);
         model = Transform.Scale(model, 15, 15, 15);
         model = Transform.Rotate(model, 180, 0, 0, 1);
@@ -525,15 +453,13 @@ public class Ship : OdeActor, BulletTarget
         linePoint.endRecord();
         model = parent1;
         model = view;
-        blend = GlBlend.SrcAlphaOneMinusSrcAlpha;
-        shape.drawShadow_1(model, tint, blend, key + "-drawShadow_1-1", linePoint);
-        blend = GlBlend.SrcAlphaOne;
-        linePoint.draw(model, tint, blend, key + "-draw-1");
-        float[] parent2 = model;
+        shape.drawShadow_1(model, GlBlend.SrcAlphaOneMinusSrcAlpha, $"{key}-drawShadow_1-1", linePoint);
+        linePoint.draw(model, tint, blend, $"{key}-draw-1");
+        List<float> parent2 = model;
         model = Transform.Translate(model, x, y, 0);
         model = Transform.Scale(model, 15, 15, 15);
         model = Transform.Rotate(model, 180, 0, 0, 1);
-        subShape.draw(model, tint, blend, key + "-draw-2");
+        subShape.draw(model, tint, blend);
         model = parent2;
     }
 
@@ -560,21 +486,15 @@ public class Ship : OdeActor, BulletTarget
         return _replayMode;
     }
 
-    public void checkFeedbackForce()
-    {
-    }
-
     public void remove_0()
     {
         ode.remove_0();
     }
 }
 
-public class ShipTail : OdeActor
+class ShipTail
 {
-    public string meshKey;
-    public bool exists;
-    public OdeBody ode;
+    public OdeBody ode = new OdeBody { };
     public const float WIDTH = 0.25f;
     public const float COLOR_R = 0.1f;
     public const float COLOR_G = 0.4f;
@@ -582,77 +502,39 @@ public class ShipTail : OdeActor
     public const float TAIL_INTERVAL = 0.57f;
     public const float SIZE_CONST = 1.0f;
     public const float MASS = 0.1f;
-    public static Rand rand;
-    public Vector3 _pos;
-    public float deg;
-    public float[] rot = McdArrays.Make<float>(16, () => 0);
-    public Vector3 size;
-    public Field field;
-    public Ship ship;
-    public ParticlePool particles;
-    public ConnectedParticlePool connectedParticles;
-    public OdeMass m;
-    public Shape shape;
-    public LinePoint linePoint;
-    public OdeHandle joint;
-    public OdeBody getOde()
-    {
-        return ode;
-    }
-
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public static void init_0()
-    {
-        rand = new Rand();
-    }
-
+    public static Rand rand = new Rand { };
+    public Vector3 _pos = new Vector3 { };
+    public float deg = 0;
+    public List<float> rot = Lists.Repeat(0f, 16);
+    public Vector3 size = new Vector3 { };
+    public required Square shape;
+    public required LinePoint linePoint;
+    public OdeHandle joint = OdeHandle.None;
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
     }
 
-    public ShipTail(World world, Field field, Ship ship, ParticlePool particles, ConnectedParticlePool connectedParticles)
+    public static ShipTail Make()
     {
-        meshKey = ActorMesh.nextKey();
-        ode = new OdeBody(this);
-        ode.setWorld(world);
-        this.field = field;
-        this.ship = ship;
-        this.particles = particles;
-        this.connectedParticles = connectedParticles;
-        _pos = new Vector3();
-        size = new Vector3();
-        deg = 0;
-        shape = new Square(world, MASS, 0, 0, SIZE_CONST * WIDTH, SIZE_CONST);
-        linePoint = new LinePoint(field);
-        linePoint.setSpectrumParams(COLOR_R, COLOR_G, COLOR_B, 0.6f);
-        linePoint.alpha(0.5f);
-        ode.init_1_Boolean();
-    }
-
-    public void init_1_(object[] args)
-    {
+        var tail = new ShipTail
+        {
+            shape = Square.Make(MASS, 0, 0, SIZE_CONST * WIDTH, SIZE_CONST),
+            linePoint = LinePoint.Make(),
+        };
+        tail.linePoint.setSpectrumParams(COLOR_R, COLOR_G, COLOR_B, 0.6f);
+        _ = tail.linePoint.alpha(0.5f);
+        return tail;
     }
 
     public void initMassAndGeom()
     {
-        ode.set_1();
-        m = McdPhysics.Mass();
-        shape.addMass(m, size);
-        ode.setMass_1(m);
-        shape.addGeom_3(this, ode.world.space, size);
+        ode.create(this);
+        Ode.BodyMass(ode._bodyId, shape.addMass(OdeMass.Zero, size, 1));
+        shape.addGeom_3(this, Game.manager.world.space, size);
     }
 
-    public void set_6(float x, float y, float z, float deg, float sz, OdeHandle jointedBodyId)
+    public void setUp(float x, float y, float z, float deg, float sz, OdeHandle jointedBodyId)
     {
         size.y = sz;
         size.x = size.y;
@@ -661,35 +543,36 @@ public class ShipTail : OdeActor
         _pos.x = x;
         _pos.y = y;
         _pos.z = z;
-        McdPhysics.BodyPosition(ode._bodyId, _pos.x, _pos.y, _pos.z);
+        Ode.BodyPosition(ode._bodyId, _pos.x, _pos.y, _pos.z);
         this.deg = deg;
         ode.setDeg(deg);
-        joint = McdPhysics.Hinge(World.world);
-        McdPhysics.HingeLimit(joint, 0, -1);
-        McdPhysics.HingeLimit(joint, 1, 1);
-        McdPhysics.JointAttach(joint, ode._bodyId, jointedBodyId);
-        McdPhysics.HingeAnchor(joint, x - sin(deg) * SIZE_CONST / 2, y + cos(deg) * SIZE_CONST / 2, 0);
-        McdPhysics.HingeAxis(joint, 0, 0, 1);
+        joint = Ode.Hinge(World.world);
+        Ode.HingeLimit(joint, 0, -1);
+        Ode.HingeLimit(joint, 1, 1);
+        Ode.JointAttach(joint, ode._bodyId, jointedBodyId);
+        Ode.HingeAnchor(joint, x - GameMath.sin(deg) * SIZE_CONST / 2, y + GameMath.cos(deg) * SIZE_CONST / 2, 0);
+        Ode.HingeAxis(joint, 0, 0, 1);
         linePoint.init_0();
     }
 
     public void move_0()
     {
-        float[] p = McdPhysics.BodyVector(ode._bodyId, 0);
-        _pos.x = p[0];
-        _pos.y = p[1];
-        _pos.z = p[2];
+        var field = Game.manager.field;
+        var p = Ode.GetPosition(ode._bodyId);
+        _pos.x = p.X;
+        _pos.y = p.Y;
+        _pos.z = p.Z;
         deg = ode.getDeg();
         ode.getRot(rot);
         ode.addForce(0, 0, -Field.GRAVITY * 0.1f);
         if (field.checkInField_1_Vector3(_pos))
         {
             ode.setDeg(deg);
-            linePoint.enableSpectrumColor(true);
+            _ = linePoint.enableSpectrumColor(true);
         }
         else
         {
-            linePoint.enableSpectrumColor(false);
+            _ = linePoint.enableSpectrumColor(false);
         }
 
         recordLinePoints_0();
@@ -697,23 +580,24 @@ public class ShipTail : OdeActor
 
     public void remove_0()
     {
-        McdPhysics.JointDestroy(joint);
+        var ship = Game.manager.ship;
+        Ode.JointDestroy(joint);
         ode.remove_0();
-        ship.addConnectedParticles_3_Vector3_Single_Single(_pos, deg + PI / 2);
-        ship.addConnectedParticles_3_Vector3_Single_Single(_pos, deg - PI / 2);
+        ship.addConnectedParticles_3_Vector3_Single_Single(_pos, deg + Math.PI / 2);
+        ship.addConnectedParticles_3_Vector3_Single_Single(_pos, deg - Math.PI / 2);
     }
 
     public void removeWithoutParticles()
     {
-        McdPhysics.JointDestroy(joint);
+        Ode.JointDestroy(joint);
         ode.remove_0();
     }
 
     public void collide_2(OdeActor actor, Collision flags)
     {
         flags.feedback = false;
-        flags.hit = flags.feedback;
-        if ((((actor is Wall ? (Wall)actor : null))) != null || (((actor is ShipTail ? (ShipTail)actor : null))) != null || (((actor is Ship ? (Ship)actor : null))) != null)
+        flags.hit = false;
+        if (actor is Wall or ShipTail or Ship)
             flags.hit = true;
     }
 
@@ -724,17 +608,17 @@ public class ShipTail : OdeActor
 
     public bool addTail_2(ShipTail tail, float sz)
     {
-        if (fabs(_pos.z) >= 1)
+        if (GameMath.fabs(_pos.z) >= 1)
             return false;
         float id = (size.x + sz) * TAIL_INTERVAL;
-        tail.set_6(_pos.x + sin(deg) * id, _pos.y - cos(deg) * id, _pos.z, deg, sz, ode._bodyId);
+        tail.setUp(_pos.x + GameMath.sin(deg) * id, _pos.y - GameMath.cos(deg) * id, _pos.z, deg, sz, ode._bodyId);
         return true;
     }
 
     public void recordLinePoints_0()
     {
-        float[] model = Transform.Identity();
-        float[] parent1 = model;
+        List<float> model = Transform.Identity();
+        List<float> parent1 = model;
         model = Transform.Translate(model, _pos.x, _pos.y, _pos.z);
         model = Transform.Multiply(model, rot);
         model = Transform.Scale(model, size.x, size.y, size.z);
@@ -744,26 +628,15 @@ public class ShipTail : OdeActor
         model = parent1;
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, string key, Mesh target = null)
+    public void draw(List<float> model, List<float> tint, Blend? blend, string key)
     {
-        linePoint.drawSpectrum(model, tint, blend, key + "-drawSpectrum-1");
-        blend = GlBlend.SrcAlphaOneMinusSrcAlpha;
-        shape.drawShadow_1(model, tint, blend, key + "-drawShadow_1-1", linePoint);
-        blend = GlBlend.SrcAlphaOne;
-        linePoint.draw(model, tint, blend, key + "-draw-1");
+        linePoint.drawSpectrum(model, tint, blend, $"{key}-drawSpectrum-1");
+        shape.drawShadow_1(model, GlBlend.SrcAlphaOneMinusSrcAlpha, $"{key}-drawShadow_1-1", linePoint);
+        linePoint.draw(model, tint, blend, $"{key}-draw-1");
     }
 
     public Vector3 pos()
     {
         return _pos;
-    }
-
-    public void clearContactJoint()
-    {
-        ode.clearContactJoint();
-    }
-
-    public void checkFeedbackForce()
-    {
     }
 }

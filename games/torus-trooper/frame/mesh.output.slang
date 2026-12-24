@@ -8,8 +8,5 @@ Output vs_main(uint index : LUB_VERTEX_ID) {
 }
 [shader("fragment")]
 float4 fs_main(Output input) : SV_Target {
-    float3 color = scene.Load(int3(int2(input.position.xy), 0)).rgb;
-    // The original blends display-encoded colors; decode only the finished image for the XR sRGB target.
-    float3 linear = select(color <= 0.04045, color / 12.92, pow((color + 0.055) / 1.055, 2.4));
-    return float4(linear, 1);
+    return float4(scene.Load(int3(int2(input.position.xy), 0)).rgb, 1);
 }

@@ -1,12 +1,6 @@
-using System;
-
 // A low component keeps frame and repeat counts on the original side of integer boundaries.
-public class PatternNumber
+record struct PatternNumber(float High, float Low)
 {
-    public float High, Low;
-
-    public PatternNumber(float high, float low) { High = high; Low = low; }
-
     public static PatternNumber Add(PatternNumber a, PatternNumber b)
     {
         float sum = a.High + b.High;
@@ -16,15 +10,18 @@ public class PatternNumber
         return new PatternNumber(high, error - (high - sum));
     }
 
-    public static PatternNumber Negate(PatternNumber a) { return new PatternNumber(-a.High, -a.Low); }
-    public static PatternNumber Subtract(PatternNumber a, PatternNumber b) { return Add(a, Negate(b)); }
+    public static PatternNumber Negate(PatternNumber a) => new PatternNumber(-a.High, -a.Low);
+    public static PatternNumber Subtract(PatternNumber a, PatternNumber b) => Add(a, Negate(b));
 
     public static PatternNumber Multiply(PatternNumber a, PatternNumber b)
     {
         float product = a.High * b.High;
-        float splitA = a.High * 4097f, splitB = b.High * 4097f;
-        float ah = splitA - (splitA - a.High), bh = splitB - (splitB - b.High);
-        float al = a.High - ah, bl = b.High - bh;
+        float splitA = a.High * 4097f;
+        float splitB = b.High * 4097f;
+        float ah = splitA - (splitA - a.High);
+        float bh = splitB - (splitB - b.High);
+        float al = a.High - ah;
+        float bl = b.High - bh;
         float error = ((ah * bh - product) + ah * bl + al * bh) + al * bl;
         error += a.High * b.Low + a.Low * b.High + a.Low * b.Low;
         float high = product + error;

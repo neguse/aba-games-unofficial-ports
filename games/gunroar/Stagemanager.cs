@@ -1,63 +1,26 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 
-public class StageManager
+class StageManager
 {
     public const float RANK_INC_BASE = 0.0018f;
     public const int BLOCK_DENSITY_MIN = 0;
     public const int BLOCK_DENSITY_MAX = 3;
-    public Field field;
-    public EnemyPool enemies;
-    public Ship ship;
-    public BulletPool bullets;
-    public SparkPool sparks;
-    public SmokePool smokes;
-    public FragmentPool fragments;
-    public WakePool wakes;
-    public GunroarRand rand;
-    public float rank, baseRank, addRank, rankVel, rankInc;
-    public EnemyAppearance[] enemyApp;
-    public int _blockDensity;
-    public int batteryNum;
-    public PlatformEnemySpec platformEnemySpec;
-    public bool _bossMode;
-    public int bossAppCnt;
-    public int bossAppTime, bossAppTimeBase;
-    public int bgmStartCnt;
-    public StageManager(Field field, EnemyPool enemies, Ship ship, BulletPool bullets, SparkPool sparks, SmokePool smokes, FragmentPool fragments, WakePool wakes)
-    {
-        this.field = field;
-        this.enemies = enemies;
-        this.ship = ship;
-        this.bullets = bullets;
-        this.sparks = sparks;
-        this.smokes = smokes;
-        this.fragments = fragments;
-        this.wakes = wakes;
-        rand = new GunroarRand();
-        enemyApp = new EnemyAppearance[3];
-        for (int index0 = 0; index0 < 3; index0++)
-        {
-            enemyApp[index0] = new EnemyAppearance();
-        }
-
-        PlatformEnemySpec platformEnemySpec = new PlatformEnemySpec(field, ship, sparks, smokes, fragments, wakes);
-        {
-            baseRank = 1;
-            rank = baseRank;
-        }
-
-        {
-            rankInc = 0;
-            rankVel = rankInc;
-            addRank = rankVel;
-        }
-
-        _blockDensity = 2;
-    }
-
+    public GunroarRand rand = new GunroarRand { };
+    public float rank = 1;
+    public float baseRank = 1;
+    public float addRank = 0;
+    public float rankVel = 0;
+    public float rankInc = 0;
+    public List<EnemyAppearance> enemyApp = [new EnemyAppearance { }, new EnemyAppearance { }, new EnemyAppearance { }];
+    public int blockDensity = 2;
+    public int batteryNum = 0;
+    // 次に地形の上に出す台。まだ作っていなければ null。
+    EnemySpec? platformEnemySpec = null;
+    public bool bossMode = false;
+    public int bossAppCnt = 0;
+    public int bossAppTime = 0;
+    public int bossAppTimeBase = 0;
+    public int bgmStartCnt = 0;
     public void setRandSeed(int seed)
     {
         rand.setSeed(seed);
@@ -65,19 +28,15 @@ public class StageManager
 
     public void start(float rankIncRatio)
     {
-        {
-            baseRank = 1;
-            rank = baseRank;
-        }
+        baseRank = 1;
+        rank = 1;
 
-        {
-            rankVel = 0;
-            addRank = rankVel;
-        }
+        rankVel = 0;
+        addRank = 0;
 
         rankInc = RANK_INC_BASE * rankIncRatio;
-        _blockDensity = rand.nextInt(BLOCK_DENSITY_MAX - BLOCK_DENSITY_MIN + 1) + BLOCK_DENSITY_MIN;
-        _bossMode = false;
+        blockDensity = rand.nextInt(BLOCK_DENSITY_MAX - BLOCK_DENSITY_MIN + 1) + BLOCK_DENSITY_MIN;
+        bossMode = false;
         bossAppTimeBase = 60 * 1000;
         resetBossMode();
         gotoNextBlockArea();
@@ -86,7 +45,7 @@ public class StageManager
 
     public void startBossMode()
     {
-        _bossMode = true;
+        bossMode = true;
         bossAppCnt = 2;
         SoundManager.fadeBgm();
         bgmStartCnt = 120;
@@ -95,9 +54,9 @@ public class StageManager
 
     public void resetBossMode()
     {
-        if (_bossMode)
+        if (bossMode)
         {
-            _bossMode = false;
+            bossMode = false;
             SoundManager.fadeBgm();
             bgmStartCnt = 120;
             bossAppTimeBase = bossAppTimeBase + (30 * 1000);
@@ -108,16 +67,19 @@ public class StageManager
 
     public void move()
     {
+        var field = Game.manager.field;
+        var ship = Game.manager.ship;
+        var enemies = Game.manager.enemies;
         bgmStartCnt--;
         if (bgmStartCnt == 0)
         {
-            if (_bossMode)
+            if (bossMode)
                 SoundManager.playNamedBgm("gr0.ogg");
             else
                 SoundManager.nextBgm();
         }
 
-        if (_bossMode)
+        if (bossMode)
         {
             addRank = addRank * (0.999f);
             if ((!enemies.hasBoss()) && (bossAppCnt <= 0))
@@ -150,14 +112,14 @@ public class StageManager
         }
 
         rank = baseRank + addRank;
-        foreach (EnemyAppearance ea in enemyApp)
+        foreach (var ea in enemyApp)
             ea.move(enemies, field);
     }
 
     public void shipDestroyed()
     {
         rankVel = 0;
-        if (!_bossMode)
+        if (!bossMode)
             addRank = 0;
         else
             addRank = addRank / (2);
@@ -165,18 +127,17 @@ public class StageManager
 
     public void gotoNextBlockArea()
     {
-        if (_bossMode)
+        var enemies = Game.manager.enemies;
+        if (bossMode)
         {
             bossAppCnt--;
             if (bossAppCnt == 0)
             {
-                ShipEnemySpec ses = new ShipEnemySpec(field, ship, sparks, smokes, fragments, wakes);
-                ses.setParam(rank, ShipEnemySpecShipClass.BOSS, rand);
-                Enemy en = enemies.getInstance();
-                if (en != null)
+                EnemySpec boss = ShipEnemySpec.Make(rank, ShipEnemySpecShipClass.BOSS, rand);
+                if (enemies.getInstance() is { } en)
                 {
-                    if (((HasAppearType)ses).setFirstState(en.state, EnemyStateAppearanceType.CENTER))
-                        en.set(ses.spec);
+                    if (boss.setFirstState(en.state, EnemyStateAppearanceType.CENTER))
+                        en.set(boss);
                 }
                 else
                 {
@@ -184,24 +145,24 @@ public class StageManager
                 }
             }
 
-            foreach (EnemyAppearance ea in enemyApp)
+            foreach (var ea in enemyApp)
                 ea.unset();
             return;
         }
 
         bool noSmallShip = false;
-        if ((_blockDensity < BLOCK_DENSITY_MAX) && (rand.nextInt(2) == 0))
+        if ((blockDensity < BLOCK_DENSITY_MAX) && (rand.nextInt(2) == 0))
             noSmallShip = true;
         else
             noSmallShip = false;
-        _blockDensity = _blockDensity + (rand.nextSignedInt(1));
-        if (_blockDensity < BLOCK_DENSITY_MIN)
-            _blockDensity = BLOCK_DENSITY_MIN;
-        else if (_blockDensity > BLOCK_DENSITY_MAX)
-            _blockDensity = BLOCK_DENSITY_MAX;
-        batteryNum = GameMath.integer(((_blockDensity + rand.nextSignedFloat(1)) * 0.75f));
+        blockDensity = blockDensity + (rand.nextSignedInt(1));
+        if (blockDensity < BLOCK_DENSITY_MIN)
+            blockDensity = BLOCK_DENSITY_MIN;
+        else if (blockDensity > BLOCK_DENSITY_MAX)
+            blockDensity = BLOCK_DENSITY_MAX;
+        batteryNum = GameMath.integer(((blockDensity + rand.nextSignedFloat(1)) * 0.75f));
         float tr = rank;
-        int largeShipNum = GameMath.integer(((2 - _blockDensity + rand.nextSignedFloat(1)) * 0.5f));
+        int largeShipNum = GameMath.integer(((2 - blockDensity + rand.nextSignedFloat(1)) * 0.5f));
         if (noSmallShip)
             largeShipNum = GameMath.integer(largeShipNum * 1.5f);
         else
@@ -213,9 +174,7 @@ public class StageManager
             if (noSmallShip)
                 lr = lr * (1.5f);
             tr = tr - (lr);
-            ShipEnemySpec ses = new ShipEnemySpec(field, ship, sparks, smokes, fragments, wakes);
-            ses.setParam(lr / largeShipNum, ShipEnemySpecShipClass.LARGE, rand);
-            enemyApp[0].set(ses.spec, largeShipNum, appType, rand);
+            enemyApp[0].set(ShipEnemySpec.Make(lr / largeShipNum, ShipEnemySpecShipClass.LARGE, rand), largeShipNum, appType, rand);
         }
         else
         {
@@ -224,13 +183,14 @@ public class StageManager
 
         if (batteryNum > 0)
         {
-            platformEnemySpec = new PlatformEnemySpec(field, ship, sparks, smokes, fragments, wakes);
+            var platform = PlatformEnemySpec.Make();
             float pr = tr * (0.3f + rand.nextFloat(0.1f));
-            platformEnemySpec.setParam(pr / batteryNum, rand);
+            PlatformEnemySpec.setParam(platform, pr / batteryNum, rand);
+            platformEnemySpec = platform;
         }
 
         appType = (appType + 1) % 2;
-        int middleShipNum = GameMath.integer(((4 - _blockDensity + rand.nextSignedFloat(1)) * 0.66f));
+        int middleShipNum = GameMath.integer(((4 - blockDensity + rand.nextSignedFloat(1)) * 0.66f));
         if (noSmallShip)
             middleShipNum = middleShipNum * (2);
         if (middleShipNum > 0)
@@ -241,9 +201,7 @@ public class StageManager
             else
                 mr = tr * (0.33f + rand.nextFloat(0.33f));
             tr = tr - (mr);
-            ShipEnemySpec ses = new ShipEnemySpec(field, ship, sparks, smokes, fragments, wakes);
-            ses.setParam(mr / middleShipNum, ShipEnemySpecShipClass.MIDDLE, rand);
-            enemyApp[1].set(ses.spec, middleShipNum, appType, rand);
+            enemyApp[1].set(ShipEnemySpec.Make(mr / middleShipNum, ShipEnemySpecShipClass.MIDDLE, rand), middleShipNum, appType, rand);
         }
         else
         {
@@ -253,12 +211,10 @@ public class StageManager
         if (!noSmallShip)
         {
             appType = EnemyStateAppearanceType.TOP;
-            int smallShipNum = GameMath.integer((sqrt(3 + tr) * (1 + rand.nextSignedFloat(0.5f)) * 2)) + 1;
+            int smallShipNum = GameMath.integer((Math.Sqrt(3 + tr) * (1 + rand.nextSignedFloat(0.5f)) * 2)) + 1;
             if (smallShipNum > 256)
                 smallShipNum = 256;
-            SmallShipEnemySpec sses = new SmallShipEnemySpec(field, ship, sparks, smokes, fragments, wakes);
-            sses.setParam(tr / smallShipNum, rand);
-            enemyApp[2].set(sses.spec, smallShipNum, appType, rand);
+            enemyApp[2].set(SmallShipEnemySpec.Make(tr / smallShipNum, rand), smallShipNum, appType, rand);
         }
         else
         {
@@ -266,8 +222,12 @@ public class StageManager
         }
     }
 
-    public void addBatteries(PlatformPos[] platformPos, int platformPosNum)
+    public void addBatteries(List<PlatformPos> platformPos, int platformPosNum)
     {
+        var field = Game.manager.field;
+        var enemies = Game.manager.enemies;
+        if (platformEnemySpec is not { } platform)
+            return;
         int ppn = platformPosNum;
         int bn = batteryNum;
         for (int i = 0; i < 100; i++)
@@ -286,42 +246,28 @@ public class StageManager
 
             if (platformPos[ppi].used)
                 break;
-            Enemy en = enemies.getInstance();
-            if (!(en != null))
+            if (enemies.getInstance() is not { } en)
                 break;
             platformPos[ppi].used = true;
             ppn--;
             Vector p = field.convertToScreenPos(GameMath.integer(platformPos[ppi].pos.x), GameMath.integer(platformPos[ppi].pos.y));
-            if (!platformEnemySpec.setFirstState(en.state, p.x, p.y, platformPos[ppi].deg))
+            if (!PlatformEnemySpec.setOnGround(platform, en.state, p.x, p.y, platformPos[ppi].deg))
                 continue;
             for (int nearIndex = 0; nearIndex < platformPosNum; nearIndex++)
             {
-                if (((fabs(platformPos[ppi].pos.x - platformPos[nearIndex].pos.x) <= 1) && (fabs(platformPos[ppi].pos.y - platformPos[nearIndex].pos.y) <= 1)) && (!platformPos[nearIndex].used))
+                if (((Math.Abs(platformPos[ppi].pos.x - platformPos[nearIndex].pos.x) <= 1) && (Math.Abs(platformPos[ppi].pos.y - platformPos[nearIndex].pos.y) <= 1)) && (!platformPos[nearIndex].used))
                 {
                     platformPos[nearIndex].used = true;
                     ppn--;
                 }
             }
 
-            en.set(platformEnemySpec.spec);
+            en.set(platform);
             bn--;
         }
     }
 
-    public int blockDensity
-    {
-        get
-        {
-            return _blockDensity;
-        }
-
-        set
-        {
-            _blockDensity = value;
-        }
-    }
-
-    public void draw(float[] model)
+    public void draw(List<float> model)
     {
         Letter.drawNum(model, GameMath.integer((rank * 1000)), 620, 10, 10, 0, 0, 33, 3);
         Letter.drawTime(model, bossAppTime, 120, 20, 7);
@@ -331,32 +277,15 @@ public class StageManager
     {
         return rank;
     }
-
-    public bool bossMode
-    {
-        get
-        {
-            return _bossMode;
-        }
-
-        set
-        {
-            _bossMode = value;
-        }
-    }
 }
 
-public class EnemyAppearance
+class EnemyAppearance
 {
-    public EnemySpec spec;
-    public float nextAppDist, nextAppDistInterval;
-    public int appType;
-    public EnemyAppearance()
-    {
-        nextAppDist = 0;
-        nextAppDistInterval = 1;
-    }
-
+    // 出す敵。出さない間は null。
+    EnemySpec? spec = null;
+    public float nextAppDist = 0;
+    public float nextAppDistInterval = 1;
+    public int appType = 0;
     public void set(EnemySpec s, int num, int appType, GunroarRand rand)
     {
         spec = s;
@@ -372,23 +301,22 @@ public class EnemyAppearance
 
     public void move(EnemyPool enemies, Field field)
     {
-        if (!(spec != null))
+        if (spec is not { } next)
             return;
         nextAppDist = nextAppDist - (field.lastScrollY);
         if (nextAppDist <= 0)
         {
             nextAppDist = nextAppDist + (nextAppDistInterval);
-            appear(enemies);
+            appear(enemies, next);
         }
     }
 
-    public void appear(EnemyPool enemies)
+    void appear(EnemyPool enemies, EnemySpec next)
     {
-        Enemy en = enemies.getInstance();
-        if (en != null)
+        if (enemies.getInstance() is { } en)
         {
-            if (((HasAppearType)spec.kind).setFirstState(en.state, appType))
-                en.set(spec);
+            if (next.setFirstState(en.state, appType))
+                en.set(next);
         }
     }
 }

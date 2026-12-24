@@ -1,5 +1,5 @@
-public static class RrRandom {
-    public static Rand mt = new Rand();
+static class RrRandom {
+    public static Rand mt = new Rand { };
     public static int visualSeed = 1;
     public static void setSeed(int seed) { mt.setSeed(seed); }
     public static int nextRand() { return mt.nextBits(); }

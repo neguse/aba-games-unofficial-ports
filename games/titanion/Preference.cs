@@ -1,27 +1,31 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
 using Lub;
 
-public class Preference
+class Preference
 {
-    public const int RANKING_NUM = 10, MODE_NUM = 3;
-    public int[][] highScore = new int[3][];
+    public const int RANKING_NUM = 10;
+    public const int MODE_NUM = 3;
+    // mode ごとの順位。
+    public List<List<int>> highScore = [];
     public int lastMode = 2;
-    public Preference()
+
+    public void init()
     {
-        for (int j = 0; j < 3; j++)
+        for (int j = 0; j < MODE_NUM; j++)
         {
-            highScore[j] = new int[10];
-            for (int i = 0; i < 10; i++)
-                highScore[j][i] = (10 - i) * 10000;
+            List<int> ranking = [];
+            for (int i = 0; i < RANKING_NUM; i++)
+                ranking.Add((10 - i) * 10000);
+            highScore.Add(ranking);
         }
     }
 
     public void load_1(string data)
     {
-        string[] fields = data.Split(",");
-        if (fields.Length != 31)
+        List<string> fields = data.SplitBy(",");
+        if (fields.Count != 31)
             return;
-        int[] values = new int[31];
+        List<int> values = Lists.Repeat(0, 31);
         for (int i = 0; i < 31; i++)
         {
             values[i] = GameMath.parseNonnegative(fields[i]);
@@ -42,8 +46,8 @@ public class Preference
         string data = "";
         for (int j = 0; j < 3; j++)
             for (int i = 0; i < 10; i++)
-                data = data + highScore[j][i].ToString() + ",";
-        GameSave.Save("scores", data + lastMode.ToString());
+                data = $"{data}{highScore[j][i]},";
+        GameSave.Save("scores", $"{data}{lastMode}");
     }
 
     public void setMode(int mode)

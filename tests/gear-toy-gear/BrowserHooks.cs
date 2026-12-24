@@ -1,8 +1,8 @@
 using Lub;
 
-public static class BrowserHooks
+static class BrowserHooks
 {
-    static Cue cue;
+    static Cue? cue = null;
 
     public static void Command(int command, float value)
     {
@@ -25,12 +25,13 @@ public static class BrowserHooks
         }
         if (command == 2)
         {
-            cue = f.sound.GetCue("HomingLaser");
-            cue.Apply3D(new AudioListener(), new AudioEmitter());
-            cue.Play();
+            var started = f.sound.GetCue("HomingLaser");
+            started.Apply3D(new AudioListener { }, new AudioEmitter { });
+            started.Play();
+            cue = started;
         }
-        if (command == 3)
-            cue.Stop(AudioStopOptions.Immediate);
+        if (command == 3 && cue is { } playing)
+            playing.Stop(AudioStopOptions.Immediate);
     }
 
     public static void Report()
@@ -38,9 +39,6 @@ public static class BrowserHooks
         var f = Game.frame;
         var a = f.actors;
         var p = a.player;
-        Lub.Host.Send("test.state", (int)f.state + "," + p.Pos.X + "," + p.Pos.Y + "," + Stage.GameSpeed + "," + a.shots.Count + ","
-            + f.storedPauseTicks + "," + a.stage.ticks + "," + f.record.Scores[0] + "," + a.middleEnemies.Count + ","
-            + (p.isInReplay ? 1 : 0) + "," + Pad.input + "," + a.playerHomingLasers.Count + ","
-            + FrameHost.loops.Count + "," + (Xr.Active() ? 1 : 0) + "," + (Xr.Focused() ? 1 : 0));
+        Host.Send("test.state", $"{f.state.Number()},{p.Pos.X},{p.Pos.Y},{Stage.GameSpeed},{a.shots.Count()},{f.storedPauseTicks},{a.stage.ticks},{f.entry.Scores()[0]},{a.middleEnemies.Count()},{(p.isInReplay ? 1 : 0)},{Pad.input},{a.playerHomingLasers.Count()},{FrameHost.loops.Count},{(Xr.Active() ? 1 : 0)},{(Xr.Focused() ? 1 : 0)}");
     }
 }

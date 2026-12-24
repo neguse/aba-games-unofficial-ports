@@ -1,91 +1,91 @@
 // Copyright 2004 Kenta Cho. Some rights reserved.
-using System.Collections.Generic;
 using Lub;
 
-public class BulletActorPool
+class BulletActorPool
 {
-    ActorPool<BulletActor> pool;
-    public BulletActor[] actor;
-    public float cnt;
-    public TtWorld world;
-    public BulletActorPool(int count, List<object> args)
+    public ActorPool<BulletActor> pool = new ActorPool<BulletActor> { };
+    public float cnt = 0;
+
+    public void init(int count)
     {
-        pool = new ActorPool<BulletActor>(count, args, () => new BulletActor());
-        actor = pool.actor;
-        Bullet.manager = this;
-        world = new TtWorld(this);
+        pool.fill(count, () => new BulletActor { });
     }
 
-    public void addSimpleBullet(float deg, float speed)
+    // parent が撃つ、まっすぐ飛ぶ弾。
+    public void addSimpleBullet(BulletImpl parent, float deg, float speed)
     {
-        var parent = (BulletImpl)Bullet.now;
-        if ((parent.rootBullet != null) && (parent.rootBullet.rootRank <= 0))
+        if (parent.rootBullet is { } root && root.rootRank <= 0)
             return;
-        var actor = getInstance();
-        if (actor == null)
+        if (getInstance() is not { } actor)
             return;
         actor.bullet.setParam(parent);
         if (actor.bullet.gotoNextParser())
         {
-            actor.set_5(Bullet.createRunner(actor.bullet.getParser()), parent.pos.x, parent.pos.y, deg, speed);
+            actor.setPattern(Bullet.createRunner(actor.bullet.getParser()), parent.pos.x, parent.pos.y, deg, speed);
             actor.setMorphSeed();
         }
         else
-            actor.set_4(parent.pos.x, parent.pos.y, deg, speed);
+            actor.set(parent.pos.x, parent.pos.y, deg, speed);
     }
 
-    public void addScriptBullet(PatternState state, float deg, float speed)
+    // parent が撃つ、弾幕で動く弾。
+    public void addScriptBullet(BulletImpl parent, PatternState state, float deg, float speed)
     {
-        var parent = (BulletImpl)Bullet.now;
-        if ((parent.rootBullet != null) && (parent.rootBullet.rootRank <= 0))
+        if (parent.rootBullet is { } root && root.rootRank <= 0)
             return;
-        var actor = getInstance();
-        if (actor == null)
+        if (getInstance() is not { } actor)
             return;
         actor.bullet.setParam(parent);
-        actor.set_5(new PatternState[] { state }, parent.pos.x, parent.pos.y, deg, speed);
+        actor.setPattern([state], parent.pos.x, parent.pos.y, deg, speed);
     }
 
-    public BulletActor addTopBullet(List<ParserParam> parsers, float x, float y, float deg, float speed, Drawable shape, Drawable disapShape, float xr, float yr, bool longRange, BulletTarget target, int prevWait, int postWait)
+    public BulletActor? addTopBullet(List<ParserParam> parsers, float x, float y, float deg, float speed, Drawable shape, Drawable disapShape, float xr, float yr, bool longRange, BulletTarget target, int prevWait, int postWait)
     {
-        var actor = getInstance();
-        if (actor == null)
+        if (getInstance() is not { } actor)
             return null;
         actor.bullet.setParamFirst(parsers, shape, disapShape, xr, yr, longRange, target, actor);
-        actor.set_5(Bullet.createRunner(actor.bullet.getParser()), x, y, deg, speed);
+        actor.setPattern(Bullet.createRunner(actor.bullet.getParser()), x, y, deg, speed);
         actor.setWait(prevWait, postWait);
         actor.setTop();
         return actor;
     }
 
-    public BulletActor getInstance() { return pool.getInstance(); }
-    public void draw(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth) { pool.draw(model, tint, blend, cull, lineWidth); }
+    public BulletActor? getInstance() { return pool.getInstance(a => a.exists) is { } i ? pool.actor[i] : null; }
+
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
+    {
+        foreach (var item in pool.actor)
+            if (item.exists)
+                item.draw(model, tint, blend, cull, lineWidth);
+    }
 
     public void move()
     {
-        pool.move();
+        foreach (var item in pool.actor)
+            if (item.exists)
+                item.move();
         cnt += SimulationTime.Step;
     }
 
     public void clear()
     {
-        foreach (var item in actor)
+        foreach (var item in pool.actor)
             if (item.exists)
                 item.removeForced();
-        pool.actorIdx = 0;
+        pool.reset();
         cnt = 0;
     }
 
     public void clearVisible()
     {
-        foreach (var item in actor)
+        foreach (var item in pool.actor)
             if (item.exists)
                 item.startDisappear();
     }
 
     public void checkShotHit(Vector pos, Collidable shape, Shot shot)
     {
-        foreach (var item in actor)
+        foreach (var item in pool.actor)
             if (item.exists)
                 item.checkShotHit(pos, shape, shot);
     }

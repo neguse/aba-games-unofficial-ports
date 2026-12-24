@@ -1,16 +1,9 @@
 // Copyright 2004 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 
-public class Vector
+class Vector
 {
-    public float x, y;
-    public Vector(float x = 0, float y = 0)
-    {
-        this.x = x;
-        this.y = y;
-    }
+    public float x = 0;
+    public float y = 0;
 
     public float opMul(Vector v)
     {
@@ -19,20 +12,18 @@ public class Vector
 
     public Vector getElement(Vector v)
     {
-        Vector rsl = new Vector();
+        Vector rsl = new Vector { };
         float ll = v.opMul(v);
         if (ll != 0)
         {
-            float mag = this.opMul(v);
+            float mag = opMul(v);
             rsl.x = mag * v.x / ll;
             rsl.y = mag * v.y / ll;
         }
         else
         {
-            {
-                rsl.y = 0;
-                rsl.x = rsl.y;
-            }
+            rsl.y = 0;
+            rsl.x = 0;
         }
 
         return rsl;
@@ -124,7 +115,10 @@ public class Vector
 
     public bool checkCross(Vector p, Vector p1, Vector p2, float width)
     {
-        float a1x = 0, a1y = 0, a2x = 0, a2y = 0;
+        float a1x = 0;
+        float a1y = 0;
+        float a2x = 0;
+        float a2y = 0;
         if (x < p.x)
         {
             a1x = x - width;
@@ -147,7 +141,10 @@ public class Vector
             a2y = y + width;
         }
 
-        float b1x = 0, b1y = 0, b2x = 0, b2y = 0;
+        float b1x = 0;
+        float b1y = 0;
+        float b2x = 0;
+        float b2y = 0;
         if (p2.y < p1.y)
         {
             b1y = p2.y - width;
@@ -196,7 +193,9 @@ public class Vector
 
     public bool checkHitDist(Vector p, Vector pp, float dist)
     {
-        float bmvx = 0, bmvy = 0, inaa = 0;
+        float bmvx = 0;
+        float bmvy = 0;
+        float inaa = 0;
         bmvx = pp.x;
         bmvy = pp.y;
         bmvx = bmvx - (p.x);
@@ -204,7 +203,10 @@ public class Vector
         inaa = bmvx * bmvx + bmvy * bmvy;
         if (inaa > 0.00001f)
         {
-            float sofsx = 0, sofsy = 0, inab = 0, hd = 0;
+            float sofsx = 0;
+            float sofsy = 0;
+            float inab = 0;
+            float hd = 0;
             sofsx = x;
             sofsy = y;
             sofsx = sofsx - (p.x);
@@ -223,13 +225,13 @@ public class Vector
 
     public float size()
     {
-        return sqrt(x * x + y * y);
+        return GameMath.sqrt(x * x + y * y);
     }
 
     public float dist(Vector v)
     {
-        float ax = fabs(x - v.x);
-        float ay = fabs(y - v.y);
+        float ax = GameMath.fabs(x - v.x);
+        float ay = GameMath.fabs(y - v.y);
         if (ax > ay)
             return ax + ay / 2;
         else
@@ -237,34 +239,39 @@ public class Vector
     }
 }
 
-public class Vector3
+class Vector3
 {
-    public float x, y, z;
-    public Vector3(float x = 0, float y = 0, float z = 0)
+    public float x = 0;
+    public float y = 0;
+    public float z = 0;
+
+    // 0 の Vector3 を count 個。
+    public static List<Vector3> zeros(int count)
     {
-        this.x = x;
-        this.y = y;
-        this.z = z;
+        List<Vector3> list = [];
+        for (int i = 0; i < count; i++)
+            list.Add(new Vector3 { });
+        return list;
     }
 
     public void rollX(float d)
     {
-        float ty = y * cos(d) - z * sin(d);
-        z = y * sin(d) + z * cos(d);
+        float ty = y * GameMath.cos(d) - z * GameMath.sin(d);
+        z = y * GameMath.sin(d) + z * GameMath.cos(d);
         y = ty;
     }
 
     public void rollY(float d)
     {
-        float tx = x * cos(d) - z * sin(d);
-        z = x * sin(d) + z * cos(d);
+        float tx = x * GameMath.cos(d) - z * GameMath.sin(d);
+        z = x * GameMath.sin(d) + z * GameMath.cos(d);
         x = tx;
     }
 
     public void rollZ(float d)
     {
-        float tx = x * cos(d) - y * sin(d);
-        y = x * sin(d) + y * cos(d);
+        float tx = x * GameMath.cos(d) - y * GameMath.sin(d);
+        y = x * GameMath.sin(d) + y * GameMath.cos(d);
         x = tx;
     }
 

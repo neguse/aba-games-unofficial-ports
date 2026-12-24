@@ -1,47 +1,34 @@
 // Copyright 2003 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
 using Lub;
-public class Particle: LuminousActor {
-  public string meshKey;
-  public bool isExist;
-  public Particle() { meshKey = ActorMesh.nextKey(); }
-  public bool getExist() { return isExist; }
-  public void setExist(bool value) { isExist = value; }
+class Particle {
+  public bool isExist = false;
 
-  public const float R = 1, G = 1, B = 0.5f;
+  public const float R = 1;
+  public const float G = 1;
+  public const float B = 0.5f;
 
-  public static P47Rand rand = new P47Rand();
-  public Vector pos, ppos;
-  public Vector vel;
-  public float z, mz, pz;
-  public float lumAlp;
-  public int cnt;
-
-
-
-  public Actor newActor() {
-    return new Particle();
-  }
-
-  public void init(ActorInitializer ini) {
-    pos = new Vector();
-    ppos = new Vector();
-    vel = new Vector();
-  }
+  public static P47Rand rand = new P47Rand { };
+  public Vector pos = new Vector { };
+  public Vector ppos = new Vector { };
+  public Vector vel = new Vector { };
+  public float z = 0;
+  public float mz = 0;
+  public float pz = 0;
+  public float lumAlp = 0;
+  public int cnt = 0;
 
   public void set(Vector p, float d, float ofs, float speed) {
     if (ofs > 0) {
-      pos.x = p.x + sin(d) * ofs;
-      pos.y = p.y + cos(d) * ofs;
+      pos.x = p.x + Math.Sin(d) * ofs;
+      pos.y = p.y + Math.Cos(d) * ofs;
     } else {
       pos.x = p.x;
       pos.y = p.y;
     }
     z = 0;
     float sb = rand.nextFloat(0.5f) + 0.75f;
-    vel.x = sin(d) * speed * sb;
-    vel.y = cos(d) * speed * sb;
+    vel.x = Math.Sin(d) * speed * sb;
+    vel.y = Math.Cos(d) * speed * sb;
     mz = rand.nextSignedFloat(0.7f);
     cnt = 12 + rand.nextInt(48);
     lumAlp = 0.8f + rand.nextFloat(0.2f);
@@ -61,20 +48,26 @@ public class Particle: LuminousActor {
     lumAlp *= 0.98f;
   }
 
-  public void draw(float[] model, float[] color, Blend? blend, Mesh target = null) {
-    Mesh mesh = target;
+  // mesh に線の両端を足す。
+  public void draw(Mesh mesh, List<float>? color) {
     mesh.Vertex(ppos.x, ppos.y, pz, color);
     mesh.Vertex(pos.x, pos.y, z, color);
   }
 
-  public void drawLuminous(float[] model, float[] color, Blend? blend, Mesh target = null) {
-    Mesh mesh = target;
+  public void drawLuminous(Mesh mesh) {
     if (lumAlp < 0.2f) return;
-    color = new float[] { R, G, B, lumAlp };
+    List<float> color = [R, G, B, lumAlp];
     mesh.Vertex(ppos.x, ppos.y, pz, color);
     mesh.Vertex(pos.x, pos.y, z, color);
   }
 }
 
-public class ParticleInitializer: ActorInitializer {
+class ParticlePool {
+  public ActorPool<Particle> pool = new ActorPool<Particle> { };
+
+  public void init(int n) { pool.fill(n, () => new Particle { }); }
+  public Particle getInstanceForced() { return pool.getInstanceForced(); }
+  public void move() { foreach (var a in pool.actor) if (a.isExist) a.move(); }
+  public void draw(Mesh mesh, List<float>? color) { foreach (var a in pool.actor) if (a.isExist) a.draw(mesh, color); }
+  public void drawLuminous(Mesh mesh) { foreach (var a in pool.actor) if (a.isExist) a.drawLuminous(mesh); }
 }

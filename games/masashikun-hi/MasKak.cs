@@ -1,10 +1,7 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24).
-using System;
-using static MasMath;
-using TinySystem.Text;
+// TinyC# browser adaptation (2026-09-24, 2026-12-24).
 
-public static class MasKak
+static class MasKak
 {
     public const int xcent = 230;
     public const int ycent = 300;
@@ -23,16 +20,17 @@ public static class MasKak
     public static int kakcou = 0;
     public static int kakdemocou = 0;
     public static int time = 0;
-    public static Hscdat[] kakhsc = MasArrays.Make((3 + 1), () => new Hscdat());
+    public static List<Hscdat> kakhsc = [new Hscdat { }, new Hscdat { }, new Hscdat { }, new Hscdat { }];
     public static void clearkakhsc()
     {
         int i = 0;
         {
             i = 1;
-            for (; i <= 3; i++)
+            while (i <= 3)
             {
                 kakhsc[i].rec = 99999;
                 kakhsc[i].name = "---";
+                i++;
             }
         }
     }
@@ -45,38 +43,45 @@ public static class MasKak
         n = 0;
         {
             i = 1;
-            for (; i <= 3; i++)
+            while (i <= 3)
+            {
                 if ((rec < kakhsc[i].rec))
                 {
                     n = i;
                     break;
                 }
+                i++;
+            }
         }
 
         if ((n == 0))
             return;
         {
             i = 3;
-            for (; i >= (n + 1); i--)
+            while (i >= (n + 1))
+            {
                 kakhsc[i] = kakhsc[(i - 1)].Copy();
+                i--;
+            }
         }
 
         kakhsc[n].rec = rec;
         {
             i = 1;
-            for (; i <= 3; i++)
+            while (i <= 3)
             {
-                s = (((kakhsc[i].rec % 1000) + 1000)).ToString();
-                s = s.RuneSubstring(1, s.RuneCount() - 1);
-                s = (((MasMath.Div(kakhsc[i].rec, 1000)).ToString() + "sec") + s);
+                s = $"{(kakhsc[i].rec % 1000) + 1000}";
+                s = MasText.Rest(s);
+                s = $"{MasMath.Div(kakhsc[i].rec, 1000)}sec{s}";
                 MasScores.sethiscore(i, s, kakhsc[i].name);
+                i++;
             }
         }
 
         MasScores.settitle("Kakenukero Dougenzaka");
-        s = (((rec % 1000) + 1000)).ToString();
-        s = s.RuneSubstring(1, s.RuneCount() - 1);
-        s = (((MasMath.Div(rec, 1000)).ToString() + "sec") + s);
+        s = $"{(rec % 1000) + 1000}";
+        s = MasText.Rest(s);
+        s = $"{MasMath.Div(rec, 1000)}sec{s}";
         kakhsc[n].name = MasScores.entername(n, s);
     }
 
@@ -86,12 +91,13 @@ public static class MasKak
         string s = "";
         {
             i = 1;
-            for (; i <= 3; i++)
+            while (i <= 3)
             {
-                s = (((kakhsc[i].rec % 1000) + 1000)).ToString();
-                s = s.RuneSubstring(1, s.RuneCount() - 1);
-                s = (((MasMath.Div(kakhsc[i].rec, 1000)).ToString() + "sec") + s);
+                s = $"{(kakhsc[i].rec % 1000) + 1000}";
+                s = MasText.Rest(s);
+                s = $"{MasMath.Div(kakhsc[i].rec, 1000)}sec{s}";
                 MasScores.sethiscore(i, s, kakhsc[i].name);
+                i++;
             }
         }
 
@@ -107,7 +113,7 @@ public static class MasKak
         d = 0;
         {
             r = 0;
-            for (; r <= (MasPut.moulen - 1); r++)
+            while (r <= (MasPut.moulen - 1))
             {
                 if ((d > 250))
                     d = 250;
@@ -160,6 +166,7 @@ public static class MasKak
                     else if (choice2 == (MasPut.moulen - 258))
                         MasPut.mountdata[r].obj = 0;
                 }
+                r++;
             }
         }
     }
@@ -186,7 +193,7 @@ public static class MasKak
         time = 0;
         kakdemocou = 0;
         MasMain.lcolor = 255;
-        MasMain.setmainloopspe(1);
+        _ = MasMain.setmainloopspe(1);
     }
 
     public static void initkakdemo()
@@ -212,7 +219,7 @@ public static class MasKak
         MasHira.sethira2("ｶｹﾇｹﾛﾄﾞｳｹﾞﾝｻﾞｶ", 0, 0, 24, 640);
         MasHira.sethira2("ｴﾌ2ｦｵｼﾃﾈ", 120, 400, 40, 640);
         MasMain.lcolor = 255;
-        MasMain.setmainloopspe(-(2));
+        _ = MasMain.setmainloopspe(-(2));
     }
 
     public static void initkaktitle()
@@ -222,7 +229,7 @@ public static class MasKak
         MasPut.setzoom(0, 0, 256);
         kakcou = 0;
         MasMain.lcolor = 255;
-        MasMain.setmainloopspe(2);
+        _ = MasMain.setmainloopspe(2);
     }
 
     public static void movekaktitle()
@@ -239,8 +246,7 @@ public static class MasKak
 
     public static void putkaktitle()
     {
-        int[] manpat = new int[]
-        {
+        List<int> manpat = [
             3,
             4,
             5,
@@ -257,16 +263,17 @@ public static class MasKak
             0,
             1,
             2
-        };
+        ];
         int i = 0;
         int x = 0;
         x = (kakcou * 5);
         {
             i = 0;
-            for (; i <= 4; i++)
+            while (i <= 4)
             {
                 MasPut.putman(x, (ycent + 128), 960, manpat[(kakcou & 15)]);
                 x = x - (32);
+                i++;
             }
         }
     }
@@ -277,20 +284,29 @@ public static class MasKak
         makemountdata();
         {
             i = 48;
-            for (; i <= 127; i++)
+            while (i <= 127)
+            {
                 MasPut.mountdata[i].d = 0;
+                i++;
+            }
         }
 
         {
             i = 128;
-            for (; i <= 209; i++)
+            while (i <= 209)
+            {
                 MasPut.mountdata[i].d = 80;
+                i++;
+            }
         }
 
         {
             i = 210;
-            for (; i <= 280; i++)
+            while (i <= 280)
+            {
                 MasPut.mountdata[i].d = -(120);
+                i++;
+            }
         }
 
         MasPut.scd = 0;
@@ -309,7 +325,7 @@ public static class MasKak
         kakcou = 0;
         time = 0;
         kakdemocou = 1;
-        MasMain.setmainloopspe(3);
+        _ = MasMain.setmainloopspe(3);
     }
 
     public static void movekakex()
@@ -336,8 +352,7 @@ public static class MasKak
 
     public static void movekak()
     {
-        string[] maxmes = new string[]
-        {
+        List<string> maxmes = [
             "ﾋｲ",
             "ｺﾗ",
             "ｾﾞｲ",
@@ -346,9 +361,8 @@ public static class MasKak
             "ｳｲ",
             "ｷﾂｲｯｽ",
             "ｱｶﾞ"
-        };
-        string[] kokmes = new string[]
-        {
+        ];
+        List<string> kokmes = [
             "ｳﾜｯﾄ",
             "ｵｳ",
             "ｸﾞﾜｯ",
@@ -357,9 +371,8 @@ public static class MasKak
             "ｲﾃｯ",
             "ｶﾞﾂ",
             "ｱｳ"
-        };
-        string[] jmpmes = new string[]
-        {
+        ];
+        List<string> jmpmes = [
             "ｻｲｷｮｰ",
             "ﾋｬｯﾎｰ",
             "ﾎﾚ",
@@ -368,7 +381,7 @@ public static class MasKak
             "ｿｲﾔ",
             "ﾄﾋﾞﾏｽ",
             "ｳﾘｬ"
-        };
+        ];
         int mmv = 0;
         int mbt = 0;
         bool sdf = false;
@@ -468,15 +481,15 @@ public static class MasKak
                         MasHira.sethira2("ｷﾛｸ", 32, 100, 64, 170);
                     else if (choice4 == -(140))
                     {
-                        s = (MasMath.Div(time, 1000)).ToString();
-                        MasHira.sethira2(s, (220 - (s.RuneCount() * 64)), 200, 64, 160);
+                        s = $"{MasMath.Div(time, 1000)}";
+                        MasHira.sethira2(s, (220 - (MasText.Length(s) * 64)), 200, 64, 160);
                     }
                     else if (choice4 == -(150))
                         MasHira.sethira2("ﾋﾞｮｳ", 240, 210, 52, 150);
                     else if (choice4 == -(160))
                     {
-                        s = (((time % 1000) + 1000)).ToString();
-                        s = s.RuneSubstring(1, s.RuneCount() - 1);
+                        s = $"{(time % 1000) + 1000}";
+                        s = MasText.Rest(s);
                         MasHira.sethira2(s, 400, 200, 64, 140);
                         if (MasMain.sucf)
                         {
@@ -487,8 +500,8 @@ public static class MasKak
                             else if ((sc < 0))
                                 sc = 20000;
                             MasMain.score[0] = sc;
-                            s = (sc).ToString();
-                            MasHira.sethira2(s, (540 - (s.RuneCount() * 50)), 420, 50, 250);
+                            s = $"{sc}";
+                            MasHira.sethira2(s, (540 - (MasText.Length(s) * 50)), 420, 50, 250);
                             MasHira.sethira2("ﾃﾝ", 540, 428, 42, 250);
                         }
 
@@ -587,14 +600,14 @@ public static class MasKak
         {
             MasHira.sethira2("ﾏｲﾆﾁ", 256, 360, 32, 1);
             tmpsp = tmpsp + (MasMath.Div((((((speed * 14)) - tmpsp) - 7)), 8));
-            s = (tmpsp).ToString();
-            MasHira.sethira2(s, (520 - (s.RuneCount() * 64)), 400, 64, 1);
+            s = $"{tmpsp}";
+            MasHira.sethira2(s, (520 - (MasText.Length(s) * 64)), 400, 64, 1);
             MasHira.sethira2("ｷﾛ", 540, 420, 50, 1);
-            s = (((time % 1000) + 1000)).ToString();
-            s = s.RuneSubstring(1, s.RuneCount() - 1);
+            s = $"{(time % 1000) + 1000}";
+            s = MasText.Rest(s);
             MasHira.sethira2(s, 500, 0, 48, 1);
-            s = (MasMath.Div(time, 1000)).ToString();
-            MasHira.sethira2(s, (410 - (s.RuneCount() * 48)), 0, 48, 1);
+            s = $"{MasMath.Div(time, 1000)}";
+            MasHira.sethira2(s, (410 - (MasText.Length(s) * 48)), 0, 48, 1);
             MasHira.sethira2("ﾋﾞｮｳ", 420, 24, 24, 1);
         }
 

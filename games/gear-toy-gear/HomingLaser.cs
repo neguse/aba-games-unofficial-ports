@@ -1,56 +1,36 @@
 // Copyright 2009 Kenta Cho. Some rights reserved.
-using System;
 
-public class HomingLaserPool
+class HomingLaserPool : IActorUpdater<HomingLaser>
 {
-    private ActorPool<HomingLaser> pool;
-    public HomingLaser[] Actors;
-    private GtgFrame frame;
-    private Field field;
-    private LaserPool lasers;
-    private Player player;
-    private PillarPool pillars;
-    private ParticlePool particles;
-    private Sound sound;
-    public HomingLaserPool(int n, GtgFrame frame, Field field, LaserPool lasers, Player player, PillarPool pillars, ParticlePool particles, Sound sound)
-    {
-        pool = new ActorPool<HomingLaser>(n, () => new HomingLaser(), a => UpdateT(a), a => { }, i => Remove(i));
-        Actors = pool.Actors;
-        this.frame = frame;
-        this.field = field;
-        this.lasers = lasers;
-        this.player = player;
-        this.pillars = pillars;
-        this.particles = particles;
-        this.sound = sound;
-    }
-
+    public ActorPool<HomingLaser> pool = new ActorPool<HomingLaser> { Capacity = 16 };
     public void Clear()
     {
-        pool.ForEach((HomingLaser a) =>
-        {
-            if (a.Cue != null)
-                a.Cue.Stop(AudioStopOptions.Immediate);
-        });
+        foreach (var a in pool.Actors)
+            if (a.Cue is { } cue) cue.Stop(AudioStopOptions.Immediate);
         pool.Clear();
     }
 
     public void Add(Vector3 from, Vector3 to, float speed)
     {
-        HomingLaser a = new HomingLaser();
-        a.Pos = (from).Copy();
-        a.Vel = (to - from).Copy();
-        a.Vel.Normalize();
+        HomingLaser a = new HomingLaser { };
+        a.Pos = from;
+        a.Vel = to - from;
+        a.Vel = a.Vel.Normalize();
         a.Vel *= speed;
-        pool.AddT(a);
+        _ = pool.AddT(a);
     }
 
     public bool UpdateT(HomingLaser a)
     {
+        var player = Game.frame.actors.player;
+        var lasers = Game.frame.actors.lasers;
+        var pillars = Game.frame.actors.pillars;
+        var particles = Game.frame.actors.particles;
+        var sound = Game.frame.sound;
         a.Pos += (a.Vel * Stage.GameSpeedSqrt) * SimulationTime.Step;
-        if (pillars.CheckHit((a.Pos).Copy()))
+        if (pillars.CheckHit(a.Pos))
         {
-            particles.AddintVector3Vector3floatfloatfloatfloatfloatfloat(24, (a.Pos).Copy(), (a.Vel).Copy(), 0.5f, 10, 0.8f, 1.0f, 0.4f, 0.7f);
+            particles.AddintVector3Vector3floatfloatfloatfloatfloatfloat(24, a.Pos, a.Vel, 0.5f, 10, 0.8f, 1.0f, 0.4f, 0.7f);
             return false;
         }
 
@@ -59,69 +39,49 @@ public class HomingLaserPool
             tt = 1;
         float tx = a.Pos.X + a.Vel.X * tt;
         float ty = a.Pos.Y + a.Vel.Y * tt;
-        a.Vel.X += ((player.Pos.X + player.Vel.X * tt - tx) * (0.05f / tt)) * SimulationTime.Step;
-        a.Vel.Y += ((player.Pos.Y + player.Vel.Y * tt - ty) * (0.05f / tt)) * SimulationTime.Step;
-        if (SimulationTime.Emit) lasers.AddVector3Vector3floatint((a.Pos).Copy(), (a.Vel).Copy(), a.Vel.Length() * 0.8f, 25);
-        if (SimulationTime.Emit) particles.AddintVector3Vector3floatfloatfloatfloatfloatfloat(6, (a.Pos).Copy(), (a.Vel).Copy(), 0.1f, 15, 0.4f, 1, 0.2f, 0.8f);
-        if (a.Pos.Z > -10 && Vector3.Distance((a.Pos).Copy(), (player.Pos).Copy()) < 5.0f)
+        a.Vel = a.Vel with { X = a.Vel.X + ((player.Pos.X + player.Vel.X * tt - tx) * (0.05f / tt)) * SimulationTime.Step, Y = a.Vel.Y + ((player.Pos.Y + player.Vel.Y * tt - ty) * (0.05f / tt)) * SimulationTime.Step };
+        if (SimulationTime.Emit) lasers.AddVector3Vector3floatint(a.Pos, a.Vel, a.Vel.Length() * 0.8f, 25);
+        if (SimulationTime.Emit) particles.AddintVector3Vector3floatfloatfloatfloatfloatfloat(6, a.Pos, a.Vel, 0.1f, 15, 0.4f, 1, 0.2f, 0.8f);
+        if (a.Pos.Z > -10 && Vector3.Distance(a.Pos, player.Pos) < 5.0f)
         {
             player.Destroy();
         }
 
         if (a.Cue == null)
         {
-            a.Cue = sound.GetCue("HomingLaser");
-            a.Listener = new AudioListener();
-            a.Emitter = new AudioEmitter();
-            a.Cue.Apply3D(a.Listener, a.Emitter);
-            a.Cue.Play();
+            var started = sound.GetCue("HomingLaser");
+            started.Apply3D(a.Listener, a.Emitter);
+            started.Play();
+            a.Cue = started;
         }
 
-        a.Listener.Position = (sound.ListenerPos).Copy();
-        a.Emitter.Position = (a.Pos).Copy();
-        a.Emitter.Velocity = (a.Vel).Copy();
-        a.Cue.Apply3D(a.Listener, a.Emitter);
+        a.Listener.Position = sound.ListenerPos;
+        a.Emitter.Position = a.Pos;
+        a.Emitter.Velocity = a.Vel;
+        if (a.Cue is { } cue) cue.Apply3D(a.Listener, a.Emitter);
         return (a.Pos.Z < Field.FrontDepth * 2);
     }
 
     public void Remove(int i)
     {
-        if (Actors[(i)].Cue != null)
-        {
-            Actors[(i)].Cue.Stop(AudioStopOptions.Immediate);
-            Actors[(i)].Cue = null;
-        }
+        if (pool.Actors[i].Cue is { } cue) cue.Stop(AudioStopOptions.Immediate);
+        pool.Actors[i].Cue = null;
 
         pool.Remove(i);
     }
 
     public void Update()
     {
-        pool.Update();
+        pool.Update(this);
     }
 }
 
-public class HomingLaser : ActorCopy<HomingLaser>
+class HomingLaser
 {
-    public Vector3 Pos = new Vector3();
-    public Vector3 Vel = new Vector3();
-    public Cue Cue;
-    public AudioListener Listener;
-    public AudioEmitter Emitter;
-    public HomingLaser Copy()
-    {
-        return new HomingLaser
-        {
-            Pos = Pos.Copy(),
-            Vel = Vel.Copy(),
-            Cue = Cue,
-            Listener = Listener,
-            Emitter = Emitter
-        };
-    }
-
-    public HomingLaser CopyActor()
-    {
-        return Copy();
-    }
+    public Vector3 Pos = Vector3.Zero;
+    public Vector3 Vel = Vector3.Zero;
+    // 鳴り始めるまで null
+    public Cue? Cue = null;
+    public AudioListener Listener = new AudioListener { };
+    public AudioEmitter Emitter = new AudioEmitter { };
 }

@@ -1,57 +1,49 @@
 // Copyright 2001 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
-using static WkCore;
-using static WkAttract;
-using static WkBall;
-using static WkBoard;
-using static WkGenerator;
-using static WkPan;
-using static WkVector;
-using static WkConstants;
-using static WkArrays;
-using static WkRandom;
-using static WkScreen;
-using static WkSound;
 
-public static class WkCore
+static class WkCore
 {
-    public static int aimScore;
-    public static int musicChangeScore;
-    public static int ballCnt, generatorCnt;
-    public static int status;
-    public static int missCnt;
+    public static int aimScore = 0;
+    public static int musicChangeScore = 0;
+    public static int ballCnt = 0;
+    public static int generatorCnt = 0;
+    public static int status = 0;
+    public static int missCnt = 0;
+    public static void Init()
+    {
+        WkBall.Init();
+        WkBoard.Init();
+        WkGenerator.Init();
+    }
+
     public static void initGame()
     {
-        initBalls();
-        initPan();
-        initBoards();
-        initGenerators();
-        status = IN_GAME;
-        {
-            aimScore = 0;
-            score = aimScore;
-        }
+        WkBall.initBalls();
+        WkPan.initPan();
+        WkBoard.initBoards();
+        WkGenerator.initGenerators();
+        status = WkConstants.IN_GAME;
+        aimScore = 0;
+        score = aimScore;
 
-        musicChangeScore = MUSIC_CHANGE_SCORE;
-        rank = RANK_BASE;
+        musicChangeScore = WkConstants.MUSIC_CHANGE_SCORE;
+        rank = WkConstants.RANK_BASE;
         ballCnt = 16;
         generatorCnt = 0;
         missCnt = 0;
-        playMusic(0);
+        WkSound.playMusic(0);
     }
 
     public static void addScore(int amount)
     {
         aimScore = aimScore + (amount);
-        if (aimScore > SCORE_MAX)
-            aimScore = SCORE_MAX;
+        if (aimScore > WkConstants.SCORE_MAX)
+            aimScore = WkConstants.SCORE_MAX;
         if (aimScore > musicChangeScore)
         {
-            nextMusic();
+            WkSound.nextMusic();
             while (aimScore > musicChangeScore)
             {
-                musicChangeScore = musicChangeScore + (MUSIC_CHANGE_SCORE);
+                musicChangeScore = musicChangeScore + (WkConstants.MUSIC_CHANGE_SCORE);
             }
         }
     }
@@ -62,33 +54,32 @@ public static class WkCore
         {
             score++;
             score = GameMath.integer(score + ((aimScore - score) * 0.05f));
-            playChunk(1);
+            WkSound.playChunk(1);
         }
     }
 
-    public static int[] generatorCntSub = new int[]
-    {
+    public static List<int> generatorCntSub = [
         4800,
         5600,
         6400,
         6000,
         6500,
         7200,
-    };
+    ];
     public static void addBalls()
     {
         if (ballCnt <= 0)
         {
-            addBall(randN(3), randN(3), randN(SCREEN_WIDTH / 2), -randN(16) - 32, randNS(8) * 0.1f, randN(10) * 0.1f);
-            ballCnt = RANK_BASE * 48 / rank;
+            WkBall.addBall(WkRandom.randN(3), WkRandom.randN(3), WkRandom.randN(WkConstants.SCREEN_WIDTH / 2), -WkRandom.randN(16) - 32, WkRandom.randNS(8) * 0.1f, WkRandom.randN(10) * 0.1f);
+            ballCnt = WkConstants.RANK_BASE * 48 / rank;
         }
 
         ballCnt--;
-        generatorCnt = generatorCnt + ((rank / (RANK_BASE / 5)));
-        if (randN(generatorCnt) > 7200)
+        generatorCnt = generatorCnt + ((rank / (WkConstants.RANK_BASE / 5)));
+        if (WkRandom.randN(generatorCnt) > 7200)
         {
-            int spc = randN(6);
-            addGenerator(spc);
+            int spc = WkRandom.randN(6);
+            WkGenerator.addGenerator(spc);
             generatorCnt = generatorCnt - (generatorCntSub[(spc)]);
         }
     }
@@ -97,23 +88,23 @@ public static class WkCore
     {
         switch (status)
         {
-            case TITLE:
-                rank = RANK_BASE;
+            case WkConstants.TITLE:
+                rank = WkConstants.RANK_BASE;
                 generatorCnt = 0;
                 addBalls();
-                moveBalls();
-                moveTitle();
+                WkBall.moveBalls();
+                WkAttract.moveTitle();
                 break;
-            case IN_GAME:
+            case WkConstants.IN_GAME:
                 addBalls();
-                moveBoards();
-                moveBalls();
-                movePan();
-                moveGenerators();
+                WkBoard.moveBoards();
+                WkBall.moveBalls();
+                WkPan.movePan();
+                WkGenerator.moveGenerators();
                 moveScore();
                 break;
-            case MISS:
-                moveBalls();
+            case WkConstants.MISS:
+                WkBall.moveBalls();
                 moveScore();
                 missCnt++;
                 if (missCnt > 120)
@@ -122,12 +113,14 @@ public static class WkCore
                     if (score > hiScore)
                         hiScore = score;
                     WkPreference.Save();
-                    initOver();
+                    WkAttract.initOver();
                 }
 
                 break;
-            case GAMEOVER:
-                moveOver();
+            case WkConstants.GAMEOVER:
+                WkAttract.moveOver();
+                break;
+            default:
                 break;
         }
     }
@@ -136,30 +129,34 @@ public static class WkCore
     {
         switch (status)
         {
-            case TITLE:
-                drawBalls();
-                drawTitle();
+            case WkConstants.TITLE:
+                WkBall.drawBalls();
+                WkAttract.drawTitle();
                 break;
-            case IN_GAME:
-                drawThrownZone();
-                drawBoards();
-                drawPan();
-                drawNum(score, 0, 0);
-                drawBalls();
-                drawGenerators();
+            case WkConstants.IN_GAME:
+                WkScreen.drawThrownZone();
+                WkBoard.drawBoards();
+                WkPan.drawPan();
+                _ = WkScreen.drawNum(score, 0, 0);
+                WkBall.drawBalls();
+                WkGenerator.drawGenerators();
                 break;
-            case MISS:
-                drawThrownZone();
-                drawNum(score, 0, 0);
-                drawBalls();
+            case WkConstants.MISS:
+                WkScreen.drawThrownZone();
+                _ = WkScreen.drawNum(score, 0, 0);
+                WkBall.drawBalls();
                 break;
-            case GAMEOVER:
-                drawOver();
+            case WkConstants.GAMEOVER:
+                WkAttract.drawOver();
+                break;
+            default:
                 break;
         }
     }
 
-    public static int rank, score, hiScore = 1000000;
+    public static int rank = 0;
+    public static int score = 0;
+    public static int hiScore = 1000000;
     public static void quitWok()
     {
         WkPreference.Save();

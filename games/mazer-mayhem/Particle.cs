@@ -1,60 +1,27 @@
 // Copyright 2008 Kenta Cho. Some rights reserved.
-using System;
 
-public class ParticlePool
+class ParticlePool
 {
-    public static Random Random;
-    private MmFrame frame;
-    private TriangleListShape shape;
-    private Matrix vertexRotate = new Matrix();
-    public static void SetRandomSeed(Int32 s)
+    const int capacity = 512;
+    public static readonly Random random = new Random { };
+    public TriangleListShape shape = new TriangleListShape { };
+    Matrix vertexRotate = new Matrix { };
+    public ActorPool<Particle> pool = new ActorPool<Particle> { Capacity = capacity };
+
+    public static void SetRandomSeed(int s)
     {
-        Random = new Random(s);
+        random.SetSeed(s);
     }
 
-    public ActorPool<Particle> pool;
-    public Particle[] actors;
-    public ParticlePool(int n, MmFrame frame)
+    public void Init()
     {
-        pool = new ActorPool<Particle>(n, () => new Particle(), null);
-        actors = pool.actors;
-        this.frame = frame;
-        if (frame != null)
-        {
-            shape = new TriangleListShape(frame);
-            shape.Initializeint(n * 8);
-            vertexRotate = (Matrix.CreateFromAxisAngle(new Vector3(0, 1, 0), (float)Math.PI * 2 / 4)).Copy();
-        }
-    }
-
-    public int Add(Particle a)
-    {
-        return pool.Add(a);
-    }
-
-    public int AddForced(Particle a)
-    {
-        return pool.AddForced(a);
-    }
-
-    public void AddToForced(ParticlePool p)
-    {
-        pool.AddToForced(p.pool);
+        shape.Initializeint(capacity * 8);
+        vertexRotate = Matrix.CreateFromAxisAngle(new Vector3(0, 1, 0), Math.PI * 2 / 4);
     }
 
     public void Gc()
     {
-        pool.Gc();
-    }
-
-    public Particle Get(int idx)
-    {
-        return pool.Get(idx);
-    }
-
-    public void Removeint(int id)
-    {
-        pool.Removeint(id);
+        pool.Gc(null);
     }
 
     public int Length()
@@ -65,43 +32,38 @@ public class ParticlePool
     public void Update()
     {
         shape.BeginAdd();
-        pool.ForEach((Particle a) =>
-        {
-            UpdateT(a);
-        });
+        for (int i = 0; i < pool.actorNum; i++)
+            if (!pool.isRemoved[i])
+                UpdateT(i);
         shape.EndAdd();
     }
 
-    public void UpdateT(Particle a)
+    void UpdateT(int id)
     {
+        var a = pool.actors[id];
         a.Cnt -= SimulationTime.Step;
         if (a.Cnt <= 0)
         {
-            pool.RemoveT(a);
+            pool.Remove(id);
             return;
         }
 
         a.Vel *= SimulationTime.Decay(0.95f);
-        a.Vel.Z -= 0.05f * SimulationTime.Step;
+        a.Vel = a.Vel with { Z = a.Vel.Z - 0.05f * SimulationTime.Step };
         a.Pos += a.Vel * SimulationTime.Step;
         if (a.Pos.Z < 0 && a.Vel.Z < 0)
-            a.Vel.Z *= -1;
+            a.Vel = a.Vel with { Z = a.Vel.Z * -1 };
         AddShape(a);
     }
 
-    private void AddShape(Particle a)
+    void AddShape(Particle a)
     {
-        int al;
-        float sz;
+        int al = 80;
+        float sz = a.Size;
         if (a.Cnt < 16)
         {
             al = (int)(a.Cnt * 5);
             sz = a.Size * a.Cnt / 16;
-        }
-        else
-        {
-            al = 80;
-            sz = a.Size;
         }
 
         Vector3 bv = new Vector3(sz, 0, 0);
@@ -130,73 +92,43 @@ public class ParticlePool
     public void ClearAll()
     {
         pool.Clear();
-        for (int i = 0; i < actors.Length; i++)
-            actors[(i)].Clear();
     }
 }
 
-public class Particle : Actor<Particle>
+class Particle
 {
-    public Vector3 Pos = new Vector3();
-    public Vector3 Vel = new Vector3();
-    public float Cnt;
-    public int R, G, B, Er, Eg, Eb;
-    public Quaternion Dir = new Quaternion();
-    public float Size;
-    private int storedId;
-    public void Clear()
-    {
-        {
-            Pos.Z = 0;
-            Pos.Y = Pos.Z;
-            Pos.X = Pos.Y;
-        }
-
-        {
-            Vel.Z = 0;
-            Vel.Y = Vel.Z;
-            Vel.X = Vel.Y;
-        }
-
-        Cnt = 0;
-        {
-            Eb = 0;
-            Eg = Eb;
-            Er = Eg;
-            B = Er;
-            G = B;
-            R = G;
-        }
-
-        Dir = (Quaternion.Identity).Copy();
-        Size = 1.0f;
-        storedId = -1;
-    }
+    public Vector3 Pos = Vector3.Zero;
+    public Vector3 Vel = Vector3.Zero;
+    public float Cnt = 0;
+    public int R = 0;
+    public int G = 0;
+    public int B = 0;
+    public int Er = 0;
+    public int Eg = 0;
+    public int Eb = 0;
+    public Quaternion Dir = Quaternion.Identity;
+    public float Size = 0;
 
     public void Set(Vector3 p, Quaternion d, float s, int c, int r, int g, int b, int er, int eg, int eb, float sz)
     {
-        Pos = (p).Copy();
-        Dir = (d).Copy();
-        Quaternion pd = (d * Quaternion.CreateFromYawPitchRoll((float)ParticlePool.Random.NextDouble() * 0.2f - 0.1f, (float)ParticlePool.Random.NextDouble() * 0.2f - 0.1f, (float)ParticlePool.Random.NextDouble() * 0.2f - 0.1f)).Copy();
+        float yaw = ParticlePool.random.NextDouble() * 0.2f - 0.1f;
+        float pitch = ParticlePool.random.NextDouble() * 0.2f - 0.1f;
+        float roll = ParticlePool.random.NextDouble() * 0.2f - 0.1f;
+        Quaternion pd = d * Quaternion.CreateFromYawPitchRoll(yaw, pitch, roll);
         Vector3 speedVct = new Vector3(0, 1, 0);
-        Vel = (Vector3.TransformVector3Quaternion((speedVct).Copy(), (pd).Copy())).Copy();
-        Vel *= s * (float)(ParticlePool.Random.NextDouble() * 0.8f + 0.2f);
-        Cnt = GameMath.integer((c * (ParticlePool.Random.NextDouble() * 1.0f + 0.5f)));
-        R = r;
-        G = g;
-        B = b;
-        Er = er;
-        Eg = eg;
-        Eb = eb;
-        Size = sz;
+        Vector3 vel = Vector3.TransformVector3Quaternion(speedVct, pd);
+        vel *= s * (ParticlePool.random.NextDouble() * 0.8f + 0.2f);
+        int cnt = GameMath.integer(c * (ParticlePool.random.NextDouble() * 1.0f + 0.5f));
+        SetFixed(p, d, 0, cnt, r, g, b, er, eg, eb, sz);
+        Vel = vel;
     }
 
     public void SetFixed(Vector3 p, Quaternion d, float s, int c, int r, int g, int b, int er, int eg, int eb, float sz)
     {
-        Pos = (p).Copy();
-        Dir = (d).Copy();
+        Pos = p;
+        Dir = d;
         Vector3 speedVct = new Vector3(0, 1, 0);
-        Vel = (Vector3.TransformVector3Quaternion((speedVct).Copy(), (d).Copy())).Copy();
+        Vel = Vector3.TransformVector3Quaternion(speedVct, d);
         Vel *= s;
         Cnt = c;
         R = r;
@@ -208,15 +140,12 @@ public class Particle : Actor<Particle>
         Size = sz;
     }
 
-    public int GetId(){return storedId;}
-public void SetId(int value){storedId=value;}
-
     public Particle Copy()
     {
         return new Particle
         {
-            Pos = Pos.Copy(),
-            Vel = Vel.Copy(),
+            Pos = Pos,
+            Vel = Vel,
             Cnt = Cnt,
             R = R,
             G = G,
@@ -224,14 +153,8 @@ public void SetId(int value){storedId=value;}
             Er = Er,
             Eg = Eg,
             Eb = Eb,
-            Dir = Dir.Copy(),
-            Size = Size,
-            storedId = storedId
+            Dir = Dir,
+            Size = Size
         };
-    }
-
-    public Particle CopyActor()
-    {
-        return Copy();
     }
 }

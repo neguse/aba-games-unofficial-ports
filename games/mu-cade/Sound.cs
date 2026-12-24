@@ -1,9 +1,8 @@
 using Lub;
 
-public static class SoundManager
+static class SoundManager
 {
-    static string[] names = new string[]
-    {
+    static readonly List<string> names = [
         "shot.wav",
         "hit.wav",
         "bullethit.wav",
@@ -13,18 +12,16 @@ public static class SoundManager
         "enhancedshot.wav",
         "shipdestroyed.wav",
         "extend.wav"
-    };
-    static bool[] marked = McdArrays.Make(9, () => false);
-    static Rand rand = new Rand();
-    static int current, step;
-    static bool bgmDisabled, seDisabled;
+    ];
+    static List<bool> marked = Lists.Repeat(false, 9);
+    static Rand rand = new Rand { };
+    static int current = 0;
+    static int step = 0;
+    static bool bgmDisabled = false;
+    static bool seDisabled = false;
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
-    }
-
-    public static void loadSounds()
-    {
     }
 
     public static void playBgm()
@@ -60,14 +57,14 @@ public static class SoundManager
     {
         if (seDisabled)
             return;
-        for (int i = 0; i < names.Length; i++)
+        for (int i = 0; i < names.Count; i++)
             if (names[i] == name)
                 marked[i] = true;
     }
 
     public static void playMarkedSes()
     {
-        for (int i = 0; i < marked.Length; i++)
+        for (int i = 0; i < marked.Count; i++)
             if (marked[i])
             {
                 GameAudio.Play(i);
@@ -77,7 +74,7 @@ public static class SoundManager
 
     public static void clearMarkedSes()
     {
-        for (int i = 0; i < marked.Length; i++)
+        for (int i = 0; i < marked.Count; i++)
             marked[i] = false;
     }
 

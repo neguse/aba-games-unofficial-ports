@@ -1,23 +1,24 @@
-using System;
-using System.Collections.Generic;
 using Lub;
 
-public static class Game
+static class Game
 {
-    public static GameManager manager;
-    public static ShaderRef shader;
-    static string shaderSource;
-    static float elapsed;
-    static int inputMask, mouseX = 320, mouseY = 240, mouseButtons;
-    static bool scoresLoaded;
+    public static GameManager manager = new GameManager { };
+    // この frame の shader。
+    public static ShaderRef shader = new ShaderRef(0);
+    static float elapsed = 0;
+    static int inputMask = 0;
+    static int mouseX = 320;
+    static int mouseY = 240;
+    static int mouseButtons = 0;
+    static bool scoresLoaded = false;
     // GameManager.loadLastReplay が立て、記録を読み終えたら下ろす。
-    public static bool replayRequested;
-    public static void OnInit()
+    public static bool replayRequested = false;
+    public static void Init()
     {
-        manager = new GameManager();
         manager.init();
         manager.start();
-        manager.inGameState.rand.setSeed(TinySystem.Random.Shared.Next());
+        // 起動するたびに違う種にする。
+        manager.inGameState.rand.setSeed(Bits.OfFloat(Sys.Seconds()));
     }
 
     // マウスを動かすかクリックしたときだけ、pointer をマウスの位置に合わせる。
@@ -29,17 +30,17 @@ public static class Game
             mouseButtons = 0;
             return;
         }
-        Lub.Input.MouseDelta(out float dx, out float dy);
-        if (dx != 0 || dy != 0 || Lub.Input.MousePressed(1) || Lub.Input.MousePressed(3))
+        var delta = Input.MouseDelta();
+        if (delta.X != 0 || delta.Y != 0 || Input.MousePressed(MouseButton.Left) || Input.MousePressed(MouseButton.Right))
         {
             mouseX = (int)Math.Clamp(GameInput.PointerX(), 0, 640);
             mouseY = (int)Math.Clamp(GameInput.PointerY(), 0, 480);
         }
         var pad = GameInput.Pad();
-        mouseButtons = (Lub.Input.MouseDown(1) || Lub.Input.MousePressed(1) || pad.A ? 1 : 0) | (Lub.Input.MouseDown(3) || pad.Secondary ? 2 : 0);
+        mouseButtons = (Input.MouseDown(MouseButton.Left) || Input.MousePressed(MouseButton.Left) || pad.A() ? 1 : 0) | (Input.MouseDown(MouseButton.Right) || pad.Secondary ? 2 : 0);
     }
 
-    public static void applyInput()
+    static void applyInput()
     {
         manager.pad.state.dir = (inputMask & 15) | ((inputMask >> 8) & 15) | ((inputMask >> 12) & 15);
         manager.pad.state.button = inputMask & 48;
@@ -54,18 +55,17 @@ public static class Game
         manager.mouse.state.button = mouseButtons;
     }
 
-    public static void OnFrame(float dt)
+    public static void Frame(float dt)
     {
         inputMask = GameInput.Mask();
         readPointer();
         if (!scoresLoaded && GameSave.Ready("scores"))
         {
             scoresLoaded = true;
-            string? scores = GameSave.Load("scores");
-            if (scores != null)
+            if (GameSave.Load("scores") is { } scores)
             {
                 manager.prefManager.load(scores);
-                if (manager.state == manager.titleState)
+                if (!manager.isInGame)
                     manager.titleManager.gameMode = manager.prefManager.prefData.gameMode;
             }
         }
@@ -73,9 +73,8 @@ public static class Game
         if (replayRequested && GameSave.Ready("replay"))
         {
             replayRequested = false;
-            string? text = GameSave.Load("replay");
-            ReplayData replay = new ReplayData();
-            if (text != null && text != "" && manager.state == manager.titleState && replay.loadData(text))
+            var replay = new ReplayData { };
+            if (GameSave.Load("replay") is { } text && text != "" && !manager.isInGame && replay.loadData(text))
             {
                 manager.inGameState.replayData = replay;
                 manager.startTitle();
@@ -95,22 +94,15 @@ public static class Game
                 manager.interval = manager.interval + ((16 - manager.interval) * 0.08f);
         }
 
-        string source = GameShaders.vertex + GameShaders.fragment;
-        shader = Gfx.UseShader("gunroar", GameShaders.vertex, GameShaders.fragment,
-            shader != null && shaderSource == source ? (int?)shader.Version : null);
-        shaderSource = source;
+        shader = Gfx.UseShader("gunroar", GameShaders.vertex, GameShaders.fragment);
         GameAudio.Update(dt);
-        if (shader == null)
-            return;
-        Gfx.BeginPass(new PassOpts { Target = Scene.Target, ClearColor = new float[] { 0, 0, 0, 1 } });
+        Gfx.BeginPass(new PassOptions { Target = Scene.Target, ClearColor = new Color(0, 0, 0) });
         manager.draw();
         Gfx.EndPass();
     }
 
-    public static void OnEvent(EventData e) { }
-    public static void OnQuit()
+    public static void Quit()
     {
         manager.prefManager.save();
-        manager.close();
     }
 }

@@ -1,8 +1,6 @@
-using System.Collections.Generic;
-public class PixelLayer {
-    public int width;
-    public List<float> rectangles=new List<float>();
-    public PixelLayer(int width){this.width=width;}
+class PixelLayer {
+    public required int width;
+    public List<float> rectangles=[];
     public void Clear(){rectangles.Clear();}
     public void Rect(int x,int y,int w,int h,float u,float v,float du,float dv,int operation){
         rectangles.Add(x*2f/width-1);rectangles.Add(1-y*2f/480);rectangles.Add(w*2f/width);rectangles.Add(-h*2f/480);

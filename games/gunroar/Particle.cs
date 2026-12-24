@@ -1,67 +1,29 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class Spark : LuminousActor
+class Spark
 {
-    public bool exists;
-    public int poolIndex;
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public void setPoolIndex(int poolIndex)
-    {
-        this.poolIndex = poolIndex;
-    }
-
-    public static GunroarRand rand = new GunroarRand();
-    public Vector pos, ppos;
-    public Vector vel;
-    public float r, g, b;
-    public int cnt;
+    public bool exists = false;
+    public static GunroarRand rand = new GunroarRand { };
+    public Vector pos = new Vector { };
+    public Vector ppos = new Vector { };
+    public Vector vel = new Vector { };
+    public float r = 0;
+    public float g = 0;
+    public float b = 0;
+    public int cnt = 0;
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
     }
 
-    public Spark()
-    {
-        pos = new Vector();
-        ppos = new Vector();
-        vel = new Vector();
-        {
-            b = 0;
-            g = b;
-            r = g;
-        }
-
-        cnt = 0;
-    }
-
-    public void init(List<object> args)
-    {
-    }
-
     public void set(Vector p, float vx, float vy, float r, float g, float b, int c)
     {
-        {
-            pos.x = p.x;
-            ppos.x = pos.x;
-        }
+        pos.x = p.x;
+        ppos.x = pos.x;
 
-        {
-            pos.y = p.y;
-            ppos.y = pos.y;
-        }
+        pos.y = p.y;
+        ppos.y = pos.y;
 
         vel.x = vx;
         vel.y = vy;
@@ -87,45 +49,46 @@ public class Spark : LuminousActor
         vel.opMulAssign(0.96f);
     }
 
-    public void draw(float[] model, Mesh particles = null)
+    public void draw(List<float> model, Mesh particles)
     {
-        float[] color = null;
+        List<float>? color = null;
         float ox = vel.x;
         float oy = vel.y;
-        color = new float[] { r, g, b, 1 };
+        color = [r, g, b, 1];
         ox = ox * (2);
         oy = oy * (2);
         particles.Vertex(pos.x - ox, pos.y - oy, 0, color);
         ox = ox * (0.5f);
         oy = oy * (0.5f);
-        color = new float[] { r * 0.5f, g * 0.5f, b * 0.5f, 0 };
+        color = [r * 0.5f, g * 0.5f, b * 0.5f, 0];
         particles.Vertex(pos.x - oy, pos.y + ox, 0, color);
         particles.Vertex(pos.x + oy, pos.y - ox, 0, color);
     }
 
-    public void drawLuminous(float[] model, Mesh particles = null)
+    public void drawLuminous(List<float> model, Mesh particles)
     {
-        float[] color = null;
+        List<float>? color = null;
         float ox = vel.x;
         float oy = vel.y;
-        color = new float[] { r, g, b, 1 };
+        color = [r, g, b, 1];
         ox = ox * (2);
         oy = oy * (2);
         particles.Vertex(pos.x - ox, pos.y - oy, 0, color);
         ox = ox * (0.5f);
         oy = oy * (0.5f);
-        color = new float[] { r * 0.5f, g * 0.5f, b * 0.5f, 0 };
+        color = [r * 0.5f, g * 0.5f, b * 0.5f, 0];
         particles.Vertex(pos.x - oy, pos.y + ox, 0, color);
         particles.Vertex(pos.x + oy, pos.y - ox, 0, color);
     }
 }
 
-public class SparkPool
+class SparkPool
 {
-    public LuminousActorPool<Spark> pool;
-    public SparkPool(int n, List<object> args)
+    public ActorPool<Spark> pool = new ActorPool<Spark> { };
+
+    public void init(int n)
     {
-        pool = new LuminousActorPool<Spark>(n, args, () => new Spark());
+        pool.fill(n, () => new Spark { });
     }
 
     public Spark getInstanceForced()
@@ -135,95 +98,68 @@ public class SparkPool
 
     public void move()
     {
-        pool.move();
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.move();
     }
 
-    public void draw(float[] model, Mesh particles = null)
+    public void draw(List<float> model, Mesh particles)
     {
-        pool.draw(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.draw(model, particles);
     }
 
-    public void drawLuminous(float[] model, Mesh particles = null)
+    public void drawLuminous(List<float> model, Mesh particles)
     {
-        pool.drawLuminous(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.drawLuminous(model, particles);
     }
 
     public void clear()
     {
-        pool.clear();
+        foreach (var a in pool.actor)
+            a.exists = false;
+        pool.rewind();
     }
 }
 
-public class Smoke : LuminousActor
+class Smoke
 {
-    public bool exists;
-    public int poolIndex;
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public void setPoolIndex(int poolIndex)
-    {
-        this.poolIndex = poolIndex;
-    }
-
-    public static GunroarRand rand = new GunroarRand();
-    public static Vector3 windVel = new Vector3(0.04f, 0.04f, 0.02f);
-    public static Vector wakePos = new Vector();
-    public Field field;
-    public WakePool wakes;
-    public Vector3 pos;
-    public Vector3 vel;
-    public int type;
-    public int cnt, startCnt;
-    public float size;
-    public float r, g, b, a;
+    public bool exists = false;
+    public static GunroarRand rand = new GunroarRand { };
+    public static Vector3 windVel = new Vector3 { x = 0.04f, y = 0.04f, z = 0.02f };
+    public static Vector wakePos = new Vector { };
+    public Vector3 pos = new Vector3 { };
+    public Vector3 vel = new Vector3 { };
+    public int type = 0;
+    public int cnt = 0;
+    public int startCnt = 1;
+    public float size = 1;
+    public float r = 0;
+    public float g = 0;
+    public float b = 0;
+    public float a = 0;
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
     }
 
-    public Smoke()
+    public void setUp_7(Vector p, float mx, float my, float mz, int t, int c = 60, float sz = 2)
     {
-        pos = new Vector3();
-        vel = new Vector3();
-        type = 0;
-        cnt = 0;
-        startCnt = 1;
-        size = 1;
-        {
-            a = 0;
-            b = a;
-            g = b;
-            r = g;
-        }
-    }
-
-    public void init(List<object> args)
-    {
-        field = (Field)args[0];
-        wakes = (WakePool)args[1];
-    }
-
-    public void set_7(Vector p, float mx, float my, float mz, int t, int c = 60, float sz = 2)
-    {
-        set_8(p.x, p.y, mx, my, mz, t, c, sz);
+        setUp_8(p.x, p.y, mx, my, mz, t, c, sz);
     }
 
     public void set3(Vector3 p, float mx, float my, float mz, int t, int c = 60, float sz = 2)
     {
-        set_8(p.x, p.y, mx, my, mz, t, c, sz);
+        setUp_8(p.x, p.y, mx, my, mz, t, c, sz);
         pos.z = p.z;
     }
 
-    public void set_8(float x, float y, float mx, float my, float mz, int t, int c = 60, float sz = 2)
+    public void setUp_8(float x, float y, float mx, float my, float mz, int t, int c = 60, float sz = 2)
     {
+        var field = Game.manager.field;
         if (!field.checkInOuterField_2(x, y))
             return;
         pos.x = x;
@@ -233,10 +169,8 @@ public class Smoke : LuminousActor
         vel.y = my;
         vel.z = mz;
         type = t;
-        {
-            cnt = c;
-            startCnt = cnt;
-        }
+        cnt = c;
+        startCnt = c;
 
         size = sz;
         switch (type)
@@ -303,6 +237,8 @@ public class Smoke : LuminousActor
                 a = 1;
                 break;
             }
+            default:
+                break;
         }
 
         exists = true;
@@ -310,6 +246,8 @@ public class Smoke : LuminousActor
 
     public void move()
     {
+        var field = Game.manager.field;
+        var wakes = Game.manager.wakes;
         cnt--;
         if ((cnt <= 0) || (!field.checkInOuterField_2(pos.x, pos.y)))
         {
@@ -328,9 +266,7 @@ public class Smoke : LuminousActor
         pos.y = pos.y - (field.lastScrollY);
         switch (type)
         {
-            case SmokeSmokeType.FIRE:
-            case SmokeSmokeType.EXPLOSION:
-            case SmokeSmokeType.SMOKE:
+            case SmokeSmokeType.FIRE or SmokeSmokeType.EXPLOSION or SmokeSmokeType.SMOKE:
             {
                 if (cnt < startCnt / 2)
                 {
@@ -378,6 +314,8 @@ public class Smoke : LuminousActor
                 size = size * (0.97f);
                 break;
             }
+            default:
+                break;
         }
 
         if (size > 5)
@@ -389,41 +327,41 @@ public class Smoke : LuminousActor
                 vel.opMulAssign(0.8f);
             if ((cnt % 3 == 0) && (bl < -1))
             {
-                float sp = sqrt(vel.x * vel.x + vel.y * vel.y);
+                float sp = Math.Sqrt(vel.x * vel.x + vel.y * vel.y);
                 if (sp > 0.3f)
                 {
-                    float d = atan2(vel.x, vel.y);
-                    wakePos.x = pos.x + sin(d + PI / 2) * size * 0.25f;
-                    wakePos.y = pos.y + cos(d + PI / 2) * size * 0.25f;
+                    float d = Math.Atan2(vel.x, vel.y);
+                    wakePos.x = pos.x + Math.Sin(d + Math.PI / 2) * size * 0.25f;
+                    wakePos.y = pos.y + Math.Cos(d + Math.PI / 2) * size * 0.25f;
                     Wake w = wakes.getInstanceForced();
-                    w.set(wakePos, d + PI - 0.2f + rand.nextSignedFloat(0.1f), sp * 0.33f, 20 + rand.nextInt(12), size * (7.0f + rand.nextFloat(3)));
-                    wakePos.x = pos.x + sin(d - PI / 2) * size * 0.25f;
-                    wakePos.y = pos.y + cos(d - PI / 2) * size * 0.25f;
+                    w.set(wakePos, d + Math.PI - 0.2f + rand.nextSignedFloat(0.1f), sp * 0.33f, 20 + rand.nextInt(12), size * (7.0f + rand.nextFloat(3)));
+                    wakePos.x = pos.x + Math.Sin(d - Math.PI / 2) * size * 0.25f;
+                    wakePos.y = pos.y + Math.Cos(d - Math.PI / 2) * size * 0.25f;
                     w = wakes.getInstanceForced();
-                    w.set(wakePos, d + PI + 0.2f + rand.nextSignedFloat(0.1f), sp * 0.33f, 20 + rand.nextInt(12), size * (7.0f + rand.nextFloat(3)));
+                    w.set(wakePos, d + Math.PI + 0.2f + rand.nextSignedFloat(0.1f), sp * 0.33f, 20 + rand.nextInt(12), size * (7.0f + rand.nextFloat(3)));
                 }
             }
         }
     }
 
-    public void draw(float[] model, Mesh particles = null)
+    public void draw(List<float> model, Mesh particles)
     {
-        float[] color = null;
+        List<float>? color = null;
         float quadSize = size / 2;
-        color = new float[] { r, g, b, a };
+        color = [r, g, b, a];
         particles.Vertex(pos.x - quadSize, pos.y - quadSize, pos.z, color);
         particles.Vertex(pos.x + quadSize, pos.y - quadSize, pos.z, color);
         particles.Vertex(pos.x + quadSize, pos.y + quadSize, pos.z, color);
         particles.Vertex(pos.x - quadSize, pos.y + quadSize, pos.z, color);
     }
 
-    public void drawLuminous(float[] model, Mesh particles = null)
+    public void drawLuminous(List<float> model, Mesh particles)
     {
-        float[] color = null;
+        List<float>? color = null;
         if ((r + g > 0.8f) && (b < 0.5f))
         {
             float quadSize = size / 2;
-            color = new float[] { r, g, b, a };
+            color = [r, g, b, a];
             particles.Vertex(pos.x - quadSize, pos.y - quadSize, pos.z, color);
             particles.Vertex(pos.x + quadSize, pos.y - quadSize, pos.z, color);
             particles.Vertex(pos.x + quadSize, pos.y + quadSize, pos.z, color);
@@ -432,17 +370,19 @@ public class Smoke : LuminousActor
     }
 }
 
-public class SmokePool
+class SmokePool
 {
-    public LuminousActorPool<Smoke> pool;
-    public SmokePool(int n, List<object> args)
+    public ActorPool<Smoke> pool = new ActorPool<Smoke> { };
+
+    public void init(int n)
     {
-        pool = new LuminousActorPool<Smoke>(n, args, () => new Smoke());
+        pool.fill(n, () => new Smoke { });
     }
 
-    public Smoke getInstance()
+    // 空きが無ければ null。
+    public Smoke? getInstance()
     {
-        return pool.getInstance();
+        return pool.getInstance(a => a.exists) is { } i ? pool.actor[i] : null;
     }
 
     public Smoke getInstanceForced()
@@ -452,71 +392,60 @@ public class SmokePool
 
     public void move()
     {
-        pool.move();
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.move();
     }
 
-    public void draw(float[] model, Mesh particles = null)
+    public void draw(List<float> model, Mesh particles)
     {
-        pool.draw(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.draw(model, particles);
     }
 
-    public void drawLuminous(float[] model, Mesh particles = null)
+    public void drawLuminous(List<float> model, Mesh particles)
     {
-        pool.drawLuminous(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.drawLuminous(model, particles);
     }
 
     public void clear()
     {
-        pool.clear();
+        foreach (var a in pool.actor)
+            a.exists = false;
+        pool.rewind();
     }
 }
 
-public class Fragment : Actor
+class Fragment
 {
-    public bool exists;
-    public int poolIndex;
-    public bool getExists()
+    public bool exists = false;
+    public static Mesh mesh = new Mesh { key = "fragment" };
+    public static GunroarRand rand = new GunroarRand { };
+    public Vector3 pos = new Vector3 { };
+    public Vector3 vel = new Vector3 { };
+    public float size = 1;
+    public float d2 = 0;
+    public float md2 = 0;
+    public static void init()
     {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public void setPoolIndex(int poolIndex)
-    {
-        this.poolIndex = poolIndex;
-    }
-
-    public static Mesh mesh;
-    public static GunroarRand rand;
-    public Field field;
-    public SmokePool smokes;
-    public Vector3 pos;
-    public Vector3 vel;
-    public float size;
-    public float d2, md2;
-    public static void init_0()
-    {
-        float[] color = null;
-        rand = new GunroarRand();
-        mesh = new Mesh("fragment");
-        color = new float[] { 0.7f, 0.5f, 0.5f, 0.5f };
-        int first1 = mesh.vertexCount;
+        List<float>? color = null;
+        color = [0.7f, 0.5f, 0.5f, 0.5f];
+        int first1 = mesh.vertexCount();
         mesh.Vertex(-0.5f, -0.25f, 0, color);
         mesh.Vertex(0.5f, -0.25f, 0, color);
         mesh.Vertex(0.5f, 0.25f, 0, color);
         mesh.Vertex(-0.5f, 0.25f, 0, color);
-        mesh.Fan(first1, mesh.vertexCount - first1);
-        color = new float[] { 0.7f, 0.5f, 0.5f, 0.9f };
-        int first2 = mesh.vertexCount;
+        mesh.Fan(first1, mesh.vertexCount() - first1);
+        color = [0.7f, 0.5f, 0.5f, 0.9f];
+        int first2 = mesh.vertexCount();
         mesh.Vertex(-0.5f, -0.25f, 0, color);
         mesh.Vertex(0.5f, -0.25f, 0, color);
         mesh.Vertex(0.5f, 0.25f, 0, color);
         mesh.Vertex(-0.5f, 0.25f, 0, color);
-        mesh.LineStrip(first2, mesh.vertexCount - first2, true);
+        mesh.LineStrip(first2, mesh.vertexCount() - first2, true);
     }
 
     public static void setRandSeed(int seed)
@@ -524,30 +453,9 @@ public class Fragment : Actor
         rand.setSeed(seed);
     }
 
-    public static void close()
-    {
-        mesh = null;
-    }
-
-    public Fragment()
-    {
-        pos = new Vector3();
-        vel = new Vector3();
-        size = 1;
-        {
-            md2 = 0;
-            d2 = md2;
-        }
-    }
-
-    public void init(List<object> args)
-    {
-        field = (Field)args[0];
-        smokes = (SmokePool)args[1];
-    }
-
     public void set(Vector p, float mx, float my, float mz, float sz = 1)
     {
+        var field = Game.manager.field;
         if (!field.checkInOuterField_2(p.x, p.y))
             return;
         pos.x = p.x;
@@ -566,6 +474,8 @@ public class Fragment : Actor
 
     public void move()
     {
+        var field = Game.manager.field;
+        var smokes = Game.manager.smokes;
         if (!field.checkInOuterField_2(pos.x, pos.y))
         {
             exists = false;
@@ -580,9 +490,9 @@ public class Fragment : Actor
         {
             Smoke s = smokes.getInstanceForced();
             if (field.getBlock_2(pos.x, pos.y) < 0)
-                s.set_8(pos.x, pos.y, 0, 0, 0, SmokeSmokeType.WAKE, 60, size * 0.66f);
+                s.setUp_8(pos.x, pos.y, 0, 0, 0, SmokeSmokeType.WAKE, 60, size * 0.66f);
             else
-                s.set_8(pos.x, pos.y, 0, 0, 0, SmokeSmokeType.SAND, 60, size * 0.75f);
+                s.setUp_8(pos.x, pos.y, 0, 0, 0, SmokeSmokeType.SAND, 60, size * 0.75f);
             exists = false;
             return;
         }
@@ -591,22 +501,24 @@ public class Fragment : Actor
         d2 = d2 + (md2);
     }
 
-    public void draw(float[] model, Mesh particles = null)
+    public void draw(List<float> model)
     {
-        float[] color = null;
+        List<float>? color = null;
         model = Transform.Translate(model, pos.x, pos.y, pos.z);
         model = Transform.Rotate(model, d2, 1, 0, 0);
         model = Transform.Scale(model, size, size, 1);
-        Gfx.Draw(mesh.count, mesh.Bindings(model, color, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = GlBlend.SrcAlphaOneMinusSrcAlpha });
+        Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, color, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOneMinusSrcAlpha });
     }
 }
 
-public class FragmentPool
+class FragmentPool
 {
-    public ActorPool<Fragment> pool;
-    public FragmentPool(int n, List<object> args)
+    public ActorPool<Fragment> pool = new ActorPool<Fragment> { };
+
+    public void init(int n)
     {
-        pool = new ActorPool<Fragment>(n, args, () => new Fragment());
+        pool.fill(n, () => new Fragment { });
     }
 
     public Fragment getInstanceForced()
@@ -616,60 +528,47 @@ public class FragmentPool
 
     public void move()
     {
-        pool.move();
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.move();
     }
 
-    public void draw(float[] model, Mesh particles = null)
+    public void draw(List<float> model)
     {
-        pool.draw(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.draw(model);
     }
 
     public void clear()
     {
-        pool.clear();
+        foreach (var a in pool.actor)
+            a.exists = false;
+        pool.rewind();
     }
 }
 
-public class SparkFragment : LuminousActor
+class SparkFragment
 {
-    public bool exists;
-    public int poolIndex;
-    public bool getExists()
+    public bool exists = false;
+    public static Mesh mesh = new Mesh { key = "spark-fragment" };
+    public static GunroarRand rand = new GunroarRand { };
+    public Vector3 pos = new Vector3 { };
+    public Vector3 vel = new Vector3 { };
+    public float size = 1;
+    public float d2 = 0;
+    public float md2 = 0;
+    public int cnt = 0;
+    public bool hasSmoke = false;
+    public static void init()
     {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public void setPoolIndex(int poolIndex)
-    {
-        this.poolIndex = poolIndex;
-    }
-
-    public static Mesh mesh;
-    public static GunroarRand rand;
-    public Field field;
-    public SmokePool smokes;
-    public Vector3 pos;
-    public Vector3 vel;
-    public float size;
-    public float d2, md2;
-    public int cnt;
-    public bool hasSmoke;
-    public static void init_0()
-    {
-        float[] color = null;
-        rand = new GunroarRand();
-        mesh = new Mesh("spark-fragment");
-        int first1 = mesh.vertexCount;
+        List<float>? color = null;
+        int first1 = mesh.vertexCount();
         mesh.Vertex(-0.25f, -0.25f, 0, color);
         mesh.Vertex(0.25f, -0.25f, 0, color);
         mesh.Vertex(0.25f, 0.25f, 0, color);
         mesh.Vertex(-0.25f, 0.25f, 0, color);
-        mesh.Fan(first1, mesh.vertexCount - first1);
+        mesh.Fan(first1, mesh.vertexCount() - first1);
     }
 
     public static void setRandSeed(int seed)
@@ -677,32 +576,9 @@ public class SparkFragment : LuminousActor
         rand.setSeed(seed);
     }
 
-    public static void close()
-    {
-        mesh = null;
-    }
-
-    public SparkFragment()
-    {
-        pos = new Vector3();
-        vel = new Vector3();
-        size = 1;
-        {
-            md2 = 0;
-            d2 = md2;
-        }
-
-        cnt = 0;
-    }
-
-    public void init(List<object> args)
-    {
-        field = (Field)args[0];
-        smokes = (SmokePool)args[1];
-    }
-
     public void set(Vector p, float mx, float my, float mz, float sz = 1)
     {
+        var field = Game.manager.field;
         if (!field.checkInOuterField_2(p.x, p.y))
             return;
         pos.x = p.x;
@@ -726,6 +602,8 @@ public class SparkFragment : LuminousActor
 
     public void move()
     {
+        var field = Game.manager.field;
+        var smokes = Game.manager.smokes;
         if (!field.checkInOuterField_2(pos.x, pos.y))
         {
             exists = false;
@@ -740,9 +618,9 @@ public class SparkFragment : LuminousActor
         {
             Smoke s = smokes.getInstanceForced();
             if (field.getBlock_2(pos.x, pos.y) < 0)
-                s.set_8(pos.x, pos.y, 0, 0, 0, SmokeSmokeType.WAKE, 60, size * 0.66f);
+                s.setUp_8(pos.x, pos.y, 0, 0, 0, SmokeSmokeType.WAKE, 60, size * 0.66f);
             else
-                s.set_8(pos.x, pos.y, 0, 0, 0, SmokeSmokeType.SAND, 60, size * 0.75f);
+                s.setUp_8(pos.x, pos.y, 0, 0, 0, SmokeSmokeType.SAND, 60, size * 0.75f);
             exists = false;
             return;
         }
@@ -752,39 +630,41 @@ public class SparkFragment : LuminousActor
         cnt++;
         if (hasSmoke && (cnt % 5 == 0))
         {
-            Smoke s = smokes.getInstance();
-            if (s != null)
+            if (smokes.getInstance() is { } s)
                 s.set3(pos, 0, 0, 0, SmokeSmokeType.SMOKE, 90 + rand.nextInt(60), size * 0.5f);
         }
     }
 
-    public void draw(float[] model, Mesh particles = null)
+    public void draw(List<float> model)
     {
-        float[] color = null;
-        color = new float[] { 1, rand.nextFloat(1), 0, 0.8f };
+        List<float>? color = null;
+        color = [1, rand.nextFloat(1), 0, 0.8f];
         model = Transform.Translate(model, pos.x, pos.y, pos.z);
         model = Transform.Rotate(model, d2, 1, 0, 0);
         model = Transform.Scale(model, size, size, 1);
-        Gfx.Draw(mesh.count, mesh.Bindings(model, color, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = GlBlend.SrcAlphaOneMinusSrcAlpha });
+        Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, color, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOneMinusSrcAlpha });
     }
 
-    public void drawLuminous(float[] model, Mesh particles = null)
+    public void drawLuminous(List<float> model)
     {
-        float[] color = null;
-        color = new float[] { 1, rand.nextFloat(1), 0, 0.8f };
+        List<float>? color = null;
+        color = [1, rand.nextFloat(1), 0, 0.8f];
         model = Transform.Translate(model, pos.x, pos.y, pos.z);
         model = Transform.Rotate(model, d2, 1, 0, 0);
         model = Transform.Scale(model, size, size, 1);
-        Gfx.Draw(mesh.count, mesh.Bindings(model, color, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = GlBlend.SrcAlphaOneMinusSrcAlpha });
+        Gfx.Draw(Game.shader, mesh.count(), mesh.Bindings(model, color, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOneMinusSrcAlpha });
     }
 }
 
-public class SparkFragmentPool
+class SparkFragmentPool
 {
-    public LuminousActorPool<SparkFragment> pool;
-    public SparkFragmentPool(int n, List<object> args)
+    public ActorPool<SparkFragment> pool = new ActorPool<SparkFragment> { };
+
+    public void init(int n)
     {
-        pool = new LuminousActorPool<SparkFragment>(n, args, () => new SparkFragment());
+        pool.fill(n, () => new SparkFragment { });
     }
 
     public SparkFragment getInstanceForced()
@@ -794,77 +674,54 @@ public class SparkFragmentPool
 
     public void move()
     {
-        pool.move();
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.move();
     }
 
-    public void draw(float[] model, Mesh particles = null)
+    public void draw(List<float> model)
     {
-        pool.draw(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.draw(model);
     }
 
-    public void drawLuminous(float[] model, Mesh particles = null)
+    public void drawLuminous(List<float> model)
     {
-        pool.drawLuminous(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.drawLuminous(model);
     }
 
     public void clear()
     {
-        pool.clear();
+        foreach (var a in pool.actor)
+            a.exists = false;
+        pool.rewind();
     }
 }
 
-public class Wake : Actor
+class Wake
 {
-    public bool exists;
-    public int poolIndex;
-    public bool getExists()
-    {
-        return exists;
-    }
-
-    public void setExists(bool exists)
-    {
-        this.exists = exists;
-    }
-
-    public void setPoolIndex(int poolIndex)
-    {
-        this.poolIndex = poolIndex;
-    }
-
-    public Field field;
-    public Vector pos;
-    public Vector vel;
-    public float deg;
-    public float speed;
-    public float size;
-    public int cnt;
-    public bool revShape;
-    public Wake()
-    {
-        pos = new Vector();
-        vel = new Vector();
-        size = 1;
-        deg = 0;
-        speed = 0;
-        cnt = 0;
-    }
-
-    public void init(List<object> args)
-    {
-        field = (Field)args[0];
-    }
-
+    public bool exists = false;
+    public Vector pos = new Vector { };
+    public Vector vel = new Vector { };
+    public float deg = 0;
+    public float speed = 0;
+    public float size = 1;
+    public int cnt = 0;
+    public bool revShape = false;
     public void set(Vector p, float deg, float speed, int c = 60, float sz = 1, bool rs = false)
     {
+        var field = Game.manager.field;
         if (!field.checkInOuterField_2(p.x, p.y))
             return;
         pos.x = p.x;
         pos.y = p.y;
         this.deg = deg;
         this.speed = speed;
-        vel.x = sin(deg) * speed;
-        vel.y = cos(deg) * speed;
+        vel.x = Math.Sin(deg) * speed;
+        vel.y = Math.Cos(deg) * speed;
         cnt = c;
         size = sz;
         revShape = rs;
@@ -873,6 +730,7 @@ public class Wake : Actor
 
     public void move()
     {
+        var field = Game.manager.field;
         cnt--;
         if (((cnt <= 0) || (vel.dist_2() < 0.005f)) || (!field.checkInOuterField_2(pos.x, pos.y)))
         {
@@ -886,12 +744,12 @@ public class Wake : Actor
         size = size * (1.02f);
     }
 
-    public void draw(float[] model, Mesh particles = null)
+    public void draw(List<float> model, Mesh particles)
     {
-        float[] color = null;
+        List<float>? color = null;
         float ox = vel.x;
         float oy = vel.y;
-        color = new float[] { 0.33f, 0.33f, 1, 1 };
+        color = [0.33f, 0.33f, 1, 1];
         ox = ox * (size);
         oy = oy * (size);
         if (revShape)
@@ -900,18 +758,19 @@ public class Wake : Actor
             particles.Vertex(pos.x - ox, pos.y - oy, 0, color);
         ox = ox * (0.2f);
         oy = oy * (0.2f);
-        color = new float[] { 0.2f, 0.2f, 0.6f, 0.5f };
+        color = [0.2f, 0.2f, 0.6f, 0.5f];
         particles.Vertex(pos.x - oy, pos.y + ox, 0, color);
         particles.Vertex(pos.x + oy, pos.y - ox, 0, color);
     }
 }
 
-public class WakePool
+class WakePool
 {
-    public ActorPool<Wake> pool;
-    public WakePool(int n, List<object> args)
+    public ActorPool<Wake> pool = new ActorPool<Wake> { };
+
+    public void init(int n)
     {
-        pool = new ActorPool<Wake>(n, args, () => new Wake());
+        pool.fill(n, () => new Wake { });
     }
 
     public Wake getInstanceForced()
@@ -921,21 +780,27 @@ public class WakePool
 
     public void move()
     {
-        pool.move();
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.move();
     }
 
-    public void draw(float[] model, Mesh particles = null)
+    public void draw(List<float> model, Mesh particles)
     {
-        pool.draw(model, particles);
+        foreach (var a in pool.actor)
+            if (a.exists)
+                a.draw(model, particles);
     }
 
     public void clear()
     {
-        pool.clear();
+        foreach (var a in pool.actor)
+            a.exists = false;
+        pool.rewind();
     }
 }
 
-public static class SmokeSmokeType
+static class SmokeSmokeType
 {
     public const int FIRE = 0;
     public const int EXPLOSION = 1;

@@ -1,15 +1,15 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System.Collections.Generic;
 
-public interface BulletTarget
+interface BulletTarget
 {
     Vector getTargetPos();
 }
 
-public class Barrage
+class Barrage
 {
-    public List<ParserParam> parserParam = new List<ParserParam>();
-    public int prevWait, postWait;
+    public List<ParserParam> parserParam = [];
+    public int prevWait = 0;
+    public int postWait = 0;
     public void setWait(int prevWait, int postWait)
     {
         this.prevWait = prevWait;
@@ -18,21 +18,21 @@ public class Barrage
 
     public void addBml_3(int p, float rank, float speed)
     {
-        parserParam.Add(new ParserParam(p, rank, speed));
+        parserParam.Add(new ParserParam { parser = p, rank = rank, speed = speed });
     }
 
     public void addBml_4(string directory, string file, float rank, float speed)
     {
-        addBml_3(BarrageManager.getInstance(directory, file), rank, speed);
+        addBml_3(BarrageCode.Find($"{directory}/{file}"), rank, speed);
     }
 
-    public BulletActor addTopBullet_3(BulletPool bullets, BulletTarget target, float xr = 1)
+    public BulletActor? addTopBullet_3(BulletTarget target, float xr = 1)
     {
-        return bullets.addTopBullet_10(parserParam, 0, 0, GameMath.PI, 0, xr, 1, target, prevWait, postWait);
+        return Game.manager.bullets.addTopBullet_10(parserParam, 0, 0, GameMath.PI, 0, xr, 1, target, prevWait, postWait);
     }
 
     public void clear()
     {
-        parserParam = new List<ParserParam>();
+        parserParam = [];
     }
 }

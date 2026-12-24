@@ -1,95 +1,55 @@
 // Copyright 2006 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class GameManager
+class GameManager
 {
     public const string LAST_REPLAY_FILE_NAME = "last.rpl";
     public const int RANK_DOWN_INTERVAL = 60 * 1000;
     public const int BGM_CHANGE_INTERVAL = 2 * 60 * 1000;
-    public RecordableTwinStickPad pad;
-    public World world;
-    public Field field;
-    public EnemyPool enemies;
-    public BulletPool bullets;
-    public Ship ship;
-    public ParticlePool particles;
-    public ConnectedParticlePool connectedParticles;
-    public TailParticlePool tailParticles;
-    public StarParticlePool starParticles;
-    public NumIndicatorPool numIndicators;
-    public StageManager stageManager;
-    public TitleManager titleManager;
-    public ReplayData _replayData;
-    public Rand rand;
-    public int score;
-    public int nextExtendScore;
-    public int time;
-    public int rankDownTime;
-    public int bgmChangeTime;
-    public int bgmStartCnt;
-    public int left;
-    public int state;
-    public bool escPressed, pPressed, aPressed;
-    public bool paused;
-    public int pauseCnt;
-    public bool _isGameOver;
-    public int gameOverCnt;
-    public PrefManager prefManager;
+    public RecordableTwinStickPad pad = new RecordableTwinStickPad { };
+    public World world = new World { };
+    public Field field = new Field { };
+    public EnemyPool enemies = new EnemyPool { };
+    public BulletPool bullets = new BulletPool { };
+    public Ship ship = new Ship { };
+    public ParticlePool particles = new ParticlePool { };
+    public ConnectedParticlePool connectedParticles = new ConnectedParticlePool { };
+    public TailParticlePool tailParticles = new TailParticlePool { };
+    public StarParticlePool starParticles = new StarParticlePool { };
+    public NumIndicatorPool numIndicators = new NumIndicatorPool { };
+    public StageManager stageManager = new StageManager { };
+    public TitleManager titleManager = new TitleManager { };
+    public ReplayData _replayData = new ReplayData { };
+    public PrefManager prefManager = new PrefManager { };
+    public Rand rand = new Rand { };
+    public int score = 0;
+    public int nextExtendScore = 0;
+    public int time = 0;
+    public int rankDownTime = 0;
+    public int bgmChangeTime = 0;
+    public int bgmStartCnt = 0;
+    public int left = 0;
+    public int state = 0;
+    public bool escPressed = false;
+    public bool pPressed = false;
+    public bool aPressed = false;
+    public bool paused = false;
+    public int pauseCnt = 0;
+    public bool _isGameOver = false;
+    public int gameOverCnt = 0;
     public void init_0()
     {
-        BarrageManager.load();
-        SoundManager.loadSounds();
-        prefManager = new PrefManager();
         prefManager.load();
-        OdeBody.initFirst();
         Letter.init_0();
-        Ship.init_0();
-        Enemy.init_0();
-        SimpleBullet.init_0();
-        Particle.init_0();
-        ConnectedParticle.init_0();
-        TailParticle.init_0();
-        Field.init_0();
-        pad = new RecordableTwinStickPad();
-        world = new World();
-        field = new Field(world, this);
-        object[] pargs = default(object[]);
-        pargs = McdArrays.Append(pargs, field);
-        particles = new ParticlePool(256, pargs);
-        connectedParticles = new ConnectedParticlePool(540, pargs);
-        starParticles = new StarParticlePool(128, pargs);
-        numIndicators = new NumIndicatorPool(16, null);
-        field.setStarParticles(starParticles);
-        ship = new Ship(world, pad, field, particles, connectedParticles, this);
-        field.setShip(ship);
-        object[] tpargs = default(object[]);
-        tpargs = McdArrays.Append(tpargs, field);
-        tpargs = McdArrays.Append(tpargs, ship);
-        tailParticles = new TailParticlePool(32, tpargs);
-        object[] bargs = default(object[]);
-        bargs = McdArrays.Append(bargs, field);
-        bargs = McdArrays.Append(bargs, ship);
-        bargs = McdArrays.Append(bargs, this);
-        bargs = McdArrays.Append(bargs, particles);
-        bargs = McdArrays.Append(bargs, world);
-        bullets = new BulletPool(256, 256, bargs);
-        ship.setBullets(bullets);
-        object[] eargs = default(object[]);
-        eargs = McdArrays.Append(eargs, field);
-        eargs = McdArrays.Append(eargs, particles);
-        eargs = McdArrays.Append(eargs, connectedParticles);
-        eargs = McdArrays.Append(eargs, tailParticles);
-        eargs = McdArrays.Append(eargs, numIndicators);
-        eargs = McdArrays.Append(eargs, ship);
-        eargs = McdArrays.Append(eargs, this);
-        enemies = new EnemyPool(64, eargs);
-        enemies.init_1_World(world);
-        stageManager = new StageManager(field, ship, bullets, world, enemies);
-        titleManager = new TitleManager(field, stageManager, prefManager);
-        rand = new Rand();
+        particles.init_1(256);
+        connectedParticles.init_1(540);
+        starParticles.init_1(128);
+        numIndicators.init_1(16);
+        ship.init();
+        tailParticles.init_1(32);
+        bullets.init_2(256, 256);
+        enemies.init_1(64);
+        stageManager.init();
     }
 
     public void start_0()
@@ -102,8 +62,8 @@ public class GameManager
     public void startInGame()
     {
         state = GameManagerGameState.IN_GAME;
-        ship.replayMode_1(false);
-        _replayData = new ReplayData();
+        _ = ship.replayMode_1(false);
+        _replayData = new ReplayData { };
         RecordableTwinStickPad rtsp = pad;
         rtsp.startRecord();
         _replayData.twinStickPadInputRecord = rtsp.inputRecord;
@@ -124,7 +84,7 @@ public class GameManager
     public void restartTitle()
     {
         state = GameManagerGameState.TITLE;
-        _replayData = new ReplayData();
+        _replayData = new ReplayData { };
         _replayData.seed = rand.nextInt32();
         initGame();
         aPressed = true;
@@ -163,10 +123,8 @@ public class GameManager
 
     public void close()
     {
-        world.close();
+        clearAll();
         SoundManager.haltBgm();
-        Letter.close();
-        BarrageManager.unload();
     }
 
     public void move_0()
@@ -186,17 +144,17 @@ public class GameManager
         stageManager.move_0();
         world.resetJointFeedback();
         enemies.clearContactJoint();
-        ship.clearContactJoint();
         enemies.move_0();
         bullets.move_0();
         switch (state)
         {
-            case GameManagerGameState.IN_GAME:
-            case GameManagerGameState.REPLAY:
+            case GameManagerGameState.IN_GAME or GameManagerGameState.REPLAY:
                 ship.move_0();
                 break;
             case GameManagerGameState.TITLE:
                 ship.moveInTitle();
+                break;
+            default:
                 break;
         }
 
@@ -208,7 +166,6 @@ public class GameManager
         numIndicators.move_0();
         world.move_1(0.05f);
         enemies.checkFeedbackForce();
-        ship.checkFeedbackForce();
         world.removeAllContactJoints();
         if (state != GameManagerGameState.TITLE)
         {
@@ -237,7 +194,7 @@ public class GameManager
 
     public void handleEscKey()
     {
-        if (pad.escape)
+        if (pad.escape())
         {
             if (!(escPressed))
             {
@@ -255,7 +212,7 @@ public class GameManager
 
     public void handlePauseKey()
     {
-        if (pad.pause)
+        if (pad.pause())
         {
             if (!(pPressed))
             {
@@ -272,8 +229,7 @@ public class GameManager
 
     public void checkGameStart()
     {
-        TwinStickPadState input = default(TwinStickPadState);
-        input = pad.getState_1(false);
+        var input = pad.getState_1(false);
         if ((input.button & TwinStickPadStateButton.A) != 0)
         {
             if (!(aPressed))
@@ -362,52 +318,51 @@ public class GameManager
 
     public void draw()
     {
-        float[] model = state == GameManagerGameState.IN_GAME || state == GameManagerGameState.REPLAY ? field.setLookAt() : field.setLookAtTitle();
-        float[] tint = new float[] { 1, 1, 1, 1 }; Blend? blend = GlBlend.SrcAlphaOne; string key = "scene";
-        var stars = new Mesh("stars");
-        starParticles.draw(model, tint, blend, "stars", stars);
-        for (int i = 0; i + 1 < stars.vertexCount; i += 2) stars.Line(i, i + 1);
-        if (stars.count > 0) Gfx.Draw(stars.count, stars.Bindings(model, tint, 1),
-            new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = blend });
+        List<float> model = state == GameManagerGameState.IN_GAME || state == GameManagerGameState.REPLAY ? field.setLookAt() : field.setLookAtTitle();
+        List<float> tint = [1, 1, 1, 1]; Blend? blend = GlBlend.SrcAlphaOne; string key = "scene";
+        var stars = new Mesh { key = "stars" };
+        starParticles.draw(stars, tint);
+        for (int i = 0; i + 1 < stars.vertexCount(); i += 2) stars.Line(i, i + 1);
+        if (stars.count() > 0) Gfx.Draw(Game.shader, stars.count(), stars.Bindings(model, tint, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = blend });
         if (state == GameManagerGameState.IN_GAME || state == GameManagerGameState.REPLAY)
-            field.draw(model, tint, blend, key + "-draw-1");
-        enemies.drawSpectrum(model, tint, blend, key + "-drawSpectrum-1");
-        if (state == GameManagerGameState.IN_GAME || state == GameManagerGameState.REPLAY)
-        {
-            enemies.drawShadow_0(model, tint, blend, key + "-drawShadow_0-1");
-            enemies.draw(model, tint, blend, key + "-draw-2");
-        }
-
-        particles.draw(model, tint, blend, key + "-draw-3");
-        connectedParticles.draw(model, tint, blend, key + "-draw-4");
-        if (state == GameManagerGameState.IN_GAME || state == GameManagerGameState.REPLAY)
-            tailParticles.draw(model, tint, blend, key + "-draw-5");
-        bullets.drawSpectrum(model, tint, blend, key + "-drawSpectrum-2");
+            field.draw(model, tint, blend);
+        enemies.drawSpectrum(model, tint, blend, $"{key}-drawSpectrum-1");
         if (state == GameManagerGameState.IN_GAME || state == GameManagerGameState.REPLAY)
         {
-            bullets.drawShadow_0(model, tint, blend, key + "-drawShadow_0-2");
-            bullets.draw(model, tint, blend, key + "-draw-6");
-            ship.draw(model, tint, blend, key + "-draw-7");
-            numIndicators.draw(model, tint, blend, key + "-draw-8");
+            enemies.drawShadow_0(model, $"{key}-drawShadow_0-1");
+            enemies.draw(model, tint, blend, $"{key}-draw-2");
         }
 
-        field.drawOverlay(model, tint, blend, key + "-drawOverlay-1");
+        particles.draw(model, tint, blend, $"{key}-draw-3");
+        connectedParticles.draw(model, tint, blend, $"{key}-draw-4");
+        if (state == GameManagerGameState.IN_GAME || state == GameManagerGameState.REPLAY)
+            tailParticles.draw(model, tint, blend, $"{key}-draw-5");
+        bullets.drawSpectrum(model, tint, blend, $"{key}-drawSpectrum-2");
+        if (state == GameManagerGameState.IN_GAME || state == GameManagerGameState.REPLAY)
+        {
+            bullets.drawShadow_0(model, $"{key}-drawShadow_0-2");
+            bullets.draw(model, tint, blend, $"{key}-draw-6");
+            ship.draw(model, tint, blend, $"{key}-draw-7");
+            numIndicators.draw(model, tint, blend, $"{key}-draw-8");
+        }
+
+        field.drawOverlay(tint, blend, $"{key}-drawOverlay-1");
     }
 
-    public void drawState(float[] model, float[] tint, Blend? blend, string key)
+    public void drawState(List<float> model, List<float> tint, Blend? blend, string key)
     {
-        Letter.drawNum(model, tint, blend, key + "-drawNum-1", score, 120, 21, 6);
-        Letter.drawTime(model, tint, blend, key + "-drawTime-1", time, 610, 30, 6);
+        Letter.drawNum(model, tint, blend, $"{key}-drawNum-1", score, 120, 21, 6);
+        Letter.drawTime(model, tint, blend, $"{key}-drawTime-1", time, 610, 30, 6);
         switch (state)
         {
-            case GameManagerGameState.IN_GAME:
-            case GameManagerGameState.REPLAY:
+            case GameManagerGameState.IN_GAME or GameManagerGameState.REPLAY:
                 if (left > 0)
                 {
                     float x = 320 - (left - 1) * 12;
                     for (int i = 0; i < left; i++)
                     {
-                        ship.drawLeft(model, tint, blend, key + "-drawLeft-1" + "-" + i.ToString(), x, 35);
+                        ship.drawLeft(model, tint, blend, $"{key}-drawLeft-1-{i}", x, 35);
                         x += 24;
                     }
                 }
@@ -415,20 +370,22 @@ public class GameManager
                 if (_isGameOver)
                 {
                     if (gameOverCnt > 60)
-                        Letter.drawString(model, tint, blend, key + "-drawString-1", "GAME OVER", 214, 200, 12);
+                        Letter.drawString(model, tint, blend, $"{key}-drawString-1", "GAME OVER", 214, 200, 12);
                 }
                 else if (paused)
                 {
                     if (pauseCnt % 120 < 60)
-                        Letter.drawString(model, tint, blend, key + "-drawString-2", "PAUSE", 290, 420, 7);
+                        Letter.drawString(model, tint, blend, $"{key}-drawString-2", "PAUSE", 290, 420, 7);
                 }
 
                 if (state == GameManagerGameState.IN_GAME)
                     break;
-                titleManager.draw(model, tint, blend, key + "-draw-1");
+                titleManager.draw(model, tint, blend, $"{key}-draw-1");
                 break;
             case GameManagerGameState.TITLE:
-                titleManager.draw(model, tint, blend, key + "-draw-2");
+                titleManager.draw(model, tint, blend, $"{key}-draw-2");
+                break;
+            default:
                 break;
         }
     }
@@ -445,7 +402,7 @@ public class GameManager
     }
 }
 
-public static class GameManagerGameState
+static class GameManagerGameState
 {
     public const int TITLE = 0;
     public const int REPLAY = 1;

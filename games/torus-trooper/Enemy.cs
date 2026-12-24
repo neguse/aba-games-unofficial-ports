@@ -1,74 +1,56 @@
 // Copyright 2004 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class Enemy : Actor
+class Enemy
 {
-    public string meshKey;
-    public bool exists;
-    public Enemy() { meshKey = ActorMesh.nextKey(); }
-    public bool getExist() { return exists; }
-    public void setExist(bool value) { exists = value; }
+    public bool exists = false;
     public const float OUT_OF_COURSE_BANK = 1.0f;
     public const float DISAP_DEPTH = -5.0f;
-    public static Rand rand = new Rand();
-    public Tunnel tunnel;
-    public BulletActorPool bullets;
-    public Ship ship;
-    public ParticlePool particles;
-    public ShipSpec spec;
-    public Vector pos;
-    public Vector ppos;
-    public Vector flipMv;
-    public float flipMvCnt;
-    public float speed;
-    public float d1, d2;
-    public float baseBank;
-    public float cnt;
-    public float bank;
-    public BulletActor topBullet;
-    public int shield, firstShield;
-    public bool damaged;
-    public bool highOrder;
-    public float limitY;
-    public List<BulletActor> bitBullet = new List<BulletActor>();
-    public float bitCnt;
-    public Vector bitOffset;
-    public bool passed;
-    public EnemyPool passedEnemies;
+    public static Rand rand = new Rand { };
+    public ShipSpec spec = new ShipSpec { };
+    public Vector pos = new Vector { };
+    public Vector ppos = new Vector { };
+    public Vector flipMv = new Vector { };
+    public float flipMvCnt = 0;
+    public float speed = 0;
+    public float d1 = 0;
+    public float d2 = 0;
+    public float baseBank = 0;
+    public float cnt = 0;
+    public float bank = 0;
+    // 弾幕の元の弾。通り過ぎた敵には無い。
+    public BulletActor? topBullet = null;
+    public int shield = 0;
+    public int firstShield = 0;
+    public bool damaged = false;
+    public bool highOrder = false;
+    public float limitY = 0;
+    public List<BulletActor> bitBullet = [];
+    public float bitCnt = 0;
+    public Vector bitOffset = new Vector { };
+    public bool passed = false;
     public static void setRandSeed(int seed)
     {
         rand.setSeed(seed);
     }
 
-    public void init_1(List<object> args)
+    public void set(ShipSpec spec, float x, float y, Rand rand)
     {
-        tunnel = (Tunnel)args[0];
-        bullets = (BulletActorPool)args[1];
-        ship = (Ship)args[2];
-        particles = (ParticlePool)args[3];
-        pos = new Vector();
-        ppos = new Vector();
-        flipMv = new Vector();
-        bitOffset = new Vector();
+        start(spec, x, y, false, spec.createBaseBank(rand));
     }
 
-    public void setPassedEnemies(EnemyPool pe)
+    // 自機が通り過ぎた敵。baseBank は、その敵のもの。
+    public void setPassed(ShipSpec spec, float x, float y, float baseBank)
     {
-        passedEnemies = pe;
+        start(spec, x, y, true, baseBank);
     }
 
-    public void set_6(ShipSpec spec, float x, float y, Rand rand, bool ps = false, float baseBank = 0)
+    void start(ShipSpec spec, float x, float y, bool ps, float baseBank)
     {
         this.spec = spec;
         pos.x = x;
-        {
-            pos.y = y;
-            limitY = pos.y;
-        }
-
+        pos.y = y;
+        limitY = pos.y;
         speed = 0;
         {
             d2 = 0;
@@ -77,15 +59,9 @@ public class Enemy : Actor
 
         cnt = 0;
         bank = 0;
-        {
-            shield = spec.shield;
-            firstShield = shield;
-        }
-
-        if (!(ps))
-            this.baseBank = spec.createBaseBank(rand);
-        else
-            this.baseBank = baseBank;
+        shield = spec.shield();
+        firstShield = shield;
+        this.baseBank = baseBank;
         flipMvCnt = 0;
         damaged = false;
         highOrder = true;
@@ -97,19 +73,23 @@ public class Enemy : Actor
 
     public void move()
     {
+        var tunnel = Game.manager.tunnel;
+        var bullets = Game.manager.bullets;
+        var particles = Game.manager.particles;
+        var ship = Game.manager.ship;
         if (!(passed))
         {
             if (highOrder)
             {
-                if (pos.y <= ship.relPos.y)
+                if (pos.y <= ship.relPos().y)
                 {
-                    ship.rankUp(spec.isBoss);
+                    ship.rankUp(spec.isBoss());
                     highOrder = false;
                 }
             }
             else
             {
-                if (pos.y > ship.relPos.y)
+                if (pos.y > ship.relPos().y)
                 {
                     ship.rankDown();
                     highOrder = true;
@@ -119,7 +99,7 @@ public class Enemy : Actor
 
         ppos.x = pos.x;
         ppos.y = pos.y;
-        if (ship.isBossModeEnd)
+        if (ship.isBossModeEnd())
         {
             speed = speed + ((0 - speed) * SimulationTime.Blend(0.05f));
             flipMvCnt = 0;
@@ -129,20 +109,20 @@ public class Enemy : Actor
             speed = speed + ((1.5f - speed) * SimulationTime.Blend(0.15f));
         }
 
-        if (spec.hasLimitY)
-            speed = spec.setSpeed_2(speed, ship.speed);
+        if (spec.hasLimitY())
+            speed = spec.setSpeed_2(speed, ship.speed());
         else if ((pos.y > 5) && (pos.y < Ship.IN_SIGHT_DEPTH_DEFAULT * 2))
-            speed = spec.setSpeed_2(speed, ship.speed);
+            speed = spec.setSpeed_2(speed, ship.speed());
         else
             speed = spec.setSpeed_1(speed);
-        float my = speed - ship.speed;
+        float my = speed - ship.speed();
         if ((passed) && (my > 0))
             my = 0;
         pos.y = pos.y + (my * SimulationTime.Step);
         if (!(passed))
-            if (spec.hasLimitY)
+            if (spec.hasLimitY())
                 limitY = spec.handleLimitY(pos, limitY);
-        Vector range = new Vector();
+        Vector range = new Vector { };
         bool steer = false;
         if (spec.getRangeOfMovement(range, pos, tunnel))
         {
@@ -159,15 +139,15 @@ public class Enemy : Actor
 
         if (!(steer))
         {
-            if (spec.aimShip)
+            if (spec.aimShip())
             {
-                float ox = fabs(pos.x - ship.pos.x);
-                if (ox > PI)
-                    ox = PI * 2 - ox;
-                if (ox > PI / 3)
+                float ox = GameMath.fabs(pos.x - ship.pos().x);
+                if (ox > Math.PI)
+                    ox = Math.PI * 2 - ox;
+                if (ox > Math.PI / 3)
                 {
                     steer = true;
-                    bank = spec.tryToMove(bank, pos.x, ship.pos.x);
+                    bank = spec.tryToMove(bank, pos.x, ship.pos().x);
                 }
             }
         }
@@ -188,29 +168,29 @@ public class Enemy : Actor
         }
 
         if (pos.x < 0)
-            pos.x = pos.x + (PI * 2);
-        else if (pos.x >= PI * 2)
-            pos.x = pos.x - (PI * 2);
-        if (((!(passed)) && (flipMvCnt <= 0)) && (!(ship.isBossModeEnd)))
+            pos.x = pos.x + (Math.PI * 2);
+        else if (pos.x >= Math.PI * 2)
+            pos.x = pos.x - (Math.PI * 2);
+        if (((!(passed)) && (flipMvCnt <= 0)) && (!(ship.isBossModeEnd())))
         {
-            float ax = fabs(pos.x - ship.relPos.x);
-            if (ax > PI)
-                ax = PI * 2 - ax;
+            float ax = GameMath.fabs(pos.x - ship.relPos().x);
+            if (ax > Math.PI)
+                ax = Math.PI * 2 - ax;
             ax = ax * ((tunnel.getRadius(0) / SliceState.DEFAULT_RAD));
             ax = ax * (3);
-            float ay = fabs(pos.y - ship.relPos.y);
-            if ((ship.hasCollision()) && (spec.shape.checkCollision(ax, ay, ship.shape, ship.speed)))
+            float ay = GameMath.fabs(pos.y - ship.relPos().y);
+            if ((ship.hasCollision()) && (spec.shape().checkCollision(ax, ay, ship.shape(), ship.speed())))
             {
-                float ox = ppos.x - ship.pos.x;
-                if (ox > PI)
-                    ox = ox - (PI * 2);
-                else if (ox < -PI)
-                    ox = ox + (PI * 2);
+                float ox = ppos.x - ship.pos().x;
+                if (ox > Math.PI)
+                    ox = ox - (Math.PI * 2);
+                else if (ox < -Math.PI)
+                    ox = ox + (Math.PI * 2);
                 float oy = ppos.y;
-                float od = atan2(ox, oy);
+                float od = GameMath.atan2(ox, oy);
                 flipMvCnt = 48;
-                flipMv.x = sin(od) * ship.speed * 0.4f;
-                flipMv.y = cos(od) * ship.speed * 7;
+                flipMv.x = GameMath.sin(od) * ship.speed() * 0.4f;
+                flipMv.y = GameMath.cos(od) * ship.speed() * 7;
             }
         }
 
@@ -223,31 +203,29 @@ public class Enemy : Actor
                 bm = 1;
             else if (bm < -1)
                 bm = -1;
-            speed = speed * SimulationTime.Decay(1 - fabs(bm));
+            speed = speed * SimulationTime.Decay(1 - GameMath.fabs(bm));
             bank = bank + (bm * SimulationTime.Step);
-            float lo = fabs(pos.x - sl.getLeftEdgeDeg());
-            if (lo > PI)
-                lo = PI * 2 - lo;
-            float ro = fabs(pos.x - sl.getRightEdgeDeg());
-            if (ro > PI)
-                ro = PI * 2 - ro;
+            float lo = GameMath.fabs(pos.x - sl.getLeftEdgeDeg());
+            if (lo > Math.PI)
+                lo = Math.PI * 2 - lo;
+            float ro = GameMath.fabs(pos.x - sl.getRightEdgeDeg());
+            if (ro > Math.PI)
+                ro = Math.PI * 2 - ro;
             if (lo > ro)
                 pos.x = sl.getRightEdgeDeg();
             else
                 pos.x = sl.getLeftEdgeDeg();
         }
 
-        d1 = d1 + ((sl.d1 - d1) * SimulationTime.Blend(0.1f));
-        d2 = d2 + ((sl.d2 - d2) * SimulationTime.Blend(0.1f));
-        if ((!(passed)) && (!((topBullet != null))))
+        d1 = d1 + ((sl.d1() - d1) * SimulationTime.Blend(0.1f));
+        d2 = d2 + ((sl.d2() - d2) * SimulationTime.Blend(0.1f));
+        if ((!(passed)) && (topBullet == null))
         {
-            Barrage tbb = spec.barrage;
-            topBullet = tbb.addTopBullet(bullets, ship);
-            for (int i = 0; i < spec.bitNum; i++)
+            if (spec.barrage() is { } tbb)
+                topBullet = tbb.addTopBullet(bullets, ship);
+            for (int i = 0; i < spec.bitNum(); i++)
             {
-                Barrage bbb = spec.bitBarrage;
-                BulletActor ba = bbb.addTopBullet(bullets, ship);
-                if ((ba != null))
+                if (spec.bitBarrage() is { } bbb && bbb.addTopBullet(bullets, ship) is { } ba)
                 {
                     ba.unsetAimTop();
                     bitBullet.Add(ba);
@@ -255,38 +233,37 @@ public class Enemy : Actor
             }
         }
 
-        if ((topBullet != null))
+        if (topBullet is { } top)
         {
-            topBullet.bullet.pos.x = pos.x;
-            topBullet.bullet.pos.y = pos.y;
-            checkBulletInRange(topBullet);
+            top.bullet.pos.x = pos.x;
+            top.bullet.pos.y = pos.y;
+            checkBulletInRange(top);
             float d = 0;
             int i = 0;
-            if ((bitBullet != null && bitBullet.Count > 0))
+            if (bitBullet.Count > 0)
             {
-                foreach (BulletActor bb in bitBullet)
+                foreach (var bb in bitBullet)
                 {
                     d = spec.getBitOffset(bitOffset, d, i, bitCnt);
                     bb.bullet.pos.x = bitOffset.x + pos.x;
                     bb.bullet.pos.y = bitOffset.y + pos.y;
                     bb.bullet.deg = d;
-                    checkBulletInRange(bb);
+                    checkBulletInRange(top);
                     i++;
                 }
             }
         }
 
-        if ((!(passed)) && (pos.y <= ship.inSightDepth))
-            spec.shape.addParticles(pos, particles);
+        if ((!(passed)) && (pos.y <= ship.inSightDepth()))
+            spec.shape().addParticles(pos, particles);
         if (!(passed))
         {
-            if ((((!(spec.hasLimitY)) && (pos.y > Ship.IN_SIGHT_DEPTH_DEFAULT * 5))) || (pos.y < DISAP_DEPTH))
+            if ((((!(spec.hasLimitY())) && (pos.y > Ship.IN_SIGHT_DEPTH_DEFAULT * 5))) || (pos.y < DISAP_DEPTH))
             {
                 if ((Ship.replayMode) && (pos.y < DISAP_DEPTH))
                 {
-                    Enemy en = passedEnemies.getInstance();
-                    if ((en != null))
-                        en.set_6(spec, pos.x, pos.y, null, true, baseBank);
+                    if (Game.manager.passedEnemies.getInstance() is { } en)
+                        en.setPassed(spec, pos.x, pos.y, baseBank);
                 }
 
                 remove();
@@ -302,40 +279,45 @@ public class Enemy : Actor
         bitCnt += SimulationTime.Step;
     }
 
-    public void checkBulletInRange(BulletActor ba)
+    public void checkBulletInRange(BulletActor top)
     {
+        var tunnel = Game.manager.tunnel;
+        var ship = Game.manager.ship;
         if (!(tunnel.checkInScreen_2(pos, ship)))
         {
-            topBullet.rootRank = 0;
+            top.rootRank = 0;
         }
         else
         {
-            if (((pos.dist(ship.relPos) > 20 + ship.relPos.y * 10 / Ship.RELPOS_MAX_Y) && (pos.y > ship.relPos.y)) && (flipMvCnt <= 0))
+            if (((pos.dist(ship.relPos()) > 20 + ship.relPos().y * 10 / Ship.RELPOS_MAX_Y) && (pos.y > ship.relPos().y)) && (flipMvCnt <= 0))
             {
-                if (spec.noFireDepthLimit)
-                    topBullet.rootRank = 1;
-                else if (pos.y <= ship.inSightDepth)
-                    topBullet.rootRank = 1;
+                if (spec.noFireDepthLimit())
+                    top.rootRank = 1;
+                else if (pos.y <= ship.inSightDepth())
+                    top.rootRank = 1;
                 else
-                    topBullet.rootRank = 0;
+                    top.rootRank = 0;
             }
             else
             {
-                topBullet.rootRank = 0;
+                top.rootRank = 0;
             }
         }
     }
 
     public void checkShotHit(Vector p, Collidable shape, Shot shot)
     {
-        float ox = fabs(pos.x - p.x), oy = fabs(pos.y - p.y);
-        if (ox > PI)
-            ox = PI * 2 - ox;
+        var tunnel = Game.manager.tunnel;
+        var particles = Game.manager.particles;
+        float ox = GameMath.fabs(pos.x - p.x);
+        float oy = GameMath.fabs(pos.y - p.y);
+        if (ox > Math.PI)
+            ox = Math.PI * 2 - ox;
         ox = ox * ((tunnel.getRadius(pos.y) / SliceState.DEFAULT_RAD));
         ox = ox * (3);
-        if (spec.shape.checkCollision(ox, oy, shape))
+        if (spec.shape().checkCollision(ox, oy, shape))
         {
-            shield = shield - (shot.damage);
+            shield = shield - (shot.damage());
             if (shield <= 0)
             {
                 destroyed();
@@ -343,47 +325,45 @@ public class Enemy : Actor
             else
             {
                 damaged = true;
-                Particle pt = null;
                 for (int i = 0; i < 4; i++)
                 {
-                    pt = particles.getInstance();
-                    if ((pt != null))
-                        pt.set_12(pos, 1, rand.nextSignedFloat(0.1f), rand.nextSignedFloat(1.6f), 0.75f, 1, 0.4f + rand.nextFloat(0.4f), 0.3f);
-                    pt = particles.getInstance();
-                    if ((pt != null))
-                        pt.set_12(pos, 1, rand.nextSignedFloat(0.1f) + PI, rand.nextSignedFloat(1.6f), 0.75f, 1, 0.4f + rand.nextFloat(0.4f), 0.3f);
+                    if (particles.getInstance() is { } pt)
+                        pt.set(pos, 1, rand.nextSignedFloat(0.1f), rand.nextSignedFloat(1.6f), 0.75f, 1, 0.4f + rand.nextFloat(0.4f), 0.3f);
+                    if (particles.getInstance() is { } back)
+                        back.set(pos, 1, rand.nextSignedFloat(0.1f) + Math.PI, rand.nextSignedFloat(1.6f), 0.75f, 1, 0.4f + rand.nextFloat(0.4f), 0.3f);
                 }
 
-                SoundManager.playSe("hit.wav");
+                SoundManager.playSe("hit");
             }
 
-            shot.addScore(spec.score, pos);
+            shot.addScore(spec.score(), pos);
         }
     }
 
     public void destroyed()
     {
+        var particles = Game.manager.particles;
+        var ship = Game.manager.ship;
         for (int i = 0; i < 30; i++)
         {
-            Particle pt = particles.getInstance();
-            if (!((pt != null)))
+            if (particles.getInstance() is not { } pt)
                 break;
-            pt.set_12(pos, 1, rand.nextFloat(PI * 2), rand.nextSignedFloat(1), 0.01f + rand.nextFloat(0.1f), 1, 0.2f + rand.nextFloat(0.8f), 0.4f, 24);
+            pt.set(pos, 1, rand.nextFloat(Math.PI * 2), rand.nextSignedFloat(1), 0.01f + rand.nextFloat(0.1f), 1, 0.2f + rand.nextFloat(0.8f), 0.4f, 24);
         }
 
-        spec.shape.addFragments(pos, particles);
-        ship.rankUp(spec.isBoss);
+        spec.shape().addFragments(pos, particles);
+        ship.rankUp(spec.isBoss());
         if (firstShield == 1)
         {
-            SoundManager.playSe("small_dest.wav");
+            SoundManager.playSe("small_dest");
         }
         else if (firstShield < 20)
         {
-            SoundManager.playSe("middle_dest.wav");
+            SoundManager.playSe("middle_dest");
         }
         else
         {
-            SoundManager.playSe("boss_dest.wav");
+            SoundManager.playSe("boss_dest");
             ship.setScreenShake(56, 0.064f);
         }
 
@@ -392,13 +372,13 @@ public class Enemy : Actor
 
     public void remove()
     {
-        if ((topBullet != null))
+        if (topBullet is { } top)
         {
-            topBullet.removeForced();
+            top.removeForced();
             topBullet = null;
-            if ((bitBullet != null && bitBullet.Count > 0))
+            if (bitBullet.Count > 0)
             {
-                foreach (BulletActor bb in bitBullet)
+                foreach (var bb in bitBullet)
                 {
                     bb.removeForced();
                 }
@@ -410,34 +390,35 @@ public class Enemy : Actor
         exists = false;
     }
 
-    public void draw(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth)
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth)
     {
+        var tunnel = Game.manager.tunnel;
         Vector3 sp = tunnel.getPos_1_Vector(pos);
-        float[] parent1 = model;
+        List<float> parent1 = model;
         model = Transform.Translate(model, sp.x, sp.y, sp.z);
-        model = Transform.Rotate(model, (pos.x - bank) * 180 / PI, 0, 0, 1);
+        model = Transform.Rotate(model, (pos.x - bank) * 180 / Math.PI, 0, 0, 1);
         if (sp.z > 200)
         {
             float sz = 1 - (sp.z - 200) * 0.0025f;
             model = Transform.Scale(model, sz, sz, sz);
         }
 
-        model = Transform.Rotate(model, d1 * 180 / PI, 0, 1, 0);
-        model = Transform.Rotate(model, d2 * 180 / PI, 1, 0, 0);
+        model = Transform.Rotate(model, d1 * 180 / Math.PI, 0, 1, 0);
+        model = Transform.Rotate(model, d2 * 180 / Math.PI, 1, 0, 0);
         if (!(damaged))
-            spec.shape.draw(model, tint, blend, cull, lineWidth);
+            spec.shape().draw(model, tint, blend, cull, lineWidth);
         else
-            spec.damagedShape.draw(model, tint, blend, cull, lineWidth);
+            spec.damagedShape().draw(model, tint, blend, cull, lineWidth);
         model = parent1;
-        if ((bitBullet != null && bitBullet.Count > 0))
+        if (bitBullet.Count > 0)
         {
-            foreach (BulletActor bb in bitBullet)
+            foreach (var bb in bitBullet)
             {
                 sp = tunnel.getPos_1_Vector(bb.bullet.pos);
-                float[] parent2 = model;
+                List<float> parent2 = model;
                 model = Transform.Translate(model, sp.x, sp.y, sp.z);
                 model = Transform.Rotate(model, bitCnt * 7, 0, 1, 0);
-                model = Transform.Rotate(model, pos.x * 180 / PI, 0, 0, 1);
+                model = Transform.Rotate(model, pos.x * 180 / Math.PI, 0, 0, 1);
                 ShipSpec.bitShape().draw(model, tint, blend, cull, lineWidth);
                 model = parent2;
             }
@@ -445,22 +426,18 @@ public class Enemy : Actor
     }
 }
 
-public class EnemyPool
+class EnemyPool
 {
-    ActorPool<Enemy> pool;
-    public Enemy[] actor;
-    public EnemyPool(int n, List<object> args)
-    {
-        pool = new ActorPool<Enemy>(n, args, () => new Enemy());
-        actor = pool.actor;
-    }
-    public Enemy getInstance() { return pool.getInstance(); }
-    public void move() { pool.move(); }
-    public void draw(float[] model, float[] tint, Blend? blend, Gfx.Cull cull, float lineWidth) { pool.draw(model, tint, blend, cull, lineWidth); }
+    public ActorPool<Enemy> pool = new ActorPool<Enemy> { };
+
+    public void init(int n) { pool.fill(n, () => new Enemy { }); }
+    public Enemy? getInstance() { return pool.getInstance(a => a.exists) is { } i ? pool.actor[i] : null; }
+    public void move() { foreach (var e in pool.actor) if (e.exists) e.move(); }
+    public void draw(List<float> model, List<float>? tint, Blend? blend, GfxCull cull, float lineWidth) { foreach (var e in pool.actor) if (e.exists) e.draw(model, tint, blend, cull, lineWidth); }
 
     public void checkShotHit(Vector pos, Collidable shape, Shot shot)
     {
-        foreach (Enemy e in actor)
+        foreach (var e in pool.actor)
             if (e.exists)
                 e.checkShotHit(pos, shape, shot);
     }
@@ -468,23 +445,17 @@ public class EnemyPool
     public int getNum()
     {
         int num = 0;
-        foreach (Enemy e in actor)
+        foreach (var e in pool.actor)
             if (e.exists)
                 num++;
         return num;
     }
 
-    public void setPassedEnemies(EnemyPool pe)
-    {
-        foreach (Enemy e in actor)
-            e.setPassedEnemies(pe);
-    }
-
     public void clear()
     {
-        foreach (Enemy e in actor)
+        foreach (var e in pool.actor)
             if (e.exists)
                 e.remove();
-        pool.clear();
+        pool.reset();
     }
 }

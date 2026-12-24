@@ -1,32 +1,17 @@
 // Copyright 2004 Kenta Cho. All rights reserved.
-using System;
-using static GameMath;
 using Lub;
-public class Fragment: Actor {
-  public bool isExist;
-  public bool getExist() { return isExist; }
-  public void setExist(bool value) { isExist = value; }
+class Fragment {
+  public bool isExist = false;
 
-  public static Rand rand = new Rand();
-  public Vector pos;
-  public Vector vel;
-  public Vector size;
-  public float deg;
-  public float md;
-  public int shape, color;
-  public int cnt;
-
-
-
-  public Actor newActor() {
-    return new Fragment();
-  }
-
-  public void init(ActorInitializer ini) {
-    pos = new Vector();
-    vel = new Vector();
-    size = new Vector();
-  }
+  public static Rand rand = new Rand { };
+  public Vector pos = new Vector { };
+  public Vector vel = new Vector { };
+  public Vector size = new Vector { };
+  public float deg = 0;
+  public float md = 0;
+  public int shape = 0;
+  public int color = 0;
+  public int cnt = 0;
 
   public void set(int sh, int cl, float x, float y, Vector s) {
     shape = sh;
@@ -56,8 +41,8 @@ public class Fragment: Actor {
     deg += md;
   }
 
-  public void draw(float[] model, float[] tint, Blend? blend, Mesh target = null) {
-    bool depth = false; Gfx.Cull cull = Gfx.Cull.Front; float width = 1;
+  public void draw(List<float> model, List<float>? tint, Blend? blend) {
+    bool depth = false; GfxCull cull = GfxCull.Front; float width = 1;
     if (cnt < 16) {
       if ((cnt & 1) == 1)
 	return;
@@ -68,25 +53,32 @@ public class Fragment: Actor {
       if ((cnt % 4) == 3)
 	return;
     }
-    float[] parent1 = model;
+    List<float> parent1 = model;
     model = Transform.Translate(model, pos.x, pos.y, -1);
     model = Transform.Rotate(model, deg, 0, 0, 1);
     model = Transform.Scale(model, size.x, size.y, (size.x  + size.y) / 2);
     {
       Mesh shape2 = Tumiki.meshes[shape + color * Tumiki.SHAPE_NUM +
 	       Tumiki.SHAPE_NUM * Tumiki.COLOR_NUM];
-      if (cull == Gfx.Cull.None) {
-        Gfx.Draw(shape2.count, shape2.Bindings(model, tint, width),
-          new DrawOpts { Shader = Game.shader, Depth = depth, DepthWrite = depth, Cull = cull, Blend = blend });
-      } else foreach (MeshRange range in shape2.ranges) {
-        Gfx.Draw(range.count, shape2.Bindings(model, tint, width, range.first / 3),
-          new DrawOpts { Shader = Game.shader, Depth = depth, DepthWrite = depth,
-            Cull = range.material == (int)Gfx.Cull.None ? Gfx.Cull.None : cull, Blend = blend });
+      if (cull == GfxCull.None) {
+        Gfx.Draw(Game.shader, shape2.count(), shape2.Bindings(model, tint, width),
+            new DrawOptions { Depth = depth, DepthWrite = depth, Cull = cull, Blend = blend });
+      } else foreach (var range in shape2.ranges) {
+        Gfx.Draw(Game.shader, range.count, shape2.Bindings(model, tint, width, range.first / 3),
+            new DrawOptions { Depth = depth, DepthWrite = depth,
+            Cull = range.cull == GfxCull.None ? GfxCull.None : cull, Blend = blend });
       }
     }
     model = parent1;
   }
 }
 
-public class FragmentInitializer: ActorInitializer {
+class FragmentPool {
+  public ActorPool<Fragment> pool = new ActorPool<Fragment> { };
+
+  public void init(int n) { pool.fill(n, () => new Fragment { }); }
+  public Fragment getInstanceForced() { return pool.getInstanceForced(); }
+  public void move() { foreach (var a in pool.actor) if (a.isExist) a.move(); }
+  public void draw(List<float> model, List<float>? tint, Blend? blend) { foreach (var a in pool.actor) if (a.isExist) a.draw(model, tint, blend); }
+  public void clear() { foreach (var a in pool.actor) a.isExist = false; }
 }

@@ -1,41 +1,14 @@
 // Copyright (C) 2000 Kenta Cho. SPDX-License-Identifier: GPL-2.0-or-later
-// TinyC# browser adaptation (2026-09-24).
-using System;
-using TinySystem.Text;
+// TinyC# browser adaptation (2026-09-24, 2026-12-24).
 
-public static class MasArrays
-{
-    public static T[] Make<T>(int count, Func<T> create)
-    {
-        T[] values = new T[count];
-        for (int i = 0; i < count; i++)
-            values[i] = create();
-        return values;
-    }
-}
+record struct MasPoint(int x, int y);
 
-public class MasPoint
-{
-    public int x, y;
-    public MasPoint(int a, int b)
-    {
-        x = a;
-        y = b;
-    }
-}
+// 線の並び。x が -32768 の点で終わる。
+record struct MasShape(List<MasPoint> pd);
 
-public class MasShape
+class Hscdat
 {
-    public MasPoint[] pd;
-    public MasShape(MasPoint[] points)
-    {
-        pd = points;
-    }
-}
-
-public class Hscdat
-{
-    public int rec;
+    public int rec = 0;
     public string name = "---";
     public Hscdat Copy()
     {
@@ -47,7 +20,7 @@ public class Hscdat
     }
 }
 
-public static class MasMath
+static class MasMath
 {
     public static int Seed = 1;
     public static int Div(int a, int b)
@@ -65,13 +38,14 @@ public static class MasMath
 
     public static float Sqrt(float value)
     {
-        return (float)Math.Sqrt(value);
+        return Math.Sqrt(value);
     }
 
     public static int Random(int limit)
     {
         Seed = Seed * 134775813 + 1;
-        int lo = Seed & 65535, hi = (Seed >> 16) & 65535;
+        int lo = Seed & 65535;
+        int hi = (Seed >> 16) & 65535;
         int low = lo * limit;
         int carry = ((low >> 16) & 65535);
         int high = hi * limit + carry;
@@ -82,13 +56,12 @@ public static class MasMath
     {
         bool negative = text.StartsWith("-");
         int start = negative ? 1 : 0;
-        var bytes = new Utf8Bytes(text);
-        if (bytes.Length <= start || bytes.Length > 10)
+        if (text.ByteCount() <= start || text.ByteCount() > 10)
             return 0;
         int value = 0;
-        for (int i = start; i < bytes.Length; i++)
+        for (int i = start; i < text.ByteCount(); i++)
         {
-            int d = bytes[i] >= '0' && bytes[i] <= '9' ? bytes[i] - '0' : -1;
+            int d = text.ByteAt(i) >= '0' && text.ByteAt(i) <= '9' ? text.ByteAt(i) - '0' : -1;
             if (d < 0 || value > 214748364 || (value == 214748364 && d > 7))
                 return 0;
             value = value * 10 + d;
@@ -98,24 +71,36 @@ public static class MasMath
     }
 }
 
-public static class MasText
+static class MasText
 {
-    public static string[] Split(string text, string delimiter)
+    // 文字の数。
+    public static int Length(string text)
     {
-        return text.Split(delimiter);
+        return text.Chars().Count;
     }
 
-    public static int[] Codes(string text)
+    // 1 文字目を除いた残り。
+    public static string Rest(string text)
     {
-        var values = new System.Collections.Generic.List<int>();
+        return text.Slice(text.NextAt(0));
+    }
+
+    public static List<string> Split(string text, string delimiter)
+    {
+        return text.SplitBy(delimiter);
+    }
+
+    public static List<int> Codes(string text)
+    {
+        List<int> values = [];
         // UTF-8 の byte を読み、半角カナ (EF で始まる 3 byte) だけを 1 つの code point にまとめる。
-        var bytes = new Utf8Bytes(text);
-        for (int i = 0; i < bytes.Length; i++)
+        for (int i = 0; i < text.ByteCount(); i++)
         {
-            int c = bytes[i];
-            if (c == 239 && i + 2 < bytes.Length)
+            int c = text.ByteAt(i);
+            if (c == 239 && i + 2 < text.ByteCount())
             {
-                int b = bytes[i + 1], d = bytes[i + 2];
+                int b = text.ByteAt(i + 1);
+                int d = text.ByteAt(i + 2);
                 c = ((c & 15) << 12) | ((b & 63) << 6) | (d & 63);
                 i += 2;
             }
@@ -125,16 +110,13 @@ public static class MasText
             values.Add(c);
         }
 
-        int[] result = new int[values.Count];
-        for (int i = 0; i < values.Count; i++)
-            result[i] = values[i];
-        return result;
+        return values;
     }
 }
 
-public class DHira
+class DHira
 {
-    public int[] mes = MasArrays.Make(0, () => 0);
+    public List<int> mes = [];
     public int x = 0;
     public int y = 0;
     public int zoom = 0;
@@ -142,16 +124,16 @@ public class DHira
     public int mx = 0;
 }
 
-public class DHira2
+class DHira2
 {
-    public int[] mes = MasArrays.Make(0, () => 0);
+    public List<int> mes = [];
     public int x = 0;
     public int y = 0;
     public int zoom = 0;
     public int cou = 0;
 }
 
-public class Moudat
+class Moudat
 {
     public int d = 0;
     public int obj = 0;

@@ -1,17 +1,14 @@
 // Copyright 2005 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
 
-public class PlatformPos
+class PlatformPos
 {
-    public Vector pos;
-    public float deg;
-    public bool used;
+    public Vector pos = new Vector { };
+    public float deg = 0;
+    public bool used = false;
 }
 
-public class Field
+class Field
 {
     public const int BLOCK_SIZE_X = 20;
     public const int BLOCK_SIZE_Y = 64;
@@ -22,105 +19,80 @@ public class Field
     public const float SIDEWALL_Y = 15;
     public const float TIME_COLOR_INDEX = 5;
     public const float TIME_CHANGE_RATIO = 0.00033f;
-    public StageManager stageManager;
-    public Ship ship;
-    public GunroarRand rand;
-    public Vector _size, _outerSize;
+    public GunroarRand rand = new GunroarRand { };
     public const int SCREEN_BLOCK_SIZE_X = 20;
     public const int SCREEN_BLOCK_SIZE_Y = 24;
+    public Vector size = new Vector { x = SCREEN_BLOCK_SIZE_X / 2 * 0.9f, y = SCREEN_BLOCK_SIZE_Y / 2 * 0.8f };
+    public Vector outerSize = new Vector { x = SCREEN_BLOCK_SIZE_X / 2, y = SCREEN_BLOCK_SIZE_Y / 2 };
     public const float BLOCK_WIDTH = 1;
-    public int[][] block;
+    public List<List<int>> block = [];
     public const float PANEL_WIDTH = 1.8f;
     public const float PANEL_HEIGHT_BASE = 0.66f;
-    public FieldPanel[][] panel;
-    public int nextBlockY;
-    public float screenY, blockCreateCnt;
-    public float _lastScrollY;
-    public Vector screenPos;
-    public PlatformPos[] platformPos = new PlatformPos[SCREEN_BLOCK_SIZE_X * NEXT_BLOCK_AREA_SIZE];
-    public int platformPosNum;
-    public float[][][] baseColorTime = new float[][][]
+    public List<List<FieldPanel>> panel = [];
+    public int nextBlockY = 0;
+    public float screenY = 0;
+    public float blockCreateCnt = 0;
+    public float lastScrollY = 0;
+    public Vector screenPos = new Vector { };
+    public List<PlatformPos> platformPos = [];
+    public int platformPosNum = 0;
+    public List<List<List<float>>> baseColorTime = [
+        [
+            [0.15f, 0.15f, 0.3f],
+            [0.25f, 0.25f, 0.5f],
+            [0.35f, 0.35f, 0.45f],
+            [0.6f, 0.7f, 0.35f],
+            [0.45f, 0.8f, 0.3f],
+            [0.2f, 0.6f, 0.1f]
+        ],
+        [
+            [0.1f, 0.1f, 0.3f],
+            [0.2f, 0.2f, 0.5f],
+            [0.3f, 0.3f, 0.4f],
+            [0.5f, 0.65f, 0.35f],
+            [0.4f, 0.7f, 0.3f],
+            [0.1f, 0.5f, 0.1f]
+        ],
+        [
+            [0.1f, 0.1f, 0.3f],
+            [0.2f, 0.2f, 0.5f],
+            [0.3f, 0.3f, 0.4f],
+            [0.5f, 0.65f, 0.35f],
+            [0.4f, 0.7f, 0.3f],
+            [0.1f, 0.5f, 0.1f]
+        ],
+        [
+            [0.2f, 0.15f, 0.25f],
+            [0.35f, 0.2f, 0.4f],
+            [0.5f, 0.35f, 0.45f],
+            [0.7f, 0.6f, 0.3f],
+            [0.6f, 0.65f, 0.25f],
+            [0.2f, 0.45f, 0.1f]
+        ],
+        [
+            [0.0f, 0.0f, 0.1f],
+            [0.1f, 0.1f, 0.3f],
+            [0.2f, 0.2f, 0.3f],
+            [0.2f, 0.3f, 0.15f],
+            [0.2f, 0.2f, 0.1f],
+            [0.0f, 0.15f, 0.0f]
+        ]
+    ];
+    public List<List<float>> baseColor = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    public float time = 0;
+    public void init()
     {
-        new float[][]
-        {
-            new float[] { 0.15f, 0.15f, 0.3f },
-            new float[] { 0.25f, 0.25f, 0.5f },
-            new float[] { 0.35f, 0.35f, 0.45f },
-            new float[] { 0.6f, 0.7f, 0.35f },
-            new float[] { 0.45f, 0.8f, 0.3f },
-            new float[] { 0.2f, 0.6f, 0.1f }
-        },
-        new float[][]
-        {
-            new float[] { 0.1f, 0.1f, 0.3f },
-            new float[] { 0.2f, 0.2f, 0.5f },
-            new float[] { 0.3f, 0.3f, 0.4f },
-            new float[] { 0.5f, 0.65f, 0.35f },
-            new float[] { 0.4f, 0.7f, 0.3f },
-            new float[] { 0.1f, 0.5f, 0.1f }
-        },
-        new float[][]
-        {
-            new float[] { 0.1f, 0.1f, 0.3f },
-            new float[] { 0.2f, 0.2f, 0.5f },
-            new float[] { 0.3f, 0.3f, 0.4f },
-            new float[] { 0.5f, 0.65f, 0.35f },
-            new float[] { 0.4f, 0.7f, 0.3f },
-            new float[] { 0.1f, 0.5f, 0.1f }
-        },
-        new float[][]
-        {
-            new float[] { 0.2f, 0.15f, 0.25f },
-            new float[] { 0.35f, 0.2f, 0.4f },
-            new float[] { 0.5f, 0.35f, 0.45f },
-            new float[] { 0.7f, 0.6f, 0.3f },
-            new float[] { 0.6f, 0.65f, 0.25f },
-            new float[] { 0.2f, 0.45f, 0.1f }
-        },
-        new float[][]
-        {
-            new float[] { 0.0f, 0.0f, 0.1f },
-            new float[] { 0.1f, 0.1f, 0.3f },
-            new float[] { 0.2f, 0.2f, 0.3f },
-            new float[] { 0.2f, 0.3f, 0.15f },
-            new float[] { 0.2f, 0.2f, 0.1f },
-            new float[] { 0.0f, 0.15f, 0.0f }
-        }
-    };
-    public float[][] baseColor;
-    public float time;
-    public Field()
-    {
-        block = new int[BLOCK_SIZE_X][];
-        panel = new FieldPanel[BLOCK_SIZE_X][];
         for (int ix = 0; ix < BLOCK_SIZE_X; ix++)
         {
-            block[ix] = new int[BLOCK_SIZE_Y];
-            panel[ix] = new FieldPanel[BLOCK_SIZE_Y];
+            block.Add(Lists.Repeat(0, BLOCK_SIZE_Y));
+            List<FieldPanel> column = [];
             for (int iy = 0; iy < BLOCK_SIZE_Y; iy++)
-            {
-                block[ix][iy] = 0;
-                panel[ix][iy] = new FieldPanel();
-            }
+                column.Add(new FieldPanel { });
+            panel.Add(column);
         }
 
-        baseColor = new float[6][];
-        for (int i = 0; i < 6; i++)
-            baseColor[i] = new float[] { 0, 0, 0 };
         for (int i = 0; i < SCREEN_BLOCK_SIZE_X * NEXT_BLOCK_AREA_SIZE; i++)
-            platformPos[i] = new PlatformPos();
-        rand = new GunroarRand();
-        _size = new Vector(SCREEN_BLOCK_SIZE_X / 2 * 0.9f, SCREEN_BLOCK_SIZE_Y / 2 * 0.8f);
-        _outerSize = new Vector(SCREEN_BLOCK_SIZE_X / 2, SCREEN_BLOCK_SIZE_Y / 2);
-        screenPos = new Vector();
-        for (int index0 = 0; index0 < SCREEN_BLOCK_SIZE_X * NEXT_BLOCK_AREA_SIZE; index0++)
-        {
-            platformPos[index0].pos = new Vector();
-        }
-
-        _lastScrollY = 0;
-        platformPosNum = 0;
-        time = 0;
+            platformPos.Add(new PlatformPos { });
     }
 
     public void setRandSeed(int s)
@@ -128,19 +100,9 @@ public class Field
         rand.setSeed(s);
     }
 
-    public void setStageManager(StageManager sm)
-    {
-        stageManager = sm;
-    }
-
-    public void setShip(Ship sp)
-    {
-        ship = sp;
-    }
-
     public void start()
     {
-        _lastScrollY = 0;
+        lastScrollY = 0;
         nextBlockY = 0;
         screenY = NEXT_BLOCK_AREA_SIZE;
         blockCreateCnt = 0;
@@ -173,7 +135,8 @@ public class Field
 
     public void scroll(float my, bool isDemo = false)
     {
-        _lastScrollY = my;
+        var stageManager = Game.manager.stageManager;
+        lastScrollY = my;
         screenY = screenY - (my);
         if (screenY < 0)
             screenY = screenY + (BLOCK_SIZE_Y);
@@ -250,9 +213,7 @@ public class Field
                             break;
                         }
 
-                        case 1:
-                        case 2:
-                        case 3:
+                        case 1 or 2 or 3:
                         {
                             b = 0;
                             break;
@@ -263,6 +224,8 @@ public class Field
                             b = 2;
                             break;
                         }
+                        default:
+                            break;
                     }
                 }
                 else
@@ -275,14 +238,13 @@ public class Field
                             break;
                         }
 
-                        case 1:
-                        case 2:
-                        case 3:
-                        case 4:
+                        case 1 or 2 or 3 or 4:
                         {
                             b = -1;
                             break;
                         }
+                        default:
+                            break;
                     }
                 }
 
@@ -290,7 +252,7 @@ public class Field
                 if (((b == -1) && (bx >= 2)) && (bx < BLOCK_SIZE_X - 2))
                 {
                     float pd = calcPlatformDeg(bx, by);
-                    if (pd >= -PI * 2)
+                    if (pd >= -Math.PI * 2)
                     {
                         platformPos[platformPosNum].pos.x = bx;
                         platformPos[platformPosNum].pos.y = by;
@@ -348,6 +310,8 @@ public class Field
                     cx = rand.nextInt(GameMath.integer((BLOCK_SIZE_X * 0.4f))) + GameMath.integer((BLOCK_SIZE_X * 0.8f));
                 break;
             }
+            default:
+                break;
         }
 
         int cy = rand.nextInt(GameMath.integer((NEXT_BLOCK_AREA_SIZE * 0.6f))) + GameMath.integer((NEXT_BLOCK_AREA_SIZE * 0.2f));
@@ -356,7 +320,8 @@ public class Field
         int h = rand.nextInt(GameMath.integer((NEXT_BLOCK_AREA_SIZE * 0.24f))) + GameMath.integer((NEXT_BLOCK_AREA_SIZE * 0.33f));
         cx = cx - (w / 2);
         cy = cy - (h / 2);
-        float wr = 0, hr = 0;
+        float wr = 0;
+        float hr = 0;
         for (int y = nextBlockY; y < nextBlockY + NEXT_BLOCK_AREA_SIZE; y++)
         {
             int by = y % BLOCK_SIZE_Y;
@@ -364,7 +329,8 @@ public class Field
             {
                 if ((((bx >= cx) && (bx < cx + w)) && (y >= cy)) && (y < cy + h))
                 {
-                    float o = 0, to = 0;
+                    float o = 0;
+                    float to = 0;
                     wr = rand.nextFloat(0.2f) + 0.2f;
                     hr = rand.nextFloat(0.3f) + 0.4f;
                     o = (bx - cx) * wr + (y - cy) * hr;
@@ -406,7 +372,8 @@ public class Field
     public int getBlock_2(float x, float y)
     {
         y = y - (screenY - GameMath.integer(screenY));
-        int bx = 0, by = 0;
+        int bx = 0;
+        int by = 0;
         bx = GameMath.integer(((x + BLOCK_WIDTH * SCREEN_BLOCK_SIZE_X / 2) / BLOCK_WIDTH));
         by = GameMath.integer(screenY) + GameMath.integer(((-y + BLOCK_WIDTH * SCREEN_BLOCK_SIZE_Y / 2) / BLOCK_WIDTH));
         if ((bx < 0) || (bx >= BLOCK_SIZE_X))
@@ -438,36 +405,38 @@ public class Field
             time = time - (TIME_COLOR_INDEX);
     }
 
-    public void draw(float[] model)
+    public void draw(List<float> model)
     {
         drawPanel(model);
     }
 
-    public void drawSideWalls(float[] model)
+    public void drawSideWalls(List<float> model)
     {
-        float[] color = null;
-        color = new float[] { 0, 0, 0, 1 };
-        var geometry1 = new Mesh("Field-drawSideWalls-1");
-        int first1 = geometry1.vertexCount;
+        List<float>? color = null;
+        color = [0, 0, 0, 1];
+        var geometry1 = new Mesh { key = "Field-drawSideWalls-1" };
+        int first1 = geometry1.vertexCount();
         geometry1.Vertex(SIDEWALL_X1, SIDEWALL_Y, 0, color);
         geometry1.Vertex(SIDEWALL_X2, SIDEWALL_Y, 0, color);
         geometry1.Vertex(SIDEWALL_X2, -SIDEWALL_Y, 0, color);
         geometry1.Vertex(SIDEWALL_X1, -SIDEWALL_Y, 0, color);
-        geometry1.Fan(first1, geometry1.vertexCount - first1);
-        Gfx.Draw(geometry1.count, geometry1.Bindings(model, null, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None });
-        var geometry2 = new Mesh("Field-drawSideWalls-2");
-        int first2 = geometry2.vertexCount;
+        geometry1.Fan(first1, geometry1.vertexCount() - first1);
+        Gfx.Draw(Game.shader, geometry1.count(), geometry1.Bindings(model, null, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None });
+        var geometry2 = new Mesh { key = "Field-drawSideWalls-2" };
+        int first2 = geometry2.vertexCount();
         geometry2.Vertex(-SIDEWALL_X1, SIDEWALL_Y, 0, color);
         geometry2.Vertex(-SIDEWALL_X2, SIDEWALL_Y, 0, color);
         geometry2.Vertex(-SIDEWALL_X2, -SIDEWALL_Y, 0, color);
         geometry2.Vertex(-SIDEWALL_X1, -SIDEWALL_Y, 0, color);
-        geometry2.Fan(first2, geometry2.vertexCount - first2);
-        Gfx.Draw(geometry2.count, geometry2.Bindings(model, null, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None });
+        geometry2.Fan(first2, geometry2.vertexCount() - first2);
+        Gfx.Draw(Game.shader, geometry2.count(), geometry2.Bindings(model, null, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None });
     }
 
-    public void drawPanel(float[] model)
+    public void drawPanel(List<float> model)
     {
-        float[] color = null;
+        List<float>? color = null;
         int ci = GameMath.integer(time);
         int nci = ci + 1;
         if (nci >= TIME_COLOR_INDEX)
@@ -484,8 +453,8 @@ public class Field
         if (by < 0)
             by = by + (BLOCK_SIZE_Y);
         sy = sy + (BLOCK_WIDTH);
-        var geometry1 = new Mesh("Field-drawPanel-1");
-        int first1 = geometry1.vertexCount;
+        var geometry1 = new Mesh { key = "Field-drawPanel-1" };
+        int first1 = geometry1.vertexCount();
         for (int y = -1; y < SCREEN_BLOCK_SIZE_Y + NEXT_BLOCK_AREA_SIZE; y++)
         {
             if (by >= BLOCK_SIZE_Y)
@@ -494,12 +463,12 @@ public class Field
             for (int bx = 0; bx < SCREEN_BLOCK_SIZE_X; bx++)
             {
                 FieldPanel p = panel[bx][by];
-                color = new float[] { baseColor[p.ci][0] * p.outlineR * 0.66f, baseColor[p.ci][1] * p.og * 0.66f, baseColor[p.ci][2] * p.ob * 0.66f, 1 };
+                color = [baseColor[p.ci][0] * p.outlineR * 0.66f, baseColor[p.ci][1] * p.og * 0.66f, baseColor[p.ci][2] * p.ob * 0.66f, 1];
                 geometry1.Vertex(sx + p.x, sy - p.y, p.z, color);
                 geometry1.Vertex(sx + p.x + PANEL_WIDTH, sy - p.y, p.z, color);
                 geometry1.Vertex(sx + p.x + PANEL_WIDTH, sy - p.y - PANEL_WIDTH, p.z, color);
                 geometry1.Vertex(sx + p.x, sy - p.y - PANEL_WIDTH, p.z, color);
-                color = new float[] { baseColor[p.ci][0] * 0.33f, baseColor[p.ci][1] * 0.33f, baseColor[p.ci][2] * 0.33f, 1 };
+                color = [baseColor[p.ci][0] * 0.33f, baseColor[p.ci][1] * 0.33f, baseColor[p.ci][2] * 0.33f, 1];
                 geometry1.Vertex(sx, sy, 0, color);
                 geometry1.Vertex(sx + BLOCK_WIDTH, sy, 0, color);
                 geometry1.Vertex(sx + BLOCK_WIDTH, sy - BLOCK_WIDTH, 0, color);
@@ -511,17 +480,17 @@ public class Field
             by++;
         }
 
-        geometry1.Quads(first1, geometry1.vertexCount - first1);
-        Gfx.Draw(geometry1.count, geometry1.Bindings(model, null, 1), new DrawOpts { Shader = Game.shader, Depth = false, Cull = Gfx.Cull.None, Blend = GlBlend.SrcAlphaOne });
+        geometry1.Quads(first1, geometry1.vertexCount() - first1);
+        Gfx.Draw(Game.shader, geometry1.count(), geometry1.Bindings(model, null, 1),
+            new DrawOptions { Depth = false, Cull = GfxCull.None, Blend = GlBlend.SrcAlphaOne });
     }
 
-    public static int[][] degBlockOfs = new int[][]
-    {
-        new int[] { 0, -1 },
-        new int[] { 1, 0 },
-        new int[] { 0, 1 },
-        new int[] { -1, 0 }
-    };
+    public static List<List<int>> degBlockOfs = [
+        [0, -1],
+        [1, 0],
+        [0, 1],
+        [-1, 0]
+    ];
     public float calcPlatformDeg(int x, int y)
     {
         int d = rand.nextInt(4);
@@ -529,7 +498,7 @@ public class Field
         {
             if (!checkBlock(x + degBlockOfs[d][0], y + degBlockOfs[d][1], -1, true))
             {
-                float pd = d * PI / 2;
+                float pd = d * Math.PI / 2;
                 int ox = x + degBlockOfs[d][0];
                 int oy = y + degBlockOfs[d][1];
                 int td = d;
@@ -543,10 +512,10 @@ public class Field
                     td = 0;
                 bool b2 = checkBlock(ox + degBlockOfs[td][0], oy + degBlockOfs[td][1], -1, true);
                 if ((!b1) && b2)
-                    pd = pd - (PI / 4);
+                    pd = pd - (Math.PI / 4);
                 if (b1 && (!b2))
-                    pd = pd + (PI / 4);
-                pd = normalizeDeg(pd);
+                    pd = pd + (Math.PI / 4);
+                pd = GameMath.normalizeDeg(pd);
                 return pd;
             }
 
@@ -586,27 +555,27 @@ public class Field
 
     public bool checkInField_1(Vector p)
     {
-        return _size.contains_2(p);
+        return size.contains_2(p);
     }
 
     public bool checkInField_2(float x, float y)
     {
-        return _size.contains_3(x, y);
+        return size.contains_3(x, y);
     }
 
     public bool checkInOuterField_1(Vector p)
     {
-        return _outerSize.contains_2(p);
+        return outerSize.contains_2(p);
     }
 
     public bool checkInOuterField_2(float x, float y)
     {
-        return _outerSize.contains_3(x, y);
+        return outerSize.contains_3(x, y);
     }
 
     public bool checkInOuterHeightField(Vector p)
     {
-        if ((((p.x >= -_size.x) && (p.x <= _size.x)) && (p.y >= -_outerSize.y)) && (p.y <= _outerSize.y))
+        if ((((p.x >= -size.x) && (p.x <= size.x)) && (p.y >= -outerSize.y)) && (p.y <= outerSize.y))
             return true;
         else
             return false;
@@ -614,7 +583,7 @@ public class Field
 
     public bool checkInFieldExceptTop(Vector p)
     {
-        if (((p.x >= -_size.x) && (p.x <= _size.x)) && (p.y >= -_size.y))
+        if (((p.x >= -size.x) && (p.x <= size.x)) && (p.y >= -size.y))
             return true;
         else
             return false;
@@ -622,55 +591,20 @@ public class Field
 
     public bool checkInOuterFieldExceptTop(Vector p)
     {
-        if ((((p.x >= -_outerSize.x) && (p.x <= _outerSize.x)) && (p.y >= -_outerSize.y)) && (p.y <= _outerSize.y * 2))
+        if ((((p.x >= -outerSize.x) && (p.x <= outerSize.x)) && (p.y >= -outerSize.y)) && (p.y <= outerSize.y * 2))
             return true;
         else
             return false;
     }
-
-    public Vector size
-    {
-        get
-        {
-            return _size;
-        }
-
-        set
-        {
-            _size = value;
-        }
-    }
-
-    public Vector outerSize
-    {
-        get
-        {
-            return _outerSize;
-        }
-
-        set
-        {
-            _outerSize = value;
-        }
-    }
-
-    public float lastScrollY
-    {
-        get
-        {
-            return _lastScrollY;
-        }
-
-        set
-        {
-            _lastScrollY = value;
-        }
-    }
 }
 
-public class FieldPanel
+class FieldPanel
 {
-    public float x, y, z;
-    public int ci;
-    public float outlineR, og, ob;
+    public float x = 0;
+    public float y = 0;
+    public float z = 0;
+    public int ci = 0;
+    public float outlineR = 0;
+    public float og = 0;
+    public float ob = 0;
 }

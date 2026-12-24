@@ -1,60 +1,69 @@
 using Lub;
-public static class FrameControls
+static class FrameControls
 {
-    static int directions;
-    static bool shoot, charge, viewPressed, recenterPressed;
-    static bool Held(bool held, float value) => value >= (held ? .25f : .4f);
-    public static void Read(GameManager manager, XrInput left, XrInput right)
+    static int directions = 0;
+    static bool shoot = false;
+    static bool charge = false;
+    static bool viewPressed = false;
+    static bool recenterPressed = false;
+    static bool Held(bool held, float value) => value >= (held ? 0.25f : 0.4f);
+    public static void Read(GameManager manager, XrInput? leftInput, XrInput? rightInput)
     {
-        bool view = right?.Active == true && right.StickClick;
+        // つながっていない手は null にする。
+        XrInput? left = leftInput is { } l && l.Active ? l : null;
+        XrInput? right = rightInput is { } r && r.Active ? r : null;
+        bool view = right is { } viewHand && viewHand.StickClick;
         if (view && !viewPressed) TtRender.FirstPerson = !TtRender.FirstPerson;
         viewPressed = view;
-        bool recenter = left?.Active == true && left.Secondary;
+        bool recenter = left is { } recenterHand && recenterHand.Secondary;
         if (recenter && !recenterPressed) TtRender.Recenter();
         recenterPressed = recenter;
         int next = 0;
-        if (left?.Active == true)
+        if (left is { } hand)
         {
-            if (Held((directions & PadDir.LEFT) != 0, -left.StickX)) next |= PadDir.LEFT;
-            if (Held((directions & PadDir.RIGHT) != 0, left.StickX)) next |= PadDir.RIGHT;
-            if (Held((directions & PadDir.UP) != 0, left.StickY)) next |= PadDir.UP;
-            if (Held((directions & PadDir.DOWN) != 0, -left.StickY)) next |= PadDir.DOWN;
+            if (Held((directions & PadDir.LEFT) != 0, -hand.Stick.X)) next |= PadDir.LEFT;
+            if (Held((directions & PadDir.RIGHT) != 0, hand.Stick.X)) next |= PadDir.RIGHT;
+            if (Held((directions & PadDir.UP) != 0, hand.Stick.Y)) next |= PadDir.UP;
+            if (Held((directions & PadDir.DOWN) != 0, -hand.Stick.Y)) next |= PadDir.DOWN;
         }
         directions = next;
-        shoot = Held(shoot, right?.Active == true ? right.Trigger : 0);
-        charge = Held(charge, left?.Active == true ? left.Trigger : 0);
-        bool title = manager.state == manager.titleState;
-        bool confirm = right?.Active == true && right.Primary;
-        bool back = right?.Active == true && right.Secondary;
+        shoot = Held(shoot, right is { } shootHand ? shootHand.Trigger : 0);
+        charge = Held(charge, left is { } chargeHand ? chargeHand.Trigger : 0);
+        bool title = !manager.inGame;
+        bool confirm = right is { } confirmHand && confirmHand.Primary;
+        bool back = right is { } backHand && backHand.Secondary;
         manager.pad.directions = directions;
         manager.pad.buttons = title || manager.ship.isGameOver
             ? (confirm ? PadButton.A : 0) | (title && back ? PadButton.B : 0)
             : (shoot ? PadButton.A : 0) | (charge ? PadButton.B : 0);
-        manager.pad.pause = right?.Active == true && right.Menu || left?.Active == true && left.Primary;
+        manager.pad.pause = right is { } menuHand && menuHand.Menu || left is { } pauseHand && pauseHand.Primary;
         manager.pad.escape = !title && manager.inGameState.pauseCnt > 0 && back;
     }
     public static void ReadDesktop(GameManager manager)
     {
-        int directions = 0, buttons = 0;
-        if (Lub.Input.KeyDown("up") || Lub.Input.KeyDown("Keypad 8") || Lub.Input.KeyDown("Keypad 7") || Lub.Input.KeyDown("Keypad 9") || Lub.Input.KeyDown("w")) directions |= PadDir.UP;
-        if (Lub.Input.KeyDown("down") || Lub.Input.KeyDown("Keypad 2") || Lub.Input.KeyDown("Keypad 1") || Lub.Input.KeyDown("Keypad 3") || Lub.Input.KeyDown("s")) directions |= PadDir.DOWN;
-        if (Lub.Input.KeyDown("left") || Lub.Input.KeyDown("Keypad 4") || Lub.Input.KeyDown("Keypad 7") || Lub.Input.KeyDown("Keypad 1") || Lub.Input.KeyDown("a")) directions |= PadDir.LEFT;
-        if (Lub.Input.KeyDown("right") || Lub.Input.KeyDown("Keypad 6") || Lub.Input.KeyDown("Keypad 9") || Lub.Input.KeyDown("Keypad 3") || Lub.Input.KeyDown("d")) directions |= PadDir.RIGHT;
-        if (Lub.Input.KeyDown("z") || Lub.Input.KeyDown("left ctrl") || Lub.Input.KeyDown("right ctrl") || Lub.Input.KeyDown(".")) buttons |= PadButton.A;
-        if (Lub.Input.KeyDown("x") || Lub.Input.KeyDown("left alt") || Lub.Input.KeyDown("right alt") || Lub.Input.KeyDown("left shift") || Lub.Input.KeyDown("right shift") || Lub.Input.KeyDown("/")) buttons |= PadButton.B;
-        bool pause = Lub.Input.KeyDown("p"), escape = Lub.Input.KeyDown("escape");
+        int directions = 0;
+        int buttons = 0;
+        if (Input.KeyDown(Key.Up) || Input.KeyDown(Key.Keypad8) || Input.KeyDown(Key.Keypad7) || Input.KeyDown(Key.Keypad9) || Input.KeyDown(Key.W)) directions |= PadDir.UP;
+        if (Input.KeyDown(Key.Down) || Input.KeyDown(Key.Keypad2) || Input.KeyDown(Key.Keypad1) || Input.KeyDown(Key.Keypad3) || Input.KeyDown(Key.S)) directions |= PadDir.DOWN;
+        if (Input.KeyDown(Key.Left) || Input.KeyDown(Key.Keypad4) || Input.KeyDown(Key.Keypad7) || Input.KeyDown(Key.Keypad1) || Input.KeyDown(Key.A)) directions |= PadDir.LEFT;
+        if (Input.KeyDown(Key.Right) || Input.KeyDown(Key.Keypad6) || Input.KeyDown(Key.Keypad9) || Input.KeyDown(Key.Keypad3) || Input.KeyDown(Key.D)) directions |= PadDir.RIGHT;
+        if (Input.KeyDown(Key.Z) || Input.KeyDown(Key.LeftCtrl) || Input.KeyDown(Key.RightCtrl) || Input.KeyDown(Key.Period)) buttons |= PadButton.A;
+        if (Input.KeyDown(Key.X) || Input.KeyDown(Key.LeftAlt) || Input.KeyDown(Key.RightAlt) || Input.KeyDown(Key.LeftShift) || Input.KeyDown(Key.RightShift) || Input.KeyDown(Key.Slash)) buttons |= PadButton.B;
+        bool pause = Input.KeyDown(Key.P);
+        bool escape = Input.KeyDown(Key.Escape);
         for (int player = 0; player < 4; player++)
         {
-            if (!Lub.Input.GamepadConnected(player)) continue;
-            float x = Lub.Input.GamepadAxis(player, Lub.Input.PadAxis.LeftX), y = Lub.Input.GamepadAxis(player, Lub.Input.PadAxis.LeftY);
-            if (y < -.35f || Lub.Input.GamepadDown(player, Lub.Input.PadButton.DpadUp)) directions |= PadDir.UP;
-            if (y > .35f || Lub.Input.GamepadDown(player, Lub.Input.PadButton.DpadDown)) directions |= PadDir.DOWN;
-            if (x < -.35f || Lub.Input.GamepadDown(player, Lub.Input.PadButton.DpadLeft)) directions |= PadDir.LEFT;
-            if (x > .35f || Lub.Input.GamepadDown(player, Lub.Input.PadButton.DpadRight)) directions |= PadDir.RIGHT;
-            if (Lub.Input.GamepadDown(player, Lub.Input.PadButton.South) || Lub.Input.GamepadAxis(player, Lub.Input.PadAxis.RightTrigger) > .35f) buttons |= PadButton.A;
-            if (Lub.Input.GamepadDown(player, Lub.Input.PadButton.East) || Lub.Input.GamepadAxis(player, Lub.Input.PadAxis.LeftTrigger) > .35f) buttons |= PadButton.B;
-            pause = pause || Lub.Input.GamepadDown(player, Lub.Input.PadButton.Start);
-            escape = escape || Lub.Input.GamepadDown(player, Lub.Input.PadButton.Back);
+            if (!Input.GamepadConnected(player)) continue;
+            float x = Input.GamepadAxis(player, InputPadAxis.LeftX);
+            float y = Input.GamepadAxis(player, InputPadAxis.LeftY);
+            if (y < -0.35f || Input.GamepadDown(player, InputPadButton.DpadUp)) directions |= PadDir.UP;
+            if (y > 0.35f || Input.GamepadDown(player, InputPadButton.DpadDown)) directions |= PadDir.DOWN;
+            if (x < -0.35f || Input.GamepadDown(player, InputPadButton.DpadLeft)) directions |= PadDir.LEFT;
+            if (x > 0.35f || Input.GamepadDown(player, InputPadButton.DpadRight)) directions |= PadDir.RIGHT;
+            if (Input.GamepadDown(player, InputPadButton.South) || Input.GamepadAxis(player, InputPadAxis.RightTrigger) > 0.35f) buttons |= PadButton.A;
+            if (Input.GamepadDown(player, InputPadButton.East) || Input.GamepadAxis(player, InputPadAxis.LeftTrigger) > 0.35f) buttons |= PadButton.B;
+            pause = pause || Input.GamepadDown(player, InputPadButton.Start);
+            escape = escape || Input.GamepadDown(player, InputPadButton.Back);
         }
         manager.pad.directions = directions; manager.pad.buttons = buttons;
         manager.pad.pause = pause; manager.pad.escape = escape;

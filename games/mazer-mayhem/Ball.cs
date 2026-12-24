@@ -1,45 +1,21 @@
 // Copyright 2008 Kenta Cho. Some rights reserved.
-using System;
-using System.Collections.Generic;
 
-public class BallPool : IActorIdListener
+class BallPool : IActorIdListener
 {
-    private const float shotHitHeight = 8.0f;
-    private static Random random;
-    private MmFrame frame;
-    private TurretPool turrets;
-    private BulletPool bullets;
-    private ParticlePool particles;
-    private BonusPool bonuses;
-    private Player player;
-    private Field field;
-    private Stage stage;
-    private Sound sound;
-    private BlurNormalTextureCubeListShape shape;
-    private Vector4 bv = new Vector4();
-    private TriangleListShape stateShape;
-    public static void SetRandomSeed(Int32 s)
+    const float shotHitHeight = 8.0f;
+    static readonly Random random = new Random { };
+    BlurNormalTextureCubeListShape shape = new BlurNormalTextureCubeListShape { };
+    TriangleListShape stateShape = new TriangleListShape { };
+    public ActorPool<Ball> pool = new ActorPool<Ball> { Capacity = 64 };
+
+    public static void SetRandomSeed(int s)
     {
-        random = new Random(s);
+        random.SetSeed(s);
     }
 
-    public ActorPool<Ball> pool;
-    public Ball[] actors;
-    public BallPool(int n, MmFrame frame, TurretPool turrets, BulletPool bullets, ParticlePool particles, BonusPool bonuses, Player player, Field field, Stage stage, Sound sound)
+    public void Init()
     {
-        pool = new ActorPool<Ball>(n, () => new Ball(), this);
-        actors = pool.actors;
-        this.frame = frame;
-        this.turrets = turrets;
-        this.bullets = bullets;
-        this.particles = particles;
-        this.bonuses = bonuses;
-        this.player = player;
-        this.field = field;
-        this.stage = stage;
-        this.sound = sound;
-        shape = BallShape.CreateShape(frame);
-        stateShape = new TriangleListShape(frame);
+        shape = BallShape.CreateShape();
         stateShape.Initializeintbytebytebytebyte(64, 10, 10, 10, 128);
     }
 
@@ -48,14 +24,9 @@ public class BallPool : IActorIdListener
         return pool.Add(a);
     }
 
-    public void ForEach(Action<Ball> func)
+    public Ball Get(int id)
     {
-        pool.ForEach(func);
-    }
-
-    public Ball Get(int idx)
-    {
-        return pool.Get(idx);
+        return pool.Get(id);
     }
 
     public int Length()
@@ -63,43 +34,38 @@ public class BallPool : IActorIdListener
         return pool.Length();
     }
 
-    public bool IsAbleToAdd
+    public bool IsAbleToAdd()
     {
-        get
-        {
-            return pool.IsAbleToAdd;
-        }
+        return pool.IsAbleToAdd();
     }
 
-    public int RemainingActorNum
+    public int RemainingActorNum()
     {
-        get
-        {
-            return pool.RemainingActorNum;
-        }
+        return pool.RemainingActorNum();
     }
 
     public void Gc()
     {
-        pool.Gc();
+        pool.Gc(this);
     }
 
     public void Update()
     {
-        pool.ForEach((Ball a) =>
-        {
-            UpdateT(a);
-        });
+        for (int i = 0; i < pool.actorNum; i++)
+            if (!pool.isRemoved[i])
+                UpdateT(i);
     }
 
-    public void UpdateT(Ball a)
+    void UpdateT(int id)
     {
+        var frame = Game.frame;
+        var a = pool.actors[id];
         a.Cnt += SimulationTime.Step;
-        if (!field.Contains((a.Pos2).Copy()))
+        if (!frame.field.Contains(a.Pos2))
         {
             if (a.IsSub)
             {
-                RemoveT(a);
+                Remove(id);
                 return;
             }
 
@@ -111,20 +77,20 @@ public class BallPool : IActorIdListener
 
         a.IsActivated = true;
         a.State.AddMasslessForce(new Vector3(0, 0, -2.0f));
-        float td, tr;
+        float td = 0;
+        float tr = 0;
         if (a.Movement.Mode == BallMovementMovementMode.StayBullet)
         {
-            Bullet tb = (bullets.Get(a.Movement.BulletId)).Copy();
-            Vector2 tp = new Vector2();
-            tp.X = tb.Pos.X + (float)Math.Sin(tb.Deg) * a.Movement.Range;
-            tp.Y = tb.Pos.Y + (float)Math.Cos(tb.Deg) * a.Movement.Range;
-            td = (float)Math.Atan2(tp.X - a.Pos2.X, tp.Y - a.Pos2.Y);
-            tr = (float)Math.Sqrt(Vector2.Distance((tp).Copy(), (a.Pos2).Copy()));
+            Bullet tb = frame.bullets.Get(a.Movement.BulletId);
+            Vector2 tp = new Vector2(tb.Pos.X + Math.Sin(tb.Deg) * a.Movement.Range, tb.Pos.Y + Math.Cos(tb.Deg) * a.Movement.Range);
+            td = Math.Atan2(tp.X - a.Pos2.X, tp.Y - a.Pos2.Y);
+            tr = Math.Sqrt(Vector2.Distance(tp, a.Pos2));
         }
         else
         {
-            td = (float)Math.Atan2(player.Pos.X - a.State.Pos.X, player.Pos.Y - a.State.Pos.Y);
-            tr = Vector3.Distance((player.Pos).Copy(), (a.State.Pos).Copy());
+            Vector3 target = frame.player.Pos;
+            td = Math.Atan2(target.X - a.State.Pos.X, target.Y - a.State.Pos.Y);
+            tr = Vector3.Distance(target, a.State.Pos);
         }
 
         float fr = 0;
@@ -155,243 +121,247 @@ public class BallPool : IActorIdListener
                 break;
         }
 
-        a.State.AddMasslessForce(new Vector3((float)Math.Sin(td) * fr, (float)Math.Cos(td) * fr, 0));
-        a.State.Velocity *= SimulationTime.Decay(0.98f);
+        a.State.AddMasslessForce(new Vector3(Math.Sin(td) * fr, Math.Cos(td) * fr, 0));
+        a.State.SetVelocity(a.State.Velocity() * SimulationTime.Decay(0.98f));
         if (a.IsSub)
         {
             a.State.Radius -= a.Hardness * SimulationTime.Step;
             if (a.State.Radius < 0.25f)
             {
-                RemoveT(a);
+                Remove(id);
                 return;
             }
         }
 
         if (a.NextBallId >= 0)
-            SpringConstraint.Resolve(a.State.Pos, actors[(a.NextBallId)].State.Pos, a.State.InvMass, actors[(a.NextBallId)].State.InvMass, 0.1f, a.State.Radius + actors[(a.NextBallId)].State.Radius);
+        {
+            CircleParticle next = pool.actors[a.NextBallId].State;
+            var joined = SpringConstraint.Resolve(a.State.Pos, next.Pos, a.State.InvMass(), next.InvMass(), 0.1f, a.State.Radius + next.Radius);
+            a.State.Pos = joined.P1;
+            next.Pos = joined.P2;
+        }
+
         a.State.Update();
-        Vector3 v = (a.State.Velocity).Copy();
+        Vector3 v = a.State.Velocity();
         if (v.Length() >= 10.0f)
         {
-            RemoveT(a);
+            Remove(id);
             return;
         }
 
-        stage.CheckWallHit(a.State.Pos, v);
-        a.State.Velocity = (v).Copy();
-        if (a.State.Pos.Z < a.State.Radius && a.State.Velocity.Z < 0)
+        var hit = frame.stage.CheckWallHit(a.State.Pos, v);
+        a.State.Pos = hit.Pos;
+        v = hit.Velocity;
+        a.State.SetVelocity(v);
+        if (a.State.Pos.Z < a.State.Radius && a.State.Velocity().Z < 0)
         {
-            a.State.ResolveAngleRate((a.State.Velocity).Copy(), (Vector3.Up).Copy());
-            a.State.Pos.Z = a.State.Radius;
-            v.Z *= -0.75f;
-            a.State.Velocity = (v).Copy();
+            a.State.ResolveAngleRate(a.State.Velocity(), Vector3.Up);
+            a.State.Pos = a.State.Pos with { Z = a.State.Radius };
+            v = v with { Z = v.Z * -0.75f };
+            a.State.SetVelocity(v);
         }
 
-        a.Pos2.X = a.State.Pos.X;
-        a.Pos2.Y = a.State.Pos.Y;
-        a.BlurVelocity += (a.State.Velocity - a.BlurVelocity) * SimulationTime.Blend(0.1f);
+        a.Pos2 = new Vector2(a.State.Pos.X, a.State.Pos.Y);
+        a.BlurVelocity += (a.State.Velocity() - a.BlurVelocity) * SimulationTime.Blend(0.1f);
     }
 
     public void UpdateTurrets()
     {
-        Vector3 tp = new Vector3();
-        pool.ForEach((Ball a) =>
-        {
-            if (a.TurretActivateCnt >= 0)
-            {
-                a.TurretActivateCnt -= SimulationTime.Step;
-                if (a.TurretActivateCnt < 0)
-                {
-                    turrets.Deactivate(a.TurretId);
-                    int nid = a.NextBallId;
-                    if (nid < 0)
-                        nid = a.RootBallId;
-                    ActivateTurret(nid);
-                }
-            }
-
-            if (a.IsActivated && a.TurretId >= 0)
-            {
-                tp.X = a.State.Pos.X;
-                tp.Y = a.State.Pos.Y;
-                tp.Z = a.State.Pos.Z - a.State.Radius * 0.75f;
-                float td = (float)Math.Atan2(player.Pos.X - tp.X, player.Pos.Y - tp.Y);
-                float vz = (player.Pos.Z - tp.Z) / (Vector2.Distance((player.Pos2).Copy(), (a.Pos2).Copy()) + 0.0001f);
-                if (vz >= 0.25f)
-                    vz = 0.25f;
-                else if (vz <= -0.25f)
-                    vz = -0.25f;
-                turrets.Update(a.TurretId, (tp).Copy(), td, vz, a.State.Radius);
-            }
-        });
+        for (int i = 0; i < pool.actorNum; i++)
+            if (!pool.isRemoved[i])
+                UpdateTurret(pool.actors[i]);
     }
 
-    private void ActivateTurret(int id)
+    void UpdateTurret(Ball a)
     {
-        actors[(id)].TurretActivateCnt = actors[(id)].TurretActivateInterval;
-        turrets.Activate(actors[(id)].TurretId);
+        var player = Game.frame.player;
+        var turrets = Game.frame.turrets;
+        if (a.TurretActivateCnt >= 0)
+        {
+            a.TurretActivateCnt -= SimulationTime.Step;
+            if (a.TurretActivateCnt < 0)
+            {
+                turrets.Deactivate(a.TurretId);
+                int nid = a.NextBallId;
+                if (nid < 0)
+                    nid = a.RootBallId;
+                ActivateTurret(nid);
+            }
+        }
+
+        if (a.IsActivated && a.TurretId >= 0)
+        {
+            Vector3 tp = a.State.Pos with { Z = a.State.Pos.Z - a.State.Radius * 0.75f };
+            float td = Math.Atan2(player.Pos.X - tp.X, player.Pos.Y - tp.Y);
+            float vz = (player.Pos.Z - tp.Z) / (Vector2.Distance(player.Pos2, a.Pos2) + 0.0001f);
+            if (vz >= 0.25f)
+                vz = 0.25f;
+            else if (vz <= -0.25f)
+                vz = -0.25f;
+            turrets.Update(a.TurretId, tp, td, vz, a.State.Radius);
+        }
+    }
+
+    void ActivateTurret(int id)
+    {
+        var a = pool.actors[id];
+        a.TurretActivateCnt = a.TurretActivateInterval;
+        Game.frame.turrets.Activate(a.TurretId);
     }
 
     public void SetNextBallId(int id, int nid)
     {
-        actors[(id)].NextBallId = nid;
+        pool.actors[id].NextBallId = nid;
     }
 
     public void SetRootBallId(int id, int rid)
     {
-        actors[(id)].RootBallId = rid;
+        pool.actors[id].RootBallId = rid;
     }
 
     public void AddDamageintVector3float(int id, Vector3 vel, float dmg)
     {
-        actors[(id)].State.AddForce((vel * 100.0f).Copy());
-        if (actors[(id)].RootBallId >= 0)
-            AddDamageintfloat(actors[(id)].RootBallId, dmg);
+        var a = pool.actors[id];
+        a.State.AddForce(vel * 100.0f);
+        if (a.RootBallId >= 0)
+            AddDamageintfloat(a.RootBallId, dmg);
         else
             AddDamageintfloat(id, dmg);
     }
 
     public void AddDamageintfloat(int id, float dmg)
     {
-        if (actors[(id)].NextBallId >= 0)
-            AddDamageintfloat(actors[(id)].NextBallId, dmg);
-        float ar = actors[(id)].State.Radius * 0.02f * (4 / actors[(id)].Hardness) * dmg;
-        actors[(id)].State.Radius += ar;
-        actors[(id)].State.Pos.Z += ar;
-        actors[(id)].State.PrevPos.Z += ar;
-        if (actors[(id)].State.Radius >= actors[(id)].BurstRadius)
+        var a = pool.actors[id];
+        if (a.NextBallId >= 0)
+            AddDamageintfloat(a.NextBallId, dmg);
+        float ar = a.State.Radius * 0.02f * (4 / a.Hardness) * dmg;
+        a.State.Radius += ar;
+        a.State.Pos = a.State.Pos with { Z = a.State.Pos.Z + ar };
+        a.State.PrevPos = a.State.PrevPos with { Z = a.State.PrevPos.Z + ar };
+        if (a.State.Radius >= a.BurstRadius)
         {
-            RemoveT(actors[(id)]);
-            Destroy(actors[(id)]);
+            Remove(id);
+            Destroy(id);
             return;
         }
 
-        float dr = actors[(id)].State.Radius / actors[(id)].BaseRadius;
-        actors[(id)].DamageFlashInterval = GameMath.integer((30.0f / dr / dr / dr)) + 1;
+        float dr = a.State.Radius / a.BaseRadius;
+        a.DamageFlashInterval = GameMath.integer(30.0f / dr / dr / dr) + 1;
     }
 
-    private void Destroy(Ball a)
+    void Destroy(int id)
     {
-        Particle p = new Particle();
-        Vector3 pp = new Vector3();
-        Vector3 po = new Vector3();
-        Quaternion qd = new Quaternion();
+        var frame = Game.frame;
+        var a = pool.actors[id];
         float ps = a.State.Radius * 0.2f;
         for (int i = 0; i < a.State.Radius * 2.0f; i++)
         {
-            pp.X = a.State.Pos.X;
-            pp.Y = a.State.Pos.Y;
-            pp.Z = a.State.Pos.Z;
-            po.X = 1;
-            po.Y = 0;
-            po.Z = 0;
-            qd = (Quaternion.CreateFromYawPitchRoll((float)(random.NextDouble() * Math.PI * 2), (float)(random.NextDouble() * Math.PI * 2), (float)(random.NextDouble() * Math.PI * 2))).Copy();
-            po = (Vector3.TransformVector3Quaternion((po).Copy(), (qd).Copy())).Copy();
-            pp += po;
+            float yaw = random.NextDouble() * Math.PI * 2;
+            float pitch = random.NextDouble() * Math.PI * 2;
+            float roll = random.NextDouble() * Math.PI * 2;
+            Quaternion qd = Quaternion.CreateFromYawPitchRoll(yaw, pitch, roll);
+            Vector3 pp = a.State.Pos + Vector3.TransformVector3Quaternion(new Vector3(1, 0, 0), qd);
             for (int j = 0; j < 2; j++)
             {
-                p.Set((pp).Copy(), (qd).Copy(), 1 * ((j % 2) * 2 - 1), 30, 200, 150, 50, 0, 0, 0, ps);
-                particles.Add(p);
+                Particle p = new Particle { };
+                p.Set(pp, qd, 1 * ((j % 2) * 2 - 1), 30, 200, 150, 50, 0, 0, 0, ps);
+                _ = frame.addedParticles.Add(p);
             }
 
             for (int j = 0; j < 6; j++)
             {
-                p.Set((pp).Copy(), (qd).Copy(), 3 * ((j % 2) * 2 - 1), 60, 250, 100, 50, 250, 200, 150, 0.25f);
-                particles.Add(p);
+                Particle p = new Particle { };
+                p.Set(pp, qd, 3 * ((j % 2) * 2 - 1), 60, 250, 100, 50, 250, 200, 150, 0.25f);
+                _ = frame.addedParticles.Add(p);
             }
 
-            Bonus b = new Bonus();
-            b.Set((pp).Copy(), (qd).Copy(), 0.5f, 120);
-            bonuses.Add(b);
+            Bonus b = new Bonus { };
+            b.Set(pp, qd, 0.5f, 120);
+            _ = frame.addedBonuses.Add(b);
         }
 
-        if (player.IsInHyper)
-            bullets.ChangeToBonus(a.GetId());
-        ChangeToBonus(a.GetId());
-        player.AddScoreintVector3(a.Score, (a.State.Pos).Copy());
+        if (frame.player.IsInHyper)
+            frame.bullets.ChangeToBonus(id);
+        ChangeToBonus(id);
+        frame.player.AddScoreintVector3(a.Score, a.State.Pos);
         if (a.Score > 0)
         {
             if (a.BaseRadius < 1.25f)
-                sound.PlaySe("BurstSmall");
+                frame.sound.PlaySe("BurstSmall");
             else
-                sound.PlaySe("BurstBig");
+                frame.sound.PlaySe("BurstBig");
         }
 
         if (a.BaseRadius > 5.0f)
         {
-            stage.GoToNextStage();
+            frame.stage.GoToNextStage();
         }
     }
 
-    private void ChangeToBonus(int id)
+    // 親の ball の番号が parentId の ball を bonus に替える。
+    void ChangeToBonus(int parentId)
     {
-        Bonus b = new Bonus();
-        pool.ForEach((Ball a) =>
+        for (int i = 0; i < pool.actorNum; i++)
         {
-            if (a.ParentBallId == id)
+            var a = pool.actors[i];
+            if (!pool.isRemoved[i] && a.ParentBallId == parentId)
             {
-                float d = (float)Math.Atan2(a.State.Velocity.X, a.State.Velocity.Y);
-                Quaternion qd = (Quaternion.CreateFromAxisAngle(new Vector3(0, 0, -1), d)).Copy();
-                b.Set((a.State.Pos).Copy(), (qd).Copy(), a.State.Velocity.Length(), 90);
-                bonuses.Add(b);
-                RemoveT(a);
+                Vector3 velocity = a.State.Velocity();
+                float d = Math.Atan2(velocity.X, velocity.Y);
+                Quaternion qd = Quaternion.CreateFromAxisAngle(new Vector3(0, 0, -1), d);
+                Bonus b = new Bonus { };
+                b.Set(a.State.Pos, qd, velocity.Length(), 90);
+                _ = Game.frame.addedBonuses.Add(b);
+                Remove(i);
             }
-        });
+        }
     }
 
-    public void RemoveT(Ball a)
+    public void Remove(int id)
     {
+        var a = pool.actors[id];
         if (a.TurretId >= 0)
-            turrets.Removeint(a.TurretId);
-        pool.Removeint(a.GetId());
-    }
-
-    public void ResolveSpringConstraint(int id, Vector3 p, float r)
-    {
-        SpringConstraint.Resolve(p, actors[(id)].State.Pos, 0, actors[(id)].State.InvMass, 0.1f, actors[(id)].State.Radius + r);
+            Game.frame.turrets.Remove(a.TurretId);
+        pool.Remove(id);
     }
 
     public void Draw()
     {
         stateShape.BeginAdd();
-        pool.ForEach((Ball a) =>
-        {
-            DrawT(a);
-        });
+        for (int i = 0; i < pool.actorNum; i++)
+            if (!pool.isRemoved[i])
+                DrawT(pool.actors[i]);
         stateShape.EndAdd();
     }
 
     public void DrawState()
     {
-        stateShape.DrawVector3((Vector3.Zero).Copy());
+        stateShape.DrawVector3(Vector3.Zero);
     }
 
-    public void DrawT(Ball a)
+    void DrawT(Ball a)
     {
+        var frame = Game.frame;
         if (a.BaseRadius >= 2.0f && a.NextBallId < 0 && !a.IsSub)
-            DrawMarker((a.State.Pos).Copy());
-        bv.X = a.BlurVelocity.X;
-        bv.Y = a.BlurVelocity.Y;
-        bv.Z = a.BlurVelocity.Z;
-        frame.Velocity = (bv * 25).Copy();
+            DrawMarker(a.State.Pos);
+        frame.Velocity = Vector4.FromVector3(a.BlurVelocity, 0) * 25;
         if (a.IsSub)
             frame.EffectColor = new Vector4(0.5f, 0, 1, 0.25f);
         else if (a.Cnt % a.DamageFlashInterval < 1)
             frame.EffectColor = new Vector4(1, 0, 0, 0.75f);
         else
             frame.EffectColor = new Vector4(1, 0.5f, 0.25f, 1.0f);
-        shape.DrawVector3Quaternionfloat((a.State.Pos).Copy(), (a.State.Rotation).Copy(), a.State.Radius);
+        shape.DrawVector3Quaternionfloat(a.State.Pos, a.State.Rotation, a.State.Radius);
     }
 
-    private void DrawMarker(Vector3 p)
+    void DrawMarker(Vector3 p)
     {
-        Vector4 sp = new Vector4();
-        sp = (Vector4.TransformVector3Matrix((p).Copy(), (frame.ViewMatrix * frame.ProjMatrix).Copy())).Copy();
+        Vector4 sp = Vector4.TransformVector3Matrix(p, Matrix.Multiply(Game.frame.ViewMatrix, Game.frame.ProjMatrix));
         if (sp.X < -80.0f || sp.X > 80.0f || sp.Y < -70.0f || sp.Y > 70.0f)
         {
             float x = sp.X;
             float y = sp.Y;
-            float d = (float)Math.Atan2(x, y);
+            float d = Math.Atan2(x, y);
             float size = 1000.0f / (x * x + y * y + 1.0f);
             if (y < -1.5f)
             {
@@ -415,208 +385,152 @@ public class BallPool : IActorIdListener
                 x = 1.6f;
             }
 
-            stateShape.Addfloatfloatfloat(x + (float)Math.Sin(d) * size * 3, y + (float)Math.Cos(d) * size * 3, 0);
-            d += (float)Math.PI * 0.66f;
-            stateShape.Addfloatfloatfloat(x + (float)Math.Sin(d) * size, y + (float)Math.Cos(d) * size, 0);
-            d += (float)Math.PI * 0.66f;
-            stateShape.Addfloatfloatfloat(x + (float)Math.Sin(d) * size, y + (float)Math.Cos(d) * size, 0);
+            stateShape.Addfloatfloatfloat(x + Math.Sin(d) * size * 3, y + Math.Cos(d) * size * 3, 0);
+            d += Math.PI * 0.66f;
+            stateShape.Addfloatfloatfloat(x + Math.Sin(d) * size, y + Math.Cos(d) * size, 0);
+            d += Math.PI * 0.66f;
+            stateShape.Addfloatfloatfloat(x + Math.Sin(d) * size, y + Math.Cos(d) * size, 0);
         }
     }
 
     public void DrawReflection()
     {
-        Vector3 p = new Vector3();
-        pool.ForEach((Ball a) =>
+        for (int i = 0; i < pool.actorNum; i++)
         {
-            bv.X = a.BlurVelocity.X;
-            bv.Y = a.BlurVelocity.Y;
-            bv.Z = a.BlurVelocity.Z;
-            p.X = a.State.Pos.X;
-            p.Y = a.State.Pos.Y;
-            p.Z = -a.State.Pos.Z;
-            frame.Velocity = (bv * 32).Copy();
-            shape.DrawVector3Quaternionfloat((p).Copy(), (a.State.Rotation).Copy(), a.State.Radius);
-        });
+            var a = pool.actors[i];
+            if (pool.isRemoved[i])
+                continue;
+            Game.frame.Velocity = Vector4.FromVector3(a.BlurVelocity, 0) * 32;
+            shape.DrawVector3Quaternionfloat(a.State.Pos with { Z = -a.State.Pos.Z }, a.State.Rotation, a.State.Radius);
+        }
     }
 
-    public Appearance GetAppearance(Ball a, Vector2 p)
-    {
-        a.Appearance.Pos = (a.State.Pos).Copy();
-        a.Appearance.Pos.X -= p.X;
-        a.Appearance.Pos.Y -= p.Y;
-        return (a.Appearance).Copy();
-    }
-
+    // p から r の内にある ball の番号。無ければ -1。
     public int CheckHitShot(Vector2 p, float r)
     {
-        int bid = -1;
-        pool.ForEach((Ball a) =>
+        for (int i = 0; i < pool.actorNum; i++)
         {
-            if (bid == -1 && a.IsActivated && !a.IsSub && Math.Abs(p.X - a.Pos2.X) < 15 && Math.Abs(p.Y - a.Pos2.Y) < 15 && Vector2.Distance((a.Pos2).Copy(), (p).Copy()) <= r + a.State.Radius && a.State.Pos.Z - a.State.Radius < shotHitHeight)
-                bid = a.GetId();
-        });
-        return bid;
+            var a = pool.actors[i];
+            if (!pool.isRemoved[i] && a.IsActivated && !a.IsSub && Math.Abs(p.X - a.Pos2.X) < 15 && Math.Abs(p.Y - a.Pos2.Y) < 15 && Vector2.Distance(a.Pos2, p) <= r + a.State.Radius && a.State.Pos.Z - a.State.Radius < shotHitHeight)
+                return i;
+        }
+
+        return -1;
     }
 
     public void CheckHitGrenade(Vector2 p, float r)
     {
-        pool.ForEach((Ball b) =>
+        for (int i = 0; i < pool.actorNum; i++)
         {
-            if (b.IsActivated && !b.IsSub && Vector2.Distance((b.Pos2).Copy(), (p).Copy()) <= r + b.State.Radius && b.State.Pos.Z - b.State.Radius < shotHitHeight)
-                AddDamageintVector3float(b.GetId(), (Vector3.Zero).Copy(), 1.0f);
-        });
+            var b = pool.actors[i];
+            if (!pool.isRemoved[i] && b.IsActivated && !b.IsSub && Vector2.Distance(b.Pos2, p) <= r + b.State.Radius && b.State.Pos.Z - b.State.Radius < shotHitHeight)
+                AddDamageintVector3float(i, Vector3.Zero, 1.0f);
+        }
     }
 
     public void CheckCollisions()
     {
         for (int i = 0; i < pool.actorNum; i++)
-            if (actors[(i)].IsActivated && !actors[(i)].IsSub)
-                for (int j = i + 1; j < pool.actorNum; j++)
-                    if (actors[(j)].IsActivated && !actors[(j)].IsSub)
-                        actors[(i)].State.CheckCollision(actors[(j)].State);
+        {
+            var a = pool.actors[i];
+            if (!a.IsActivated || a.IsSub)
+                continue;
+            for (int j = i + 1; j < pool.actorNum; j++)
+            {
+                var b = pool.actors[j];
+                if (b.IsActivated && !b.IsSub)
+                    a.State.CheckCollision(b.State);
+            }
+        }
     }
 
     public void OnIdChanged(int before, int after)
     {
-        bullets.ChangeBallId(before, after);
-        ChangeBallId(before, after);
-    }
-
-    public void ChangeTurretId(int before, int after)
-    {
-        pool.ForEach((Ball a) =>
+        Game.frame.bullets.ChangeBallId(before, after);
+        for (int i = 0; i < pool.actorNum; i++)
         {
-            if (a.TurretId == before)
-            {
-                a.TurretId = after;
-                return;
-            }
-        });
-    }
-
-    private void ChangeBallId(int before, int after)
-    {
-        pool.ForEach((Ball a) =>
-        {
+            var a = pool.actors[i];
+            if (pool.isRemoved[i])
+                continue;
             if (a.ParentBallId == before)
                 a.ParentBallId = after;
             if (a.RootBallId == before)
                 a.RootBallId = after;
             if (a.NextBallId == before)
                 a.NextBallId = after;
-        });
+        }
+    }
+
+    public void ChangeTurretId(int before, int after)
+    {
+        for (int i = 0; i < pool.actorNum; i++)
+        {
+            var a = pool.actors[i];
+            if (!pool.isRemoved[i] && a.TurretId == before)
+                a.TurretId = after;
+        }
     }
 
     public void ClearAll()
     {
         pool.Clear();
-        for (int i = 0; i < actors.Length; i++)
-            actors[(i)].Clear();
     }
 
     public void DestroyAll()
     {
-        for (int i = 0; i < pool.Length(); i++)
+        for (int i = 0; i < pool.actorNum; i++)
         {
-            if (!pool.isRemoved[(i)])
+            if (!pool.isRemoved[i])
             {
-                RemoveT(actors[(i)]);
-                Destroy(actors[(i)]);
+                Remove(i);
+                Destroy(i);
             }
         }
     }
 
-    public int NextId
+    // 次に加える ball の番号
+    public int NextId()
     {
-        get
-        {
-            return pool.actorNum;
-        }
+        return pool.actorNum;
     }
 }
 
-public class Ball : Actor<Ball>
+class Ball
 {
-    public CircleParticle State = new CircleParticle();
-    public float BaseRadius;
-    public float BurstRadius;
-    public float Hardness;
-    public int TurretId;
-    public Vector3 BlurVelocity = new Vector3();
-    public Vector2 Pos2 = new Vector2();
-    public Appearance Appearance = new Appearance();
-    public bool IsActivated;
-    public BallMovement Movement = new BallMovement();
-    public float Cnt;
-    public int DamageFlashInterval;
-    public int Score;
-    public int ParentBallId;
-    public bool IsSub;
-    public int RootBallId;
-    public int NextBallId;
-    public float TurretActivateCnt;
-    public int TurretActivateInterval;
-    private int storedId;
-    public void Clear()
-    {
-        State.Clear();
-        BaseRadius = 1.0f;
-        BurstRadius = 2.0f;
-        Hardness = 1.0f;
-        TurretId = -1;
-        {
-            BlurVelocity.Z = 0;
-            BlurVelocity.Y = BlurVelocity.Z;
-            BlurVelocity.X = BlurVelocity.Y;
-        }
-
-        {
-            Pos2.Y = 0;
-            Pos2.X = Pos2.Y;
-        }
-
-        Appearance.Clear();
-        IsActivated = false;
-        Movement.Clear();
-        Cnt = 0;
-        DamageFlashInterval = 99999;
-        Score = 0;
-        ParentBallId = -1;
-        IsSub = false;
-        RootBallId = -1;
-        NextBallId = -1;
-        TurretActivateCnt = -1;
-        TurretActivateInterval = -1;
-        storedId = -1;
-    }
+    public CircleParticle State = new CircleParticle { };
+    public float BaseRadius = 0;
+    public float BurstRadius = 0;
+    public float Hardness = 0;
+    public int TurretId = 0;
+    public Vector3 BlurVelocity = Vector3.Zero;
+    public Vector2 Pos2 = Vector2.Zero;
+    public bool IsActivated = false;
+    public BallMovement Movement = new BallMovement { };
+    public float Cnt = 0;
+    public int DamageFlashInterval = 0;
+    public int Score = 0;
+    public int ParentBallId = 0;
+    public bool IsSub = false;
+    public int RootBallId = 0;
+    public int NextBallId = 0;
+    public float TurretActivateCnt = 0;
+    public int TurretActivateInterval = 0;
 
     public void Set(Vector3 p, float r, float br, float h, int bid)
     {
-        State.Set((p).Copy());
-        Pos2.X = p.X;
-        Pos2.Y = p.Y;
-        {
-            BaseRadius = r;
-            State.Radius = BaseRadius;
-        }
-
+        State.Set(p);
+        Pos2 = new Vector2(p.X, p.Y);
+        BaseRadius = r;
+        State.Radius = r;
         BurstRadius = br;
         Hardness = h;
-        State.Mass = r * r * 10.0f;
+        State.SetMass(r * r * 10.0f);
         State.Elasticity = 0.75f;
         State.Friction = 0.01f;
         State.IsFixed = false;
-        {
-            State.AngleRate = (Quaternion.Identity).Copy();
-            State.Rotation = (State.AngleRate).Copy();
-        }
-
-        {
-            BlurVelocity.Z = 0;
-            BlurVelocity.Y = BlurVelocity.Z;
-            BlurVelocity.X = BlurVelocity.Y;
-        }
-
+        State.AngleRate = Quaternion.Identity;
+        State.Rotation = Quaternion.Identity;
+        BlurVelocity = Vector3.Zero;
         IsActivated = false;
         Cnt = 0;
         DamageFlashInterval = 99999;
@@ -627,60 +541,16 @@ public class Ball : Actor<Ball>
         TurretActivateCnt = -1;
         TurretActivateInterval = -1;
     }
-
-    public int GetId(){return storedId;}
-public void SetId(int value){storedId=value;}
-
-    public Ball Copy()
-    {
-        return new Ball
-        {
-            State = State.Copy(),
-            BaseRadius = BaseRadius,
-            BurstRadius = BurstRadius,
-            Hardness = Hardness,
-            TurretId = TurretId,
-            BlurVelocity = BlurVelocity.Copy(),
-            Pos2 = Pos2.Copy(),
-            Appearance = Appearance.Copy(),
-            IsActivated = IsActivated,
-            Movement = Movement.Copy(),
-            Cnt = Cnt,
-            DamageFlashInterval = DamageFlashInterval,
-            Score = Score,
-            ParentBallId = ParentBallId,
-            IsSub = IsSub,
-            RootBallId = RootBallId,
-            NextBallId = NextBallId,
-            TurretActivateCnt = TurretActivateCnt,
-            TurretActivateInterval = TurretActivateInterval,
-            storedId = storedId
-        };
-    }
-
-    public Ball CopyActor()
-    {
-        return Copy();
-    }
 }
 
-public class BallMovement
+class BallMovement
 {
-    public float Range;
-    public float Speed;
-    public int StayDuration;
-    public BallMovementMovementMode Mode;
-    public float StayCnt;
-    public int BulletId;
-    public void Clear()
-    {
-        Range = 1.0f;
-        Speed = 1.0f;
-        StayDuration = 0;
-        Mode = BallMovementMovementMode.Approach;
-        StayCnt = 0;
-        BulletId = -1;
-    }
+    public float Range = 0;
+    public float Speed = 0;
+    public int StayDuration = 0;
+    public BallMovementMovementMode Mode = BallMovementMovementMode.Approach;
+    public float StayCnt = 0;
+    public int BulletId = 0;
 
     public BallMovement Copy()
     {
@@ -696,11 +566,11 @@ public class BallMovement
     }
 }
 
-public enum BallMovementMovementMode
+enum BallMovementMovementMode
 {
     Approach,
     Stay,
     Away,
     StayBullet,
     None,
-};
+}

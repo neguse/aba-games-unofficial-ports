@@ -1,175 +1,175 @@
 // Copyright 2002-2003 Kenta Cho. All rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
-using static RrConstants;
-using static RrArrays;
-using static RrRandom;
-using static RrBarrage;
-using static RrSound;
-using static RrInput;
-using static RrPreference;
-using static RrCore;
-using static RrAttract;
-using static RrShip;
-using static RrLaser;
-using static RrShot;
-using static RrFrag;
-using static RrBackground;
-using static RrBoss;
-using static RrFoe;
-using static RrScreen;
-using static RrLetter;
-using static RrAngles;
-using static RrVector;
 
-public static class RrCore
+static class RrCore
 {
-    public static int status;
+    public static int status = 0;
+    // 起動のときに 1 度だけ呼ぶ。
+    public static void Init()
+    {
+        RrAngles.tantbl = RrData.tangent;
+        RrAngles.sctbl = RrData.sine;
+        RrFoe.foe = RrArrays.Make(RrConstants.FOE_MAX, () => new Foe { });
+        RrFrag.frag = RrArrays.Make(RrConstants.FRAG_MAX, () => new Frag { });
+        RrLaser.laser = RrArrays.Make(RrConstants.LASER_MAX, () => new Laser { });
+        RrShot.shot = RrArrays.Make(RrConstants.SHOT_MAX, () => new Shot { });
+        RrBackground.plane = RrArrays.Make(RrConstants.PLANE_MAX, () => new Plane { });
+        RrBoss.boss = Boss.Make();
+        RrBoss.bossShape = BossShape.Make();
+        RrAttract.hiScore = HiScore.Make();
+        RrScreen.Init();
+        RrBarrage.initBarragemanager();
+        RrAttract.initHiScore();
+        RrAttract.initAttractManager();
+        RrAttract.initGameStateFirst();
+        initTitle();
+    }
+
     public static void initTitleStage(int stg)
     {
-        initFoes();
-        initStageState(stg);
+        RrFoe.initFoes();
+        RrAttract.initStageState(stg);
     }
 
     public static void initTitle()
     {
         int stg = 0;
-        status = TITLE;
-        stg = initTitleAtr();
-        initBoss();
-        initShip();
-        initLasers();
-        initFrags();
-        initShots();
-        initBackground(0);
+        status = RrConstants.TITLE;
+        stg = RrAttract.initTitleAtr();
+        RrBoss.initBoss();
+        RrShip.initShip();
+        RrLaser.initLasers();
+        RrFrag.initFrags();
+        RrShot.initShots();
+        RrBackground.initBackground(0);
         initTitleStage(stg);
-        left = -1;
+        RrAttract.left = -1;
     }
 
     public static void initGame(int stg)
     {
         int sn = 0;
-        status = IN_GAME;
-        initBoss();
-        initFoes();
-        initShip();
-        initLasers();
-        initFrags();
-        initShots();
-        initGameState(stg);
-        sn = stg % SAME_RANK_STAGE_NUM;
-        initBackground(sn);
-        if (sn == SAME_RANK_STAGE_NUM - 1)
+        status = RrConstants.IN_GAME;
+        RrBoss.initBoss();
+        RrFoe.initFoes();
+        RrShip.initShip();
+        RrLaser.initLasers();
+        RrFrag.initFrags();
+        RrShot.initShots();
+        RrAttract.initGameState(stg);
+        sn = stg % RrConstants.SAME_RANK_STAGE_NUM;
+        RrBackground.initBackground(sn);
+        if (sn == RrConstants.SAME_RANK_STAGE_NUM - 1)
         {
-            playMusic(rand() % (SAME_RANK_STAGE_NUM - 1));
+            RrSound.playMusic(RrRandom.rand() % (RrConstants.SAME_RANK_STAGE_NUM - 1));
         }
         else
         {
-            playMusic(sn);
+            RrSound.playMusic(sn);
         }
     }
 
     public static void initGameover()
     {
-        status = GAMEOVER;
-        initGameoverAtr();
+        status = RrConstants.GAMEOVER;
+        RrAttract.initGameoverAtr();
     }
 
     public static void move()
     {
         switch (status)
         {
-            case TITLE:
-                moveTitleMenu();
-                moveBoss();
-                moveFoes();
-                moveBackground();
+            case RrConstants.TITLE:
+                RrAttract.moveTitleMenu();
+                RrBoss.moveBoss();
+                RrFoe.moveFoes();
+                RrBackground.moveBackground();
                 break;
-            case IN_GAME:
-            case STAGE_CLEAR:
-                moveShip();
-                moveBoss();
-                moveLasers();
-                moveShots();
-                moveFoes();
-                moveFrags();
-                moveBackground();
+            case RrConstants.IN_GAME or RrConstants.STAGE_CLEAR:
+                RrShip.moveShip();
+                RrBoss.moveBoss();
+                RrLaser.moveLasers();
+                RrShot.moveShots();
+                RrFoe.moveFoes();
+                RrFrag.moveFrags();
+                RrBackground.moveBackground();
                 break;
-            case GAMEOVER:
-                moveGameover();
-                moveBoss();
-                moveFoes();
-                moveFrags();
-                moveBackground();
+            case RrConstants.GAMEOVER:
+                RrAttract.moveGameover();
+                RrBoss.moveBoss();
+                RrFoe.moveFoes();
+                RrFrag.moveFrags();
+                RrBackground.moveBackground();
                 break;
-            case PAUSE:
-                movePause();
+            case RrConstants.PAUSE:
+                RrAttract.movePause();
+                break;
+            default:
                 break;
         }
 
-        moveScreenShake();
+        RrScreen.moveScreenShake();
     }
 
-    public static void draw(float[] model, Blend? blend, string key)
+    public static void draw(List<float> model, Blend? blend, string key)
     {
         switch (status)
         {
-            case TITLE:
-                drawBackground(model, blend, key + "-75");
-                drawBoss(model, blend, key + "-136");
-                drawBulletsWake(model, blend, key + "-137");
-                drawBullets(model, blend, key + "-227");
+            case RrConstants.TITLE:
+                RrBackground.drawBackground(model, blend, $"{key}-75");
+                RrBoss.drawBoss(model, blend, $"{key}-136");
+                RrFoe.drawBulletsWake(model, blend, $"{key}-137");
+                RrFoe.drawBullets(model, blend, $"{key}-227");
                 model = Transform.Ortho();
-                drawSideBoards(model, blend, key + "-301");
-                drawTitle(model, blend, key + "-391");
+                RrScreen.drawSideBoards(model, blend, $"{key}-301");
+                RrAttract.drawTitle(model, blend, $"{key}-391");
 
                 break;
-            case IN_GAME:
-            case STAGE_CLEAR:
-                drawBackground(model, blend, key + "-433");
-                drawBoss(model, blend, key + "-606");
-                drawLasers(model, blend, key + "-606");
-                drawShots(model, blend, key + "-692");
-                drawBulletsWake(model, blend, key + "-526");
-                drawFrags(model, blend, key + "-784");
-                drawShip(model, blend, key + "-925");
-                drawBullets(model, blend, key + "-757");
+            case RrConstants.IN_GAME or RrConstants.STAGE_CLEAR:
+                RrBackground.drawBackground(model, blend, $"{key}-433");
+                RrBoss.drawBoss(model, blend, $"{key}-606");
+                RrLaser.drawLasers(model, blend, $"{key}-606");
+                RrShot.drawShots(model, blend, $"{key}-692");
+                RrFoe.drawBulletsWake(model, blend, $"{key}-526");
+                RrFrag.drawFrags(model, blend, $"{key}-784");
+                RrShip.drawShip(model, blend, $"{key}-925");
+                RrFoe.drawBullets(model, blend, $"{key}-757");
                 model = Transform.Ortho();
-                drawSideBoards(model, blend, key + "-803");
-                drawBossState(model, blend, key + "-893");
+                RrScreen.drawSideBoards(model, blend, $"{key}-803");
+                RrBoss.drawBossState(model, blend, $"{key}-893");
 
                 break;
-            case GAMEOVER:
-                drawBackground(model, blend, key + "-882");
-                drawBoss(model, blend, key + "-1251");
-                drawBulletsWake(model, blend, key + "-888");
-                drawFrags(model, blend, key + "-1286");
-                drawBullets(model, blend, key + "-1203");
+            case RrConstants.GAMEOVER:
+                RrBackground.drawBackground(model, blend, $"{key}-882");
+                RrBoss.drawBoss(model, blend, $"{key}-1251");
+                RrFoe.drawBulletsWake(model, blend, $"{key}-888");
+                RrFrag.drawFrags(model, blend, $"{key}-1286");
+                RrFoe.drawBullets(model, blend, $"{key}-1203");
                 model = Transform.Ortho();
-                drawSideBoards(model, blend, key + "-1193");
-                drawGameover(model, blend, key + "-1340");
+                RrScreen.drawSideBoards(model, blend, $"{key}-1193");
+                RrAttract.drawGameover(model, blend, $"{key}-1340");
 
                 break;
-            case PAUSE:
-                drawBackground(model, blend, key + "-1240");
-                drawBoss(model, blend, key + "-1754");
-                drawLasers(model, blend, key + "-1641");
-                drawShots(model, blend, key + "-1813");
-                drawBulletsWake(model, blend, key + "-1277");
-                drawFrags(model, blend, key + "-1849");
-                drawShip(model, blend, key + "-2135");
-                drawBullets(model, blend, key + "-1736");
+            case RrConstants.PAUSE:
+                RrBackground.drawBackground(model, blend, $"{key}-1240");
+                RrBoss.drawBoss(model, blend, $"{key}-1754");
+                RrLaser.drawLasers(model, blend, $"{key}-1641");
+                RrShot.drawShots(model, blend, $"{key}-1813");
+                RrFoe.drawBulletsWake(model, blend, $"{key}-1277");
+                RrFrag.drawFrags(model, blend, $"{key}-1849");
+                RrShip.drawShip(model, blend, $"{key}-2135");
+                RrFoe.drawBullets(model, blend, $"{key}-1736");
                 model = Transform.Ortho();
-                drawSideBoards(model, blend, key + "-1668");
-                drawBossState(model, blend, key + "-1816");
-                drawPause(model, blend, key + "-2106");
+                RrScreen.drawSideBoards(model, blend, $"{key}-1668");
+                RrBoss.drawBossState(model, blend, $"{key}-1816");
+                RrAttract.drawPause(model, blend, $"{key}-2106");
 
+                break;
+            default:
                 break;
         }
     }
 
-    public static int interval = INTERVAL_BASE;
+    public static int interval = RrConstants.INTERVAL_BASE;
     public static int tick = 0;
 }
