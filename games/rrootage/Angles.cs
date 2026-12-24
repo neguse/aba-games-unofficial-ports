@@ -1,36 +1,16 @@
 // Copyright 2002-2003 Kenta Cho. All rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
-using static RrConstants;
-using static RrArrays;
-using static RrRandom;
-using static RrBarrage;
-using static RrSound;
-using static RrInput;
-using static RrPreference;
-using static RrCore;
-using static RrAttract;
-using static RrShip;
-using static RrLaser;
-using static RrShot;
-using static RrFrag;
-using static RrBackground;
-using static RrBoss;
-using static RrFoe;
-using static RrScreen;
-using static RrLetter;
-using static RrAngles;
-using static RrVector;
 
-public static class RrAngles
+static class RrAngles
 {
-    public static int[] tantbl = Make(TAN_TABLE_SIZE + 2, () => 0);
-    public static int[] sctbl = Make(SC_TABLE_SIZE + GameMath.integer(SC_TABLE_SIZE / 4), () => 0);
+    public static List<int> tantbl = Make(RrConstants.TAN_TABLE_SIZE + 2, () => 0);
+    public static List<int> sctbl = Make(RrConstants.SC_TABLE_SIZE + GameMath.integer(RrConstants.SC_TABLE_SIZE / 4), () => 0);
     public static int getDeg(int x, int y)
     {
-        int tx = 0, ty = 0;
-        int f = 0, od = 0, tn = 0;
+        int tx = 0;
+        int ty = 0;
+        int f = 0;
+        int od = 0;
+        int tn = 0;
         if ((x == 0) && (y == 0))
         {
             return (512);
@@ -45,14 +25,14 @@ public static class RrAngles
                 if (tx > ty)
                 {
                     f = 1;
-                    od = GameMath.integer(DIV * 3 / 4);
-                    tn = GameMath.integer(ty * TAN_TABLE_SIZE / tx);
+                    od = GameMath.integer(RrConstants.DIV * 3 / 4);
+                    tn = GameMath.integer(ty * RrConstants.TAN_TABLE_SIZE / tx);
                 }
                 else
                 {
                     f = -1;
-                    od = DIV;
-                    tn = GameMath.integer(tx * TAN_TABLE_SIZE / ty);
+                    od = RrConstants.DIV;
+                    tn = GameMath.integer(tx * RrConstants.TAN_TABLE_SIZE / ty);
                 }
             }
             else
@@ -61,14 +41,14 @@ public static class RrAngles
                 if (tx > ty)
                 {
                     f = -1;
-                    od = GameMath.integer(DIV * 3 / 4);
-                    tn = GameMath.integer(ty * TAN_TABLE_SIZE / tx);
+                    od = GameMath.integer(RrConstants.DIV * 3 / 4);
+                    tn = GameMath.integer(ty * RrConstants.TAN_TABLE_SIZE / tx);
                 }
                 else
                 {
                     f = 1;
-                    od = GameMath.integer(DIV / 2);
-                    tn = GameMath.integer(tx * TAN_TABLE_SIZE / ty);
+                    od = GameMath.integer(RrConstants.DIV / 2);
+                    tn = GameMath.integer(tx * RrConstants.TAN_TABLE_SIZE / ty);
                 }
             }
         }
@@ -81,14 +61,14 @@ public static class RrAngles
                 if (tx > ty)
                 {
                     f = -1;
-                    od = GameMath.integer(DIV / 4);
-                    tn = GameMath.integer(ty * TAN_TABLE_SIZE / tx);
+                    od = GameMath.integer(RrConstants.DIV / 4);
+                    tn = GameMath.integer(ty * RrConstants.TAN_TABLE_SIZE / tx);
                 }
                 else
                 {
                     f = 1;
                     od = 0;
-                    tn = GameMath.integer(tx * TAN_TABLE_SIZE / ty);
+                    tn = GameMath.integer(tx * RrConstants.TAN_TABLE_SIZE / ty);
                 }
             }
             else
@@ -97,19 +77,19 @@ public static class RrAngles
                 if (tx > ty)
                 {
                     f = 1;
-                    od = GameMath.integer(DIV / 4);
-                    tn = GameMath.integer(ty * TAN_TABLE_SIZE / tx);
+                    od = GameMath.integer(RrConstants.DIV / 4);
+                    tn = GameMath.integer(ty * RrConstants.TAN_TABLE_SIZE / tx);
                 }
                 else
                 {
                     f = -1;
-                    od = GameMath.integer(DIV / 2);
-                    tn = GameMath.integer(tx * TAN_TABLE_SIZE / ty);
+                    od = GameMath.integer(RrConstants.DIV / 2);
+                    tn = GameMath.integer(tx * RrConstants.TAN_TABLE_SIZE / ty);
                 }
             }
         }
 
-        return ((od + tantbl[(tn)] * f) & (DIV - 1));
+        return ((od + tantbl[(tn)] * f) & (RrConstants.DIV - 1));
     }
 
     public static int getDistance(int x, int y)

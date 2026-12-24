@@ -1,6 +1,6 @@
 using Lub;
 
-public static class BrowserHooks
+static class BrowserHooks
 {
     public static void Command(int command, float value)
     {
@@ -15,8 +15,6 @@ public static class BrowserHooks
     public static void Report()
     {
         var s = RrShip.ship;
-        Host.Send("test.state", RrCore.status + "," + RrAttract.mode + "," + RrAttract.slcStg + "," + s.pos.x + "," + s.laserCnt + ","
-            + RrShip.bomb + "," + s.rollingCnt + "," + s.color + "," + s.rfCnt + "," + s.cnt + "," + RrAttract.score + ","
-            + RrAttract.hiScore.score[3][1] + "," + RrAttract.hiScore.cleard[3][1] + "," + RrAttract.scene + "," + s.rfMtrDec);
+        Host.Send("test.state", $"{RrCore.status},{RrAttract.mode},{RrAttract.slcStg},{s.pos.x},{s.laserCnt},{RrShip.bomb},{s.rollingCnt},{s.color},{s.rfCnt},{s.cnt},{RrAttract.score},{RrAttract.hiScore.score[3][1]},{RrAttract.hiScore.cleard[3][1]},{RrAttract.scene},{s.rfMtrDec}");
     }
 }

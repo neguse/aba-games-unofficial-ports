@@ -1,33 +1,10 @@
 // Copyright 2002-2003 Kenta Cho. All rights reserved.
-using System;
-using System.Collections.Generic;
-using static GameMath;
 using Lub;
-using static RrConstants;
-using static RrArrays;
-using static RrRandom;
-using static RrBarrage;
-using static RrSound;
-using static RrInput;
-using static RrPreference;
-using static RrCore;
-using static RrAttract;
-using static RrShip;
-using static RrLaser;
-using static RrShot;
-using static RrFrag;
-using static RrBackground;
-using static RrBoss;
-using static RrFoe;
-using static RrScreen;
-using static RrLetter;
-using static RrAngles;
-using static RrVector;
 
-public static class RrBackground
+static class RrBackground
 {
-    public static Plane[] plane = Make(PLANE_MAX, () => new Plane());
-    public static int planeNum;
+    public static List<Plane> plane = Make(RrConstants.PLANE_MAX, () => new Plane { });
+    public static int planeNum = 0;
     public static void initBackground(int s)
     {
         int i = 0;
@@ -38,7 +15,7 @@ public static class RrBackground
                 planeNum = 3;
             {
                 i = 0;
-                for (; i < planeNum; i++)
+                while (i < planeNum)
                 {
                     pl = (plane[(i)]);
                     pl.xn = 8;
@@ -83,6 +60,7 @@ public static class RrBackground
                             pl.my = 0.05f;
                             break;
                     }
+                    i++;
                 }
             }
 
@@ -91,7 +69,7 @@ public static class RrBackground
                 planeNum = 2;
             {
                 i = 0;
-                for (; i < planeNum; i++)
+                while (i < planeNum)
                 {
                     pl = (plane[(i)]);
                     pl.xn = 8;
@@ -127,6 +105,7 @@ public static class RrBackground
                             pl.my = -0.05f;
                             break;
                     }
+                    i++;
                 }
             }
 
@@ -135,7 +114,7 @@ public static class RrBackground
                 planeNum = 3;
             {
                 i = 0;
-                for (; i < planeNum; i++)
+                while (i < planeNum)
                 {
                     pl = (plane[(i)]);
                     switch (i)
@@ -146,8 +125,7 @@ public static class RrBackground
                             pl.width = 5.0f;
                             pl.height = 5.0f;
                             break;
-                        case 1:
-                        case 2:
+                        case 1 or 2:
                             pl.xn = 16;
                             pl.yn = 16;
                             pl.width = 1.5f;
@@ -193,6 +171,7 @@ public static class RrBackground
                             pl.my = 0.01f;
                             break;
                     }
+                    i++;
                 }
             }
 
@@ -201,7 +180,7 @@ public static class RrBackground
                 planeNum = 4;
             {
                 i = 0;
-                for (; i < planeNum; i++)
+                while (i < planeNum)
                 {
                     pl = (plane[(i)]);
                     pl.xn = 8;
@@ -246,6 +225,7 @@ public static class RrBackground
                             pl.my = 0.1f;
                             break;
                     }
+                    i++;
                 }
             }
 
@@ -259,7 +239,7 @@ public static class RrBackground
         Plane pl = null;
         {
             i = 0;
-            for (; i < planeNum; i++)
+            while (i < planeNum)
             {
                 pl = (plane[(i)]);
                 pl.ox = pl.ox - (pl.mx);
@@ -272,37 +252,46 @@ public static class RrBackground
                     pl.oy = pl.oy + (pl.height);
                 if (pl.oy >= pl.height)
                     pl.oy = pl.oy - (pl.height);
+                i++;
             }
         }
     }
 
-    public static void drawBackground(float[] model, Blend? blend, string key)
+    public static void drawBackground(List<float> model, Blend? blend, string key)
     {
-        int lx = 0, ly = 0, i = 0;
-        float x = 0, y = 0;
+        int lx = 0;
+        int ly = 0;
+        int i = 0;
+        float x = 0;
+        float y = 0;
         Plane pl = null;
         {
             i = 0;
-            for (; i < planeNum; i++)
+            while (i < planeNum)
             {
                 pl = (plane[(i)]);
                 x = pl.x + pl.ox;
                 {
                     lx = 0;
-                    for (; lx < pl.xn; lx++, x = x + (pl.width))
+                    while (lx < pl.xn)
                     {
-                        drawRollLineAbs(model, blend, key + "-396" + "-" + i.ToString() + "-" + lx.ToString() + "-" + ly.ToString(), x, pl.y + pl.oy, pl.z, x, pl.y + pl.oy + pl.height * pl.yn, pl.z, pl.r, pl.g, pl.b, pl.a, pl.d1);
+                        RrScreen.drawRollLineAbs(model, blend, $"{key}-396-{i}-{lx}-{ly}", x, pl.y + pl.oy, pl.z, x, pl.y + pl.oy + pl.height * pl.yn, pl.z, pl.r, pl.g, pl.b, pl.a, pl.d1);
+                        lx++;
+                        x = x + (pl.width);
                     }
                 }
 
                 y = pl.y + pl.oy;
                 {
                     ly = 0;
-                    for (; ly < pl.yn; ly++, y = y + (pl.height))
+                    while (ly < pl.yn)
                     {
-                        drawRollLineAbs(model, blend, key + "-743" + "-" + i.ToString() + "-" + lx.ToString() + "-" + ly.ToString(), pl.x + pl.ox, y, pl.z, pl.x + pl.ox + pl.width * pl.xn, y, pl.z, pl.r, pl.g, pl.b, pl.a, pl.d1);
+                        RrScreen.drawRollLineAbs(model, blend, $"{key}-743-{i}-{lx}-{ly}", pl.x + pl.ox, y, pl.z, pl.x + pl.ox + pl.width * pl.xn, y, pl.z, pl.r, pl.g, pl.b, pl.a, pl.d1);
+                        ly++;
+                        y = y + (pl.height);
                     }
                 }
+                i++;
             }
         }
     }

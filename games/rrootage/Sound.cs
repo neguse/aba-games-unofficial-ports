@@ -1,5 +1,5 @@
 using Lub;
-public static class RrSound {
+static class RrSound {
     public static void playMusic(int index) { GameAudio.PlayMusic(index, true); }
     public static void stopMusic() { GameAudio.StopMusic(); }
     public static void fadeMusic() { GameAudio.FadeMusic(); }
