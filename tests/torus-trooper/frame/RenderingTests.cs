@@ -15,7 +15,7 @@ static class RenderingTests
         var output = Gfx.UseShader("tt-output-test", source, source, 1);
         if (shader == null || output == null) throw new Exception("TT rendering shaders must compile");
         var scene = Gfx.UseTexture("tt-test-scene", 16, 16, Gfx.PixelFormat.Rgba8, null, 1, new TextureOpts { Target = true });
-        var linear = Gfx.UseTexture("tt-test-linear", 16, 16, Gfx.PixelFormat.Rgba8, null, 1, new TextureOpts { Target = true });
+        var eye = Gfx.UseTexture("tt-test-eye", 16, 16, Gfx.PixelFormat.Rgba8, null, 1, new TextureOpts { Target = true });
         var image = Gfx.UseTexture("tt-test-white", 1, 1, Gfx.PixelFormat.Rgba8, [255, 255, 255, 255], 1);
         var mesh = new Mesh("tt-test-quad");
         foreach (var p in new float[][] { [-1,-1], [1,-1], [1,1], [-1,1] })
@@ -42,7 +42,7 @@ static class RenderingTests
                 Gfx.BeginPass(new PassOpts { Target = scene, ClearColor = [.1f,.2f,.3f,1] });
                 Gfx.Draw(mesh.count, bindings, new DrawOpts { Shader = shader, Blend = blend, Depth = false, Cull = Gfx.Cull.None });
                 Gfx.EndPass();
-                Gfx.BeginPass(new PassOpts { Target = linear });
+                Gfx.BeginPass(new PassOpts { Target = eye });
                 var outputBindings = new Bindings();
                 outputBindings.Set("scene", scene);
                 Gfx.Draw(3, outputBindings,
@@ -54,16 +54,10 @@ static class RenderingTests
                     pixels = p;
                     Pixel(pixels, (8 * 16 + 8) * 4, expected[index], "Original blend " + index);
                 });
-                RenderingReadback.Read(linear, "tt-test-output-" + index, decoded =>
+                RenderingReadback.Read(eye, "tt-test-output-" + index, p =>
                 {
-                    var expectedLinear = new float[4];
-                    for (int c = 0; c < 3; c++)
-                    {
-                        float value = pixels[(8 * 16 + 8) * 4 + c] / 255f;
-                        expectedLinear[c] = value <= .04045f ? value / 12.92f : MathF.Pow((value + .055f) / 1.055f, 2.4f);
-                    }
-                    expectedLinear[3] = 1;
-                    Pixel(decoded, (8 * 16 + 8) * 4, expectedLinear, "XR output " + index);
+                    int center = (8 * 16 + 8) * 4;
+                    Pixel(p, center, [pixels[center] / 255f, pixels[center + 1] / 255f, pixels[center + 2] / 255f, 1], "XR output " + index);
                 });
             });
         }

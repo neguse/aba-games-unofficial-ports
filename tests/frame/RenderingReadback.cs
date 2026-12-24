@@ -11,7 +11,7 @@ class RenderingReadback
     int frame = 0;
     int step = 0;
     List<PendingRead> reads = [];
-    List<float> encoded = [];
+    List<float> completed = [];
 
     // 色の期待する値は 0 から 1。r、g、b、a の、書いた分だけを見る。
     public void Read(TextureRef texture, string key, string name, List<float> expected)
@@ -52,26 +52,19 @@ class RenderingReadback
         List<float> color = [];
         for (int c = 0; c < 4; c++)
             color.Add(bytes[8 * pixels.Stride + 8 * 4 + c]);
-        if (read.Check == ReadCheck.Encoded)
+        if (read.Check == ReadCheck.Completed)
         {
-            encoded = color;
+            completed = color;
             return;
         }
         var expected = read.Expected;
-        if (read.Check == ReadCheck.Decoded)
-        {
-            expected = [0, 0, 0, 1];
-            for (int c = 0; c < 3; c++)
-            {
-                float value = encoded[c] / 255;
-                expected[c] = value <= 0.04045f ? value / 12.92f : Math.Pow((value + 0.055f) / 1.055f, 2.4f);
-            }
-        }
+        if (read.Check == ReadCheck.Eye)
+            expected = [completed[0] / 255, completed[1] / 255, completed[2] / 255, 1];
         for (int c = 0; c < expected.Count; c++)
             Verify.Near(color[c], expected[c] * 255, Tolerance, $"{read.Name} channel {c}");
     }
 
-    // 出来上がった絵 scene を、XR の眼に渡すときの shader で描き、sRGB を解いた値になるかを見る。
+    // 出来上がった絵 scene を、XR の眼に渡すときの shader で描き、眼に渡る色が絵の色と同じかを見る。
     public void Output(TextureRef scene)
     {
         if (Assets.Shader("output-test", "scene.output.slang", "scene.output.slang") is not { } shader)
@@ -79,12 +72,12 @@ class RenderingReadback
             Verify.Check(false, "XR output shader must compile");
             return;
         }
-        var linear = Gfx.UseTextureEmpty("linear-test", 16, 16, GfxPixelFormat.Rgba8, new TextureOptions { Target = true });
-        Gfx.BeginPass(new PassOptions { Target = linear });
+        var eye = Gfx.UseTextureEmpty("eye-test", 16, 16, GfxPixelFormat.Rgba8, new TextureOptions { Target = true });
+        Gfx.BeginPass(new PassOptions { Target = eye });
         Gfx.Draw(shader, 3, [new Binding("scene", scene)], new DrawOptions { Depth = false, Cull = GfxCull.None });
         Gfx.EndPass();
-        Request(scene, "encoded-test", "Completed image", ReadCheck.Encoded, []);
-        Request(linear, "linear-read", "Completed image to XR linear output", ReadCheck.Decoded, []);
+        Request(scene, "completed-read", "Completed image", ReadCheck.Completed, []);
+        Request(eye, "eye-read", "Completed image to XR eye", ReadCheck.Eye, []);
     }
 }
 
@@ -94,8 +87,8 @@ interface IRenderingSteps
     void Draw(int step, RenderingReadback readback);
 }
 
-// Encoded は値を覚えるだけで、次の Decoded がそれを使う。
-enum ReadCheck { Color, Encoded, Decoded }
+// Completed は値を覚えるだけで、次の Eye がそれを使う。
+enum ReadCheck { Color, Completed, Eye }
 
 class PendingRead
 {

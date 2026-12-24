@@ -126,7 +126,7 @@ static class GtgRender
     {
         var scene = Gfx.UseTextureEmpty($"scene{name}", view.Width, view.Height, GfxPixelFormat.Rgba8, target);
         PresentEye(name, view.Width, view.Height, anchor.ViewProjection(view), scene, true);
-        // The window is already display-encoded; only an XR eye needs the finished image decoded.
+        // 眼の描き先は別の depth と組めないので、texture に描き終えた絵を写す。
         Gfx.BeginPass(new PassOptions { Target = view.Target });
         Gfx.Draw(output, 3, [new Binding("scene", scene)], new DrawOptions { Depth = false, Cull = GfxCull.None });
         Gfx.EndPass();
