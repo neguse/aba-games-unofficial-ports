@@ -16,4 +16,4 @@
   `release-vX.Y.Z` が本リリース（GitHub の Release と web の本番デプロイ）。`.github/workflows/release.yml` が行う。
 - 受け入れ条件は同ワークフローの `build`（Frame ZIP の検査）と `web`（全作品のビルド、`check_game.py`、`check_patterns.py`）の成功。
   ブラウザテストと実機確認は rc の配布物で行う。
-- 戻し方: web は `wrangler rollback` で前のバージョンへ、Frame は前の Release を案内する。
+- 戻し方: web は `docs/web.md` の「公開と取り消し」の手順で前のバージョンへ、Frame は前の Release を案内する。
