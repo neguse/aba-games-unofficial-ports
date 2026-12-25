@@ -306,12 +306,13 @@ Cloudflare Workers Static Assets（Worker名`aba-games-unofficial-ports`）へ�
 Version IDはワークフローの`release`ジョブのログに出る。
 
 ```sh
-npx wrangler@4.146.0 deployments list
-npx wrangler@4.146.0 rollback <Version ID>
+npx cf@1.4.0 workers deployments list --worker aba-games-unofficial-ports
+npx cf@1.4.0 workers deployments create --worker aba-games-unofficial-ports \
+  --strategy percentage --versions '[{"version_id":"<Version ID>","percentage":100}]'
 ```
 
-公開URLでも上記のブラウザ検証を実行する。不具合時は更新前のVersion IDへ`rollback`で戻す。
-公開を取り下げる場合は`npx wrangler@4.146.0 delete --name aba-games-unofficial-ports`を使用する。
+公開URLでも上記のブラウザ検証を実行する。不具合時は、`deployments list`で調べた更新前のVersion IDを`deployments create`に渡して戻す。
+公開を取り下げる場合は`npx cf@1.4.0 workers delete aba-games-unofficial-ports`を使用する。
 
 ## ライセンス
 

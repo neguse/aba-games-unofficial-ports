@@ -4,6 +4,7 @@ dist/
 __pycache__/
 .lub/
 .wrangler/
+.cloudflare/
 
 games/mazer-mayhem/frame/obj/
 tests/mazer-mayhem/frame/obj/
