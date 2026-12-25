@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: neguse/lub
-          ref: 652d4bf4672c859dcd06c7fb2d6734cfdf95e7bc
+          ref: 3f952a8f3f79ea7223190e0026ba8ae4ce59a558
           submodules: recursive
           path: .cache/lub
           persist-credentials: false
