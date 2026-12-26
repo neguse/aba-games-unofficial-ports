@@ -42,6 +42,16 @@ try {
     await nudged(-20,0,x=>gameState[1]<x-10,x);
     await nudge(-2,-2);
     await page.waitForFunction(()=>Math.abs(gameState[3])>0.01);
+    // The pan goes three times as far as the mouse goes over the picture, however large the picture is on the page.
+    const expected=-30*3*640/box.width;
+    let moved;
+    for(let attempt=0;attempt<3;attempt++){
+        const from=await page.evaluate(()=>gameState[1]);
+        await nudge(-30,0);await page.waitForTimeout(200);
+        moved=await page.evaluate(()=>gameState[1])-from;
+        if(Math.abs(moved-expected)<=1)break;
+    }
+    assert.ok(Math.abs(moved-expected)<=1,`the pan moved ${moved}, not ${expected}, for -30 px of the mouse`);
     await page.screenshot({path:'build/screenshots/wok-playing.png'});
     await page.keyboard.down('Escape');await page.waitForFunction(()=>gameState[0]===0);await page.keyboard.up('Escape');
     await page.waitForFunction(()=>document.pointerLockElement===null);
@@ -67,5 +77,5 @@ try {
     await page.reload();await observe();await page.waitForFunction(()=>gameState[0]===0&&gameState[5]===7654321);
     const count = await decodeAudio(page);
     assert.equal(count,5);assert.deepEqual(errors,[]);
-    console.log('PASS: click start, relative mouse/pan tilt, Escape/unlock/restart, six generator sprites, music change, five audio decodes, game over/high score reload');
+    console.log('PASS: click start, relative mouse/pan tilt and speed, Escape/unlock/restart, six generator sprites, music change, five audio decodes, game over/high score reload');
 }finally{await browser.close();}

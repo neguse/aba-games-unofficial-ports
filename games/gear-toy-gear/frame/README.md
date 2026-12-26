@@ -31,9 +31,10 @@ view and reads the keyboard.
 
 Upload `build/frame/publish` with SteamOS Devkit Client. Use the title ID
 `gtg_frame`, command `run.sh`, and Steam Linux Runtime 4 ARM64. For profiling,
-set `LUB_PROFILE=1` in the title's environment: lub then reports where the time
-goes, and the game prints a line every two seconds. Scores live in
-`$XDG_DATA_HOME/gear-toy-gear/scores.txt`, defaulting to `~/.local/share`.
+use the command `run.sh --profile 300 -- profile`: lub then reports every 300
+frames where the time goes, and the game prints a line every two seconds.
+Scores live in `$XDG_DATA_HOME/gear-toy-gear/scores.txt`, defaulting to
+`~/.local/share`.
 Replacing the uploaded directory with an earlier payload rolls back the
 game without removing scores.
 

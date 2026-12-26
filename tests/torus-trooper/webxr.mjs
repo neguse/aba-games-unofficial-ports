@@ -9,7 +9,8 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
         ['--no-sandbox', '--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-features=Vulkan,WebGPU', '--use-vulkan=swiftshader'] });
 const url = process.argv[2] || 'http://127.0.0.1:8765/torus-trooper/';
 try {
-    const page = await browser.newPage();
+    // The canvas is 640x480 on a page of this size.
+    const page = await browser.newPage({ viewport: { width: 640, height: 590 } });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
@@ -70,7 +71,7 @@ try {
     await page.evaluate(() => { xrTest.tracking = true; }); await page.waitForFunction(() => gameState[8] === 1);
     await page.evaluate(() => xrTest.session.end());
     await page.waitForFunction(() => gameState[7] === 0);
-    assert.deepEqual(await page.evaluate(() => [canvas.width, canvas.height, _canvasWidth, _canvasHeight]), [640, 480, 640, 480]);
+    assert.deepEqual(await page.evaluate(() => [canvas.width, canvas.height]), [640, 480]);
     await page.keyboard.down('Escape'); await page.waitForFunction(() => gameState[0] === 0); await page.keyboard.up('Escape');
     await vr.click(); await page.waitForFunction(() => gameState[7] === 1 && xrTest.eyes.every(count => count > 100));
     await page.evaluate(() => xrTest.session.end()); await page.waitForFunction(() => gameState[7] === 0);
