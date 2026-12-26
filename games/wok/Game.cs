@@ -26,7 +26,7 @@ static class Game {
   bool capture=focused&&WkCore.status!=WkConstants.TITLE;
   if(capture!=Input.MouseCaptured())Input.CaptureMouse(capture);
   if(!focused)return;
-  var delta = Input.MouseDelta();
+  var delta = GameInput.PointerMoved();
   bool clicked=Input.MousePressed(MouseButton.Left);
   if(WkCore.status!=WkConstants.TITLE){pointerX+=delta.X*3;pointerY+=delta.Y*3;}
   else if(delta.X!=0||delta.Y!=0||clicked||Input.MousePressed(MouseButton.Right)){pointerX=GameInput.PointerX();pointerY=GameInput.PointerY();}

@@ -3,8 +3,11 @@ body { margin: 0; min-height: 100svh; display: grid; place-items: center; }
 main { width: min(960px, 100%); text-align: center; }
 .game-selection { margin: 12px; text-align: left; border: 1px solid #555; border-radius: 4px; background: #25262b; }
 .game-selection :focus-visible { outline: 2px solid #bacddd; outline-offset: 2px; }
-canvas { display: block; width: 100%; max-height: calc(100svh - 110px); object-fit: contain; aspect-ratio: 4/3; background: #000; outline: none; }
-canvas:fullscreen { width: 100vw; height: 100vh; max-height: none; background: #000; }
+/* The games draw a 4:3 picture over the whole box of the canvas, so the box always keeps that shape. */
+canvas { display: block; width: min(100%, (100svh - 110px) * 4 / 3); aspect-ratio: 4/3; margin: 0 auto; background: #000; outline: none; }
+main:fullscreen { display: grid; place-items: center; width: 100%; background: #000; }
+main:fullscreen > :not(canvas) { display: none; }
+main:fullscreen canvas { width: min(100vw, 100vh * 4 / 3); }
 p { margin: 10px 12px; }
 nav { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 20px; margin: 12px; }
 button { font: inherit; color: inherit; border: 1px solid #555; border-radius: 4px; padding: 3px 12px; background: #25262b; cursor: pointer; }

@@ -101,7 +101,8 @@ function unlockAudio() {
 window.addEventListener('keydown', unlockAudio);
 canvas.addEventListener('pointerdown', () => { unlockAudio(); canvas.focus(); });
 canvas.addEventListener('contextmenu', event => event.preventDefault());
-document.querySelector('#fullscreen').onclick = async () => { try { await canvas.requestFullscreen(); canvas.focus(); } catch (error) { fail(error); } };
+// The browser stretches the element that is full screen over the whole screen, so the canvas is not that element: it keeps its shape in it.
+document.querySelector('#fullscreen').onclick = async () => { try { await document.querySelector('main').requestFullscreen(); canvas.focus(); } catch (error) { fail(error); } };
 document.querySelector('#sound').onclick = event => {
     unlockAudio(); muted = !muted;
     event.currentTarget.textContent = muted ? '音：オフ' : '音：オン';
@@ -142,7 +143,6 @@ async function boot() {
     if (disposed) return;
     const files = await compiled.assets({ signal: requests.signal });
     if (disposed) return;
-    window._canvasWidth = 640; window._canvasHeight = 480;
     const module = {
         canvas, preinitializedWebGPUDevice: device, webgpuAdapter: adapter,
         locateFile: path => `${config.wasm || "wasm/"}${path}`,

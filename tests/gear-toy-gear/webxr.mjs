@@ -9,7 +9,8 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
         ['--no-sandbox', '--enable-unsafe-webgpu', '--use-angle=swiftshader', '--enable-features=Vulkan,WebGPU', '--use-vulkan=swiftshader'] });
 const url = process.argv[2] || 'http://127.0.0.1:8765/gear-toy-gear/';
 try {
-    const page = await browser.newPage();
+    // The canvas is 640x480 on a page of this size.
+    const page = await browser.newPage({ viewport: { width: 640, height: 590 } });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
@@ -66,7 +67,7 @@ try {
     await button(1, 5, true); await page.waitForFunction(() => gameState[0] === 0); await button(1, 5, false);
     await page.evaluate(() => xrTest.session.end());
     await page.waitForFunction(() => gameState[13] === 0);
-    assert.deepEqual(await page.evaluate(() => [canvas.width, canvas.height, _canvasWidth, _canvasHeight]), [640, 480, 640, 480]);
+    assert.deepEqual(await page.evaluate(() => [canvas.width, canvas.height]), [640, 480]);
     await page.keyboard.down('x'); await page.waitForFunction(() => gameState[0] === 1); await page.keyboard.up('x');
     await vr.click(); await page.waitForFunction(() => gameState[13] === 1 && xrTest.eyes.every(count => count > 100));
     await page.evaluate(() => xrTest.session.end()); await page.waitForFunction(() => gameState[13] === 0);

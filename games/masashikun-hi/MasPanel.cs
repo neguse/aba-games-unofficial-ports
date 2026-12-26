@@ -439,7 +439,7 @@ static class MasPanel
         }
         if (MasForm.hidden && MasMain.mlspe > 0)
         {
-            var delta = Input.MouseDelta();
+            var delta = GameInput.PointerMoved();
             var dx = delta.X;
             var dy = delta.Y;
             dx += (pad.LeftX + pad.RightX) * 800 * Math.Clamp(dt, 0, 0.25f);

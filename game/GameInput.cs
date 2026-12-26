@@ -119,4 +119,10 @@ static class GameInput
     {
         return (Input.MousePos().Y - Scene.ViewY) * 480 / Math.Max(1, Scene.ViewHeight);
     }
+
+    // マウスの動いた量を、ゲームの 640x480 の座標にする。
+    public static Vec2 PointerMoved()
+    {
+        return Input.MouseDelta() * new Vec2(640 / Math.Max(1, Scene.ViewWidth), 480 / Math.Max(1, Scene.ViewHeight));
+    }
 }
