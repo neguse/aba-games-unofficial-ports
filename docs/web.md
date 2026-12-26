@@ -288,13 +288,12 @@ GearToyGearは原作C#の3,000更新の進行、2回のボス区間・9種の障
 加減速・リプレイ・ポーズ、位置音・11音源とランキングの再読込、WebXRの両眼描画と操作を検証する。
 Mu-cadeは移動・照準固定・尾の連結と切断、3種×3サイズの敵、残機と倍率、
 原作ODE DLLの衝突・反力・落下軌道、13音源とランキングの再読込を検証する。
-画面は`build/screenshots/`へ出力する。公開先も同じ検証を実行できる。
+画面は`build/screenshots/`へ出力する。
+
+上の検証は観測用のビルドで動く。配布物そのもの（`dist/`や公開先）は、一覧から13作品を順に開いて戻る検証で確認する。
 
 ```sh
-node tests/browser.mjs https://公開先のホスト名
-node tests/parsec47/browser.mjs https://公開先のホスト名/parsec47/
-node tests/gunroar/browser.mjs https://公開先のホスト名/gunroar/
-node tests/titanion/browser.mjs https://公開先のホスト名/titanion/
+node tests/game-selection.mjs https://公開先のホスト名
 ```
 
 ## 公開と取り消し
@@ -311,7 +310,7 @@ npx cf@1.4.0 workers deployments create --worker aba-games-unofficial-ports \
   --strategy percentage --versions '[{"version_id":"<Version ID>","percentage":100}]'
 ```
 
-公開URLでも上記のブラウザ検証を実行する。不具合時は、`deployments list`で調べた更新前のVersion IDを`deployments create`に渡して戻す。
+rcはプレビューのURL、本リリースは公開URLに`tests/game-selection.mjs`を実行する。不具合時は、`deployments list`で調べた更新前のVersion IDを`deployments create`に渡して戻す。
 公開を取り下げる場合は`npx cf@1.4.0 workers delete aba-games-unofficial-ports`を使用する。
 
 ## ライセンス

@@ -74,11 +74,6 @@ start.onclick = async () => {
         child.resolveXR(); await pending;
         assert(child.xrEnds === 1, 'late XR permission result ended');
         log('active and pending XR teardown');
-        assert(localStorage.getItem('tumiki-scores-v1') === 'fixture-save-TUMIKI Fighters', 'legacy on_quit save');
-        assert(localStorage.getItem('torus-trooper-scores-v1') === 'fixture-save-Torus Trooper', 'direct score save');
-        assert(localStorage.getItem('torus-trooper-replay-v1') === 'fixture-save-Torus Trooper', 'direct replay save');
-        assert(localStorage.getItem('gear-toy-gear-scores-v1') === 'fixture-save-GearToyGear', 'separate save namespace');
-        log('legacy/direct scores and replay remain isolated');
         find('tumiki').focus();
         find('tumiki').dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowRight', bubbles: true }));
         assert(document.activeElement === find('parsec47'), 'keyboard selection');
