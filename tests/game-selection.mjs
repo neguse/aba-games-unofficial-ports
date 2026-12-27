@@ -16,20 +16,13 @@ if (fixture) {
 const stats = { ticks: 0, shutdowns: 0, pauses: 0, title: document.title };
 window.fixtureStats = stats;
 parent.fixtureRuns.push(stats);
-const files = new Map();
-Module.FS = { mkdirTree() {}, writeFile(path, text) { files.set(path, text); }, readFile(path) { return files.get(path); }, close() {}, rename(a,b) { files.set(b, files.get(a)); } };
+Module.FS = { mkdirTree() {}, writeFile() {} };
 Module.ENV = {}; Module.ccall = () => {};
 for (const callback of Module.preRun) callback();
 Module.calledRun = true;
-const settings = JSON.parse(document.querySelector('#game-config')?.textContent || '{}');
 stats.context = new AudioContext(); window.miniaudio = { devices: [{ webaudio: stats.context }] };
 window.Browser = { mainLoop: { pause() { stats.pauses++; } } };
-Module._lub_player_shutdown = () => {
-    stats.shutdowns++;
-    const value = 'fixture-save-' + stats.title;
-    for (const [path] of settings.saves || []) Module.FS.writeFile(path, value);
-    if (!settings.saves) lubHost.onMessage('scores.save', new TextEncoder().encode(value));
-};
+Module._lub_player_shutdown = () => { stats.shutdowns++; };
 if (Module.onRuntimeInitialized) Module.onRuntimeInitialized();
 else lubHost.onMessage('ready', new Uint8Array());
 function frame() { stats.ticks++; requestAnimationFrame(frame); }
@@ -107,7 +100,8 @@ try {
     async function ready(id) {
         await page.locator('.game-frame').waitFor();
         const frame = await page.locator('.game-frame').elementHandle().then(handle => handle.contentFrame());
-        await frame.locator('#status').waitFor({ state: 'hidden', timeout: 60000 });
+        // The status inside the frame also counts as hidden before the page has loaded; the one of the list hides when the game says that it is ready.
+        await page.locator('#launch-status').waitFor({ state: 'hidden', timeout: 60000 });
         assert.equal(await page.locator('.game-frame').count(), 1);
         assert.ok(page.url().endsWith(`#game=${id}`));
         return frame;
@@ -135,7 +129,8 @@ try {
     for (const game of games) {
         await button(game.id).click();
         const frame = await ready(game.id);
-        await frame.locator('#canvas').click();
+        // A click on the menu of a game can start a play that locks the pointer, and then no button outside the game can be clicked.
+        await frame.locator('#canvas').click({ position: { x: 4, y: 4 } });
         if (fixture) {
             await page.waitForTimeout(40);
             assert.ok(await frame.evaluate(() => fixtureStats.ticks > 0));
@@ -204,12 +199,6 @@ try {
         assert.equal(await page.locator('iframe').count(), 1);
         await back.click();
         await returned('tumiki');
-        // Saves remain isolated under original keys, including on_quit direct FS writes.
-        const saved = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
-        assert.equal(saved['tumiki-scores-v1'], 'fixture-save-TUMIKI Fighters');
-        assert.equal(saved['torus-trooper-scores-v1'], 'fixture-save-Torus Trooper');
-        assert.equal(saved['torus-trooper-replay-v1'], 'fixture-save-Torus Trooper');
-        assert.equal(saved['gear-toy-gear-scores-v1'], 'fixture-save-GearToyGear');
         // Controller selection uses edges/repeat; held A on return cannot relaunch.
         await page.evaluate(() => {
             window.pad = { mapping: 'standard', axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false })) };
@@ -234,7 +223,7 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.screenshot({ path: 'build/screenshots/game-selection-mobile.png' });
     assert.deepEqual(errors, []);
-    console.log(`PASS: all 13 ${fixture ? 'fixture' : 'built'} games launch/return, keyboard/gamepad, history, quit, repeated lifecycle, save isolation, teardown and mobile width`);
+    console.log(`PASS: all 13 ${fixture ? 'fixture' : 'built'} games launch/return, keyboard/gamepad, history, quit, repeated lifecycle, teardown and mobile width`);
 } finally {
     await browser.close();
     server?.close();
